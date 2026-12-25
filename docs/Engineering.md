@@ -2,7 +2,23 @@
 
 ## Runtime boundary
 
-Use a Unity URP desktop host over a pure C# assembly. Keep engine types out of the domain. Use integer millimetres, ticks and stable IDs in the authoritative match. Map pitch (x,y) to Unity (x,height,z). Fixture coordinates are metres, +y attacks the goal. Use a flat ground ball and kinematic capsules first. Animate bodies toward authoritative contacts. A camera rig tracks the eye anchor with head bob disabled. Rotate view separately from the torso.
+GDD v0.3 §§3, 10, 13–15 govern this target architecture. See TL01.md for implemented scope.
+
+Use one offline Unity 6.7 LTS Universal 3D project for Android and iOS. Build Android first and verify iOS in the foundation milestone. Touchline.Domain is shared source between Unity and the headless runner. Split match, decision, career and world into pure assemblies as they grow. Unity adapters translate Input System touches to intents and snapshots to the top-down pitch or Cinemachine eye camera. UI Toolkit and USS present career screens. Animator and Timeline follow match events. Convert authored ScriptableObject settings to domain values. Preload reusable Addressables before kick-off and release after the fixture. JSON remains portable fixture data.
+
+Start at 87 minutes, 1–1, with a central carrier, controlled winger, defender and keeper. Compare width with cutting inside and manual with automatic movement. Keep a useful decoy in 2D. Reserve the ten-player winger layout for regression and later expansion.
+
+## View transitions
+
+Each tick predict reach over 1.2 simulated seconds using velocity, turning and acceleration. Require a contestable touch, meaningful choice and a new possession/contact/phase or material change. Cover rebounds, loose balls and tackles. Suppress routine touches, unreachable passes and repeated prompts. Scripted restarts may enter directly.
+
+Switch on the same tick, preserving run, facing, velocities, flight, stamina, clock and possession. Hide overhead information in 3D. Keep steering, require fresh action presses and allow independent shoulder checks. Commit once, resume full speed next frame and show the first consequence before chaining. Cancel stale options after interceptions. Offer reaction or recenter 2D on actual play. Offer continuous play after four windows until possession changes. Render only relevant players in 3D. Physics and animation never recompute a result.
+
+Start with portrait, left steering and right look/actions. Test mirrored and resized controls, safe areas, untimed decisions, level horizon, reduced motion and high contrast. Layout, timing and orientation remain hypotheses. Target 30 fps in menus and tactical play, up to 60 in interactive moments and a 30 fps battery mode. Profile heat, memory and transition latency over a full match on small screens, mid-range Android and iPhone. Android 10 and iOS 16 are provisional floors.
+
+## Simulation
+
+Start a decision at 15% for up to four real seconds (36 ticks), ending earlier when the opportunity expires. Timeout continues the run or cushions neutrally. Keep an imminent-contact buffer. Keep engine types out of the domain. Use integer millimetres, ticks and stable IDs in the authoritative match. Map pitch (x,y) to Unity (x,height,z). Fixture coordinates are metres, +y attacks the goal. Use a flat ground ball and kinematic capsules first. Animate bodies toward authoritative contacts. A camera rig tracks the eye anchor with head bob disabled. Rotate view separately from the torso.
 
 At 60 simulation ticks per second, accumulate real delta multiplied by the current speed. Input sampling and deadline use unscaled time. Log intent with its tick and sequence index. Each tick consumes inputs in order, computes AI intents from the previous snapshot, integrates motion, sweeps ball against contact radii, resolves earliest contact then lower stable ID, detects transitions and emits observations. Split the step at a deadline. Save the random algorithm version and independent streams for AI, execution, world and stories. No renderer randomness may consume a match stream.
 
@@ -16,8 +32,10 @@ Club fields are 0–100 preferences. Press adjusts trigger distance from 3 to 10
 * Observation carries observer, visible actor, position, velocity and lastSeenTick. Expire after 90 ticks. Filter by view cone and occlusion first.
 * DecisionRecord carries pre-action snapshot reference, visible evidence, candidates, chosen action, decision grade, execution error and later outcome. Never mutate the original evidence.
 * SaveRoot carries schemaVersion, catalogueVersion, revision, worldYear, season, activeCareerId, familyId, nextEntityId, world, careers, journal, archive and handover ledger. Keep personId independent of club and career.
-* Commit slot changes to a temporary save, verify checksum and revision, atomically replace, retain last good backup. Reject unknown newer versions. Handover key is oldCareerId plus successorId. Retry returns the original result. A child already in a squad keeps that single roster entry.
+* Persist locally in SQLite with versioned migrations. In one transaction check revision, apply costs and effects, record event ID, tick, random streams, pending choice and committed result. On suspension checkpoint the match including input sequence and remaining window. On resume restore the pending choice or present a recorded consequence once without reapplying effects. Verify backups before migration, fixtures and succession. Keep practice and flashback read-only. Reject unknown newer versions. Handover key is oldCareerId plus successorId. Retry returns the original result. A child already in a squad keeps that single roster entry.
 * Simulate missing seasons one by one with transfers, ageing, retirements, promoted replacements, club finances and honours before the trial. Generate a digest. Break interrupted simulations into resumable yearly checkpoints.
+* Store versioned appearance IDs separately from ratings and reach. Preview edits on a copy, cancel without writes and freeze archived looks. Preserve the marker and number in 2D. Changing appearance or family resemblance must preserve replay hashes.
+* Compare choices using evidence at commitment. Keep decision, execution, tactical contribution and outcome separate. Credit an ignored run only on evidence of usable space, and record uncertainty for unseen pressure.
 
 ## Data conventions
 

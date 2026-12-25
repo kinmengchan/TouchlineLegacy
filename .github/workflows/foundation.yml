@@ -1,0 +1,42 @@
+name: Foundation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.4'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: python tests/reference.py
+      - run: dotnet run --project tests/Headless --configuration Release
+
+  unity:
+    needs: headless
+    if: github.event_name == 'workflow_dispatch' && vars.UNITY_RUNNER_ENABLED == 'true'
+    runs-on: [self-hosted, macOS, ARM64, unity]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - run: scripts/unity.sh EditMode
+      - run: scripts/unity.sh PlayMode
+      - run: scripts/unity.sh Android
+      - run: scripts/unity.sh iOS
+      - name: Compile unsigned iOS player
+        run: >-
+          xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone
+          -configuration Debug -destination 'generic/platform=iOS'
+          -derivedDataPath Builds/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-test-results
+          path: Logs/*.xml

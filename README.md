@@ -1,22 +1,23 @@
-# Touchline Legacy • development kit
+# Touchline Legacy
 
-Begin with AGENTS.md and Touchline_Legacy_GDD.md. See docs/Tools.md for setup and docs/Engineering.md for runtime contracts. Run python tests/reference.py.
+Offline Android and iOS football RPG. [GDD v0.3](Touchline_Legacy_GDD.md) defines design intent. The [engineering brief](docs/Engineering.md) describes how one match drives both views. See [workstation setup](docs/Tools.md), [delivery order](docs/Backlog.md) and [TL01 verification](docs/TL01.md).
 
-# Delivery order
+Open this directory in Unity Hub with Unity 6.7 LTS **6000.7.1f1**. The Universal 3D scene is an empty build check. Gameplay currently runs as a headless pass regression. The first playable will be the 87th-minute two-on-one plus keeper.
 
-| Ticket | Deliverable | Acceptance |
-|---|---|---|
-| TL01 | Headless C# drill and test project | Load winger.json, predict lane margins, step 600 ticks, replay same inputs twice with identical state hashes. Test both LB positions and a missed pass. |
-| TL02 | Unity pitch and camera | Import the domain, place ten proxies and a ball. Look behind without turning the runner. No head bob. |
-| TL03 | First decision chain | Run, receive, release and recover. Verify 36 simulated ticks over a full four second window, immediate resume, early interception and timeout. |
-| TL04 | Coaching replay | Show eye and overhead perspectives. Force poor execution while preserving the decision grade. Credit an ignored run. |
-| TL05 | Club variation | Replay identical geometry with two press policies, log different trigger distances and defender decisions. Run the five person test. |
-| TL06 | Journal and calendar | Port eligibility and counters. Validate time, costs, missed windows, competing offers and stale commits. Prove all 48 entries have a playable calendar path. |
-| TL07 | Training week | Implement all 12 sessions, preview Friday choices, test fatigue gates, daily repeats, recovery, interrupted trials and a capped return. |
-| TL08 | Retirement slice | Archive final clip, choose perks, play altered trial, reload twice. Preserve world and family meter while resetting career progress. |
-| TL09 | League simulation | Eight clubs, 56 fixtures, 14 per club. Simulate 100 handovers with no inherited perk stacking, missing squads or duplicate years. |
-| TL10 | Content production | Write both consequences for every arc, playtest hints and accessible controls. Audit original brands, asset provenance and animation contacts. |
+From the repository root with Python 3.10+ and .NET SDK 8, run
 
-## First prompt to paste into a coding agent
+```sh
+python tests/reference.py
+dotnet run --project tests/Headless
+```
 
-Read AGENTS.md and implement TL01. Inspect the installed SDK first. Create a portable C# simulation library and a command line test runner compatible with the intended Unity host. Use the supplied JSON as fixtures. Keep initial movement deterministic and record your assumptions about the two defender variants. Demonstrate an intercepted pass and a safe release. Run the reference tests and your new tests. Report exact commands and unverified work. Stop before editor setup.
+With the Editor closed and licensed, run
+
+```sh
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Android
+scripts/unity.sh iOS
+```
+
+The iOS command exports an Xcode project. Device signing and on-phone checks are separate. No Python interpreter, online service or .NET SDK is required on the phone.

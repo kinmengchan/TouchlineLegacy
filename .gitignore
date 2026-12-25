@@ -136,3 +136,17 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Handwritten .NET projects and local test/build artifacts
+!tests/Headless/Headless.csproj
+!tests/Domain/Touchline.Domain.csproj
+bin/
+obj/
+TestResults/
+__pycache__/
+*.keystore
+*.jks
+*.mobileprovision
+*.p12
+*.ipa
+.DS_Store

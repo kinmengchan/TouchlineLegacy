@@ -1,6 +1,6 @@
 # Touchline Legacy • agent entry point
 
-Read Touchline_Legacy_GDD.md, docs/Engineering.md and docs/Backlog.md. Start with TL01 only unless asked otherwise. This is a specification and fixture repository. No Unity project exists yet.
+Read Touchline_Legacy_GDD.md, docs/Engineering.md and docs/Backlog.md. Start with TL01 only unless asked otherwise. The repository root is the Unity project. GDD v0.3 governs mobile delivery order.
 
 Run python tests/reference.py from the root before and after changes. Use Python 3.10+ with no dependencies. Port the rules to pure C# tests. Python is a reference only, never a game runtime dependency. Do not change expectations to hide failures. Treat the GDD as design intent and data as prototype tuning. Record discrepancies in the delivery note.
 
