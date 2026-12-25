@@ -5,6 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/Domain/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Core/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Simulation/**/*.cs" />
   </ItemGroup>
 </Project>

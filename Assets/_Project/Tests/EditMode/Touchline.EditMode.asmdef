@@ -1,0 +1,13 @@
+{
+  "name": "Touchline.EditMode",
+  "references": [
+    "Touchline.Domain",
+    "Touchline.Simulation"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

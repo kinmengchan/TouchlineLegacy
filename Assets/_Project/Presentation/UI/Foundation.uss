@@ -1,0 +1,61 @@
+.screen {
+    flex-grow: 1;
+    background-color: #0a201f;
+    color: #f2f5e9;
+}
+.page {
+    align-self: center;
+    width: 100%;
+    max-width: 490px;
+    flex-grow: 1;
+    padding: 32px 25px;
+}
+.eyebrow, .caption {
+    color: #a4c7bb;
+    font-size: 11px;
+    letter-spacing: 1.6px;
+    -unity-font-style: bold;
+    margin: 0 0 12px 0;
+    padding: 0;
+}
+.eyebrow { margin-bottom: 27px; color: #ccfb6e; }
+.headline, .accent {
+    font-size: 48px;
+    letter-spacing: -2px;
+    -unity-font-style: bold;
+    margin: -5px 0;
+    padding: 0;
+    color: #f2f5e9;
+}
+.accent { color: #ccfb6e; }
+.field {
+    background-color: #124537;
+    min-height: 144px;
+    max-height: 350px;
+    flex-grow: 1;
+    margin: 30px 0;
+    border-radius: 16px;
+    overflow: hidden;
+}
+.page Button {
+    height: 58px;
+    flex-shrink: 0;
+    -unity-text-align: middle-left;
+    -unity-font-style: bold;
+    font-size: 17px;
+    padding: 0 18px;
+    margin: 0 0 10px 0;
+    border-radius: 12px;
+    border-width: 0;
+    justify-content: center;
+    background-image: none;
+}
+.page .primary { background-color: #ccfb6e; color: #102b25; }
+.page .secondary { background-color: #1b3935; color: #f2f5e9; }
+.page Button Label {
+    position: absolute;
+    right: 17px;
+    font-size: 20px;
+}
+.page Button:hover { background-color: #96e6bd; color: #102b25; }
+.page Button:active { background-color: #ffa770; color: #102b25; }

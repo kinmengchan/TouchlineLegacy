@@ -10,6 +10,7 @@ public static class MobileBuild
 {
     public static void Run()
     {
+        FoundationChecks.Validate();
         var target = EditorUserBuildSettings.activeBuildTarget;
         if (target != BuildTarget.Android && target != BuildTarget.iOS)
             throw new InvalidOperationException("Specify -buildTarget Android or iOS.");
@@ -47,7 +48,7 @@ public static class MobileBuild
         var path = target == BuildTarget.Android ? "Builds/Android/Touchline.apk" : "Builds/iOS";
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { "Assets/Scenes/SampleScene.unity" },
+            scenes = FoundationChecks.Scenes,
             target = target,
             locationPathName = path,
             options = BuildOptions.Development

@@ -1,0 +1,9 @@
+{
+  "name": "Touchline.Presentation",
+  "references": [
+    "Touchline.Domain",
+    "Touchline.Gameplay"
+  ],
+  "noEngineReferences": false,
+  "autoReferenced": false
+}

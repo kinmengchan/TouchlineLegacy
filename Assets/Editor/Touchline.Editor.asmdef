@@ -1,0 +1,5 @@
+{
+  "name": "Touchline.Editor",
+  "references": ["Touchline.Presentation"],
+  "includePlatforms": ["Editor"]
+}

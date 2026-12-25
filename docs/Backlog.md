@@ -1,10 +1,11 @@
 # Mobile delivery order
 
-GDD v0.3 §§10 and 13 govern sequencing. Keep ticket IDs stable. Deliver TL08 before the full career systems. Each ticket has its own branch. See TL01.md for actual foundation results.
+GDD v0.3 §§10 and 13 govern sequencing. Keep ticket IDs stable. Deliver TL08 before the full career systems. Each ticket has its own branch. See DevelopmentStatus.md for current checks and TL01.md for the original regression baseline.
 
 | Ticket | Deliverable | Acceptance |
 |---|---|---|
 | TL01 | Headless replay and mobile foundation | Load winger.json as regression data. Check signed margins, both LB variants, safe, intercepted and missed releases, and duplicate 600-tick hashes. Run NUnit and smoke-build Android and iOS. |
+| TL-001 | Unity project foundation | Validate assembly boundaries and five portrait scenes, test Bootstrap and navigation, build Android and export iOS. See DevelopmentStatus.md. |
 | TL02 | First playable movement | 87th minute, 1–1, carrier and winger against defender plus keeper. Compare wide and inside lanes, manual and automatic movement, and a decoy that stays in 2D. |
 | TL03 | Continuous 2D → 3D → 2D chain | Reachable meaningful opportunity triggers once. Routine and unreachable balls trigger zero times. Preserve state and held run, require fresh action. Test shoot, return pass, dribble, interception, timeout, 36 ticks in four seconds, immediate resume, untimed mode and recovery. |
 | TL04 | Winger expansion and coaching | Mirror pressure in five against four plus keeper. Check shoulder scan independent of torso, eye and overhead replay, ignored run credit, unchanged grade after poor execution and identical results without rendering. |

@@ -1,0 +1,8 @@
+{
+  "name": "Touchline.Infrastructure",
+  "references": [
+    "Touchline.Domain"
+  ],
+  "noEngineReferences": false,
+  "autoReferenced": false
+}

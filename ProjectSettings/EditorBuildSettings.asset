@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
+    path: Assets/_Project/Scenes/Bootstrap.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/_Project/Scenes/MainMenu.unity
+    guid: 4b8394529a6b24d06a5954ca34bbfd77
+  - enabled: 1
+    path: Assets/_Project/Scenes/Match2D.unity
+    guid: f209531cf4b114f1db80ab9b39e5c30c
+  - enabled: 1
+    path: Assets/_Project/Scenes/InteractiveMoment3D.unity
+    guid: bd26a8ba8681841a58efe37d1d91ffcb
+  - enabled: 1
+    path: Assets/_Project/Scenes/CharacterCreator.unity
+    guid: 57ded6441cdcb4282ab58bdd8b3f9afa
   m_configObjects: {}

@@ -8,17 +8,30 @@ if [[ ! -x "$editor" ]]; then
     echo "Unity $version missing at $editor. Set UNITY_EDITOR to its executable." >&2
     exit 1
 fi
+graphics=(-nographics)
 run_editor() {
-    "$editor" -batchmode -nographics -projectPath "$PWD" -logFile "$PWD/Logs/$1.log" "${@:2}" || {
+    "$editor" -batchmode ${graphics[@]+"${graphics[@]}"} -projectPath "$PWD" -logFile "$PWD/Logs/$1.log" "${@:2}" || {
         local result=$?
         tail -n 60 "Logs/$1.log" >&2
         return "$result"
     }
 }
 case "${1:-}" in
-    EditMode|PlayMode)
+    Validate|Compile)
+        run_editor "$1" -quit -executeMethod "FoundationChecks.$1"
+        grep -E 'Touchline (compilation|validation) passed' "Logs/$1.log"
+        ;;
+    EditMode|PlayMode|Capture)
+        mode=$1
+        filter=()
+        if [[ "$1" == Capture ]]; then
+            mode=PlayMode
+            graphics=()
+            export TOUCHLINE_CAPTURE=1
+            filter=(-testFilter SceneFlowTests.CaptureMenu)
+        fi
         xml="$PWD/Logs/$1-$$.xml"
-        run_editor "$1" -runTests -testPlatform "$1" -testResults "$xml"
+        run_editor "$1" -runTests -testPlatform "$mode" -testResults "$xml" ${filter[@]+"${filter[@]}"}
         python3 - "$xml" <<'PY'
 import sys, xml.etree.ElementTree as ET
 run = ET.parse(sys.argv[1]).getroot()
@@ -39,5 +52,5 @@ PY
         fi
         run_editor "$1" -quit -buildTarget "$1" -executeMethod MobileBuild.Run
         ;;
-    *) echo "Usage: $0 EditMode|PlayMode|Android|iOS" >&2; exit 2 ;;
+    *) echo "Usage: $0 Validate|Compile|EditMode|PlayMode|Capture|Android|iOS" >&2; exit 2 ;;
 esac

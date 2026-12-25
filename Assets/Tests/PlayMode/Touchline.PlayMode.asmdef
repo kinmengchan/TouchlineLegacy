@@ -1,5 +1,0 @@
-{
-  "name": "Touchline.PlayMode",
-  "references": ["Touchline.Domain"],
-  "optionalUnityReferences": ["TestAssemblies"]
-}

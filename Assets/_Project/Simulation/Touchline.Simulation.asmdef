@@ -1,0 +1,8 @@
+{
+  "name": "Touchline.Simulation",
+  "references": [
+    "Touchline.Domain"
+  ],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

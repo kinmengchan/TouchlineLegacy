@@ -26,6 +26,8 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+      - run: scripts/unity.sh Validate
+      - run: scripts/unity.sh Compile
       - run: scripts/unity.sh EditMode
       - run: scripts/unity.sh PlayMode
       - run: scripts/unity.sh Android

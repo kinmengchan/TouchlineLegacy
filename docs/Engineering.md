@@ -2,7 +2,7 @@
 
 ## Runtime boundary
 
-GDD v0.3 §§3, 10, 13–15 govern this target architecture. See TL01.md for implemented scope.
+GDD v0.3 §§3, 10, 13–15 govern this target architecture. See DevelopmentStatus.md for current scope and TL01.md for the original regression baseline.
 
 Use one offline Unity 6.7 LTS Universal 3D project for Android and iOS. Build Android first and verify iOS in the foundation milestone. Touchline.Domain is shared source between Unity and the headless runner. Split match, decision, career and world into pure assemblies as they grow. Unity adapters translate Input System touches to intents and snapshots to the top-down pitch or Cinemachine eye camera. UI Toolkit and USS present career screens. Animator and Timeline follow match events. Convert authored ScriptableObject settings to domain values. Preload reusable Addressables before kick-off and release after the fixture. JSON remains portable fixture data.
 
