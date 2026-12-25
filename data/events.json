@@ -1,0 +1,892 @@
+[
+  {
+    "id": "court0",
+    "arc": "court",
+    "slot": 1,
+    "title": "Floodlights",
+    "beat": "An organiser is one player short. Your boots are still wet from training.",
+    "location": "Lantern Court",
+    "time": "Wed PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "court1",
+    "arc": "court",
+    "slot": 2,
+    "title": "The return fixture",
+    "beat": "The court final clashes with a showcase. Both organisers want your answer tonight.",
+    "location": "Lantern Court",
+    "time": "Any",
+    "requiresAny": [
+      "court0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "court2",
+    "arc": "court",
+    "slot": 3,
+    "title": "Play for the court",
+    "beat": "Win space with a wall pass on the narrow side.",
+    "location": "Lantern Court",
+    "time": "Any",
+    "requiresAny": [
+      "court1"
+    ],
+    "excludes": [
+      "court3"
+    ],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "court3",
+    "arc": "court",
+    "slot": 3,
+    "title": "Attend the showcase",
+    "beat": "Isolate the fullback in front of a scout.",
+    "location": "Lantern Court",
+    "time": "Any",
+    "requiresAny": [
+      "court1"
+    ],
+    "excludes": [
+      "court2"
+    ],
+    "effect": {
+      "attention": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "court4",
+    "arc": "court",
+    "slot": 4,
+    "title": "The Monday review",
+    "beat": "Your coach rewinds the moment you could have released the ball.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "court2",
+      "court3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "court2",
+      "court3"
+    ]
+  },
+  {
+    "id": "court5",
+    "arc": "court",
+    "slot": 5,
+    "title": "Final touch",
+    "beat": "Beat pressure twice in three rondos.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "court4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Body feint"
+    },
+    "callbackFrom": [
+      "court2",
+      "court3"
+    ]
+  },
+  {
+    "id": "press0",
+    "arc": "press",
+    "slot": 1,
+    "title": "An open microphone",
+    "beat": "A host asks who missed the marking assignment.",
+    "location": "Radio booth",
+    "time": "Tue PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "press1",
+    "arc": "press",
+    "slot": 2,
+    "title": "The edited clip",
+    "beat": "A teammate says the broadcast cut out your defence of them.",
+    "location": "Radio booth",
+    "time": "Any",
+    "requiresAny": [
+      "press0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "press2",
+    "arc": "press",
+    "slot": 3,
+    "title": "Go on record",
+    "beat": "Show the match tape publicly. The archive loses its private status.",
+    "location": "Radio booth",
+    "time": "Any",
+    "requiresAny": [
+      "press1"
+    ],
+    "excludes": [
+      "press3",
+      "film2"
+    ],
+    "effect": {
+      "attention": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "press3",
+    "arc": "press",
+    "slot": 3,
+    "title": "Speak in the dressing room",
+    "beat": "Bring the group together and keep the footage in house.",
+    "location": "Radio booth",
+    "time": "Any",
+    "requiresAny": [
+      "press1"
+    ],
+    "excludes": [
+      "press2"
+    ],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "press4",
+    "arc": "press",
+    "slot": 4,
+    "title": "A difficult replay",
+    "beat": "The captain asks what you could have done sooner.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "press2",
+      "press3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "press2",
+      "press3"
+    ]
+  },
+  {
+    "id": "press5",
+    "arc": "press",
+    "slot": 5,
+    "title": "Cover the gap",
+    "beat": "Track a late runner before the cross on two attempts.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "press4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Cover call"
+    },
+    "callbackFrom": [
+      "press2",
+      "press3"
+    ]
+  },
+  {
+    "id": "film0",
+    "arc": "film",
+    "slot": 1,
+    "title": "Empty stands",
+    "beat": "A curator finds a family reel with the final minute missing.",
+    "location": "Archive",
+    "time": "Sun PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "film1",
+    "arc": "film",
+    "slot": 2,
+    "title": "A second camera",
+    "beat": "A supporter offers a recording subject to how it is shared.",
+    "location": "Archive",
+    "time": "Any",
+    "requiresAny": [
+      "film0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "film2",
+    "arc": "film",
+    "slot": 3,
+    "title": "Private viewing",
+    "beat": "Keep the reel sealed. Exclusive public disclosure becomes unavailable.",
+    "location": "Archive",
+    "time": "Any",
+    "requiresAny": [
+      "film1"
+    ],
+    "excludes": [
+      "film3",
+      "press2"
+    ],
+    "effect": {
+      "bond": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "film3",
+    "arc": "film",
+    "slot": 3,
+    "title": "Community screening",
+    "beat": "Invite local players to reconstruct the missing minute.",
+    "location": "Archive",
+    "time": "Any",
+    "requiresAny": [
+      "film1"
+    ],
+    "excludes": [
+      "film2"
+    ],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "film4",
+    "arc": "film",
+    "slot": 4,
+    "title": "The reverse angle",
+    "beat": "A defender explains why the obvious pass was bait.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "film2",
+      "film3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "film2",
+      "film3"
+    ]
+  },
+  {
+    "id": "film5",
+    "arc": "film",
+    "slot": 5,
+    "title": "Read the trap",
+    "beat": "Identify the spare player after two changes of angle.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "film4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Disguised pass"
+    },
+    "callbackFrom": [
+      "film2",
+      "film3"
+    ]
+  },
+  {
+    "id": "partner0",
+    "arc": "partner",
+    "slot": 1,
+    "title": "A striker stays late",
+    "beat": "Your teammate has gone three matches without scoring.",
+    "location": "Training ground",
+    "time": "Thu PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "partner1",
+    "arc": "partner",
+    "slot": 2,
+    "title": "The moving target",
+    "beat": "The striker wants one repeatable signal before the next match.",
+    "location": "Training ground",
+    "time": "Any",
+    "requiresAny": [
+      "partner0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "partner2",
+    "arc": "partner",
+    "slot": 3,
+    "title": "Agree a near post signal",
+    "beat": "Send a low ball before the centre back sets.",
+    "location": "Training ground",
+    "time": "Any",
+    "requiresAny": [
+      "partner1"
+    ],
+    "excludes": [
+      "partner3"
+    ],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "partner3",
+    "arc": "partner",
+    "slot": 3,
+    "title": "Agree a delayed cutback",
+    "beat": "Hold the ball until the runner checks away.",
+    "location": "Training ground",
+    "time": "Any",
+    "requiresAny": [
+      "partner1"
+    ],
+    "excludes": [
+      "partner2"
+    ],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "partner4",
+    "arc": "partner",
+    "slot": 4,
+    "title": "A signal misread",
+    "beat": "The opposition fullback recognises your routine. Invent a decoy.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "partner2",
+      "partner3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "partner2",
+      "partner3"
+    ]
+  },
+  {
+    "id": "partner5",
+    "arc": "partner",
+    "slot": 5,
+    "title": "The third runner",
+    "beat": "Create a chance for the midfielder while the striker distracts the marker.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "partner4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Dummy run"
+    },
+    "callbackFrom": [
+      "partner2",
+      "partner3"
+    ]
+  },
+  {
+    "id": "rail0",
+    "arc": "rail",
+    "slot": 1,
+    "title": "Last bus",
+    "beat": "A trialist has lost the team travel pass.",
+    "location": "Station",
+    "time": "Fri PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "rail1",
+    "arc": "rail",
+    "slot": 2,
+    "title": "Two platforms",
+    "beat": "A delayed train leaves time for one stop before curfew.",
+    "location": "Station",
+    "time": "Any",
+    "requiresAny": [
+      "rail0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "rail2",
+    "arc": "rail",
+    "slot": 3,
+    "title": "Escort the trialist",
+    "beat": "Take the long route together and learn their story.",
+    "location": "Station",
+    "time": "Any",
+    "requiresAny": [
+      "rail1"
+    ],
+    "excludes": [
+      "rail3"
+    ],
+    "effect": {
+      "bond": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "rail3",
+    "arc": "rail",
+    "slot": 3,
+    "title": "Call the captain",
+    "beat": "Arrange a lift and go to the tactical meeting.",
+    "location": "Station",
+    "time": "Any",
+    "requiresAny": [
+      "rail1"
+    ],
+    "excludes": [
+      "rail2"
+    ],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "rail4",
+    "arc": "rail",
+    "slot": 4,
+    "title": "A seat on the bench",
+    "beat": "The trialist starts ahead of you. Watch how their marker turns.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "rail2",
+      "rail3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "rail2",
+      "rail3"
+    ]
+  },
+  {
+    "id": "rail5",
+    "arc": "rail",
+    "slot": 5,
+    "title": "Ten minutes left",
+    "beat": "Exploit the tired defender after coming on as a substitute.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "rail4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Fresh legs"
+    },
+    "callbackFrom": [
+      "rail2",
+      "rail3"
+    ]
+  },
+  {
+    "id": "shirt0",
+    "arc": "shirt",
+    "slot": 1,
+    "title": "A familiar number",
+    "beat": "A kit attendant offers a number remembered by supporters.",
+    "location": "Kit room",
+    "time": "Mon PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "shirt1",
+    "arc": "shirt",
+    "slot": 2,
+    "title": "A name on the wall",
+    "beat": "An academy child asks if you will recreate a famous celebration.",
+    "location": "Kit room",
+    "time": "Any",
+    "requiresAny": [
+      "shirt0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "shirt2",
+    "arc": "shirt",
+    "slot": 3,
+    "title": "Wear the number",
+    "beat": "Accept the attention and dedicate the debut to the old team.",
+    "location": "Kit room",
+    "time": "Any",
+    "requiresAny": [
+      "shirt1"
+    ],
+    "excludes": [
+      "shirt3"
+    ],
+    "effect": {
+      "attention": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "shirt3",
+    "arc": "shirt",
+    "slot": 3,
+    "title": "Pick a blank page",
+    "beat": "Choose an unused number and host a youth session.",
+    "location": "Kit room",
+    "time": "Any",
+    "requiresAny": [
+      "shirt1"
+    ],
+    "excludes": [
+      "shirt2"
+    ],
+    "effect": {
+      "bond": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "shirt4",
+    "arc": "shirt",
+    "slot": 4,
+    "title": "The song changes",
+    "beat": "A new chant begins after an assist instead of a goal.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "shirt2",
+      "shirt3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "shirt2",
+      "shirt3"
+    ]
+  },
+  {
+    "id": "shirt5",
+    "arc": "shirt",
+    "slot": 5,
+    "title": "A different ending",
+    "beat": "Create space for the far winger without receiving the pass.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "shirt4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Blindside run"
+    },
+    "callbackFrom": [
+      "shirt2",
+      "shirt3"
+    ]
+  },
+  {
+    "id": "move0",
+    "arc": "move",
+    "slot": 1,
+    "title": "A sealed envelope",
+    "beat": "A derby rival requests a private trial.",
+    "location": "Agent office",
+    "time": "Sat PM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "move1",
+    "arc": "move",
+    "slot": 2,
+    "title": "Window closing",
+    "beat": "Your current coach offers a smaller contract with more minutes.",
+    "location": "Agent office",
+    "time": "Any",
+    "requiresAny": [
+      "move0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "move2",
+    "arc": "move",
+    "slot": 3,
+    "title": "Take the rival trial",
+    "beat": "Face former teammates under an unfamiliar pressing system.",
+    "location": "Agent office",
+    "time": "Any",
+    "requiresAny": [
+      "move1"
+    ],
+    "excludes": [
+      "move3"
+    ],
+    "effect": {
+      "attention": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "move3",
+    "arc": "move",
+    "slot": 3,
+    "title": "Stay for the rebuild",
+    "beat": "Help an academy fullback settle in the first team.",
+    "location": "Agent office",
+    "time": "Any",
+    "requiresAny": [
+      "move1"
+    ],
+    "excludes": [
+      "move2"
+    ],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "move4",
+    "arc": "move",
+    "slot": 4,
+    "title": "The first derby",
+    "beat": "A supporter asks what loyalty means after your decision.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "move2",
+      "move3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "move2",
+      "move3"
+    ]
+  },
+  {
+    "id": "move5",
+    "arc": "move",
+    "slot": 5,
+    "title": "Keep your head",
+    "beat": "Escape a pressing trap without a rushed forward ball.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "move4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Shield turn"
+    },
+    "callbackFrom": [
+      "move2",
+      "move3"
+    ]
+  },
+  {
+    "id": "home0",
+    "arc": "home",
+    "slot": 1,
+    "title": "An unopened letter",
+    "beat": "A relative admits they never saw your first start.",
+    "location": "Family table",
+    "time": "Sun AM",
+    "requiresAny": [],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "home1",
+    "arc": "home",
+    "slot": 2,
+    "title": "One free evening",
+    "beat": "The coach schedules optional film study during a reunion.",
+    "location": "Family table",
+    "time": "Any",
+    "requiresAny": [
+      "home0"
+    ],
+    "excludes": [],
+    "effect": {
+      "chemistry": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "home2",
+    "arc": "home",
+    "slot": 3,
+    "title": "Cook together",
+    "beat": "Listen to how the family remembers your first match.",
+    "location": "Family table",
+    "time": "Any",
+    "requiresAny": [
+      "home1"
+    ],
+    "excludes": [
+      "home3"
+    ],
+    "effect": {
+      "bond": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "home3",
+    "arc": "home",
+    "slot": 3,
+    "title": "Study with the coach",
+    "beat": "Record a short tactical lesson to share later.",
+    "location": "Family table",
+    "time": "Any",
+    "requiresAny": [
+      "home1"
+    ],
+    "excludes": [
+      "home2"
+    ],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": []
+  },
+  {
+    "id": "home4",
+    "arc": "home",
+    "slot": 4,
+    "title": "A question at breakfast",
+    "beat": "A younger relative asks why you ran away from goal.",
+    "location": "Training ground",
+    "time": "Mon AM",
+    "requiresAny": [
+      "home2",
+      "home3"
+    ],
+    "excludes": [],
+    "effect": {
+      "trust": 3
+    },
+    "callbackFrom": [
+      "home2",
+      "home3"
+    ]
+  },
+  {
+    "id": "home5",
+    "arc": "home",
+    "slot": 5,
+    "title": "Teach the run",
+    "beat": "Recreate an opening for a teammate and explain the marker movement.",
+    "location": "Practice pitch",
+    "time": "Any",
+    "requiresAny": [
+      "home4"
+    ],
+    "excludes": [],
+    "effect": {
+      "mastery": "Mentor session"
+    },
+    "callbackFrom": [
+      "home2",
+      "home3"
+    ]
+  }
+]
