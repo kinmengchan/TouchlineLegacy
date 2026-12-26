@@ -67,3 +67,63 @@ For this playtest, default to Guided timing. Run the approach at half speed. Sto
 ## Guided follow-up · 26 December 2026
 
 Open a single untimed On Ball decision in Guided after a controlled touch. Require No. 7 to own the ball, preserve the existing state and camera, and validate reach again on release. Replace the completed contact with a fresh input target. Preserve earlier positions in shot review. Pass and Shoot reuse existing ground trajectories. For this practice preview, Dribble is a directed carry and Shield is a tap to move away from pressure. Both use the receiving recovery duration and movement tuning. This is a limited preview of GDD §03. The live duel still requires continuous stick steering and held shielding.
+
+## Guided finishing · 26 December 2026
+
+The owner requested top corners, Finesse, Power, Trivela and adjustable strength. Offer them as a Guided practice comparison in both decision phases. Normal and Power are direct strikes. Finesse and Trivela bend in opposite directions for a given foot. The grid stores a target independently of effort and method. Dragging Shoot retains the quick gesture. Standard and Untimed keep the quick controls. Keep the GDD's match loadout and progression rules separate. The practice palette does not implement the proposed Chip or award skills.
+
+Use millimetres and fixed ticks for ball positions. Calculate flight from launch position, chosen target, speed, signed bend and gravity. Sample height for blocks and saves, and carry it through replay. The simplified model has no aerodynamic drag, physical rebounds, frame ricochets or keeper dives. The live steering fixture contains provisional speed, bend and reach settings.
+
+## 11v11 exhibition and review · 26 December 2026
+
+Use the existing InteractiveMoment3D scene as a match centre. Keep the original Glasswater drill and tests independently runnable. FullMatch owns a 60 Hz integer-position simulation, seeded decisions, formation slots, restarts, clock and the state needed to continue a fixture. Speed changes the number of steps consumed, not the step size. MatchScreen maps user commands, pause, review and tactical rendering to that state. Take a separate local snapshot of the exhibition. Practice never replaces it. The new review marks are independent of the city profile.
+
+Use the supplied FBX copies, with a shared URP banded shader, runtime hip, knee and shoulder pivots and goal geometry. Keep rendering poses separate from contact distances. The stadium crowd is procedural. The two teams use distinct solid circles on the tactical pitch. Review and exhibition are practice features while the full simulation and asset tickets remain open.
+
+Key moments delegates routine play with a four-minute interval between ordinary prompts. Calls, restarts and active combinations may demand a quicker decision. Test this against the manual involvement setting. The 12 review starts, tuning, rule shortcuts and ratings are provisional.
+
+## Exhibition keeper and rebounds · 26 December 2026
+
+The keeper waits for the reaction window and estimates the incoming line from the observed ball displacement. The shot target stays in the flight calculation. Contact pace, height and lateral reach determine a catch or parry. The parry starts a new flight in the same 60 Hz simulation, retaining the offside snapshot until possession changes. The recovery timer and loose ball are serializable so reloading preserves the race. A shootout ends each kick on the save. The timing and reach thresholds are prototype tuning. The guided two-on-one drill still has its own keeper.
+
+## Exhibition standing challenges · 26 December 2026
+
+Use a single standing attempt over eight simulation ticks. Each tick tests the current distance. A miss consumes 42 recovery ticks and clears the old stride immediately. Jockey can open one further decision when goal-side and close. Screen targets the line to the keeper, allowing the regular flight simulation to decide interception. Keep pokes distinct from keeper parries so a defender recovering the ball gets an attacking choice without second-shot credit. Append new enum entries to retain earlier saved values and review flags. These timings are prototype tuning.
+
+## Match controls and player meshes · 26 December 2026
+
+Pass weight and target are independent inputs. The same simulation resolves interception for a selected runner and an AI delivery. A push is a recoverable loose ball with its own accounting. It earns neither a pass nor a keeper rebound. The referee keeps the original foul position for two seconds of advantage and applies deferred bookings at a stoppage. The values are playtest tuning.
+
+Use original geometry generated in Unity for this review. Each articulated segment has one vertex-coloured mesh. Preserve all source models and separate the character silhouettes from simulation reach. This version has procedural joints and a small set of face and hair variations. Production skinning, age progression and motion capture remain outside this pass.
+
+## Cel-shaded squad · 26 December 2026
+
+Use the same runtime player meshes and poses for the studio, guided drill and match. The head pivots separately from the spine and each boot pivots around its ankle. Surface colour comes from the mesh, with a vertex alpha flag for the softer face lighting. The Stadium shader separates player shading, scenery and studio background by material. The outline uses the surface angle to the camera to avoid a second geometry pass. Keep the authoritative player position, reach, ball and clock in the domain assembly. Studio time drives only its preview pose.
+
+## Smoother character geometry · 26 December 2026
+
+Generate the skull, cheeks, chin, nose and sockets as one continuous surface. Evaluate the same surface for eyes and linework. Curve the hair sections and jersey graphics around the model. Cache one immutable portrait mesh per appearance within EyeView, with independent transforms for pose and gaze. Keep simulation contacts and camera distances unchanged. Check profile and front view together to catch floating details.
+
+## Glasswater No. 7 skin · 26 December 2026
+
+Author the prototype in Blender and keep its editable source outside Assets. Unity imports one vertex-coloured FBX with 12 bones. Binding the bones to the existing pivots once in rest pose preserves replay timing, camera framing and ball contacts. Knee offsets establish the forward axis during import. The shader and kit lighting are shared with the squad. The procedural player remains available if the asset or required bones are missing. This retains extra disabled geometry for one player. Assess memory, LODs and physical device frame times before expanding to all 22.
+
+## Facial animation · 26 December 2026
+
+Keep the second Glasswater portrait as the neutral mesh. Animate the eyelids, brows and mouth with independent FBX blend shapes. Each presentation update sets absolute channel weights from the studio clock or match tick. Exiting a preview or replay cannot add offsets to the base pose. No RNG calls, collision changes or save fields are required.
+
+## Shared facial features and club identity · 26 December 2026
+
+Use the same feature indices and named blend shapes for the detailed winger and a lighter shared squad head. Eye, jaw, nose, brow and mouth shape plus two hair channels are independent from the seven expression channels. Each actor owns its own weights and kit colours. The common geometry remains immutable.
+
+Keep the current fixture's 32 starter and reserve presets stable. Bind the visible player from BreakActor.id, including after substitutions. A match slot and a printed shirt number are presentation details. For a permanent replacement the roster integration calls FootballerLook.RegisterReplacement with the fixture registration, a stable player GUID and an initial validated nine-character code. Remember that GUID's first face across departures and returns. Do not call the registration method on scene load. A separate local key stores the user's explicitly saved choices. The current exhibition has one user profile. Future career saves need their own namespace and clip snapshots before enabling live transfers.
+
+## Exhibition records and animation · 26 December 2026
+
+Use an isolated, versioned exhibition ledger. A stable identity resolves the original ratings and age. After Hours remains the sole owner of its connection decisions. Snapshot participating identities, ages and looks once per completed full fixture, using a fixture ID that survives resume. Store an active ID alongside existing match JSON so old saves can obtain an ID without changing the simulation format. Keep the records separate from eventual SQLite career saves. Current ratings are display data. The season count uses GDD §08's 14 league fixtures while the exhibition still has one opponent.
+
+Sample contact poses from the existing simulation tick. Let the aim panel prepare a shot using presentation time. A strike starts immediately. The rig can adjust visual offsets without writing the simulated ball, random state or outcomes. Compare equal simulated times at 30 and 60 samples per second.
+
+## Scorer presentation · 26 December 2026
+
+Share one tick-based rig sampler between Player Studio and scored goals. The existing two-second frozen hold controls live playback. Practice uses a presentation clock because the domain is finished. Skip consumes only the remaining frozen steps in a live fixture. Store the favourite separately from roster identity and match state. These eight original solo routines are a provisional art selection under GDD §20.

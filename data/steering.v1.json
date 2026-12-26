@@ -8,7 +8,10 @@
   "play": {
     "receive": {
       "cushion": 240, "push": 2700, "step": 145, "shot": 390, "pass": 250,
-      "adjustTicks": 5, "footOffset": 180, "approachTicks": 36
+      "adjustTicks": 5, "footOffset": 180, "approachTicks": 36,
+      "powerPercent": 128, "finessePercent": 88, "trivelaPercent": 98,
+      "finesseBend": 1650, "trivelaBend": 1350,
+      "blockHeight": 1750, "saveHeight": 2210
     },
     "rating": 75, "settle": 18, "strike": 6, "shotRange": 17500,
     "contact": 650, "catchRadius": 1400, "keeperStep": 55,

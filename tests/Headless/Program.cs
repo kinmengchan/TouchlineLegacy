@@ -229,4 +229,75 @@ foreach (var group in rows.GroupBy(s => s.arc == "press" ? "film" : s.arc))
 Check(paths.Count == 192 && paths.Any(a => paths.Any(b => a.Union(b).Count() == 48)), "family collection");
 Console.WriteLine("PASS: replays, recovery and 192 complete paths");
 
+var kick=FullMatch.Start(872101,Situation.Penalty);
+kick.Choose(MatchAction.Shoot,-850,1000,75,ShotMethod.Power);
+for(int f=0;f<200;f++) kick.Step();
+Check(kick.finished && kick.goals[0]==1,"penalty high left");
+foreach (var sample in Enum.GetValues<Situation>())
+{
+    var game=FullMatch.Start(872101,sample);
+    if(game.Practice)
+    {
+        var demo=FullMatch.Start(game.seed,sample);
+        for(int i=0;i<1200 && !demo.pending && !demo.finished;i++) demo.Step();
+        if(sample==Situation.Rebound) Check(demo.secondChance && demo.parries==1,"second chance after parry");
+        Check(demo.pending && (sample!=Situation.Aerial || demo.inAir),"practice prompt "+sample);
+        Console.WriteLine($"REVIEW {sample} tick {demo.tick} pending {demo.pending} air {demo.inAir} {demo.news}");
+    }
+    game.delegated=true;
+    for(int frame=0;frame<410000 && !game.finished;frame++)
+    {
+        if (game.interval) game.NextHalf();
+        game.Step();
+    }
+    Console.WriteLine($"{sample} {game.tick} {game.goals[0]}-{game.goals[1]} shots {game.shots[0]}/{game.shots[1]} passes {game.passes[0]}/{game.passes[1]} {game.news}");
+    Check(game.finished && game.squad.Length==22,"Full-match lifecycle "+sample);
+}
+
+for(int seed=872102;seed<=872108;seed++)
+{
+    var game=FullMatch.Start(seed);
+    game.keyMoments=seed%2==0;
+    int prompts=0;
+    for(int frame=0;frame<410000 && !game.finished;frame++)
+    {
+        if(game.interval) game.NextHalf();
+        if(game.pending)
+        {
+            prompts++;
+            var action=game.defending ? MatchAction.Tackle :
+                game.restart==Restart.Penalty ? MatchAction.Shoot : MatchAction.Pass;
+            Check(game.Choose(action),"decision accepted");
+        }
+        game.Step();
+    }
+    Console.WriteLine($"Fixture {seed}: {game.goals[0]}-{game.goals[1]} shots {game.shots[0]}/{game.shots[1]} passes {game.passes[0]}/{game.passes[1]} decisions {prompts}, cautions {game.cards.Sum()}");
+    Check(prompts<(game.keyMoments ? 50 : 300),"repeated prompt regression");
+    Check(game.finished && game.period==2 && game.tick>=90*3600 && prompts>0,"full time and player actions");
+}
+// Optional long run. A resumed fixture must reproduce every ball position and the entire final save.
+if (args.Contains("--paired-matches"))
+{
+    var options = new JsonSerializerOptions { IncludeFields = true };
+    for (int seed = 872101; seed < 872121; seed++)
+    {
+        var live = FullMatch.Start(seed);
+        var resumed = FullMatch.Start(seed);
+        live.delegated = resumed.delegated = true;
+        for (int frame = 0; frame < 410000 && !live.finished; frame++)
+        {
+            if (live.interval) { live.NextHalf(); resumed.NextHalf(); }
+            if (frame == 60000 || frame == 240000)
+                resumed = JsonSerializer.Deserialize<FullMatch>(JsonSerializer.Serialize(resumed, options), options)!;
+            live.Step();
+            resumed.Step();
+            if (live.x != resumed.x || live.y != resumed.y || live.tick != resumed.tick ||
+                live.team != resumed.team || live.goals[0] != resumed.goals[0] || live.goals[1] != resumed.goals[1])
+                throw new Exception($"Resume divergence seed {seed} frame {frame}");
+        }
+        Check(live.finished && JsonSerializer.Serialize(live, options) == JsonSerializer.Serialize(resumed, options),
+            $"Final save mismatch seed {seed}");
+        Console.WriteLine($"Paired {seed} passed {live.goals[0]}-{live.goals[1]}");
+    }
+}
 record Story(string id, string arc, int slot, string[] requiresAny, string[] excludes);

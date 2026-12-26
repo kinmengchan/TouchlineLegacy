@@ -1,0 +1,459 @@
+"""Build an original Glasswater winger in an isolated Blender background session.
+Coordinates in millimetres, Y up, Z facing the goal. Only writes staging files.
+"""
+from math import sin, cos, pi, exp, sqrt
+from pathlib import Path
+import sys
+import bpy
+from mathutils import Vector
+
+if not bpy.app.background or bpy.data.filepath:
+    raise RuntimeError("Use background mode with factory startup and no open file")
+bpy.ops.wm.read_factory_settings(use_empty=True)
+squad = "--squad-head" in sys.argv
+asset = "SquadHead" if squad else "Glasswater07"
+out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
+out.mkdir(exist_ok=True, parents=True)
+vertices, faces, colours, weights = [], [], [], []
+joints = {}
+
+
+def xyz(x, y, z):
+    return x / 1000, -z / 1000, y / 1000
+
+
+def joint(name, parent, x, y, z=0):
+    joints[name] = (parent, xyz(x, y, z))
+    return name
+
+
+def point(pos, tint, bone):
+    vertices.append(xyz(*pos))
+    colours.append(tint)
+    weights.append(bone(pos[1]) if callable(bone) else {bone: 1})
+    return len(vertices) - 1
+
+
+def blend(a, b, centre, width):
+    def skinning(y):
+        t = min(1, max(0, .5 + (y-centre)/width))
+        return {a: t, b: 1-t}
+    return skinning
+
+
+def surface(rows, tint, bone, closed=True, flip=False):
+    previous = None
+    for row in rows:
+        ring = [point(p, tint, bone) for p in row]
+        if previous:
+            for j in range(0 if closed else 1, len(ring)):
+                quad = [previous[j-1], previous[j], ring[j], ring[j-1]]
+                faces.append(quad[::-1] if flip else quad)
+        previous = ring
+
+
+def loft(bone, tint, rows, x=0, n=24):
+    # Height, half-width, depth radius, forward shift and lateral shift.
+    surface([[(x+dx+w*sin(i*2*pi/n), y, z+d*cos(i*2*pi/n))
+              for i in range(n)] for y,w,d,z,dx in rows], tint, bone)
+
+
+def oval(bone, tint, x,y,z, w,h,d, n=16):
+    loft(bone, tint, [(y+h*sin(t), w*cos(t), d*cos(t), z, 0)
+                      for t in [(i-5)*.312 for i in range(11)]], x, n)
+
+
+def strip(bone, tint, coords, depth, reverse=False):
+    # Project an ink stroke onto the underlying contour.
+    surface([[(x, y, depth(x,y)) for x,y in pair] for pair in zip(*coords)],
+            tint, bone, False, reverse)
+
+
+ink, hair, sheen = 0x100F24, 0x191934, 0x55649C
+skin, shade, lip = 0xF4A673, 0xCF704F, 0x772F32
+blue, navy, mint, white, gold = 0x1454AA, 0x09204B, 0x28F2D1, 0xFFF7E7, 0xFFC345
+body = joint("Spine", None, 0,962)
+head = joint("Head", body, 0,1520)
+
+# Jaw, cheekbones and brow. Sculpt the nose directly into the face.
+profile = [(1526,4,7,65),(1531,21,27,52),(1540,37,49,35),
+           (1558,62,72,17),(1576,73,87,5),(1603,82,95,0),
+           (1623,90,98,-2),(1650,92,100,-5),(1674,94,104,-6),
+           (1700,94,105,-7),(1738,88,102,-8),(1775,66,77,-10),(1799,1,2,-8)]
+
+
+def section(rows, y):
+    for a,b in zip(rows, rows[1:]):
+        if y <= b[0]:
+            t = (y-a[0])/(b[0]-a[0])
+            return [u+(v-u)*t for u,v in zip(a[1:], b[1:])]
+    return rows[-1][1:]
+
+
+def sculpt(x,y):
+    return (12*exp(-(x/9)**2-((y-1607)/10)**2)
+            + 8*exp(-(x/8)**2-((y-1621)/23)**2)
+            - 4*exp(-((abs(x)-40)/24)**2-((y-1640)/14)**2)
+            + 2*exp(-((abs(x)-45)/26)**2-((y-1612)/14)**2)
+            + 4*exp(-(x/26)**2-((y-1581)/9)**2))
+
+
+def skull(y):
+    # Filter the profile slope so cheek and jaw normals change gradually.
+    return [sum(values)/5 for values in zip(*(section(profile,max(1526,min(1799,y+i)))
+                                             for i in (-6,-3,0,3,6)))]
+
+
+def face(x,y):
+    w,d,z = skull(y)
+    return z+d*sqrt(max(0,1-(x/w)**2))+sculpt(x,y)
+
+
+rings = []
+angles = [(i-32)*pi/64 for i in range(64)] + [pi/2+i*pi/24 for i in range(24)]
+if squad:
+    angles = angles[::2]
+for y in sorted(set([r[0] for r in profile]+list(range(1546,1678,6 if squad else 3)))):
+    w,d,z = skull(y)
+    rings.append([(w*sin(a),y,z+d*cos(a)+(sculpt(w*sin(a),y) if cos(a)>0 else 0))
+                  for a in angles])
+surface(rings,skin,head)
+skull_end = len(vertices)
+if not squad:
+    loft(body,skin,[(1450,71,65,-10,0),(1490,55,55,-9,0),(1517,52,53,-11,0),
+                (1558,55,57,-12,0),(1600,57,53,-13,0)])
+features = {}
+for s in (-1,1):
+    oval(head,skin,91*s,1612,-6,17,32,16)
+    oval(head,shade,97*s,1615,4,10,21,10)
+    oval(head,0x9D483A,99*s,1612,9,6,11,6)
+    oval(head,skin,96*s,1606,13,5,7,4)
+    oval(head,skin,99*s,1622,11,6,4,5)
+
+    # strip emits lower and upper vertices in pairs. Record their role at creation.
+    def line(tint, lower, upper, offset):
+        start = len(vertices)
+        strip(head,tint, ([(x*s,y) for x,y in row] for row in (lower,upper)),
+              lambda x,y: face(x,y)+offset, s>0)
+        for index in range(start,len(vertices)):
+            features[index] = (part,s,(index-start)%2==1)
+
+    part = "eye"
+
+    top = [(14,1634),(26,1642),(40,1647),(56,1649),(69,1648)]
+    bottom = [(14,1634),(26,1630),(40,1629),(56,1631),(69,1648)]
+    line(white,bottom,top,1.8)
+    # Concentric elliptical iris patches, clipped under the upper eyelid.
+    for colour,cx,cy,rx,ry,dz in [(ink,39,1639,11,10,3),(0x138592,39,1638,8.8,8,4),
+                                  (ink,39,1641,5.5,6.8,5),(white,35,1643,2.9,2.9,6),
+                                  (mint,43,1633,2.8,1.2,6)]:
+        arc = [pi*i/16 for i in range(17)]
+        line(colour, *[[(cx-rx*cos(a), cy+k*ry*sin(a)) for a in arc] for k in (-1,1)], dz)
+    line(0x412038,[(39,1629),(55,1630),(69,1648)],[(39,1629),(56,1632),(69,1648)],3)
+    part = "crease"
+    line(0xAC5038,[(21,1649),(44,1656),(66,1657)],[(21,1649),(43,1658),(66,1657)],3)
+    part = "lid"
+    line(ink,top,[(14,1634),(26,1645),(40,1651),(57,1654),(74,1649)],6)
+    part = "brow"
+    line(ink,[(12,1650),(23,1652),(49,1663),(64,1667),(77,1664)],
+         [(15,1657),(23,1661),(49,1671),(64,1673),(77,1664)],3)
+    part = "cheek"
+    line(shade,[(19,1624),(42,1622),(54,1626)],[(19,1624),(42,1624),(54,1626)],2)
+    part = "nose"
+    line(lip,[(4,1599),(8,1599),(11,1602)],[(4,1599),(8,1601),(11,1602)],2)
+    part = "mouth"
+    line(lip,[(0,1576),(12,1577),(23,1579+2*s)],[(0,1579),(12,1579),(23,1579+2*s)],2)
+    part = "chin"
+    line(shade,[(0,1570),(10,1572)],[(0,1572),(10,1572)],2)
+
+hair_start = len(vertices)
+# Swept crown and tapered curved locks. Vary the hairline around the temples.
+surface([[(108*sin(a)*cos(t*.86), 1707+107*sin(t)-(1-cos(a))*61*(1-sin(t)),
+           -11+118*cos(a)*cos(t*.86)) for a in angles]
+         for t in [i*.098 for i in range(17)]+[1.825]],hair,head)
+
+
+# Cover the occipital ridge through the full profile rotation.
+oval(head,hair,0,1690,-55,85,111,65,36)
+
+
+def lock(a,b,c,w,d,tint=hair):
+    # Sweep an ellipse normal to the quadratic curve. Transport the short axis
+    # along the bend so the crown keeps its volume as the ends turn outward.
+    a,b,c = map(Vector,(a,b,c))
+    axis = Vector((0,0,1))
+    rows, glint = [], []
+    for i in range(12):
+        t = i/11
+        centre = a*(1-t)**2 + b*(2*t*(1-t)) + c*t*t
+        tangent = ((b-a)*(1-t)+(c-b)*t).normalized()
+        side = axis.cross(tangent).normalized()
+        axis = tangent.cross(side).normalized()
+        scale = .009 + sin(pi*(t+.25)/1.25)**.93
+        def sample(angle, lift=0):
+            return centre + side*(w*scale*sin(angle)) + axis*((d*scale+lift)*cos(angle))
+        rows.append([sample(j*pi/7) for j in range(14)])
+        if 3 <= i <= 7:
+            angle = -.44 + .09*(i-3)
+            glint.append([sample(angle+k*.16*sin((i-3)*pi/4),.65) for k in (-1,1)])
+    if squad:
+        rows = [row[::2] for row in rows[::2]+[rows[-1]]]
+    surface(rows[::-1],tint,head)
+    surface(glint[::-1],sheen,head,False)
+
+
+locks_start = len(vertices)
+for s in (-1,1):
+    lock((s*70,1757,20),(s*104,1710,47),(s*84,1618,54),16,22)
+    lock((s*47,1782,11),(s*94,1766,54),(s*117,1701,15),22,25)
+    lock((s*32,1787,-19),(s*106,1762,-71),(s*123,1688,-85),23,34)
+    lock((s*54,1742,-53),(s*110,1689,-82),(s*107,1628,-96),20,32)
+    lock((s*64,1700,-47),(s*98,1628,-83),(s*85,1575,-53),17,25)
+    lock((s*28,1740,-88),(s*65,1685,-129),(s*85,1600,-90),26,23)
+    lock((s*19,1650,-86),(s*42,1596,-93),(s*56,1555,-68),21,23)
+front_start = len(vertices)
+for data in [
+    ((38,1773,-21),(-24,1848,-58),(-112,1784,-83),25,35),
+    ((44,1775,13),(-6,1850,24),(-98,1810,34),19,26,0x29294F),
+    ((35,1783,42),(-30,1822,90),(-122,1747,67),28,26),
+    ((37,1779,42),(99,1775,79),(105,1698,29),26,24),
+    ((31,1785,58),(74,1758,109),(83,1669,65),21,20,0x2E2E55),
+    ((0,1794,41),(-94,1780,89),(-115,1686,44),29,25),
+    ((22,1803,56),(-64,1786,121),(-82,1664,77),26,23,0x29294F),
+    ((33,1796,71),(-26,1777,131),(-63,1694,103),27,22),
+    ((31,1788,76),(34,1741,133),(56,1680,90),20,18),
+    ((41,1793,72),(-7,1753,147),(-18,1656,106),21,19,0x29294F),
+    ((47,1779,84),(23,1757,138),(10,1693,118),15,15)]:
+    lock(*data)
+
+hair_end = len(vertices)
+if not squad:
+    shirt = [(929,166,113,0,0),(952,170,115,0,0),(982,162,107,0,0),
+             (1010,175,115,0,0),(1070,159,103,0,0),(1150,154,100,0,0),
+             (1240,182,113,2,0),(1320,208,126,4,0),(1360,214,123,1,0),
+             (1410,232,104,-3,0),(1441,214,89,-4,0),(1470,97,76,-5,0),(1475,50,50,-6,0)]
+    loft(body,blue,shirt,n=48)
+    loft(body,navy,[(1448,102,89,-5,0),(1477,82,78,-6,0),(1488,72,72,-6,0),(1489,50,52,-6,0)])
+    loft(body,mint,[(1473,87,81,-6,0),(1481,80,77,-6,0)])
+    oval(body,navy,0,909,0,174,122,118)
+
+
+    def graphic(tint, path, back=False):
+        def depth(x,y):
+            w,d,z,_ = section(shirt,y)
+            return z+(1-2*back)*(d*sqrt(max(0,1-(x/w)**2))+3)
+        rows = []
+        for a,b in zip(path,path[1:]):
+            for i in range(5):
+                y,l,r = [u+(v-u)*i/5 for u,v in zip(a,b)]
+                rows.append([(x,y,depth(x,y)) for x in [l+(r-l)*j/8 for j in range(9)]])
+        surface(rows,tint,body,False,back)
+
+
+    # Shoulder piping, inset collar, club crest and two-tone sleeve trim.
+    graphic(navy,[(1409,-1,1),(1440,-50,50),(1469,-70,70)])
+    for side in (-1,1):
+        graphic(0x52A6DF,[(y,*sorted((a*side,b*side))) for y,a,b in
+                          [(1434,87,88),(1440,98,125),(1451,125,140)]])
+        graphic(navy,[(y,*sorted((a*side,b*side))) for y,a,b in
+                      [(1297,0,1),(1363,82,97),(1409,149,160),(1421,180,181)]])
+    graphic(mint,[(1326,-1,1),(1350,-31,31),(1351,-32,32)])
+    for s in (-1,1):
+        graphic(mint,[(y,*sorted((a*s,b*s))) for y,a,b in
+                      [(1349,0,31),(1415,83,119),(1440,148,185),(1443,172,186)]])
+    graphic(mint,[(1251,83,84),(1273,59,107),(1307,56,110),(1319,83,84)])
+    graphic(navy,[(1274,73,94),(1297,83,84)])
+    for x in (-106,-89,-72):
+        graphic(white,[(1266,x,x+10),(1284,x+6,x+16)])
+    graphic(white,[(1070,15,53),(1288,-83,-44),(1320,-83,-44)],True)
+    graphic(white,[(1319,-80,83),(1357,-80,83)],True)
+
+    for s,suffix in [(-1,"L"),(1,"R")]:
+        x = s*104
+        hip = joint("Hip"+suffix,None,x,901)
+        shin = joint("Shin"+suffix,hip,x,522,8)
+        boot = joint("Boot"+suffix,shin,x,112,8)
+        arm = joint("Arm"+suffix,body,214*s,1420)
+        wrist = joint("Elbow"+suffix,arm,214*s,1130)
+        loft(blend(hip,shin,522,114),skin,[(391,41,44,0,0),(475,55,55,5,0),
+            (510,57,60,10,0),(539,56,63,12,0),(571,61,62,9,0),(654,77,85,3,0),
+            (730,84,97,0,-s*6),(760,71,81,0,-s*7),(792,14,24,0,-s*9)],x)
+        loft(blend(body,hip,862,150),navy,[(690,91,108,0,0),(714,94,110,0,0),
+            (762,96,117,0,-s*6),(800,98,122,0,-s*9),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
+            (956,78,108,0,-s*22)],x)
+        loft(hip,mint,[(692,92,110,0,0),(701,94,111,0,0)],x)
+        loft(shin,blue,[(81,42,43,1,0),(154,37,41,0,0),(202,39,46,-4,0),
+            (320,56,65,-10,0),(389,62,67,-9,0),(452,59,61,2,0),(454,50,54,2,0)],x)
+        for y,col in [(404,mint),(425,navy)]:
+            loft(shin,col,[(y,63,67,-5,0),(y+11,62,66,-4,0)],x)
+        loft(boot,gold,[(24,43,120,62,0),(41,52,129,64,0),(66,53,128,63,0),
+                        (84,51,113,51,0),(106,46,71,12,0),(133,43,49,0,0),(135,31,38,0,0)],x)
+        loft(boot,ink,[(19,42,117,63,0),(29,48,125,63,0)],x)
+        for z in (-28,91,139):
+            for dx in (-23,23):
+                oval(boot,ink,x+dx,18,z,9,16,9,8)
+        # Wrap the instep over the sloping toe box.
+        loft(boot,navy,[(83,26,10,137,0),(91,30,12,119,0),
+                        (102,29,15,89,0),(120,24,15,63,0),(129,22,9,52,0)],x,16)
+        for z,y in [(75,118),(92,108),(111,99)]:
+            oval(boot,white,x,y,z,27,4,4,10)
+        loft(blend(arm,wrist,1130,105),skin,[(881,28,34,19,39*s),(917,29,35,13,39*s),
+            (1030,42,48,5,37*s),(1080,46,50,0,36*s),(1130,41,46,-6,31*s),
+            (1202,53,61,1,24*s),(1272,53,62,0,21*s),(1360,56,58,0,14*s)],214*s)
+        loft(arm,blue,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
+                       (1396,75,94,0,6*s),(1431,65,82,0,0),(1450,39,57,0,-17*s),
+                       (1453,3,7,0,-30*s)],214*s)
+        loft(arm,mint,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
+        if s < 0:
+            loft(arm,gold,[(1273,72,82,0,-19),(1315,71,84,0,-18)],214*s)
+        if s > 0:
+            loft(wrist,white,[(890,32,37,17,0),(938,35,40,12,0)],253*s)
+            loft(wrist,navy,[(900,34,39,16,0),(909,34,40,15,0)],253*s)
+        oval(wrist,skin,254*s,853,24,28,56,42)
+        oval(wrist,skin,235*s,851,54,15,39,18)
+        for i in range(4):
+            z = -3+i*17
+            y = 810+abs(1-i)*6
+            loft(wrist,skin,[(y-33,2,2,z,-17*s),(y-28,9,8,z,-14*s),
+                             (y-9,11,9,z,-3*s),(y+16,11,10,z,0),(y+34,10,10,z,0)],254*s,10)
+
+
+rig = bpy.data.armatures.new("Glasswater")
+armature = bpy.data.objects.new("Rig",rig)
+scene = bpy.context.scene
+scene.collection.objects.link(armature)
+bpy.context.view_layer.objects.active = armature
+bpy.ops.object.mode_set(mode="EDIT")
+for key,(parent,p) in joints.items():
+    bone = rig.edit_bones.new("GW_"+key)
+    bone.head = p
+    bone.tail = (p[0],p[1],p[2]+.06)
+    if parent:
+        bone.parent = rig.edit_bones["GW_"+parent]
+bpy.ops.object.mode_set(mode="OBJECT")
+mesh = bpy.data.meshes.new(asset)
+mesh.from_pydata(vertices,[],faces)
+mesh.update()
+assert not mesh.validate()
+for polygon in mesh.polygons:
+    polygon.use_smooth = True
+attribute = mesh.color_attributes.new(name="Kit",type="BYTE_COLOR",domain="POINT")
+# Alpha is a region tag, leaving the approved RGB values intact.
+for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
+    tag = .5 if tint==skin else 1
+    if hair_start<=i<hair_end:
+        tag = .88 if tint==sheen else .84
+    elif tint==0x138592:
+        tag = .92
+    elif tint in (shade,lip,0xAC5038,0x9D483A):
+        tag = .74
+    colour.color_srgb = (*[(tint>>i & 255)/255 for i in (16,8,0)],tag)
+player = bpy.data.objects.new("Winger",mesh)
+scene.collection.objects.link(player)
+# Keep every vertex in the approved resting mesh. Project each moved feature
+# back onto the cheek or brow, preserving the depth ordering of the ink.
+player.shape_key_add(name="Basis")
+for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
+    key = player.shape_key_add(name=name,from_mix=False)
+    for index,(part,side,upper) in features.items():
+        px,pz,py = vertices[index]
+        x,y,z = px*1000,py*1000,-pz*1000
+        u = abs(x)
+        dy = dx = 0
+        if name.startswith("Blink") and (side<0)==(name=="BlinkL"):
+            lid = 1631 + .007*(u-35)**2
+            if part == "eye":
+                dy = lid-y
+            elif part == "lid":
+                dy = lid-y+(3 if upper else 0)
+            elif part == "crease":
+                dy = -9
+        elif name == "Raise" and part == "brow":
+            dy = 6+8*(1-u/80)
+        elif name == "Knit" and part == "brow":
+            dy = -8+u*.12
+            dx = -side*2
+        elif part == "mouth":
+            if name == "Smile":
+                dx = x*.32
+                dy = 10*(u/23)**2-2
+            elif name == "Frown":
+                dy = 1-8*(u/23)**2
+            elif name == "Open":
+                dy = (1-(u/23)**2)*(2 if upper else -11) - 3*u/23
+        elif name == "Open" and part == "chin":
+            dy = -11
+        elif name == "Smile" and part == "cheek":
+            dy = 3
+        if dx or dy:
+            depth = face(x+dx,y+dy)-face(x,y)
+            key.data[index].co = xyz(x+dx,y+dy,z+depth)
+    assert any((key.data[i].co-mesh.vertices[i].co).length>.001 for i in features), name
+# Identity channels are additive and independent of the seven animation keys.
+# Keep the same anchor points, skeleton and original positions at zero weight.
+for name in ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lift"):
+    key = player.shape_key_add(name=name,from_mix=False)
+    for i,(px,pz,py) in enumerate(vertices[:hair_end]):
+        x,y,z = px*1000,py*1000,-pz*1000
+        part,side,upper = features.get(i,("",0,False))
+        dx = dy = dz = 0
+        if name=="Jaw" and i<skull_end:
+            dx = x*.145*exp(-((y-1554)/31)**2)
+        elif name=="Eyes" and part in ("eye","lid","crease","cheek"):
+            dy = -4*(abs(x)-36)/30
+        elif name=="Brows" and part=="brow":
+            dy = 7-(abs(x)-12)*.21+(3 if upper else 0)
+        elif name=="Nose" and (i<skull_end or part=="nose") and z>70:
+            dz = 9*exp(-(x/11)**2-((y-1608)/11)**2)
+        elif name=="Mouth" and part in ("mouth","chin"):
+            dx = x*.36
+            dy = -3*abs(x)/23
+        elif name=="Crop" and locks_start<=i<hair_end:
+            # Keep a short broken fringe around the temples.
+            dx,dy,dz = -x*.12,(1710-y)*.31,-z*.13
+        elif name=="Lift" and front_start<=i<hair_end:
+            dy = 6+max(0,1770-y)*.52
+            dx = x*.05
+            dz = -max(0,z-65)*.27
+        if part and (dx or dy):
+            dz += face(x+dx,y+dy)-face(x,y)
+        if dx or dy or dz:
+            key.data[i].co = xyz(x+dx,y+dy,z+dz)
+    assert any((key.data[i].co-mesh.vertices[i].co).length>.001 for i in range(hair_end)), name
+player.parent = armature
+player.modifiers.new("Skin","ARMATURE").object = armature
+groups = {k:player.vertex_groups.new(name="GW_"+k) for k in joints}
+for i,influences in enumerate(weights):
+    assert abs(sum(influences.values())-1)<.0001
+    for key,value in influences.items():
+        if value:
+            groups[key].add([i],value,"REPLACE")
+mat = bpy.data.materials.new("Glasswater colours")
+mat.use_nodes = True
+tree = mat.node_tree
+paint = tree.nodes.new("ShaderNodeVertexColor")
+paint.layer_name = "Kit"
+tree.links.new(paint.outputs["Color"],tree.nodes.get("Principled BSDF").inputs["Base Color"])
+mesh.materials.append(mat)
+bpy.ops.export_scene.fbx(filepath=str(out/(asset+".fbx")),object_types={'ARMATURE','MESH'},
+                         use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False,colors_type='LINEAR')
+print(len(mesh.vertices),"vertices",len(mesh.loop_triangles),"triangles")
+scene.world = bpy.data.worlds.new("Studio")
+scene.world.color = (.27,.34,.44)
+bpy.ops.object.camera_add(location=(.49,-1.8,1.62))
+camera = scene.camera = bpy.context.object
+camera.rotation_euler = (Vector((0,0,1.54))-camera.location).to_track_quat('-Z','Y').to_euler()
+camera.data.lens = 104
+for location,power in [((2,-3,4),280),((-2,1,3),210)]:
+    bpy.ops.object.light_add(type="AREA",location=location)
+    lamp = bpy.context.object
+    lamp.rotation_euler = (Vector((0,0,1.5))-lamp.location).to_track_quat('-Z','Y').to_euler()
+    lamp.data.energy = power
+    lamp.data.size = 2
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 6
+scene.render.resolution_x,scene.render.resolution_y = 480,660
+scene.view_settings.view_transform = 'Standard'
+scene.render.filepath = "//"+asset+".png"
+bpy.ops.wm.save_as_mainfile(filepath=str(out/(asset+".blend")))
+bpy.ops.render.render(write_still=True)

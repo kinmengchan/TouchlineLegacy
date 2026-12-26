@@ -1,3 +1,230 @@
+# Exhibition records and in-match animation · 26 December 2026
+
+Work started on feature/player-records and continued with the same local worktree on feature/match-contact-animation. Fixture seed 872101. See [Ezra Cole](captures/Motion-Player09.png), [forward card](captures/Motion-Record09.png), [Adi Lim](captures/Motion-Record08.png), [wind-up](captures/Motion-PlaceKick.png), [pass](captures/Motion-Contact02.png), [finish](captures/Motion-Contact03.png), [header](captures/Motion-Contact05.png) and [challenge](captures/Motion-Contact06.png).
+
+- Assets/_Project/Art/Resources/Glasswater/SquadRecords.json contains 32 fictional exhibition profiles with 24 prototype ratings. Matched Adi to No. 8, assigned Malik to No. 11 and Theo to the opposing striker. Kai Tan is the provisional user name. Their relationship data comes from the existing After Hours session. Only linked contacts have dynamic relationships. Other players display their club connection. Signed replacements without authored names have provisional identity labels.
+- Assets/_Project/Simulation/Players/SquadLedger.cs and Presentation/UI/{SquadRecords,CityScreen,FootballerLook,MatchScreen}.cs add player cards, full fixture history, reserve participation, saved age and appearance snapshots and 14-fixture season progression. The isolated exhibition ledger uses versioned local JSON. The only current league opponent is Kilnbridge. No new career SQLite database, visual ageing, training effects, retirement or live transfer simulation. Display ratings do not yet tune match behaviour. After Hours remains an independent adult preview.
+- Presentation/UI/{MatchMotion,EyeView,FoundationScreen}.cs add procedural shot preparation, foot-specific passing and striking, header, tackle recovery and goal reactions. Tests/EditMode/SquadLedgerTests.cs and Tests/PlayMode/FixtureTests.cs cover identity, ageing, duplicates, substitutions, player cards and rendering at 30 and 60 samples per second. New Unity files have metadata. Updated scripts/review.py, README.md, docs/{Playtest,Decisions,DevelopmentStatus}.md, docs/Touchline-v1/Backlog.md and docs/captures/Motion-*.png.
+- Passed `python tests/reference.py && python tests/verify_specs.py && git diff --check` and `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` (20 pairs). Ran `scripts/unity.sh Compile`, `TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture`, `scripts/unity.sh EditMode` (105), `scripts/unity.sh PlayMode` (four regular), `scripts/unity.sh EyeCapture`, `scripts/unity.sh CityCapture`, `scripts/unity.sh Validate` and `scripts/unity.sh Android`. All passed. The first recording had intermittent Editor text corruption. Reran MatchCapture and visually inspected the replacement frames. Menu and pitch explicit captures were not rerun.
+- `python scripts/review.py` generated Builds/Review/Touchline-Records-Review.html with 87 embedded images. Checked count and JavaScript syntax. The motion preview contains 164 frames from Unity, including passes, shots, a header, a tackle and a penalty. Create a fresh output via `ffmpeg -loglevel error -framerate 30 -i Logs/Motion/%03d.png -frames:v 164 -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart Builds/Review/Touchline-Contacts.mp4`.
+- Added eight provisional solo celebrations to the same presentation rig. See [double pump](captures/Celebration-0.png), [wings](captures/Celebration-1.png), [knee slide](captures/Celebration-2.png), [skyward](captures/Celebration-3.png), [jump punch](captures/Celebration-4.png), [salute](captures/Celebration-5.png), [side shuffle](captures/Celebration-6.png), [bow](captures/Celebration-7.png) and [penalty result](captures/Celebration-Goal.png). The offline review uses these saved frames. MatchCapture samples eight distinct spine poses and checks favourite selection, rotation, skip on a scored penalty and skip on a resumed live goal hold. The latter checks kickoff, score and both clocks. The ordinary PlayMode run skips five explicit capture tests.
+- First recording had blank text. Switched the Editor to StandaloneOSX, adjusted the salute, reran `TOUCHLINE_GOAL_MOVIE=1 scripts/unity.sh MatchCapture` and inspected the new recording. Exported 480 frames with `ffmpeg -loglevel error -framerate 30 -i Logs/Goals/%03d.png -frames:v 480 -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart Builds/Review/Touchline-Celebrations.mp4`. The video is silent, 16 seconds at 30 fps. Ran `scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Android` after adding the live skip test.
+- The moves are procedural. No group choreography, finger animation or shootout sequences yet. Reduced motion uses a held pose, pending a separate accessibility playtest. Next work is foot planting, contact transitions and group reactions. Physical phone performance and iOS remain unverified for this change.
+- Android development build passed. Copied Builds/Android/Touchline.apk to Builds/Android/Touchline-Legacy-Celebrations-arm64.apk and checked with cmp and shasum. On a read-only Medium_Phone_API_35 AVD with no active network, ran `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Celebrations-arm64.apk` and `adb -s emulator-5580 shell am start -W -n com.touchlinelegacy.game/com.unity3d.player.UnityPlayerActivity`. [Selected knee slide for No. 7](captures/Celebration-Selected.png) in Player Studio, then shot high left in Penalty practice. [Result 1–0](captures/Celebration-Android.png) showed the selected routine. No Unity or AndroidRuntime errors in filtered logcat. Shut down the test emulator. Cold restart persistence of the celebration preference has not been checked.
+
+# Player looks and squad continuity · 26 December 2026
+
+Local branch feature/blender-winger. Reviewed seed 872101 in Player Studio, exhibition and scene reload. Compare [No. 9](captures/Squad-Player09.png) with [No. 9 after reload](captures/Squad-Player09Reload.png). Also see the [editor](captures/Squad-LookPreview.png), [No. 7](captures/Squad-Player07.png), [No. 8](captures/Squad-Player08.png), [defender](captures/Squad-Player04.png) and [keeper](captures/Squad-Player01.png).
+
+- scripts/blender_winger.py, ArtSource/{Glasswater07-Modular,SquadHead}.blend and Assets/_Project/Art/Resources/Match/{Glasswater07,SquadHead}.fbx with Unity metadata. The original neutral configuration remains available. The squad head has 6,343 vertices and 10,944 triangles before import. Use the two Blender commands in README.md. Both exported models matched the staged files via cmp.
+- Assets/_Project/Presentation/UI/{FootballerLook,MatchPlayer,EyeView,MatchScreen}.cs, Foundation.uss and Presentation/Resources/Stadium.shader. Added preview, undo, reset, cancel, offline saving and fixed NPC identities with independent expressions. No match logic or fixture schema changes. The roster registration API is available for future transfers. No live signing or departure simulation was introduced.
+- Assets/_Project/Tests/EditMode/FootballerLookTests.cs and Tests/PlayMode/FixtureTests.cs with metadata, README.md, docs/{Playtest,Decisions,DevelopmentStatus}.md, docs/Touchline-v1/Backlog.md, docs/captures/Squad-*.png and scripts/review.py.
+- The first render showed reversed squad heads and an overflowing save button. Fixed both and inspected the result. A scene reload caught invalid camera dimensions before layout. Fixed the initial frame guard and verified the same seven identity weights and three palette vectors across studio, match and a full scene reload. Tests cover feature cycles, substitutes, saved registrations and players returning to another registration.
+- Passed `python tests/reference.py && python tests/verify_specs.py && git diff --check`, `scripts/unity.sh Compile`, `scripts/unity.sh MatchCapture`, `scripts/unity.sh EditMode` (102), `scripts/unity.sh PlayMode` (four regular tests), `scripts/unity.sh Validate` and `scripts/unity.sh Android`. Only MatchCapture among the explicit graphics suites was run. `python scripts/review.py` built Builds/Review/Touchline-Squad-Review.html. Checked 72 embedded images and JavaScript syntax.
+- Verified `cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Squad-arm64.apk.sha256`. Installed via `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Squad-arm64.apk` in the repository root.
+
+Offline Android API 35 test after force-stopping and relaunching the app. Compare No. 7 [saved](captures/Squad-AndroidSaved.png) and [restored](captures/Squad-AndroidRestored.png) and No. 9 [before](captures/Squad-AndroidNine.png) and [after](captures/Squad-AndroidNineAgain.png). The emulator logged a ColorBuffer lookup error at startup. No Unity or AndroidRuntime errors appeared in the filtered log. Physical devices and iOS remain unverified. Next profile the full squad on mobile and connect permanent registrations to the career roster when the transfer workflow exists.
+
+# Glasswater No. 7 expressions · 26 December 2026
+
+ART007, feature/blender-winger, fixture seed 872101. [Neutral](captures/Expressions-Player07.png), [focus](captures/Expressions-FaceFocus.png), [smile](captures/Expressions-FaceSmile.png), [surprise](captures/Expressions-FaceSurprise.png), [frustration](captures/Expressions-FaceFrustration.png), [wink](captures/Expressions-FaceWink.png) and [blink](captures/Expressions-FaceBlink.png). The third face is archived. Blender comparison confirmed all 21,588 neutral vertex positions, polygon indices and colours match Glasswater07-Refined.blend. The taller studio footer slightly changes framing.
+
+- scripts/blender_winger.py, ArtSource/Glasswater07-Expressions.blend and Assets/_Project/Art/Resources/Match/Glasswater07.fbx add seven shape keys to the previous neutral face. Assets/_Project/Presentation/Resources/Stadium.shader restores the earlier lighting. The FBX GUID and skeleton are unchanged.
+- Assets/_Project/Presentation/UI/{EyeView,MatchScreen}.cs animate the face and add the Face control for No. 7. Timed blinks and studio transitions use presentation time. Possession, decisions and goal reactions use match state. No other squad models, rules or saves changed.
+- Assets/_Project/Tests/PlayMode/FixtureTests.cs checks channel import, intermediate weights, expressions, independent eyelids, automatic blinking and neutral reset. Updated README.md, docs/{Playtest,DevelopmentStatus,Decisions}.md, docs/Touchline-v1/Backlog.md and docs/captures/Expressions-*.png.
+- Ran the Blender command in README.md, `python tests/reference.py && python tests/verify_specs.py && git diff --check`, `scripts/unity.sh Compile`, `TOUCHLINE_FACE_MOVIE=1 scripts/unity.sh MatchCapture`, `scripts/unity.sh EditMode`, `scripts/unity.sh PlayMode` and `scripts/unity.sh Validate`. Passed the fixture, 99 EditMode and four regular PlayMode tests. Earlier Editor text corruption occurred on the first run. Inspected readable captures from the final run. Recreate the silent 252-frame preview in a fresh output path using `ffmpeg -loglevel error -framerate 30 -i Logs/Expressions/%03d.png -frames:v 252 -vf crop=680:832:50:134 -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart Builds/Review/Glasswater07-Expressions.mp4`.
+
+- `scripts/unity.sh Android` passed. Verified `cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Expressions-arm64.apk.sha256` and installed from root using `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Expressions-arm64.apk`. Confirmed [neutral](captures/Expressions-AndroidFront.png) and [smile](captures/Expressions-AndroidSmile.png) offline on API 35. Physical devices, iOS and close-up match goal reactions remain unverified. Review motion before extending to the squad.
+
+# Glasswater No. 7 face study · 26 December 2026
+
+ART007 continues on feature/blender-winger. Compare [previous](captures/Refined-Player07.png), [new](captures/Face-Player07.png), [profile](captures/Face-Profile07.png) and [match](captures/Face-Action03.png) at fixture seed 872101. The expression is fixed. Hair, kit, contact anchors and simulation are unchanged. Next evaluate the portrait in motion before authoring expressions.
+
+- scripts/blender_winger.py reshapes the jaw, cheek, nose and ears and clips iris layers to the eyelids. Vertical subdivisions keep the highlights visible across the curved eye socket. ArtSource/Glasswater07-Face.blend retains the new source alongside both previous versions. Assets/_Project/Art/Resources/Match/Glasswater07.fbx uses the same GUID and skeleton. Assets/_Project/Presentation/Resources/Stadium.shader uses vertex alpha 0.2 for the new facial surface only. Blender reports 37,716 triangles.
+- Updated README.md, docs/Playtest.md, docs/DevelopmentStatus.md, docs/Touchline-v1/Backlog.md and docs/captures/Face-*.png. Run `python scripts/face_review.py` to build Builds/Review/Touchline-Face.html. Checked its profile and slider logic in Node with a simulated DOM.
+- Ran the Blender command in README.md and `python tests/reference.py && python tests/verify_specs.py && git diff --check`. Passed `scripts/unity.sh Compile`, `scripts/unity.sh MatchCapture`, `scripts/unity.sh EditMode` (99), `scripts/unity.sh PlayMode` (4 regular), `scripts/unity.sh Validate` and `scripts/unity.sh Android`. Only MatchCapture among the five explicit graphics tests was run. The Editor text corruption recurred intermittently even with the Mac target and reduced graphics concurrency. Passing fixture assertions do not check label pixels. The face comparison uses manually inspected frames from the clean run. The previous 69-frame gallery is historical.
+- Verified `cd Builds/Android && shasum -a 256 -c Touchline-Legacy-WingerFace-arm64.apk.sha256`. Installed via `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-WingerFace-arm64.apk`. Offline API 35 screenshots show readable [portrait](captures/Face-AndroidFront.png) and [profile](captures/Face-AndroidSide.png) labels. Physical devices and iOS remain unverified.
+
+# No. 7 art refinement · 26 December 2026
+
+Continuing ART007 on feature/blender-winger. Compare [first portrait](captures/Blender-Player07.png) with [new portrait](captures/Refined-Player07.png), [profile](captures/Refined-Profile07.png), [run](captures/Refined-Run07.png), [kit](captures/Refined-Kit07.png), [back](captures/Refined-Back07.png) and [finish](captures/Refined-Action03.png). Replay seed 872101.
+
+- scripts/blender_winger.py now sweeps the hair along curves and reshapes the jaw, eyes, ears, hands, kit and boot laces. Reduced tessellation on shirt graphics and the face. Blender reported 21,588 vertices and 38,232 triangles before Unity import, down from 38,268 triangles. This is a geometry count only. No performance claim.
+- Added ArtSource/Glasswater07-Refined.blend alongside the first source. Reimported Assets/_Project/Art/Resources/Match/Glasswater07.fbx using the same GUID and 12 joints. No simulation, animator, shader or other player changes.
+- Updated scripts/review.py, README.md, docs/Playtest.md, docs/Touchline-v1/Backlog.md, docs/DevelopmentStatus.md and docs/captures/Refined-*.png.
+- Ran the Blender command in README.md, `python tests/reference.py`, `python tests/verify_specs.py`, `git diff --check` and `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` (20 pairs). Unity checks passed with `scripts/unity.sh Compile`, `scripts/unity.sh MatchCapture`, `scripts/unity.sh Validate` and `scripts/unity.sh Android`. The broader suites below belong to the previous version.
+- Two Editor captures had scrambled UI text despite passing the fixture assertions. Clean captures followed `/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity -batchmode -buildTarget StandaloneOSX -projectPath "$PWD" -quit -logFile "$PWD/Logs/StudioTarget.log"` then `scripts/unity.sh MatchCapture`. Run that sequence before `python scripts/review.py` when switching back from Android. Verified 69 embedded frames and JavaScript syntax in Builds/Review/Touchline-Winger-Review.html.
+- Built Builds/Android/Touchline-Legacy-WingerV2-arm64.apk. Verified with `cd Builds/Android && shasum -a 256 -c Touchline-Legacy-WingerV2-arm64.apk.sha256`. Installed via `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-WingerV2-arm64.apk`. Offline API 35 captures confirmed readable labels in [portrait](captures/Refined-AndroidFront.png), [profile](captures/Refined-AndroidSide.png) and [Beat the press](captures/Refined-AndroidMatch.png). Physical Android and iOS profiling and other player variants remain open.
+
+# Blender winger preview · 26 December 2026
+
+Local branch feature/blender-winger retains earlier uncommitted work. In **Play 11 v 11 → Player Studio**, compare [previous No. 7](captures/Sculpt-Player07.png) with [front](captures/Blender-Player07.png), [profile](captures/Blender-Profile07.png), [kit](captures/Blender-Kit07.png), [back](captures/Blender-Back07.png), [run](captures/Blender-Run07.png) and [shot](captures/Blender-Action03.png). Fixture seed 872101. Only Glasswater No. 7 uses the Blender skin. Match rules, saves and the GDD are unchanged.
+
+- Added scripts/blender_winger.py, ArtSource/Glasswater07.blend and Assets/_Project/Art/Resources/Match/Glasswater07.fbx with its Unity metadata. Blender 5.3.1 generated 21,288 vertices and 38,268 triangles before Unity import. Blender uses studio lighting. Judge cel shading in Unity.
+- Updated Assets/_Project/Presentation/UI/EyeView.cs and Assets/_Project/Tests/PlayMode/FixtureTests.cs. The graphics regression checks the imported skin, 12 bones, hip binding and size. The initial new height assertion measured FBX depth. It now measures along the actor's up axis. Profile and run captures exposed a hair gap, a shorts seam and a reversed 7. Reviewed revised views after correction.
+- Updated scripts/review.py, README.md, docs/{Decisions,DevelopmentStatus,Playtest}.md, docs/Touchline-v1/Backlog.md and docs/captures/Blender-*.png.
+
+Verification from the repository root
+
+- `/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python scripts/blender_winger.py` exported and rendered successfully. Blender warns that Material.use_nodes is deprecated for 6.0. Use Blender 5.3.1 for this generator.
+- `python tests/reference.py && python tests/verify_specs.py && git diff --check` passed. `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` passed 20 pairs.
+- `scripts/unity.sh EditMode && scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate` passed on Unity 6000.7.1f1. 99 EditMode, four regular PlayMode and five explicit graphics tests passed.
+- `python scripts/review.py` created Builds/Review/Touchline-Blender-Review.html. Verified 69 embedded images and JavaScript syntax.
+- `scripts/unity.sh Android` passed. Verified the ARM64 development build with `cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Blender-arm64.apk.sha256`. Installed with `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Blender-arm64.apk` from the root. Offline API 35 emulator captures show [front](captures/Blender-AndroidFront.png), [profile](captures/Blender-AndroidSide.png) and [Beat the press](captures/Blender-AndroidMatch.png). Emulator reported a ColorBuffer lookup error during startup. No Unity or AndroidRuntime errors appeared in the filtered log.
+
+Physical Android and iOS performance, all animation extremes and squad variants remain unverified. Next review No. 7 in motion and profile real hardware before building lower-detail versions.
+
+# Smoother player models · 26 December 2026
+
+Local branch feature/character-sculpt preserves the previous uncommitted work. Compare No. 7 [before](captures/Studio-Player07.png), [after](captures/Sculpt-Player07.png) and [in profile](captures/Sculpt-Profile07.png). Check the [full kit](captures/Sculpt-Kit07.png), [stride](captures/Sculpt-Run07.png) and [match view](captures/Sculpt-Review16.png) at seed 872101.
+
+The old face used a separate angular nose, straight hair sections and flat eye details. The revised face uses curved sections and integrated facial contours. The first attempt partially hid the irises under the whites. Adjusted the surface offsets and checked the updated portraits of [08](captures/Sculpt-Player08.png), [04](captures/Sculpt-Player04.png) and [01](captures/Sculpt-Player01.png). Rounded the shoulders, thighs and socks, split cap normals and wrapped the shirt graphics around the torso. Matching face presets share immutable mesh data. Animation transforms stay independent.
+
+Changed since the previous studio
+
+- Assets/_Project/Presentation/UI/{PlayerPortrait,MatchPlayer,EyeView}.cs and Assets/_Project/Presentation/Resources/Stadium.shader. No changes to simulation, contacts, saved state, GDD or original FBX files.
+- Assets/_Project/Tests/PlayMode/FixtureTests.cs, scripts/review.py, README.md, docs/{Decisions,DevelopmentStatus,Playtest}.md, docs/Touchline-v1/Backlog.md and docs/captures/Sculpt-*.png.
+
+Verification
+
+- `python tests/reference.py && python tests/verify_specs.py && git diff --check` passed. 192 story paths and 94 specification records checked.
+- `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` passed all 20 paired simulations.
+- `scripts/unity.sh EditMode && scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate` on Unity 6000.7.1f1. 99 EditMode tests, four regular PlayMode tests and all five selected graphics checks passed. The match capture checks shared geometry and independent transforms and renders all 18 scenarios.
+- `python scripts/review.py` generated Builds/Review/Touchline-Player-Refinement.html. Ran `node --check Logs/SculptReview.js` on the extracted script. Counted 69 embedded images. A temporary headless Chrome copy verified the comparison landing view, 23 entries, notes and flags.
+- `scripts/unity.sh Android` succeeded. Copied Builds/Android/Touchline.apk to Builds/Android/Touchline-Legacy-Refined-arm64.apk. Verified with `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Refined-arm64.apk.sha256)`.
+- `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Refined-arm64.apk` installed offline on a read-only API 35 emulator. Tested [portrait](captures/Sculpt-AndroidFront.png), [Turn 90°](captures/Sculpt-AndroidProfile.png) and [Beat the press → Carry → Push left](captures/Sculpt-AndroidMatch.png). No errors appeared in `adb -s emulator-5580 logcat -d -s Unity:E AndroidRuntime:E`.
+
+Limitations
+
+These are stylised procedural players. Hair tips, some joint transitions and close-up clothing edges can still look angular. The higher mesh density requires profiling at full squad scale on a physical phone. iOS and sustained thermal behaviour are unverified. Next measure rendering cost on device and select lower-detail geometry for distant players if needed.
+
+# Cel-shaded players and Player Studio · 26 December 2026
+
+Branch feature/cel-player-art carries the existing uncommitted match work. Open **Play 11 v 11 → Player Studio** to [inspect No. 7](captures/Studio-Player07.png), [turn the kit](captures/Studio-Back07.png) and [watch the stride](captures/Studio-Run07.png). Other views include [08](captures/Studio-Player08.png), [04](captures/Studio-Player04.png) and [01](captures/Studio-Player01.png). Compare Beat the press, seed 872101, [before](captures/Studio-Previous16.png) and [after](captures/Studio-Review16.png).
+
+Changed in Assets/_Project/Presentation
+
+- UI/MatchPlayer.cs, UI/PlayerPortrait.cs and its metadata for the shared head and ankle rig, hair, eyes, facial geometry, kit panels, crests, hands, boots and armband.
+- Resources/Stadium.shader for cel bands, face lighting, edge darkening, rim light and the studio backdrop.
+- UI/EyeView.cs for the new poses, ball tracking, strike follow-through, studio and camera. UI/MatchScreen.cs and UI/Foundation.uss for player selection, drag, rotation, framing and run preview.
+
+Also updated Assets/_Project/Tests/PlayMode/FixtureTests.cs, scripts/review.py, README.md, docs/{Architecture,Decisions,DevelopmentStatus,Playtest}.md, docs/Touchline-v1/Backlog.md and docs/captures/Studio-*.png. No design files, source FBX models or match rules changed during this pass.
+
+Checks
+
+- `python tests/reference.py && python tests/verify_specs.py && git diff --check` passed 192 story paths, 94 tickets and whitespace checks.
+- `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` passed, including 20 paired saves.
+- `scripts/unity.sh EditMode && scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate` on Unity 6000.7.1f1. A missing boot array initially prevented compilation. Fixed and restarted the suite. 99 EditMode tests, four ordinary PlayMode tests and five explicit graphics tests passed. MatchCapture asserts movement at thigh and ankle and visits all 18 scenarios after leaving the studio.
+- `python scripts/review.py` generated Builds/Review/Touchline-Player-Studio.html with 66 embedded frames. Ran `node --check Logs/StudioReview.js` on the extracted script. A temporary offline Chrome copy verified the initial view, all 22 entries, navigation and in-memory notes.
+- `scripts/unity.sh Android` built the ARM64 player. Copied Builds/Android/Touchline.apk to Builds/Android/Touchline-Legacy-Player-Studio-arm64.apk. Verified with `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Player-Studio-arm64.apk.sha256)`.
+- `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Player-Studio-arm64.apk` installed offline on a read-only API 35 emulator. Verified [portrait](captures/Studio-AndroidPortrait.png), [drag rotation](captures/Studio-AndroidRotate.png), [stride A](captures/Studio-AndroidMoveA.png), [stride B](captures/Studio-AndroidMoveB.png), [switching players](captures/Studio-AndroidAway.png) and [return to the match](captures/Studio-AndroidMatch.png). No errors appeared in `adb -s emulator-5580 logcat -d -s Unity:E AndroidRuntime:E`.
+
+Limits and follow-up
+
+This is an original stylised rig with segmented joints and fixed appearance presets. There can be visible seams, hair intersections and foot sliding. The studio previews four players and does not save character edits. Ageing, expression animation, full skin deformation and separate life-scene wardrobes remain open. The current lighting is material based. Test sustained frame time, heat and memory on physical mobile hardware next. iOS remains unverified.
+
+# Combined match and player review · 26 December 2026
+
+Local branches feature/match-control and feature/match-player-remodel. The working files carry forward the preceding exhibition preview. Open [Review All](Playtest.md#review-the-match) for 18 situations. Seed 872101 starts [Beat the press](captures/Remodel-Touch.png) with a defender to the right. Pushing left recovers possession, pushing right loses the race. [Pick a runner](captures/Remodel-Targets.png) shows the pass weight, projected targets and a numbered list. Advantage starts with a deferred booking. The [new kit and silhouette](captures/Remodel-Finishing.png) render through the same camera as the rest of the match.
+
+Changed since the standing challenge preview
+
+- Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchControl}.cs for ball control, passes, fouls, restarts, sanctions, player attribution and the half-time change.
+- Assets/_Project/Presentation/UI/{EyeView,MatchPlayer,MatchScreen}.cs, Foundation.uss and Presentation/Resources/Stadium.shader for the new original meshes, poses, kit, camera and input. New scripts include metadata. Source art and GDD preserved.
+- Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, tests/Headless/Program.cs and scripts/review.py for regression coverage and the offline review.
+- README.md, docs/{Playtest,Architecture,Decisions,DevelopmentStatus}.md, docs/Touchline-v1/Backlog.md and docs/captures/Remodel-*.png.
+
+Reproduction and evidence
+
+- `python tests/reference.py && python tests/verify_specs.py && git diff --check` passed. 192 story paths and 94 specification records checked.
+- `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` passed all 18 starts, eight full fixtures and 20 pairs of delegated matches. In each pair the second run was serialized and restored twice. Every tick matched on ball coordinates, possession side, clock and goals. Final serialized states matched. Unattended 872101 ended 1–1 with 12 shots each. These are regression cases, not balance evidence.
+- `scripts/unity.sh EditMode && scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate` passed with Unity 6000.7.1f1. 99 EditMode, four ordinary PlayMode and five separately invoked graphics tests passed. MatchCapture selects the projected No. 8 target and records the review sequence.
+- `python scripts/review.py` built Builds/Review/Touchline-Match-Review.html with 57 embedded frames. Ran `node --check Logs/MatchReview.js` on the extracted script and verified navigation and flag and note retention in a temporary headless Chrome copy.
+- `scripts/unity.sh Android` produced the ARM64 build. Copied Builds/Android/Touchline.apk to Builds/Android/Touchline-Legacy-Match-Review-arm64.apk and verified identical bytes. `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Match-Review-arm64.apk.sha256)` passed.
+- `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Match-Review-arm64.apk` installed offline on the read-only API 35 emulator. Touch input verified [Carry](captures/Remodel-AndroidLanes.png) → [Push left and recover](captures/Remodel-AndroidExit.png), [Through](captures/Remodel-AndroidRunner.png) → Driven → [No. 8 and one pass recorded](captures/Remodel-AndroidPass.png), and [a goal with one deferred booking](captures/Remodel-AndroidAdvantage.png) in Advantage. `adb -s emulator-5580 logcat -d -s Unity:E AndroidRuntime:E` returned no error lines.
+
+Remaining scope
+
+The exhibition controls are guided presets. Free aiming at grass, full pre-contact queuing, referee edge cases including interference and simultaneous fouls, detailed AI roles, career result integration and final ratings balance remain incomplete. The models are original articulated meshes with a few fixed appearance variants. Full facial customization, ageing, continuous skin deformation, production contact clips and dive animations remain open. No physical-phone thermal, battery or iOS verification. Next exercise first-time reception and referee decisions against varied pressure and assess the new rigs on physical hardware.
+
+# Standing challenges · 26 December 2026
+
+Local branch feature/standing-challenges. The exhibition and [review guide](Playtest.md#review-the-match) now include 15 practice situations. Seed 872101 uses the same 2.4 m gap in 06 and 14. An immediate tackle misses. [Jockeying](captures/Defence-Contained.png) closes to 1.3 m on tick 30. A fresh tackle then [pokes the ball loose](captures/Defence-Poke.png) on tick 33. The next decision is a counterattack on tick 59. In 15, [screening](captures/Defence-Screen.png) intercepts a scripted pass to the keeper. Recover covers the goal instead.
+
+Changed since the keeper preview under Assets/_Project
+
+- Simulation/MatchEngine/FullMatch.cs for contact, recovery, cover, timing, turnover and serialized state.
+- Presentation/UI/MatchScreen.cs and EyeView.cs for decision controls, gap feedback and a steady oblique view through recovery.
+- Tests/EditMode/FullMatchTests.cs and Tests/PlayMode/FixtureTests.cs for the two flanks, recovery, shield, rear foul, reload, screening and the full review path.
+- Also scripts/review.py, README.md, docs/{DevelopmentStatus,Decisions,Playtest}.md, docs/Touchline-v1/Backlog.md and docs/captures/Defence-*.png. No model or GDD changes.
+
+Verification
+
+- `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false` completed all practice cases and eight 90-minute simulations. Seed 872101 ended 1–3. The initial recovery test found 312 mm of drift during a miss. Clearing residual velocity on recovery fixed it. An initial close camera obscured the ball, so the revised camera holds a higher angle across the regain.
+- `scripts/unity.sh EditMode && scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture` passed 88 EditMode, four regular PlayMode tests and the 15-situation graphics pass.
+- `python scripts/review.py` produced Builds/Review/Touchline-Defence-Review.html. Counted 48 embedded images, ran `node --check Logs/DefenceReview.js` on the inline script and used a headless Chrome test copy to confirm notes and flags survive navigation between 14 and 15. Export notes before closing.
+- `scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate && scripts/unity.sh Android` passed the other four graphics checks, validation and ARM64 build. Copied Builds/Android/Touchline.apk to Builds/Android/Touchline-Legacy-Defence-arm64.apk. Verified with `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Defence-arm64.apk.sha256)`.
+- `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Defence-arm64.apk` on a read-only API 35 emulator with no active network. Touch input confirmed [Jockey → Tackle → counter](captures/Defence-AndroidCounter.png) and [Screen → interception](captures/Defence-AndroidScreen.png). The pause screen showed one delay and one tackle. No Unity or AndroidRuntime errors appeared in `adb -s emulator-5580 logcat -d -s Unity:E AndroidRuntime:E`.
+- `python tests/reference.py && python tests/verify_specs.py && git diff --check` passed 192 story paths, 94 specification records and whitespace checks.
+
+This is an exhibition preview of TL003-F5/F6. Jockey is a guided tap. Shielding and rear fouls use simplified contact rules. Full refereeing, continuous hold controls, guided-drill parity, production models, physical-device performance and iOS remain open. Next test first-touch weight and directed exits against active pressure.
+
+# Keeper and second balls · 26 December 2026
+
+On feature/keeper-rebounds, try **Play 11 v 11 → Rebound** or review item 13. Seed 872101 starts with No. 8 shooting. The [parry](captures/Keeper-Parry.png) is live until someone wins possession. No. 7 gets a [second decision](captures/Keeper-Decision.png) on tick 53 in this setup. Moving the defender closer and No. 7 further away gives the clearance to the defence. The original setup put a defender within blocking range of both corners, so the final drill gives the runner more space.
+
+Changes since the 11v11 preview under Assets/_Project include Simulation/MatchEngine/FullMatch.cs, Presentation/UI/{EyeView,MatchScreen}.cs, Tests/EditMode/FullMatchTests.cs and Tests/PlayMode/FixtureTests.cs. Also updated tests/Headless/Program.cs, scripts/review.py, README.md, docs/{Playtest,DevelopmentStatus,Decisions}.md, docs/Touchline-v1/Backlog.md and docs/captures/Keeper-*.png. The GDD and source models are unchanged.
+
+Checks for the exhibition preview
+
+- `python tests/reference.py && python tests/verify_specs.py && git diff --check` passed. 192 paths and 94 ticket records checked.
+- `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false` passed all 13 practice setups and eight full matches. Seed 872101 ended 1–3, shots 11–18, passes 553–555.
+- `scripts/unity.sh EditMode && scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Validate` passed. 81 EditMode, four regular PlayMode and three separately selected graphics tests passed. The initial wide-shot test hit the manual aim clamp. The final test injects a wide flight directly, leaving player aim unchanged.
+- `python scripts/review.py` generated Builds/Review/Touchline-Keeper-Review.html with 42 embedded frames. Ran `node --check Logs/KeeperReview.js` on the extracted script. A headless Chrome copy verified navigation, flag and note retention on item 13.
+- `scripts/unity.sh Android` succeeded. Copied Builds/Android/Touchline.apk to Builds/Android/Touchline-Legacy-Keeper-arm64.apk and verified identical bytes. Ran `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Keeper-arm64.apk` after confirming no default network on an API 35 read-only emulator. Played Rebound twice at Normal 75% via touch. The [upper right scored](captures/Keeper-Right.png) and the [upper left was caught](captures/Keeper-Left.png). Both registered two shots and one parry. No errors appeared in `adb -s emulator-5580 logcat -d -s Unity:E AndroidRuntime:E`.
+
+Scope remains limited to the exhibition and practice menu. The separate guided drill, production dive animations, final tuning, physical devices and iOS still need work or verification. Next compare keeper timing under different approaches and pressure in the guided drill once the shot dependency is ready.
+
+# 11v11 and scenario review · 26 December 2026
+
+[Guide](Playtest.md#review-the-match) · [Android centre](captures/FullMatch-CentreAndroid.png) · [One on one](captures/FullMatch-Match1.png) · [Tactical](captures/FullMatch-Eleven.png) · [Broadcast](captures/FullMatch-Broadcast.png) · [Penalty](captures/FullMatch-Review07.png) · [Corner](captures/FullMatch-Review09.png)
+
+Local branch feature/full-match includes the preceding uncommitted precision changes. This is an integrated exhibition playtest. The Unity project now includes a 60 Hz, 22-player C# fixture with formation changes, ball flight, active possession, interceptions, restarts, substitution slots, end changes, added time, ratings and a resumable local match. Two control frequencies plus accelerated delegation are available. Review All provides an ordered 12-situation path with retry, device-local flags and a summary. The independent HTML contact sheet embeds 39 captures and provides a notes export.
+
+Changed under Assets/_Project
+- Simulation/MatchEngine/FullMatch.cs and Tests/EditMode/FullMatchTests.cs
+- Presentation/UI/{FoundationScreen,MatchScreen,MatchdayMenu,OverheadPitch,EyeView}.cs, Foundation.uss and Presentation/Resources/Stadium.shader
+- Art/Resources/Match copies of the eight supplied FBX files, alongside Unity metadata
+- Tests/PlayMode/FixtureTests.cs
+
+Also changed scripts/unity.sh, scripts/review.py, tests/Headless/Program.cs, README.md, docs/{Architecture,DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and docs/captures/FullMatch-*.png.
+
+## Verification
+
+Ran `python tests/reference.py`, `python tests/verify_specs.py`, `git diff --check`, `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false`, `scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate && scripts/unity.sh Android`. Passed 75 EditMode tests, four regular PlayMode tests and all five separately invoked graphics tests. The initial Metal shader failed to compile with half precision. Fixed with float calculations. The initial capture depended on wall-clock frame rate. The graphics test now drives deterministic ticks. The original 192 story paths passed. Eight match seeds (872101–872108) reached full time. The unattended 872101 fixture finished 1–2 with 10 and 12 shots. The four Key Moments runs gave 11–15 prompts, and the other three manual runs gave 119–129. These are test inputs, not a claim of statistical balance. Earlier runs exposed repetitive turnover loops that were corrected before packaging.
+
+Ran `python scripts/review.py` and `node --check Logs/review.js` on the extracted inline script. Verified all 39 images are embedded. A temporary headless Chrome page tested navigation, in-session comments and the export link. The downloaded file was not reopened. The HTML form keeps notes in the current page only. The Android checklist is independent.
+
+Build `Builds/Android/Touchline-Legacy-Eleven-arm64.apk` · SHA-256 a0dcd60a3108dfdfbfc0f87cd33ace966ce301f853b45f4bd45ed74a48079ec3. Android 15 read-only emulator at 1080 × 2400, no default network. Installed via `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Eleven-arm64.apk`. Tested Review All, Flag, Retry, OK, [finishing](captures/FullMatch-Match3.png), [a save](captures/FullMatch-ElevenResult.png) and navigation through all 12 entries to [Review Notes](captures/FullMatch-Marks.png). The flags shown are test inputs. Unity exercised an action in every situation. The emulator did not manually play all twelve outcomes.
+
+The Android 90-minute fixture reached [half-time](captures/FullMatch-Half.png) and [full-time](captures/FullMatch-Whistle.png) using Simulate to interval. It matched the unattended 872101 headless result of 1–2, shots 10–12 and passes 546–553. No Unity or AndroidRuntime errors were reported during the emulator checks.
+
+## Outstanding work
+
+This covers the 12 listed match practice situations. It does not complete every GDD scenario or career ticket. Production character likenesses, skinned rigs, full contact clips, keeper dives, referee advantage and disciplinary sequencing, interference on offside, set-piece marking, legal restart distances, input history replay, career calendar integration and final balance remain incomplete. The rendering uses supplied static models with animated joints and a custom URP shader. The eight FBX copies were compared with their source files and include metadata. Separate physics for the drill and exhibition remain. Physical phone performance, battery usage and iOS are unverified. Next use the flagged reviews to prioritise pressure, ball contact and pace tuning.
+
+# Guided finishing · 26 December 2026
+
+[Controls](Playtest.md#shooting) · [First-time Finesse](captures/FinishingFinesse.png) · [Trivela after Touch](captures/FinishingTrivela.png)
+
+Local branch feature/precision-finishing. Added a two-dimensional shot target and independent 25–100% strength to both Guided choices. Normal and Power go straight. Finesse and Trivela bend in opposite directions according to contact foot. The ball has simulated height in play and replay. UI aim stops inside the posts. Keeper and defender reach use simplified height thresholds. This preview does not include frame rebounds, aerodynamic drag, keeper dives, chip shots, shot error from pressure, or career progression. Next test physical touch sensitivity and tune keeper reach against the same feed before expanding the duel.
+
+Changed Assets/_Project/Simulation/MatchEngine/{FirstContact,GlasswaterBreak}.cs, Assets/_Project/Presentation/UI/{ReceiveControls,EyeView,OverheadPitch}.cs, Foundation.uss, Assets/_Project/Tests/{EditMode/FirstContactTests,PlayMode/EyeTests}.cs, data/steering.v1.json, README.md, docs/{Playtest,DevelopmentStatus,Decisions,Touchline-v1/Backlog}.md and captures.
+
+Seed 872101, Close. EyeCapture tested a high right Finesse at 85% and a high left Trivela at 70% on the mirrored wing. EditMode covered four clear corners, shot speed, foot and curve direction. Ran `python tests/reference.py`, `python tests/verify_specs.py`, `git diff --check`, `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false`, `scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh Validate && scripts/unity.sh Android`. Passed 192 headless paths, 67 EditMode, four regular PlayMode and two explicit graphics checks. Two other explicit suites, physical phones and iOS unverified.
+
+Build `Builds/Android/Touchline-Legacy-Finishing-arm64.apk`, SHA-256 ab7cfd44875c79d8a5de343dad3298998c7bf71db2ce0757dd369cc5331245f2. Offline Android 15 emulator at 1080 × 2400. Close right wing, Behind, Touch. Ran `adb -s emulator-5580 shell 'input tap 305 430; input tap 665 659; input tap 355 318; sleep 1; input tap 725 318; input tap 725 318; sleep 1; input tap 800 2030'` with screenshots between adjustments. Finesse retained the upper-left target at [70%](captures/Finishing70.png) and [80%](captures/Finishing80.png). [Result](captures/FinishingGoal.png) confirmed a left-footed 26.1 m high-left goal at 80%. No Unity or AndroidRuntime errors in logcat.
+
 # Guided follow-up · 26 December 2026
 
 [Controls](Playtest.md#on-ball) · [Unity capture](captures/OnBall.png)

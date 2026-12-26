@@ -1,6 +1,9 @@
 Shader "Touchline/Stadium"
 {
-    Properties { _Tint("Tint", Color)=(1,1,1,1) }
+    Properties {
+        _Tint("Tint", Color)=(1,1,1,1)
+        _Player("Kit lighting", Float)=0
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
@@ -12,17 +15,94 @@ Shader "Touchline/Stadium"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
+            float _Player;
+            float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
-            struct V { float4 clip:SV_POSITION; half3 color:COLOR; };
-            V vert(float3 pos:POSITION,float3 normal:NORMAL)
+            struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; };
+            V vert(float3 pos:POSITION,float3 normal:NORMAL,float4 kit:COLOR)
             {
                 V o;
+                // Vertex alpha identifies colour regions. Keep the source mesh shared.
+                if(_LookSkin.a>.5)
+                {
+                    if(abs(kit.a-.5)<.01 || abs(kit.a-.66)<.01) kit.rgb=_LookSkin.rgb;
+                    if(abs(kit.a-.74)<.01)
+                    {
+                        kit.rgb*=lerp(1,_LookSkin.rgb/float3(.905,.381,.171),.66);
+                        kit.a=1;
+                    }
+                    if(_LookHair.a>.5 && abs(kit.a-.84)<.01)
+                        kit.rgb=_LookHair.rgb*(.90+kit.r*9);
+                    if(_LookHair.a>.5 && abs(kit.a-.88)<.01)
+                        kit.rgb=_LookHair.rgb*1.35+float3(.08,.07,.09);
+                    if(abs(kit.a-.92)<.01) kit.rgb=_LookEye.rgb;
+                }
+                o.kit=kit;
                 o.clip=TransformObjectToHClip(pos);
-                float light=.62+.38*saturate(dot(TransformObjectToWorldNormal(normal),normalize(float3(-.3,1,-.5))));
-                o.color=_Tint.rgb*light;
+                o.normal=TransformObjectToWorldNormal(normal);
+                o.world=TransformObjectToWorld(pos);
+                o.view=GetWorldSpaceViewDir(o.world);
                 return o;
             }
-            half4 frag(V i):SV_Target { return half4(i.color,1); }
+            float4 frag(V i):SV_Target
+            {
+                float3 n=normalize(i.normal);
+                // Seat and supporter silhouettes share the existing terrace draw calls.
+                float3 w=i.world;
+                if (_Player>1.5)
+                {
+                    float2 uv=float2(w.x,w.y-41.25);
+                    float r=length(uv);
+                    float slash=frac((uv.x+uv.y*.52)*1.9);
+                    float3 paper=lerp(float3(.004,.014,.046),float3(.006,.27,.34),saturate(1-r*.42));
+                    paper+=float3(.008,.039,.045)*step(.88,slash);
+                    return float4(paper+float3(.04,.35,.33)*step(abs(r-1.13),.008),1);
+                }
+                if (_Player>.5)
+                {
+                    float3 view=normalize(i.view);
+                    float wrap=dot(n,normalize(float3(-.61,.77,.21)));
+                    float3 light=lerp(float3(.30,.29,.44),float3(.69,.67,.79),smoothstep(-.28,-.245,wrap));
+                    light=lerp(light,float3(1.06,1.01,.96),smoothstep(.12,.15,wrap));
+                    light+=float3(.12,.1,.065)*smoothstep(.78,.81,wrap);
+                    if(i.kit.a<.8)
+                    {
+                        light=lerp(float3(.63,.54,.64),float3(1.04,1,.96),smoothstep(-.29,.17,wrap));
+                        light+=float3(.14,.14,.18)*smoothstep(.68,.78,wrap);
+                    }
+                    float facing=abs(dot(n,view));
+                    float rim=(1-smoothstep(.17,.38,facing))*smoothstep(.18,.55,dot(n,float3(.8,.58,-.22)));
+                    float3 lit=i.kit.rgb*light+float3(.20,.41,.47)*rim;
+                    float ink=1-smoothstep(.075,.155,facing);
+                    return float4(lerp(lit,float3(.006,.009,.026),ink*.94),1);
+                }
+                bool endStand=abs(w.z)>55.2 && abs(n.z)>.95;
+                bool sideStand=abs(w.x)>38.4 && abs(n.x)>.95;
+                if ((endStand || sideStand) && w.y>1.18 && w.y<8.32)
+                {
+                    float2 uv=float2((endStand ? w.x : w.z)*1.53,w.y*1.68);
+                    uv.x+=.5*fmod(floor(uv.y),2);
+                    float2 id=floor(uv);
+                    float pick=frac(52.982*frac(dot(id,float2(.06711,.00584))));
+                    float2 c=frac(uv)-.5;
+                    float3 crowd=lerp(float3(.013,.052,.12),float3(.01,.48,.46),step(.5,pick));
+                    crowd=lerp(crowd,float3(.85,.85,.72),step(.84,pick));
+                    crowd=lerp(crowd,float3(.96,.19,.07),step(.93,pick));
+                    float3 base=float3(.008,.029,.061);
+                    float body=step(abs(c.x),.33)*step(c.y,.04);
+                    float head=step(length(c-float2(0,.18)),.17);
+                    float3 terrace=lerp(base,crowd,body);
+                    terrace=lerp(terrace,float3(.42,.22,.12),head);
+                    return float4(lerp(terrace,float3(.01,.07,.11),.22+step(.9,frac(w.y/1.2))*.7),1);
+                }
+                float key=dot(n,normalize(float3(-.55,.82,-.38)));
+                float3 band=lerp(float3(.33,.43,.61),float3(.72,.78,.86),step(-.14,key));
+                band=lerp(band,float3(1,1,1),step(.48,key));
+                float edge=abs(dot(n,normalize(i.view)));
+                float rim=step(edge,.27)*step(.33,key)*step(abs(n.y),.96);
+                float3 baseTint=_Tint.rgb*i.kit.rgb;
+                return float4(baseTint*band+rim*float3(.14,.18,.17),1);
+            }
             ENDHLSL
         }
     }

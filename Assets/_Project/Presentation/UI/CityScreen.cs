@@ -17,12 +17,14 @@ namespace Touchline.Presentation
         readonly VisualElement content = new();
         bool club;
 
+        internal static CitySession ReadSession() => PlayerPrefs.HasKey(SaveKey)
+            ? JsonUtility.FromJson<CitySession>(PlayerPrefs.GetString(SaveKey)) : new CitySession();
+
         public CityScreen(VisualElement root, Action exit)
         {
             this.exit = exit;
             pack = JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
-            session = PlayerPrefs.HasKey(SaveKey)
-                ? JsonUtility.FromJson<CitySession>(PlayerPrefs.GetString(SaveKey)) : new CitySession();
+            session = ReadSession();
             page.style.width = Length.Percent(100);
             page.style.flexGrow = 1;
             page.style.height = Length.Percent(100);

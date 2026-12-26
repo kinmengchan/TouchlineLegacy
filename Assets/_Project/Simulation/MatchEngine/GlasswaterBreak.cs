@@ -83,6 +83,7 @@ namespace Touchline.Domain
         public bool Mirrored;
         public int Seed, ClockTicks, HomeGoals, AwayGoals, BallOwner;
         public Point Ball;
+        public int BallHeight; // Centre above turf in mm. Zero denotes a grounded ball.
         public BreakActor Carrier, Winger, Defender, Keeper;
 
         public void Mirror()

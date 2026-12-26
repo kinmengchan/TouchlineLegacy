@@ -48,3 +48,15 @@ RunControls maps panel pointer events to quantised input. Gameplay/Movement/Wing
 ## Live break and receiving view
 
 WingerRun consumes fixed-tick controls. BreakPlay uses observed sightings to score the passer's next contact. The post-hoc OfferLog and RoleReview consume snapshots independently. ContactWindow predicts a reachable touch over the next 72 ticks. EyeView renders a perspective camera into the existing HUD using the same BreakState in metres. Switching views does not load InteractiveMoment3D, move actors or run a second clock. The first-person stadium uses disposable original geometry. Keep the scene preview separate until its regression route is retired.
+
+## Exhibition and scenario review
+
+FullMatch is a separate pure C# match state under Simulation/MatchEngine. It owns 22 duty slots, identity changes at substitution, an integer clock, the seeded stream, possession and flight, offside candidates and the pending decision. No Unity collider decides possession. MatchScreen owns time scaling, a local fixture snapshot and the independent review checklist. EyeView projects both the original BreakState and the full squad. The new match flight and the earlier precision drill currently use separate tuning and collision implementations. Consolidation is pending.
+
+FixtureTests drives the presentation with fixed steps for deterministic captures. FullMatchTests checks simulation and serialization. The console runner checks practice reachability and eight exhibition seeds. The offline review generator packages the recorded images with an in-memory form.
+
+MatchControl extends FullMatch with directed deliveries, contested heavy touches and the referee state. Uncommitted selections stay in MatchScreen. Accepted actions, recovery timers and pending sanctions are stored in the fixture. The optional headless `--paired-matches` check compares 20 uninterrupted runs against twice-restored saves, including ball positions on every tick.
+
+MatchPlayer builds original joint-local meshes once per player. The Stadium shader reads vertex colours for the kit. EyeView owns the shared material, camera, pose and mesh lifetime. Actor order maps back to formation slots. The older player FBX files remain available, while the ball, goals and terraces still use the source models.
+
+PlayerPortrait.cs builds the facial features and layered hair as part of MatchPlayer. EyeView binds the head and ankle joints and samples the locomotion cycle. Player Studio reuses four of the match actors above the pitch behind a dedicated backdrop. MatchScreen runs the studio without starting a FullMatch or writing a fixture save. This viewer supplies no persistent character edits.

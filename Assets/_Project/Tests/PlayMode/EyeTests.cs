@@ -134,6 +134,9 @@ public class EyeTests
             Assert.Greater(Camera.main.transform.position.y,2f);
             Capture("Behind");
             Capture("GuidedChoice");
+            Submit("MethodFinesse");
+            Submit("MorePower");
+            Submit("MorePower");
             var shot=root.Q("FirstShoot");
             var start=shot.worldBound.center;
             var end=start+new Vector2(40,-170);
@@ -163,6 +166,8 @@ public class EyeTests
             Assert.AreEqual(DisplayStyle.Flex,root.Q("ReplayShot").style.display.value);
             var result=root.Q<Label>(className:"brief-body").text;
             StringAssert.Contains("Right",result);
+            StringAssert.Contains("Finesse  85%",result);
+            StringAssert.Contains("High Right",result);
             Submit("ReplayShot");
             for(int i=0;i<148;i++) host.PlaybackTick(false);
             for(int i=0;i<5;i++) yield return null;
@@ -175,10 +180,10 @@ public class EyeTests
             Assert.AreEqual(result,root.Q<Label>(className:"brief-body").text);
             Submit("Ready");
             Assert.AreEqual(DisplayStyle.None,root.Q("ReplayShot").style.display.value);
-            void Tap(string name)
+            void Tap(string name,float dx=0,float dy=0)
             {
                 var action=root.Q(name);
-                var tap=action.worldBound.center;
+                var tap=action.worldBound.center+new Vector2(dx,dy);
                 using var down=PointerDownEvent.GetPooled(new Event {type=EventType.MouseDown,button=0,mousePosition=tap});
                 down.target=action;
                 action.SendEvent(down);
@@ -208,10 +213,20 @@ public class EyeTests
                     Assert.AreEqual(DisplayStyle.Flex,root.Q(follow).resolvedStyle.display);
                     Assert.AreEqual(DisplayStyle.None,root.Q("TouchPad").resolvedStyle.display);
                     if (follow=="Dribble") Capture("OnBall");
+                    if (follow=="FirstShoot")
+                    {
+                        Tap("ShotSight",-88,-26);
+                        Submit("MethodTrivela");
+                        Submit("LessPower");
+                        for(int i=0;i<5;i++) yield return null;
+                        Capture("Trivela");
+                    }
                     Tap(follow);
                     for(int i=0;i<180 && !Camera.main.orthographic;i++) host.PlaybackTick(false);
                     Assert.AreEqual(follow=="FirstShoot" ? DisplayStyle.Flex : DisplayStyle.None,
                         root.Q("ReplayShot").style.display.value);
+                    if (follow=="FirstShoot")
+                        StringAssert.Contains("Trivela  70%   /   High Left",root.Q<Label>(className:"brief-body").text);
                     if (follow=="Dribble" || follow=="Shield")
                         StringAssert.Contains(follow,root.Q<Label>(className:"brief-body").text);
                 }

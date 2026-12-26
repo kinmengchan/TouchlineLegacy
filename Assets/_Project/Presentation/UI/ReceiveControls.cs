@@ -10,6 +10,13 @@ namespace Touchline.Presentation
         readonly VisualElement panel,field,root,marker,thumb,feet;
         readonly Label status,cancelShot;
         readonly VisualElement sight,reticle;
+        readonly VisualElement finish=new VisualElement { name="Finish",pickingMode=PickingMode.Ignore };
+        readonly Button[] methods=new Button[4];
+        readonly Label strengthLabel=new Label { name="StrengthLabel" };
+        ShotMethod method;
+        int strengthPercent=75;
+        Point aim;
+        int aiming=-1;
         readonly VisualElement presets;
         int bearing,weight;
         bool cancelling;
@@ -53,10 +60,12 @@ namespace Touchline.Presentation
             panel.Add(status);
             cancelShot=new Label("CANCEL SHOT") { name="CancelShot", pickingMode=PickingMode.Ignore };
             panel.Add(cancelShot);
-            sight=new VisualElement { name="ShotSight",pickingMode=PickingMode.Ignore };
+            sight=new VisualElement { name="ShotSight" };
             reticle=new VisualElement { name="ShotReticle",pickingMode=PickingMode.Ignore };
             sight.Add(reticle);
             panel.Add(sight);
+            panel.Add(finish);
+            BuildFinishing();
             feet=new VisualElement { name="Feet" };
             panel.Add(feet);
             foreach(var boot in new[]{Boot.Left,Boot.Auto,Boot.Right})
@@ -78,6 +87,92 @@ namespace Touchline.Presentation
             Hide();
         }
 
+        void BuildFinishing()
+        {
+            var row=new VisualElement { name="Methods" };
+            finish.Add(row);
+            for (int i=0;i<methods.Length;i++)
+            {
+                var kind=(ShotMethod)i;
+                var button=new Button(()=> {
+                    if (pointer>=0) return;
+                    method=kind;
+                    RefreshFinish();
+                }) { name="Method"+kind, text=kind.ToString().ToUpperInvariant() };
+                methods[i]=button;
+                row.Add(button);
+            }
+            var strength=new VisualElement { name="Strength" };
+            finish.Add(strength);
+            void Adjust(int delta)
+            {
+                if (pointer>=0) return;
+                strengthPercent=Mathf.Clamp(strengthPercent+delta,25,100);
+                RefreshFinish();
+            }
+            strength.Add(new Button(()=>Adjust(-5)) { name="LessPower",text="-" });
+            strength.Add(strengthLabel);
+            strength.Add(new Button(()=>Adjust(5)) { name="MorePower",text="+" });
+            for(int i=1;i<=2;i++)
+            {
+                var vertical=new VisualElement { pickingMode=PickingMode.Ignore };
+                vertical.AddToClassList("net-line");
+                vertical.style.left=i*64;
+                vertical.style.width=1;
+                vertical.style.height=64;
+                sight.Add(vertical);
+                var horizontal=new VisualElement { pickingMode=PickingMode.Ignore };
+                horizontal.AddToClassList("net-line");
+                horizontal.style.top=i*21;
+                horizontal.style.width=192;
+                horizontal.style.height=1;
+                sight.Add(horizontal);
+            }
+            void Pick(Vector2 pos)
+            {
+                var delta=pos-sight.worldBound.center;
+                aim=new Point(Mathf.RoundToInt(850*Mathf.Clamp(delta.x/87,-1,1)),
+                    Mathf.RoundToInt(1000*Mathf.Clamp(-delta.y/24,-1,1)));
+                PlaceAim(aim);
+                status.text="Target set   /   Tap Shoot to strike";
+            }
+            sight.RegisterCallback<PointerDownEvent>(e=>{
+                if (!wasChoosing || pointer>=0 || aiming>=0 || e.button!=0) return;
+                aiming=e.pointerId;
+                sight.CapturePointer(aiming);
+                Pick(e.position);
+                e.StopPropagation();
+            });
+            sight.RegisterCallback<PointerMoveEvent>(e=>{ if (aiming==e.pointerId) Pick(e.position); });
+            sight.RegisterCallback<PointerUpEvent>(e=>{
+                if (aiming!=e.pointerId) return;
+                Pick(e.position);
+                ReleaseAim();
+            });
+            sight.RegisterCallback<PointerCancelEvent>(e=>{ if (aiming==e.pointerId) ReleaseAim(); });
+            sight.RegisterCallback<PointerCaptureOutEvent>(e=>{ if (aiming==e.pointerId) aiming=-1; });
+            RefreshFinish();
+        }
+
+        void ReleaseAim()
+        {
+            int old=aiming;
+            aiming=-1;
+            if (old>=0 && sight.HasPointerCapture(old)) sight.ReleasePointer(old);
+        }
+
+        void RefreshFinish()
+        {
+            for(int i=0;i<methods.Length;i++) methods[i].EnableInClassList("selected",i==(int)method);
+            strengthLabel.text="POWER   "+strengthPercent+"%";
+        }
+
+        void PlaceAim(Point target)
+        {
+            reticle.style.left=88+target.X*(87f/850);
+            reticle.style.top=24-target.Y*.024f;
+        }
+
         void HighlightFoot()
         {
             for(int i=0;i<3;i++) boots[i].EnableInClassList("selected",contact.Selected==(Boot)i);
@@ -89,7 +184,7 @@ namespace Touchline.Presentation
             pad.AddToClassList("action-pad");
             panel.Add(pad);
             pad.RegisterCallback<PointerDownEvent>(e=>{
-                if (pointer>=0 || e.button!=0 || contact==null) return;
+                if (pointer>=0 || aiming>=0 || e.button!=0 || contact==null) return;
                 var f=camera.transform.forward;
                 var unit=new Vector2(f.x,f.z).normalized;
                 var basis=new Point(Mathf.RoundToInt(unit.x*1000),Mathf.RoundToInt(unit.y*1000));
@@ -111,7 +206,7 @@ namespace Touchline.Presentation
                 var delta=(Vector2)e.position-start;
                 var v=Value(delta);
                 bool abort=Abort(delta);
-                bool accepted=!abort && contact.Release(pointer,v.X,v.Y,state.ClockTicks);
+                bool accepted=!abort && contact.Release(pointer,v.X,v.Y,state.ClockTicks,method,strengthPercent);
                 Cancel();
                 if (accepted)
                 {
@@ -130,11 +225,15 @@ namespace Touchline.Presentation
 
         Point Value(Vector2 delta)
         {
-            // A long upward swipe is still a shot. Horizontal displacement alone sets the aim.
+            // Aim and effort are independent. A tap keeps the target selected on the goal.
             if (action==FirstAction.Shield) return default;
             if (action==FirstAction.Dribble) return Input(delta);
-            if (action==FirstAction.Shoot && (!TapMode || delta.magnitude>=7))
-                return new Point(Mathf.Abs(delta.x)<6 ? 0 : Mathf.RoundToInt(Mathf.Clamp(delta.x/54,-1,1)*850),0);
+            if (action==FirstAction.Shoot && (wasChoosing || !TapMode || delta.magnitude>=7))
+            {
+                if (delta.magnitude<7) return aim;
+                return new Point(Mathf.Abs(delta.x)<6 ? 0 : Mathf.RoundToInt(Mathf.Clamp(delta.x/54,-1,1)*850),
+                    Mathf.Abs(delta.y)<6 ? 0 : Mathf.RoundToInt(Mathf.Clamp(-delta.y/40,-1,1)*1000));
+            }
             if (delta.magnitude>=7 || !TapMode) return Input(delta);
             int power=weight==0 ? 0 : weight==1 ? 320 : 750;
             if (action==FirstAction.Shoot) power=750;
@@ -182,8 +281,10 @@ namespace Touchline.Presentation
             else if (action==FirstAction.Pass) status.text=delta.magnitude<7 ? "Return to No. 8" : "Directional pass";
             else
             {
-                reticle.style.left=66+v.X*.073f;
-                status.text=v.X==0 ? "Release to shoot centre" : v.X<0 ? "Release to shoot left" : "Release to shoot right";
+                PlaceAim(v);
+                string height=v.Y>450 ? "High" : v.Y< -450 ? "Low" : "Mid";
+                string side=v.X==0 ? "centre" : v.X<0 ? "left" : "right";
+                status.text=$"{method}  {strengthPercent}%   /   {height} {side}";
             }
         }
 
@@ -227,6 +328,7 @@ namespace Touchline.Presentation
 
         public void Cancel()
         {
+            ReleaseAim();
             int old=pointer;
             pointer=-1;
             contact?.Cancel();
@@ -264,6 +366,9 @@ namespace Touchline.Presentation
                 Cancel();
                 wasChoosing=false;
                 contact=current.Contact;
+                aim=default;
+                if (!contact.FollowUp) { method=ShotMethod.Normal; strengthPercent=75; }
+                RefreshFinish();
                 root.EnableInClassList("on-ball",contact.FollowUp);
                 root.AddToClassList("receiving");
                 panel.style.display=DisplayStyle.Flex;
@@ -288,7 +393,13 @@ namespace Touchline.Presentation
                 status.text="Tap to cushion   /   Drag to push";
             if (choosing && pointer<0 && contact.Action==FirstAction.None && !wasChoosing)
                 status.text=contact.FollowUp ? "Drag Dribble to steer   /   Tap Shield to protect" :
-                    "Take your time   /   Tap or drag an action";
+                    "Tap the net to aim   /   Tap Shoot to strike";
+            finish.style.display=choosing ? DisplayStyle.Flex : DisplayStyle.None;
+            if (pointer<0)
+            {
+                sight.style.display=choosing ? DisplayStyle.Flex : DisplayStyle.None;
+                PlaceAim(aim);
+            }
             wasChoosing=choosing;
             presets.style.display=TapMode && !contact.FollowUp ? DisplayStyle.Flex : DisplayStyle.None;
             if (!cancelling && pointer>=0 && action==FirstAction.Touch) PlaceMarker();

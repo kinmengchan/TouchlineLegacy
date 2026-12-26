@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace Touchline.Presentation
 {
     // The scene and render target are private to this view. No colliders participate in play.
-    internal sealed class EyeView
+    internal sealed partial class EyeView
     {
         readonly Camera camera;
         readonly VisualElement field;
@@ -19,7 +19,7 @@ namespace Touchline.Presentation
         int shoulder;
         public void Reset() { scan=default; shoulder=0; Hide(); }
         readonly Dictionary<Color,Material> materials=new();
-        readonly Transform[] players=new Transform[4];
+        readonly Transform[] players=new Transform[22];
         public bool Chase { get; set; }
         public bool Replay { get; set; }
         public FirstContact Contact { get; set; }
@@ -31,7 +31,7 @@ namespace Touchline.Presentation
             manualYaw=0;
             CancelLook();
         }
-        readonly Transform[] legs=new Transform[8];
+        readonly Transform[] legs=new Transform[44], arms=new Transform[44], knees=new Transform[44];
         readonly Shader shader;
         readonly GameObject stadium=new GameObject("Glasswater stadium");
         readonly Color ink=new Color32(15,33,57,255), teal=new Color32(15,224,209,255);
@@ -97,14 +97,184 @@ namespace Touchline.Presentation
             obj.transform.SetParent(parent,false);
             obj.transform.localPosition=at;
             obj.transform.localScale=size;
+            obj.GetComponent<Renderer>().sharedMaterial=Tint(tint);
+            return obj.transform;
+        }
+
+        Material Tint(Color tint)
+        {
             if (!materials.TryGetValue(tint,out var material))
             {
                 material=new Material(shader);
                 material.SetColor("_Tint",tint);
                 materials.Add(tint,material);
             }
-            obj.GetComponent<Renderer>().sharedMaterial=material;
-            return obj.transform;
+            return material;
+        }
+
+        Transform Import(string name,Transform parent)
+        {
+            var model=Object.Instantiate(Resources.Load<GameObject>("Match/"+name),parent,false);
+            foreach(var part in model.GetComponentsInChildren<Renderer>())
+            {
+                var hex=part.sharedMaterial.name;
+                if (ColorUtility.TryParseHtmlString("#"+hex,out var color))
+                    part.sharedMaterial=Tint(color);
+                else part.sharedMaterial=Tint(part.sharedMaterial.color);
+            }
+            return model.transform;
+        }
+
+        readonly Transform[] shadows=new Transform[22];
+        readonly MatchPlayer[] rigs=new MatchPlayer[22];
+        readonly List<Mesh> kitMeshes=new();
+        readonly Mesh[] portraits=new Mesh[5];
+        Material kitMaterial;
+        readonly FaceRig[] faces=new FaceRig[22];
+        readonly Material[] looks=new Material[22];
+
+        public void PreviewLook(string code) => faces[3]?.Apply(code);
+
+        void BindSquadHead(Transform actor,int slot)
+        {
+            var prefab=Resources.Load<GameObject>("Match/SquadHead");
+            if(!prefab) return;
+            var model=Object.Instantiate(prefab,actor,false);
+            var surface=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if(!surface)
+            {
+                Object.Destroy(model);
+                return;
+            }
+            // The export is in full-body rest coordinates. Preserve that offset
+            // when parenting it to the existing head pivot.
+            model.transform.SetParent(rigs[slot].head,true);
+            rigs[slot].head.GetComponent<MeshRenderer>().enabled=false;
+            faces[slot]=new FaceRig(surface,looks[slot]);
+        }
+
+        void Footballer(int i)
+        {
+            var actor=players[i]=new GameObject("Footballer "+i).transform;
+            actor.SetParent(stadium.transform,false);
+            if(!kitMaterial)
+            {
+                kitMaterial=new Material(shader);
+                kitMaterial.SetFloat("_Player",1);
+            }
+            int index=Order[i];
+            looks[i]=new Material(kitMaterial);
+            rigs[i]=new MatchPlayer(actor,index%11+1,index>=11,looks[i],kitMeshes,legs,knees,arms,i,portraits);
+            if(index==6) BindWinger(actor,i);
+            else BindSquadHead(actor,i);
+            faces[i]?.Bind(index+1);
+            shadows[i]=Shape(actor,new Vector3(0,.017f,0),new Vector3(.84f,.006f,.52f),
+                new Color32(14,83,65,255),PrimitiveType.Sphere);
+        }
+
+        // Bind once in rest pose. Keep the existing animation pivots and procedural fallback.
+        void BindWinger(Transform actor,int slot)
+        {
+            var asset=Resources.Load<GameObject>("Match/Glasswater07");
+            if(!asset) return;
+            var original=actor.GetComponentsInChildren<MeshRenderer>(true);
+            var model=Object.Instantiate(asset,actor,false);
+            var skin=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var bones=new Dictionary<string,Transform>();
+            if(skin)
+                foreach(var bone in skin.bones)
+                    if(bone) bones[bone.name]=bone;
+            foreach(var name in new[]{"Spine","Head","HipL","HipR","ShinL","ShinR",
+                                      "BootL","BootR","ArmL","ArmR","ElbowL","ElbowR"})
+                if(!bones.ContainsKey("GW_"+name))
+                {
+                    Debug.LogWarning("Glasswater rig missing "+name);
+                    Object.Destroy(model);
+                    return;
+                }
+
+            // Both knees point 8 mm forward. Resolve the FBX axis conversion before binding.
+            var forward=Vector3.ProjectOnPlane(bones["GW_ShinL"].position-bones["GW_HipL"].position,actor.up);
+            model.transform.rotation=Quaternion.FromToRotation(forward,actor.forward)*model.transform.rotation;
+            var left=actor.InverseTransformPoint(bones["GW_HipL"].position).x<0;
+            var rig=rigs[slot];
+            bones["GW_Spine"].SetParent(rig.torso,true);
+            bones["GW_Head"].SetParent(rig.head,true);
+            for(int j=0;j<2;j++)
+            {
+                string side=(j==0)==left ? "L" : "R";
+                int k=2*slot+j;
+                bones["GW_Hip"+side].SetParent(legs[k],true);
+                bones["GW_Shin"+side].SetParent(knees[k],true);
+                bones["GW_Boot"+side].SetParent(rig.boots[j],true);
+                bones["GW_Arm"+side].SetParent(arms[k],true);
+                bones["GW_Elbow"+side].SetParent(rig.forearms[j],true);
+            }
+            skin.rootBone=actor;
+            skin.localBounds=new Bounds(Vector3.up,Vector3.one*2.8f);
+            faces[slot]=new FaceRig(skin,looks[slot]);
+            foreach(var part in original) part.enabled=false;
+        }
+
+        internal enum Expression { Neutral, Focus, Smile, Surprise, Frustration, Wink }
+
+
+        // All channels are absolute. Scrubbing a replay never accumulates a previous pose.
+        void AnimateFace(float seconds,Expression pose,float strength=1,int slot=3)
+        {
+            var face=faces[slot];
+            if(face==null) return;
+            float phase=Mathf.Repeat(seconds,3.8f);
+            float blink=Mathf.SmoothStep(0,1,Mathf.Clamp01(1-Mathf.Abs(phase-2.4f)/.105f));
+            float wink=pose==Expression.Wink ? strength : 0;
+            face.Set("BlinkL",Mathf.Max(blink,wink));
+            face.Set("BlinkR",blink);
+            face.Set("Raise",pose==Expression.Surprise ? strength : wink*.45f);
+            face.Set("Knit",pose==Expression.Focus ? strength : pose==Expression.Frustration ? strength*.7f : 0);
+            face.Set("Smile",pose==Expression.Smile ? strength : wink*.75f);
+            face.Set("Frown",pose==Expression.Frustration ? strength : pose==Expression.Focus ? strength*.35f : 0);
+            face.Set("Open",pose==Expression.Surprise ? strength : 0);
+        }
+
+        void Pose(int i,BreakActor a,int tick,bool preview=false)
+        {
+            players[i].SetPositionAndRotation(new Vector3(a.x*.001f,0,a.y*.001f),
+                Quaternion.Euler(0,Mathf.Atan2(a.faceX,a.faceY)*Mathf.Rad2Deg,0));
+            if(shadows[i].gameObject.activeSelf==preview) shadows[i].gameObject.SetActive(!preview);
+            float pace=Mathf.Clamp01(Mathf.Sqrt((float)a.vx*a.vx+(float)a.vy*a.vy)/85f);
+            float cycle=tick*.222f+i;
+            float stride=Mathf.Sin(cycle)*pace;
+            float lift=Mathf.Cos(cycle)*pace;
+            float ready=1-pace;
+            rigs[i].head.localRotation=Quaternion.Euler(-pace*8,-stride*10-ready*9,ready*2);
+            bool keeper=Order[i]%11==0;
+            float bend=keeper ? 17 : 8;
+            rigs[i].torso.localRotation=Quaternion.Euler(6+pace*9+(keeper ? 9 : 0),stride*12+ready*11,-stride*4-ready*3);
+            rigs[i].torso.localPosition=new Vector3(-.018f*ready,.951f+Mathf.Abs(stride)*.024f,0);
+            for(int j=0;j<2;j++)
+            {
+                float phase=j==0 ? stride : -stride;
+                float recovery=Mathf.Max(0,j==0 ? -lift : lift);
+                int k=2*i+j;
+                float side=j*2-1;
+                legs[k].localRotation=Quaternion.Euler(phase*32-7-ready*(bend+side*10),side*ready*9,side*ready*(keeper ? 14 : 6));
+                knees[k].localRotation=Quaternion.Euler(10+recovery*58+Mathf.Max(0,phase)*16+2*ready*bend,0,0);
+                // Fit the leg chain to the planted heel and toe without moving the simulation root.
+                Vector3 ankle=legs[k].localRotation*new Vector3(0,-.379f,.008f);
+                Quaternion shin=legs[k].localRotation*knees[k].localRotation;
+                ankle+=shin*new Vector3(0,-.41f,0);
+                // Unroll the foot on landing, then point the toe as the trailing leg lifts.
+                float pitch=Mathf.DeltaAngle(0,shin.eulerAngles.x);
+                var boot=rigs[i].boots[j];
+                boot.localRotation=Quaternion.Euler(Mathf.Clamp(-pitch+recovery*39+Mathf.Max(0,phase)*15,-34,26),0,0);
+                var sole=shin*boot.localRotation;
+                float heel=(ankle+sole*new Vector3(0,-.099f,-.072f)).y;
+                float toe=(ankle+sole*new Vector3(0,-.099f,.2f)).y;
+                float plant=.018f-Mathf.Min(heel,toe);
+                legs[k].localPosition=new Vector3(side*.104f,Mathf.Max(plant,Mathf.Lerp(plant,.893f,pace)),0);
+                arms[k].localRotation=Quaternion.Euler(7-phase*36+ready*side*15,0,side*(keeper ? 37 : 15+pace*4));
+                rigs[i].forearms[j].localRotation=Quaternion.Euler(-34-pace*35,0,0);
+            }
         }
 
         void Build()
@@ -115,6 +285,7 @@ namespace Touchline.Presentation
             for(int i=0;i<20;i++)
                 Box(0,-.05f,-49.4f+i*5.2f,78,.1f,5.2f,i%2==0 ?
                     new Color32(26,137,98,255):new Color32(29,151,108,255));
+            Box(0,-.14f,0,92,.12f,120,new Color32(14,93,79,255));
             Box(0,.01f,0,68,.02f,.12f,Color.white);
             for(int side=-1;side<=1;side+=2)
             {
@@ -122,12 +293,18 @@ namespace Touchline.Presentation
                 Box(0,.01f,52*side,68,.02f,.12f,Color.white);
                 Box(0,.01f,35.5f*side,40.32f,.02f,.12f,Color.white);
                 Box(0,.01f,46.5f*side,18.32f,.02f,.12f,Color.white);
-                Box(0,2.44f,52*side,7.44f,.14f,.14f,Color.white);
+                var goal=Import("Goal",root);
+                float netDepth=0;
+                foreach(var piece in goal.GetComponentsInChildren<Renderer>()) netDepth+=piece.bounds.center.z;
+                if (netDepth*side<0)
+                    goal.localRotation=Quaternion.Euler(0,180,0)*goal.localRotation;
+                goal.localPosition=new Vector3(0,0,52*side);
+                Box(0,.02f,41*side,.27f,.018f,.27f,Color.white);
                 for(int j=-1;j<=1;j+=2)
                 {
                     Box(j*20.16f,.01f,43.75f*side,.12f,.02f,16.5f,Color.white);
                     Box(j*9.16f,.01f,49.25f*side,.12f,.02f,5.5f,Color.white);
-                    Box(j*3.66f,1.22f,52*side,.14f,2.44f,.14f,Color.white);
+
                 }
                 for(int i=0;i<8;i++)
                 {
@@ -141,39 +318,31 @@ namespace Touchline.Presentation
                     Box(side*45,19,j*18,.7f,2.2f,6,Color.white);
                 }
             }
-            for(int i=0;i<4;i++)
+            for(int j=0;j<64;j++)
             {
-                var model=players[i]=new GameObject("Player").transform;
-                model.SetParent(root,false);
-                Color kit=i==0 || i==3 ? teal : i==1 ? new Color32(255,89,64,255) : new Color32(255,196,60,255);
-                if (i==3)
+                float t=j*Mathf.PI/32;
+                var line=Shape(root,new Vector3(9.15f*Mathf.Sin(t),.012f,9.15f*Mathf.Cos(t)),
+                    new Vector3(.91f,.018f,.105f),Color.white);
+                line.localRotation=Quaternion.Euler(0,t*Mathf.Rad2Deg,0);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box(0,9.8f,side*60,95,.28f,10,ink);
+                Box(0,9.57f,side*55.3f,95,.16f,.18f,Color.white);
+                Box(side*42,9.8f,0,10,.28f,112,ink);
+                Box(side*37.1f,9.57f,0,.18f,.16f,112,Color.white);
+                for(int post=-1;post<=1;post+=2)
                 {
-                    // Number and shoulder piping are attached to the shirt, not screen space.
-                    Shape(model,new Vector3(0,1.34f,-.151f),new Vector3(.21f,.046f,.012f),Color.white);
-                    var seven=Shape(model,new Vector3(.016f,1.19f,-.151f),new Vector3(.05f,.33f,.012f),Color.white);
-                    seven.localRotation=Quaternion.Euler(0,0,-22);
-                    for(int side=-1;side<=1;side+=2)
-                        Shape(model,new Vector3(side*.19f,1.44f,0),new Vector3(.06f,.13f,.3f),Color.white);
-                    Shape(model,new Vector3(0,1.49f,0),new Vector3(.27f,.06f,.31f),ink);
-                }
-                Shape(model,new Vector3(0,1.16f,0),new Vector3(.48f,.67f,.29f),kit);
-                Shape(model,new Vector3(0,.82f,0),new Vector3(.46f,.22f,.3f),ink);
-                Shape(model,new Vector3(0,1.66f,0),Vector3.one*.33f,new Color32(181,113,82,255),PrimitiveType.Sphere);
-                Shape(model,new Vector3(0,1.77f,-.03f),new Vector3(.35f,.18f,.32f),ink,PrimitiveType.Sphere);
-                for(int j=0;j<2;j++)
-                {
-                    int side=j*2-1;
-                    Shape(model,new Vector3(side*.32f,1.18f,0),new Vector3(.13f,.56f,.16f),kit);
-                    var leg=legs[i*2+j]=new GameObject("Leg").transform;
-                    leg.SetParent(model,false);
-                    leg.localPosition=new Vector3(side*.12f,.8f,0);
-                    Shape(leg,new Vector3(0,-.18f,0),new Vector3(.16f,.36f,.18f),ink);
-                    Shape(leg,new Vector3(0,-.4f,0),new Vector3(.14f,.12f,.16f),new Color32(185,116,74,255));
-                    Shape(leg,new Vector3(0,-.59f,0),new Vector3(.13f,.28f,.15f),kit);
-                    Shape(leg,new Vector3(0,-.74f,.045f),new Vector3(.15f,.12f,.27f),Color.white);
+                    Box(post*34,.68f,side*52,.04f,1.36f,.04f,Color.white);
+                    Box(post*34,1.2f,side*52+side*.18f,.035f,.27f,.36f,new Color32(255,179,28,255));
                 }
             }
-            ball=Shape(root,Vector3.zero,Vector3.one*.22f,Color.white,PrimitiveType.Sphere);
+            Footballer(0);
+            Footballer(1);
+            Footballer(2);
+            Footballer(3);
+            ball=Import("Ball",root);
+            ball.localScale*=1.12f;
         }
 
         public void Show(BreakState state,int glance=0,bool guiding=false,bool choosing=false)
@@ -181,6 +350,7 @@ namespace Touchline.Presentation
             if (!Active)
             {
                 if (!ball) Build();
+                strip.style.display=DisplayStyle.Flex;
                 manualYaw=0;
                 shotFrame=-1;
                 stadium.SetActive(true);
@@ -192,6 +362,7 @@ namespace Touchline.Presentation
                 camera.nearClipPlane=.04f;
                 yaw=Mathf.Atan2(state.Ball.X-state.Winger.x,state.Ball.Y-state.Winger.y)*Mathf.Rad2Deg;
             }
+            AnimateFace(state.ClockTicks/60f,choosing || guiding ? Expression.Focus : Expression.Neutral);
             if (shoulder!=glance)
             {
                 shoulder=glance;
@@ -199,16 +370,7 @@ namespace Touchline.Presentation
                 yaw=glance==0 ? Mathf.Atan2(state.Ball.X-actor.x,state.Ball.Y-actor.y)*Mathf.Rad2Deg :
                     Mathf.Atan2(actor.faceX,actor.faceY)*Mathf.Rad2Deg+glance*85;
             }
-            float ratio=field.contentRect.width/field.contentRect.height;
-            if (!texture || camera.targetTexture!=texture || Mathf.Abs(camera.aspect-ratio)>.001f)
-            {
-                FreeTexture();
-                texture=new RenderTexture(540,Mathf.Clamp(Mathf.RoundToInt(540/ratio),240,1280),24);
-                texture.Create();
-                camera.targetTexture=texture;
-                image.image=texture;
-                camera.aspect=ratio;
-            }
+            BindTexture();
             var w=state.Winger;
             var feet=new Vector3(w.x*.001f,0,w.y*.001f);
             var goalYaw=Mathf.Atan2(-feet.x,52-feet.z)*Mathf.Rad2Deg;
@@ -233,14 +395,7 @@ namespace Touchline.Presentation
                 camera.transform.SetPositionAndRotation(feet+Vector3.up*1.68f,Quaternion.Euler(12,Replay ? Mathf.LerpAngle(yaw,goalYaw,turn) : yaw,0));
             }
             players[3].gameObject.SetActive(Chase);
-            void Actor(int i,BreakActor a)
-            {
-                players[i].SetPositionAndRotation(new Vector3(a.x*.001f,0,a.y*.001f),
-                    Quaternion.Euler(0,Mathf.Atan2(a.faceX,a.faceY)*Mathf.Rad2Deg,0));
-                float stride=Mathf.Sin(state.ClockTicks*.23f+i)*Mathf.Min(30,Mathf.Abs(a.vx)+Mathf.Abs(a.vy));
-                legs[2*i].localRotation=Quaternion.Euler(stride,0,0);
-                legs[2*i+1].localRotation=Quaternion.Euler(-stride,0,0);
-            }
+            void Actor(int i,BreakActor a) => Pose(i,a,state.ClockTicks);
             Actor(0,state.Carrier); Actor(1,state.Defender); Actor(2,state.Keeper);
             if (Chase)
             {
@@ -249,8 +404,7 @@ namespace Touchline.Presentation
                 {
                     int age=state.ClockTicks-Contact.ContactTick;
                     players[3].rotation=Quaternion.Euler(0,goalYaw,0);
-                    var kick=legs[Contact.Used==Boot.Left ? 6 : 7];
-                    kick.localRotation=Quaternion.Euler(-62*Mathf.Clamp01(1-age/16f),0,0);
+                    StrikePose(3,Contact.Used==Boot.Left ? 0 : 1,age,true,Contact.Method,Contact.Power);
                 }
             }
             var seen=camera.WorldToViewportPoint(players[0].position+Vector3.up);
@@ -266,7 +420,7 @@ namespace Touchline.Presentation
                 memory.style.left=Mathf.Clamp(last.x*field.contentRect.width-54,0,field.contentRect.width-108);
                 memory.style.top=(1-last.y)*field.contentRect.height;
             }
-            ball.position=new Vector3(state.Ball.X*.001f,.11f,state.Ball.Y*.001f);
+            ball.position=new Vector3(state.Ball.X*.001f,Mathf.Max(110,state.BallHeight)*.001f,state.Ball.Y*.001f);
             var v=camera.WorldToViewportPoint(ball.position);
             var side=camera.transform.InverseTransformPoint(ball.position).x;
             bearing.text=Replay ? "REPLAY   /   HALF SPEED" :
@@ -274,6 +428,228 @@ namespace Touchline.Presentation
                 Contact?.Carrying==true ? (Contact.Action==FirstAction.Shield ? "SHIELDING" : "DRIBBLING") :
                 choosing ? "TIME PAUSED   /   FIRST CONTACT" : shooting ? "SHOT   /   IN FLIGHT" : v.z<0 || v.x<0 || v.x>1 ? (side<0 ? "< BALL" : "BALL >") :
                 v.y<0 ? "BALL AT FEET" : shoulder!=0 ? "07   /   SCAN" : guiding ? "ASSIST ON   /   LIFT THUMB TO RECEIVE" : "07   /   RECEIVE";
+        }
+
+        // Slot assignments are stable for the whole match, including the end change.
+        static readonly int[] Order={7,14,11,6,0,1,2,3,4,5,8,9,10,12,13,15,16,17,18,19,20,21};
+        internal static int StarterId(int slot) => Order[slot]+1;
+
+        public void ShowFixture(FullMatch match,bool broadcast,float windup=0,ShotMethod style=ShotMethod.Normal,int power=75,float goalSeconds=0,int move=0,bool reduced=false)
+        {
+            var team=match.squad;
+            Chase=true;
+            Show(new BreakState { ClockTicks=match.tick,Ball=match.Ball,BallHeight=match.height,
+                Carrier=team[7],Defender=team[14],Keeper=team[11],Winger=team[6] });
+            int goalTick=reduced ? 40 : match.finished ? Mathf.RoundToInt(goalSeconds*FullMatch.Hz) : 2*FullMatch.Hz-match.hold;
+            if(match.celebrate)
+                AnimateFace(match.tick/(float)FullMatch.Hz,match.team==0 ? Expression.Smile : Expression.Frustration,
+                    Mathf.SmoothStep(0,1,goalTick/12f));
+            else if(match.pending || match.owner==FullMatch.User || match.Challenging)
+                AnimateFace(match.tick/(float)FullMatch.Hz,Expression.Focus);
+            for(int slot=0;slot<Order.Length;slot++)
+            {
+                int i=Order[slot];
+                if (!players[slot]) Footballer(slot);
+                faces[slot]?.Bind(team[i].id);
+                if(slot!=3)
+                {
+                    var reaction=match.celebrate ? ((i<11)==(match.team==0) ? Expression.Smile : Expression.Frustration)
+                        : match.owner==i ? Expression.Focus : Expression.Neutral;
+                    AnimateFace((match.tick+team[i].id*19)/(float)FullMatch.Hz,reaction,1,slot);
+                }
+                players[slot].gameObject.SetActive(match.cards[i]<2);
+                if (slot>=4) Pose(slot,team[i],match.tick);
+                if(match.owner<0 && match.lastKicker==i && !match.celebrate && !match.loose)
+                {
+                    int foot=team[i].foot=="R" ? 1 : 0;
+                    float side=foot*2-1;
+                    float age=match.flight;
+                    float settle=Mathf.SmoothStep(0,1,(age-18)/16f);
+                    var line=new Vector3(match.targetX-match.originX,0,match.targetY-match.originY);
+                    if(line.sqrMagnitude>0 && age<34)
+                        players[slot].rotation=Quaternion.Slerp(Quaternion.LookRotation(line),players[slot].rotation,settle);
+                    if(match.lastMove==MatchAction.Head) HeaderPose(slot,age);
+                    else
+                    {
+                        // Keep the launch point fixed while the boot travels through it.
+                        players[slot].position-=players[slot].rotation*new Vector3(side*.15f,0,.47f)*(1-settle);
+                        StrikePose(slot,foot,age,match.shot,i==FullMatch.User ? match.method : ShotMethod.Normal,
+                            i==FullMatch.User ? match.shotPower : 75);
+                    }
+                }
+                if(match.celebrate && i==match.lastKicker)
+                {
+                    players[slot].rotation=Quaternion.Euler(0,match.Direction(match.team)>0 ? 166 : -14,0);
+                    Celebrate(slot,goalTick,move);
+                    AnimateFace((match.tick+goalTick)/(float)FullMatch.Hz,Expression.Smile,1,slot);
+                }
+            }
+            ChallengePose(match);
+            if(match.feintUntil>match.tick && match.owner==FullMatch.User)
+                rigs[3].torso.localRotation=Quaternion.Euler(12,0,-match.shownLean*match.Direction(0)*22);
+            if(match.owner>=0)
+            {
+                int slot=System.Array.IndexOf(Order,match.owner);
+                var pivot=players[slot];
+                if (match.owner==FullMatch.User && match.pending)
+                {
+                    var facing=new Vector3(-pivot.position.x,0,match.Direction(0)*49-pivot.position.z);
+                    if (facing.sqrMagnitude>.1f) pivot.rotation=Quaternion.LookRotation(facing);
+                }
+                int foot=team[match.owner].foot=="R" ? 1 : 0;
+                if(match.pending && match.owner==FullMatch.User && !match.inAir && windup>0)
+                    StrikePose(slot,foot,-12*windup,true,style,power);
+                var offset=pivot.rotation*new Vector3((2*foot-1)*.15f,0,.47f);
+                if (match.restart!=Restart.None || match.pending) pivot.position-=offset;
+                else ball.position+=offset;
+            }
+            // The head tracks only the displayed ball. Never turn the player's root to look.
+            for(int slot=0;slot<Order.Length;slot++)
+            {
+                int i=Order[slot];
+                if(i==match.owner || i==match.lastKicker && (match.owner<0 || match.celebrate)) continue;
+                var delta=players[slot].InverseTransformDirection(ball.position-players[slot].position);
+                float yaw=Mathf.Clamp(Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg,-45,45);
+                rigs[slot].head.localRotation=Quaternion.Euler(-6,yaw,0);
+            }
+            ball.localRotation=Quaternion.Euler(match.tick*17,match.tick*7,0);
+            if (match.shot && match.flight>PassDrill.Reaction)
+            {
+                int keeper=match.team==0 ? 2 : 4;
+                float lean=Mathf.Clamp((ball.position.x-players[keeper].position.x)*.35f,-1,1);
+                players[keeper].rotation=Quaternion.Euler(0,match.team==0 ? 180 : 0,0)*
+                    Quaternion.Euler(0,0,lean*32*match.Direction(0));
+                for(int j=0;j<2;j++) arms[keeper*2+j].localRotation=Quaternion.Euler(0,0,(j*2-1)*78);
+            }
+            if (match.parries>0 && match.tick-match.saveTick<54 && match.recovery[match.keeperIndex]>match.tick)
+            {
+                int slot=match.keeperIndex==11 ? 2 : 4;
+                float tilt=Mathf.Clamp01((match.recovery[match.keeperIndex]-match.tick)/24f);
+                float side=match.keeperIndex==11 ? 1 : -1;
+                players[slot].rotation=Quaternion.Euler(0,side>0 ? 180 : 0,0)*
+                    Quaternion.Euler(0,0,match.keeperSide*side*52*tilt);
+                for(int j=0;j<2;j++)
+                    arms[slot*2+j].localRotation=Quaternion.Euler(-22*tilt,0,(j*2-1)*86*tilt);
+            }
+            bearing.style.display=DisplayStyle.None;
+            int d=match.Direction(0);
+            if(match.celebrate && !broadcast && match.lastKicker>=0)
+            {
+                var scorer=players[System.Array.IndexOf(Order,match.lastKicker)];
+                GoalCamera(scorer.position,-match.Direction(match.team),move);
+                return;
+            }
+            Vector3 focus=players[3].position;
+            // Keep the same side of the contest through the first decision after a regain.
+            if(match.DefensiveView && !broadcast)
+            {
+                var centre=focus+Vector3.ClampMagnitude(ball.position-focus,5)*.45f;
+                var offset=new Vector3(-4.2f*d,5.6f,-5.4f*d);
+                camera.fieldOfView=58;
+                camera.transform.SetPositionAndRotation(centre+offset,Quaternion.LookRotation(-offset));
+                return;
+            }
+            if (match.scenario==Situation.Rebound && !broadcast && (match.loose || match.shot && match.lastKicker!=FullMatch.User))
+            {
+                camera.fieldOfView=66;
+                camera.transform.SetPositionAndRotation(new Vector3(3.3f,5.4f,33.5f),Quaternion.Euler(19,-4,0));
+                return;
+            }
+            if (broadcast)
+            {
+                focus=new Vector3(ball.position.x*.65f,0,ball.position.z*.83f);
+                camera.fieldOfView=62;
+                camera.transform.SetPositionAndRotation(focus+new Vector3(0,22,-17*d),
+                    Quaternion.Euler(52,d>0 ? 0 : 180,0));
+            }
+            else
+            {
+                var goal=new Vector3(0,0,52*d);
+                bool wide=Mathf.Abs(focus.x)>22;
+                if(wide) goal.z=42*d;
+                float angle=Mathf.Atan2(goal.x-focus.x,goal.z-focus.z)*Mathf.Rad2Deg+manualYaw;
+                var forward=Quaternion.Euler(0,angle,0);
+                camera.fieldOfView=wide ? 68 : 62;
+                var position=focus+Vector3.up*(wide ? 3.25f : 2.32f)-forward*new Vector3(-.98f,0,wide ? 4.9f : 3.75f);
+                position.x=Mathf.Clamp(position.x,-37.7f,37.7f);
+                position.z=Mathf.Clamp(position.z,-54.6f,54.6f);
+                camera.transform.SetPositionAndRotation(position,Quaternion.Euler(wide ? 21 : 15,angle,0));
+            }
+        }
+
+        void BindTexture()
+        {
+            float ratio=field.contentRect.width/field.contentRect.height;
+            // Before the first layout pass UI Toolkit can report NaN dimensions.
+            if(!(ratio>0) || float.IsInfinity(ratio)) return;
+            if (!texture || camera.targetTexture!=texture || Mathf.Abs(camera.aspect-ratio)>.001f)
+            {
+                FreeTexture();
+                texture=new RenderTexture(720,Mathf.Clamp(Mathf.RoundToInt(720/ratio),240,1440),24);
+                texture.Create();
+                camera.targetTexture=texture;
+                image.image=texture;
+                camera.aspect=ratio;
+            }
+        }
+
+        Transform backdrop;
+        Material paper;
+        void GoalCamera(Vector3 origin,int direction,int move)
+        {
+            camera.fieldOfView=32;
+            float distance=Mathf.Max(move==4 ? 5.4f : 4.65f,(move==1 ? 3.65f : 3.15f)/camera.aspect);
+            var look=Vector3.forward*(-direction);
+            camera.transform.SetPositionAndRotation(origin+Vector3.up*(move==4 ? 1.28f : 1.07f)-look*distance,
+                Quaternion.LookRotation(look));
+        }
+
+        public void Portrait(int slot,float turn,bool close,float seconds,bool running,Expression expression,float strength,int move=-1)
+        {
+            if(!(field.contentRect.width>0 && field.contentRect.height>0)) return;
+            if(!ball) Build();
+            if(!players[slot]) Footballer(slot);
+            if(!backdrop)
+            {
+                backdrop=Shape(stadium.transform,new Vector3(0,41,-2),new Vector3(14,12,.1f),ink);
+                paper=new Material(shader);
+                paper.SetFloat("_Player",2);
+                backdrop.GetComponent<Renderer>().sharedMaterial=paper;
+            }
+            backdrop.gameObject.SetActive(true);
+            stadium.SetActive(true);
+            image.style.display=DisplayStyle.Flex;
+            bearing.style.display=memory.style.display=strip.style.display=DisplayStyle.None;
+            BindTexture();
+            for(int i=0;i<players.Length;i++) if(players[i]) players[i].gameObject.SetActive(i==slot);
+            Pose(slot,new BreakActor { faceY=1, vy=running ? 84 : 0 },(int)(seconds*60),true);
+            faces[slot]?.Bind(Order[slot]+1);
+            AnimateFace(seconds,expression,strength,slot);
+            var actor=players[slot];
+            actor.SetPositionAndRotation(new Vector3(0,40,0),Quaternion.Euler(0,turn,0));
+            var rig=rigs[slot];
+            if(!running)
+            {
+                rig.torso.localRotation=Quaternion.Euler(1.8f+Mathf.Sin(seconds*2)*.8f,9,-1.5f);
+                rig.head.localRotation=Quaternion.Euler(-2,-9+Mathf.Sin(seconds)*3,1);
+            }
+            camera.orthographic=false;
+            camera.nearClipPlane=.03f;
+            if(move>=0)
+            {
+                Celebrate(slot,Mathf.RoundToInt(seconds*FullMatch.Hz),move);
+                AnimateFace(seconds,Expression.Smile,1,slot);
+                GoalCamera(actor.position,1,move);
+                return;
+            }
+            camera.fieldOfView=close ? 30 : 32;
+            float distance=close ? Mathf.Max(1.26f,.755f/camera.aspect) : Mathf.Max(3.85f,(running ? 2.49f : 1.98f)/camera.aspect);
+            camera.transform.SetPositionAndRotation(new Vector3(0,close ? 41.598f : 40.95f,distance),Quaternion.Euler(0,180,0));
+        }
+
+        public Vector3 PlayerPoint(int index)
+        {
+            return camera.WorldToViewportPoint(players[System.Array.IndexOf(Order,index)].position+Vector3.up*1.85f);
         }
 
         void FreeTexture()
@@ -289,6 +665,7 @@ namespace Touchline.Presentation
             shoulder=0;
             CancelLook();
             image.style.display=DisplayStyle.None;
+            if(backdrop) backdrop.gameObject.SetActive(false);
             stadium.SetActive(false);
             camera.targetTexture=null;
             camera.orthographic=true;
@@ -299,6 +676,10 @@ namespace Touchline.Presentation
         {
             if (camera) FreeTexture();
             else if (texture) Object.Destroy(texture);
+            foreach(var mesh in kitMeshes) Object.Destroy(mesh);
+            if(paper) Object.Destroy(paper);
+            foreach(var look in looks) if(look) Object.Destroy(look);
+            if(kitMaterial) Object.Destroy(kitMaterial);
             foreach(var material in materials.Values) Object.Destroy(material);
             if (stadium) Object.Destroy(stadium);
         }

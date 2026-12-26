@@ -48,7 +48,8 @@ namespace Touchline.Presentation
                 }
             }
 
-            Add(home, "Match2D", "EXPLORE DEMO", () => Open("Match2D"), true);
+            Add(home, "InteractiveMoment3D", "PLAY 11 v 11", () => Open("InteractiveMoment3D"), true);
+            Add(home, "Match2D", "Explore demo", () => Open("Match2D"));
             Add(home, "CityStories", "After Hours", () =>
             {
                 effects.SetMotion(false);
@@ -62,7 +63,7 @@ namespace Touchline.Presentation
             });
             Add(home, "SceneGallery", "Scene gallery", () => Show(gallery));
             Add(home, "Settings", "Settings", () => Show(settings));
-            Add(gallery, "InteractiveMoment3D", "Interactive moment 3D", () => Open("InteractiveMoment3D"));
+            Add(gallery, "Gallery3D", "11 v 11 and scenarios", () => Open("InteractiveMoment3D"));
             Add(gallery, "CharacterCreator", "Character creator", () => Open("CharacterCreator"));
             Add(gallery, "GalleryMatch", "Match 2D", () => Open("Match2D"));
             Add(gallery, "CloseGallery", "Back", () => Show(home));

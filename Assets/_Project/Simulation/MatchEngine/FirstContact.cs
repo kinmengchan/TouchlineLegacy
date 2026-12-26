@@ -4,12 +4,15 @@ using static Touchline.Domain.Meeting;
 namespace Touchline.Domain
 {
     public enum FirstAction { None, Touch, Pass, Shoot, Dribble, Shield }
+    public enum ShotMethod { Normal, Power, Finesse, Trivela }
     public enum ShotStage { None, Aiming, Cancelled, Queued, Late, Interrupted, Struck }
     public enum Boot { Auto, Left, Right }
 
     [Serializable]
     public struct ReceiveTuning
     {
+        public int powerPercent, finessePercent, trivelaPercent, finesseBend, trivelaBend;
+        public int blockHeight, saveHeight;
         public int cushion, push, step, shot, pass, adjustTicks, footOffset, approachTicks;
     }
 
@@ -24,6 +27,12 @@ namespace Touchline.Domain
         // Keep the request even when a turnover has to clear the pending action.
         public ShotStage Shot { get; private set; }
         public int ShotTick { get; private set; }
+        public ShotMethod Method { get; private set; }
+        public int Power { get; private set; } = 75;
+        public int AimHeight { get; private set; }
+        public int Bend { get; private set; }
+        public int LaunchSpeed => speed;
+        const int Radius=110, Bar=2440, Post=3660;
         public int AimX { get; private set; }
         public Boot Selected { get; private set; }
         public Boot Used { get; private set; }
@@ -100,7 +109,7 @@ namespace Touchline.Domain
                 (int)((long)(basis.Y*y-basis.X*x)*weight/(1000L*magnitude)));
         }
 
-        public bool Release(int id,int x,int y,int tick=0)
+        public bool Release(int id,int x,int y,int tick=0,ShotMethod method=ShotMethod.Normal,int power=75)
         {
             if (!Active || pointer!=id || !Dragging) return false;
             var kind=drag;
@@ -112,6 +121,9 @@ namespace Touchline.Domain
             {
                 Shot=ShotStage.Queued;
                 ShotTick=tick;
+                Method=method;
+                Power=Math.Clamp(power,25,100);
+                AimHeight=1220+Math.Clamp(y,-1000,1000)*1070/1000;
                 AimX=Math.Clamp(x,-1000,1000)*4;
             }
             Action=kind;
@@ -159,6 +171,19 @@ namespace Touchline.Domain
             }
             else { end=Target; speed=Action==FirstAction.Pass ? settings.pass : settings.shot; }
             length=Distance(from,end);
+            if (Action==FirstAction.Shoot)
+            {
+                int percent=Method switch {
+                    ShotMethod.Power=>settings.powerPercent,
+                    ShotMethod.Finesse=>settings.finessePercent,
+                    ShotMethod.Trivela=>settings.trivelaPercent,
+                    _=>100
+                };
+                speed=Math.Max(1,settings.shot*(percent>0 ? percent : 100)*(Power+75)/15000);
+                int spin=Method==ShotMethod.Finesse ? settings.finesseBend :
+                    Method==ShotMethod.Trivela ? -settings.trivelaBend : 0;
+                Bend=spin*(Used==Boot.Right ? 1 : -1)*Math.Min(length,20000)/20000;
+            }
             return true;
         }
 
@@ -197,10 +222,31 @@ namespace Touchline.Domain
             return flight>=settings.approachTicks ? PlayResult.Received : PlayResult.Live;
         }
 
+        // Sample the launch parabola from elapsed ticks. The target and spin are
+        // fixed at contact, independent of camera, frame rate and keeper movement.
+        void Fly(ref BreakState s)
+        {
+            double duration=Math.Max(1d,(double)length/speed);
+            // Continue through the plane until the trailing edge clears the line.
+            double travelY=Math.Max(1,end.Y-from.Y);
+            double t=Math.Min(flight,duration*(1+(Radius+1)/travelY));
+            double fraction=t/duration;
+            double arc=t*(duration-t);
+            double offset=4*Bend*fraction*(1-fraction);
+
+            s.Ball=new Point(
+                from.X+(int)Math.Round((end.X-from.X)*fraction+offset),
+                from.Y+(int)Math.Round((end.Y-from.Y)*fraction));
+            double gravity=9810d/(PassDrill.Hz*PassDrill.Hz);
+            s.BallHeight=Radius+Math.Max(0,(int)Math.Round((AimHeight-Radius)*fraction+.5*gravity*arc));
+        }
+
         public PlayResult Advance(ref BreakState s,BreakTuning rules)
         {
             flight++;
-            s.Ball=from.Towards(end,flight*speed,length);
+            bool shooting=Action==FirstAction.Shoot;
+            if (shooting) Fly(ref s);
+            else s.Ball=from.Towards(end,flight*speed,length);
             Travel=Distance(from,s.Ball);
             if (flight<=PassDrill.Reaction)
             {
@@ -213,16 +259,22 @@ namespace Touchline.Domain
                 SupportPlan.Move(ref s.Keeper,new Point(Math.Clamp(s.Ball.X/4,-3300,3300),50500),rules.keeperStep);
             }
             if (Action==FirstAction.Pass) SupportPlan.Move(ref s.Carrier,s.Ball,rules.carryStep);
-            if (Distance(s.Ball,At(s.Defender))<=rules.contact)
+            if ((!shooting || s.BallHeight<=settings.blockHeight) && Distance(s.Ball,At(s.Defender))<=rules.contact)
             { s.BallOwner=s.Defender.id; return PlayResult.Intercepted; }
-            if (Distance(s.Ball,At(s.Keeper))<=rules.catchRadius)
+            if ((!shooting || s.BallHeight<=settings.saveHeight) && Distance(s.Ball,At(s.Keeper))<=rules.catchRadius)
             { s.BallOwner=s.Keeper.id; return PlayResult.Saved; }
             if (Action==FirstAction.Pass && Distance(s.Ball,At(s.Carrier))<=rules.contact)
             { s.BallOwner=s.Carrier.id; return PlayResult.Returned; }
+            if (shooting)
+            {
+                if (end.Y<=from.Y) return PlayResult.Missed;
+                if (s.Ball.Y<=end.Y+Radius) return PlayResult.Live;
+                if (Math.Abs(end.X)+Radius>=Post || AimHeight+Radius>=Bar) return PlayResult.Missed;
+                s.HomeGoals++;
+                return PlayResult.Goal;
+            }
             if (Math.Abs(s.Ball.X)>34000 || s.Ball.Y<0 || s.Ball.Y>52000) return PlayResult.Missed;
             if (flight*speed<length) return PlayResult.Live;
-            if (Action==FirstAction.Shoot && Math.Abs(end.X)<3660)
-            { s.HomeGoals++; return PlayResult.Goal; }
             if (Action==FirstAction.Touch)
             {
                 if (Distance(s.Ball,At(s.Winger))<=rules.contact)

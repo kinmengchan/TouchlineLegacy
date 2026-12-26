@@ -144,6 +144,66 @@ public class FirstContactTests
         Assert.AreEqual(expected==PlayResult.Tackled ? 4 : 7,state.BallOwner);
     }
 
+    [TestCase(-850,1000)]
+    [TestCase(850,1000)]
+    [TestCase(-850,-1000)]
+    [TestCase(850,-1000)]
+    public void ClearCornerRequiresWholeBallAcrossLine(int x,int height)
+    {
+        var p=JsonUtility.FromJson<SteeringProfile>(File.ReadAllText("data/steering.v1.json"));
+        var s=new BreakState { Ball=new Point(0,32000), Winger=new BreakActor { foot="R" } };
+        var c=Create();
+        c.Open(1);
+        Assert.True(c.Begin(1,FirstAction.Shoot,North,null));
+        Assert.True(c.Release(1,x,height,2,ShotMethod.Normal,75));
+        Assert.True(c.Strike(s,default,p.play));
+        var result=PlayResult.Live;
+        for(int i=0;i<180 && result==PlayResult.Live;i++)
+        {
+            Assert.AreEqual(0,s.HomeGoals);
+            result=c.Advance(ref s,p.play);
+        }
+        Assert.AreEqual(PlayResult.Goal,result);
+        Assert.AreEqual(1,s.HomeGoals);
+        Assert.Greater(s.Ball.Y,52110);
+        Assert.AreEqual(x*4,s.Ball.X,30);
+        Assert.AreEqual(height>0 ? 2290 : 150,s.BallHeight,30);
+    }
+
+    [Test]
+    public void SpinChangesSideWithTechniqueAndFootWhilePowerChangesFlightTime()
+    {
+        var p=JsonUtility.FromJson<SteeringProfile>(File.ReadAllText("data/steering.v1.json"));
+        (int side,int ticks) Fly(ShotMethod method,int power,string foot="R")
+        {
+            var c=Create();
+            var s=new BreakState { Ball=new Point(0,32000), Winger=new BreakActor { foot=foot } };
+            c.Open(1);
+            c.Begin(1,FirstAction.Shoot,North,null);
+            c.Release(1,0,1000,2,method,power);
+            c.Strike(s,default,p.play);
+            int side=0;
+            for(int i=0;i<180;i++)
+            {
+                var result=c.Advance(ref s,p.play);
+                if (i==20) side=s.Ball.X;
+                if (result==PlayResult.Live) continue;
+                Assert.AreEqual(PlayResult.Goal,result);
+                Assert.AreEqual(2290,c.AimHeight);
+                return (side,c.FlightTicks);
+            }
+            Assert.Fail("Unresolved shot");
+            return default;
+        }
+        var normal=Fly(ShotMethod.Normal,75);
+        Assert.Zero(normal.side);
+        Assert.Less(Fly(ShotMethod.Power,75).ticks,normal.ticks);
+        Assert.Less(Fly(ShotMethod.Normal,100).ticks,Fly(ShotMethod.Normal,25).ticks);
+        Assert.Greater(Fly(ShotMethod.Finesse,75).side,0);
+        Assert.Less(Fly(ShotMethod.Trivela,75).side,0);
+        Assert.Less(Fly(ShotMethod.Finesse,75,"L").side,0);
+    }
+
     [Test]
     public void InterceptionDiscardsShot()
     {

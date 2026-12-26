@@ -12,11 +12,14 @@ namespace Touchline.Presentation
         bool loading;
         [HideInInspector] public string glasswater, steering;
         OverheadPitch pitch;
+        MatchScreen match;
         MatchAudio sound;
         VisualElement audioRoot;
 
 #if UNITY_EDITOR
         public bool ManualPlayback { get; set; }
+        public void RenderMotionSample(Touchline.Domain.FullMatch sample) => match.RenderMotionSample(sample);
+        public void MatchTick() => match?.Advance(1f/60);
         public void PlaybackTick(bool start)
         {
             if (start) pitch.StartForward();
@@ -29,11 +32,14 @@ namespace Touchline.Presentation
             if (ManualPlayback) return;
 #endif
             pitch?.Advance(Time.unscaledDeltaTime);
+            match?.Advance(Time.unscaledDeltaTime);
         }
-        void OnApplicationFocus(bool focused) { if (!focused) pitch?.Pause(); }
-        void OnApplicationPause(bool paused) { if (paused) pitch?.Pause(); }
+        void OnApplicationFocus(bool focused) { if (!focused) { pitch?.Pause(); match?.Pause(); } }
+        void OnApplicationPause(bool paused) { if (paused) { pitch?.Pause(); match?.Pause(); } }
         void OnDisable()
         {
+            match?.Dispose();
+            match=null;
             pitch?.Dispose();
             pitch = null;
             sound?.Detach(audioRoot);
@@ -55,6 +61,11 @@ namespace Touchline.Presentation
             if (scene == "MainMenu")
             {
                 new MatchdayMenu(root, Navigate, sound);
+                return;
+            }
+            if (scene=="InteractiveMoment3D")
+            {
+                match=new MatchScreen(root,Camera.main,Navigate);
                 return;
             }
             if (scene == "Match2D")
@@ -79,7 +90,6 @@ namespace Touchline.Presentation
             Text("TL    /    SCENE PREVIEW", "eyebrow");
             switch (scene)
             {
-                case "InteractiveMoment3D": Title("INTERACTIVE", "MOMENT 3D"); break;
                 case "CharacterCreator": Title("CHARACTER", "CREATOR"); break;
             }
             var field = new VisualElement();
@@ -87,7 +97,6 @@ namespace Touchline.Presentation
             field.generateVisualContent += DrawField;
             page.Add(field);
             Text("Placeholder scene", "caption");
-            if (scene == "InteractiveMoment3D") Link("View 2D scene", "Match2D", true);
             Link("Back to main menu", "MainMenu", scene == "CharacterCreator");
         }
 

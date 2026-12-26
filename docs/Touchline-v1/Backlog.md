@@ -6,6 +6,28 @@
 
 Use dependencies to select work. Within each milestone the table is already ordered for sequential delivery. Art is grouped separately and can start once its own prerequisites are met. Supplied means the asset exists, not that Unity integration passed. OPEN means planned. Confirm existing work before implementing. Mark IN PROGRESS, VERIFY, BLOCKED or DONE with evidence as work advances.
 
+**Celebrations · 26 December 2026.** ART009 and ART012 partial. Eight solo routines, scorer camera, skip, reduced motion and a local favourite for No. 7. [Playtest steps](../Playtest.md). Group sequences and final animation polish remain open.
+
+**Exhibition records and first contact animation pass · 26 December 2026.** Player records cover 32 exhibition players, season ageing, ratings, saved appearance history and linked After Hours contacts. ART009 has procedural kicks, headers, tackle recovery and a scorer reaction. [Evidence and outstanding work](../DevelopmentStatus.md). The career persistence and production animation tickets remain open.
+
+**Squad faces · 26 December 2026.** ART007 and TL008-B partial. Player Studio edits nine features on the academy winger. The 22 starters and 10 reserves have fixed presets. The registration API handles replacements and returning identities. Live transfers, full career creation, ageing, archived appearance snapshots and device budgets remain open. [Verification](../DevelopmentStatus.md).
+
+**ART007 in progress · 26 December 2026.** Glasswater No. 7 uses the approved second portrait with seven facial blend shapes. Player Studio previews five expressions and neutral. The fixture reacts to possession and goals. [Views and verification](../DevelopmentStatus.md). Review the silhouette, movement and device cost before extending the model to other players. Age variants and full squad work remain open.
+
+**Portrait refinement · 26 December 2026.** The ART007 prototype now has a continuous face surface and smoother hair, limbs and shirt details. [Comparison and checks](../DevelopmentStatus.md). Physical device performance and age presets remain open.
+
+**Player Studio · 26 December 2026.** [Art review](../Playtest.md#player-studio) and [evidence](../DevelopmentStatus.md). The four featured players share the match rig and a custom cel shader. This is progress towards ART007–009. Age variants, retargetable skinning, the complete contact library and physical device profiling remain open.
+
+**Match controls and remodel · 26 December 2026.** [Review](../Playtest.md#review-the-match) scenarios 16–18 and the updated player meshes in the exhibition. [Verification](../DevelopmentStatus.md) covers directed exits, target and weight, advantage, cards, restarts, half-time substitution and repeatable saves. TL011, TL012 and ART007–009 still require the documented full-scope checks.
+
+**Standing challenges · 26 December 2026.** The exhibition adds jockey, screen, recover and a timed standing tackle. [Review](../Playtest.md#review-the-match) situations 6, 14 and 15 compare the outcomes. [Evidence and scope](../DevelopmentStatus.md). TL003-F5 and F6 remain open for the guided drill, continuous controls and full adjudication.
+
+**Keeper preview · 26 December 2026.** The exhibition includes visible-flight keeper reactions, catches, contested parries and a thirteenth [review situation](../Playtest.md#review-the-match). TL003-E6 remains open for the guided drill and its TL003-E5 dependency. See [evidence](../DevelopmentStatus.md).
+
+**11v11 and scenario review · 26 December 2026.** [Playtest](../Playtest.md#review-the-match) · [verification and gaps](../DevelopmentStatus.md). Owner-requested integrated preview across TL011, TL012 and ART006–012. Two match modes, a dedicated 12-situation review, local fixture resume and cel-shaded FBX prototypes are playable. Individual acceptance remains open pending the documented referee, production art, device, persistence and career integration checks.
+
+**Guided finishing preview · 26 December 2026.** [Playtest](../Playtest.md#shooting) and [verification](../DevelopmentStatus.md). Two-axis aim, independent strength and Normal, Power, Finesse and Trivela are available in the guided drill. TL003-D6 and E5 remain open for full match controls, chip, unlocks, swept collisions and rebounds.
+
 **On Ball preview · 26 December 2026.** [Controls](../Playtest.md#on-ball) and [verification](../DevelopmentStatus.md). A controlled Guided touch opens one more decision. Short directed Dribble, tap Shield, Pass and Shoot are available. Keep live duel acceptance open for continuous steering, held shielding and pressure tests.
 
 **Guided reception preview · 26 December 2026.** TL003-D remains in verification. [Receive then choose](../Playtest.md#first-touch) adds an owner-requested practice setting with a hold before contact. [Evidence](../DevelopmentStatus.md) includes delayed pass, touch and shot input. Follow-up decisions after a controlled touch remain open.

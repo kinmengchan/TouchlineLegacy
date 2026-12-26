@@ -143,6 +143,7 @@ namespace Touchline.Presentation
             receiveHud=new ReceiveControls(root,field,camera,eye,()=>timing.End());
             scanRow=Row(field,"scan-row");
             scanRow.name="Shoulders";
+            scanRow.pickingMode=PickingMode.Ignore;
             scanRow.style.display=DisplayStyle.None;
             Shoulder(-1,"ShoulderLeft","<   SCAN");
             Shoulder(1,"ShoulderRight","SCAN   >");
@@ -220,7 +221,7 @@ On loss, get goal-side unless covered.","brief-body");
             Control(overlay, "Retry", "Retry same start", () => Select(selected, state.Mirrored));
             var links = Row(overlay, "pitch-links");
             Control(links, "MainMenu", "<   Main menu", () => navigate("MainMenu"));
-            Control(links, "InteractiveMoment3D", "3D preview   >", () => navigate("InteractiveMoment3D"));
+            Control(links, "InteractiveMoment3D", "11 v 11   >", () => navigate("InteractiveMoment3D"));
             Select(0, false);
         }
 
@@ -399,7 +400,8 @@ On loss, get goal-side unless covered.","brief-body");
             {
                 replayShot.style.display=DisplayStyle.Flex;
                 string aim=shot.AimX==0 ? "Centre" : shot.AimX<0 ? "Left" : "Right";
-                body.text=$"Shot   /   {aim}   /   {shot.Used} foot\nBall travel   {shot.Travel/1000f:0.0} m";
+                string height=shot.AimHeight>1700 ? "High" : shot.AimHeight<700 ? "Low" : "Mid";
+                body.text=$"{shot.Method}  {shot.Power}%   /   {height} {aim}\n{shot.Used} foot   /   {shot.Travel/1000f:0.0} m";
                 if (run.Play.Result==PlayResult.Intercepted) reason.text="No. 4 blocked your shot.";
                 if (run.Play.Result==PlayResult.Missed) reason.text="Your shot went wide.";
             }
