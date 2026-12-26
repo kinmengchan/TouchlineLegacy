@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Touchline.Domain;
+using Touchline.Gameplay;
 
 static JsonElement Read(string name) =>
     JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name + ".json")));
@@ -9,6 +10,136 @@ static void Check(bool ok, string label)
     if (!ok) throw new Exception(label);
 }
 
+var glasswater = Read("glasswater.v1").Deserialize<GlasswaterFixture>(
+    new JsonSerializerOptions { IncludeFields = true });
+foreach (var (name, seed) in new[] { ("close", 872101), ("follow", 872102), ("delay", 872103) })
+{
+    var right = glasswater.Load(name).State;
+    var retry = glasswater.Load(name, true);
+    var left = retry.State;
+    Check(right.Seed == seed && right.ClockTicks == 5232 * 60 && right.BallOwner == 8, name);
+    Check(!right.InOffsidePositionAtRelease(7) && !left.InOffsidePositionAtRelease(7), name);
+    retry.State.Mirror();
+    Check(retry.State.Equals(right), "mirror " + name);
+    retry.State.ClockTicks++;
+    retry.State.BallOwner = 4;
+    retry.Reset();
+    Check(retry.State.Equals(left), "retry " + name);
+    var release = right;
+    release.Winger.y = release.Defender.y;
+    Check(!release.InOffsidePositionAtRelease(7), "level " + name);
+    release.Winger.y++;
+    Check(release.InOffsidePositionAtRelease(7), "beyond " + name);
+    Console.WriteLine($"PASS: Glasswater {name} both flanks seed={seed}");
+}
+
+var steering = Read("steering.v1").Deserialize<SteeringProfile>(
+    new JsonSerializerOptions { IncludeFields = true });
+var origin = glasswater.Load("close").State;
+foreach (var (lane, x, y) in new[] { ("wide", 0, 1000), ("inside", -1000, 1000), ("short", 0, -1000) })
+{
+    var run = new WingerRun(origin,steering);
+    run.Input(1,RunControl.Steer,RunPhase.Down);
+    run.Input(1,RunControl.Steer,RunPhase.Move,x,y);
+    for (int tick = 0; tick < 120; tick++) run.Step();
+    var end = run.State.Winger;
+    Check(lane switch {
+        "wide" => end.x >= origin.Winger.x && end.y > origin.Winger.y,
+        "inside" => end.x < origin.Winger.x && end.y > origin.Winger.y,
+        _ => end.y < origin.Winger.y
+    }, lane);
+    var replay = new WingerRun(origin,steering);
+    foreach (var e in run.History)
+        replay.Input(e.Pointer,e.Control,e.Phase,e.X,e.Y);
+    for (int frame = 0; frame < 60; frame++) { replay.Step(); replay.Step(); }
+    Check(replay.State.Equals(run.State),lane+" paired replay");
+    Console.WriteLine($"PASS: seed={origin.Seed} {lane} tick=120 x={end.x} y={end.y} mm");
+}
+
+foreach (var (variant,sprint,result) in new[]{
+    ("close",false,PlayResult.Received), ("follow",false,PlayResult.Goal),
+    ("delay",false,PlayResult.Goal), ("delay",true,PlayResult.Intercepted)})
+foreach (bool leftSide in new[]{false,true})
+{
+    ulong Simulate()
+    {
+        var start = glasswater.Load(variant,leftSide).State;
+        var live = new WingerRun(start,steering,true);
+        live.Input(1,RunControl.Steer,RunPhase.Down,0,1000);
+        if (sprint) live.Input(2,RunControl.Sprint,RunPhase.Down);
+        ulong hash=14695981039346656037UL;
+        void Mix(int value) => hash=unchecked((hash^(uint)value)*1099511628211UL);
+        bool carried=false;
+        for (int t=0;t<steering.play.duration;t++)
+        {
+            live.Step();
+            var frame=live.State;
+            carried |= live.Play.Plan.Action==BreakAction.Carry;
+            Mix(frame.ClockTicks); Mix(frame.BallOwner); Mix(frame.Ball.X); Mix(frame.Ball.Y);
+            Mix(frame.HomeGoals); Mix((int)live.Play.Plan.Action); Mix((int)live.Play.Result);
+            foreach (var actor in new[]{frame.Carrier,frame.Winger,frame.Defender,frame.Keeper})
+            { Mix(actor.x); Mix(actor.y); Mix(actor.vx); Mix(actor.vy); }
+            if (live.Play.Result!=PlayResult.Live) break;
+        }
+        Check(live.Play.Result==result,variant+" got "+live.Play.Result);
+        if (variant=="close") Check(live.Play.Window.Count==1,"receiving window");
+        if (variant=="follow")
+        {
+            Check(live.Play.SpaceGained>0,"marker response");
+            Check(live.Play.Credit.Count==1 && live.Play.Credit.Best?.Kind==Contribution.Decoy,"single decoy");
+        }
+        if (variant=="delay") Check(carried,"delayed release");
+        return hash;
+    }
+    ulong hash=Simulate();
+    Check(hash==Simulate(),"repeat live break");
+    Console.WriteLine($"PASS {variant} left={leftSide} {result} {hash:X16}");
+}
+foreach (bool assist in new[]{false,true})
+foreach (bool mirror in new[]{false,true})
+{
+    foreach (int sideways in new[]{0,200,-400,600})
+    {
+        var testRun = new WingerRun(glasswater.Load("close",mirror).State,steering,true);
+        testRun.ReceiveAssist=assist;
+        testRun.Input(1,RunControl.Steer,RunPhase.Down,sideways*(mirror?-1:1),1000);
+        bool released=false;
+        for(int i=0;i<steering.play.duration;i++)
+        {
+            testRun.Step();
+            if (!released && testRun.Play.Window.Count>0)
+                released=testRun.Input(1,RunControl.Steer,RunPhase.Up);
+        }
+        Check(released && testRun.Play.Result==(assist ? PlayResult.Received : PlayResult.Missed),
+            "release on view switch");
+        Console.WriteLine($"release assist={assist} left={mirror} sideways={sideways} window={released} result={testRun.Play.Result}");
+    }
+}
+foreach (bool mirror in new[]{false,true})
+foreach (var (action,delay,aimX) in new[]{(FirstAction.Touch,0,0),(FirstAction.Pass,0,0),(FirstAction.Shoot,0,0),(FirstAction.Shoot,0,775),(FirstAction.Shoot,0,-775),(FirstAction.Pass,27,0),(FirstAction.Pass,34,0),(FirstAction.Touch,0,340),(FirstAction.Touch,0,800)})
+{
+    var drill=new WingerRun(glasswater.Load("close",mirror).State,steering,true) { ReceiveAssist=true };
+    drill.Play.EnableReceiving();
+    var first=drill.Play.Contact;
+    drill.Input(1,RunControl.Steer,RunPhase.Down,0,1000);
+    for(int tick=0;tick<120 && !first.Active;tick++) drill.Step();
+    Check(first.Active,"open first touch");
+    drill.Input(1,RunControl.Steer,RunPhase.Up);
+    for (int t=0;t<delay;t++) drill.Step();
+    var target=Meeting.At(drill.State.Carrier,PassDrill.Reaction);
+    Check(first.Begin(2,action,new Point(mirror?1000:-1000,0),target),"fresh press");
+    Check(first.Release(2,mirror?-aimX:aimX,0),"commit");
+    for(int tick=0;tick<360 && drill.Play.Result==PlayResult.Live;tick++) drill.Step();
+    Console.WriteLine($"First {action} {delay} {aimX} left={mirror} {first.Used} result={drill.Play.Result} actual={first.Actual} contact={first.ContactTick} flight={first.FlightTicks}");
+    var expected=action switch
+    {
+        FirstAction.Touch=>PlayResult.Received,
+        FirstAction.Shoot=>aimX==0 ? PlayResult.Saved : PlayResult.Goal,
+        _=>delay==0 ? PlayResult.Intercepted : delay==27 ? PlayResult.Missed : PlayResult.Returned
+    };
+    Check(drill.Play.Result==expected && first.Used==(mirror?Boot.Right:Boot.Left),"mirrored first action");
+    Check(first.Struck && first.Action==action && first.FlightTicks>0,"resolve once");
+}
 var w = Read("winger");
 var attack = w.GetProperty("attack");
 Point Position(JsonElement p) => new(p[0].GetInt32() * 1000, p[1].GetInt32() * 1000);

@@ -1,0 +1,50 @@
+{
+  "scan": {
+    "cost": 10,
+    "load": 5
+  },
+  "receive": {
+    "cost": 12,
+    "load": 6
+  },
+  "crossing": {
+    "cost": 12,
+    "load": 6
+  },
+  "finishing": {
+    "cost": 18,
+    "load": 10
+  },
+  "weakfoot": {
+    "cost": 12,
+    "load": 5
+  },
+  "recoveryRun": {
+    "cost": 16,
+    "load": 9
+  },
+  "sprints": {
+    "cost": 22,
+    "load": 16
+  },
+  "pivot": {
+    "cost": 16,
+    "load": 10
+  },
+  "distribution": {
+    "cost": 10,
+    "load": 4
+  },
+  "film": {
+    "cost": 4,
+    "load": 0
+  },
+  "active": {
+    "cost": -12,
+    "load": -18
+  },
+  "rest": {
+    "cost": -20,
+    "load": -12
+  }
+}

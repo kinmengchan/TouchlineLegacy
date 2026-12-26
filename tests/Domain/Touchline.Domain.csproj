@@ -7,5 +7,6 @@
   <ItemGroup>
     <Compile Include="../../Assets/_Project/Core/**/*.cs" />
     <Compile Include="../../Assets/_Project/Simulation/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Gameplay/Movement/**/*.cs" />
   </ItemGroup>
 </Project>

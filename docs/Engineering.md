@@ -1,6 +1,6 @@
-# Engineering brief
+# Historical engineering · v0.3
 
-## Runtime boundary
+> Archived for context. Use [v1.0 Engineering](Touchline-v1/Engineering.md) and [GDD §22](Touchline-v1/Touchline_Legacy_GDD_v1.0.md) for all current work. The instructions below are superseded.
 
 GDD v0.3 §§3, 10, 13–15 govern this target architecture. See DevelopmentStatus.md for current scope and TL01.md for the original regression baseline.
 

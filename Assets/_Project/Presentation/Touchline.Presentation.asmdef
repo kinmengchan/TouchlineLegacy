@@ -2,6 +2,7 @@
   "name": "Touchline.Presentation",
   "references": [
     "Touchline.Domain",
+    "Touchline.Simulation",
     "Touchline.Gameplay"
   ],
   "noEngineReferences": false,

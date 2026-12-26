@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "runMmPerTick": 86,
+  "sprintMmPerTick": 132,
+  "acceleration": 3,
+  "braking": 5,
+  "deadZonePercent": 12,
+  "play": {
+    "receive": {
+      "cushion": 240, "push": 2700, "step": 145, "shot": 390, "pass": 250,
+      "adjustTicks": 5, "footOffset": 180, "approachTicks": 36
+    },
+    "rating": 75, "settle": 18, "strike": 6, "shotRange": 17500,
+    "contact": 650, "catchRadius": 1400, "keeperStep": 55,
+    "carryStep": 75, "shadow": 7500, "duration": 360
+  },
+  "role": {
+    "width": 72,
+    "press": 55,
+    "separation": 7500,
+    "supportDepth": 1800,
+    "tolerance": 8000
+  }
+}

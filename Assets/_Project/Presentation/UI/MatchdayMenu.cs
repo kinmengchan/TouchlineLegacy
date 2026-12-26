@@ -1,0 +1,190 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Touchline.Presentation
+{
+    internal sealed class MatchdayMenu
+    {
+        const string MotionKey = "Touchline.Menu.ReduceMotion";
+        readonly VisualElement home = new() { name = "Home" };
+        readonly VisualElement gallery = new() { name = "Gallery" };
+        readonly VisualElement settings = new() { name = "Preferences" };
+        readonly VisualElement stage = new();
+        bool reduced = PlayerPrefs.GetInt(MotionKey, 0) != 0;
+        bool leaving;
+        readonly VisualElement[] groups;
+        readonly MatchdayEffects effects;
+
+        public MatchdayMenu(VisualElement root, Action<string> navigate, MatchAudio sound)
+        {
+            groups = new[] { home, gallery, settings };
+            root.AddToClassList("matchday");
+            stage.AddToClassList("poster");
+            root.Add(stage);
+            // Fit the whole title and ball inside the safe area even on shorter phones.
+            root.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float width = Mathf.Min(root.contentRect.width, root.contentRect.height * 864 / 1821);
+                stage.style.width = width;
+                foreach (var group in groups)
+                    group.style.width = Mathf.Min(root.contentRect.width, Mathf.Max(width, 340));
+            });
+            foreach (var group in groups)
+            {
+                group.AddToClassList("actions");
+                stage.Add(group);
+            }
+
+            void Open(string scene)
+            {
+                if (leaving) return;
+                leaving = true;
+                if (reduced) navigate(scene);
+                else
+                {
+                    stage.AddToClassList("leaving");
+                    stage.schedule.Execute(() => navigate(scene)).StartingIn(150);
+                }
+            }
+
+            Add(home, "Match2D", "EXPLORE DEMO", () => Open("Match2D"), true);
+            Add(home, "CityStories", "After Hours", () =>
+            {
+                effects.SetMotion(false);
+                stage.style.display = DisplayStyle.None;
+                new CityScreen(root, () =>
+                {
+                    stage.style.display = DisplayStyle.Flex;
+                    effects.SetMotion(!reduced);
+                    Show(home);
+                });
+            });
+            Add(home, "SceneGallery", "Scene gallery", () => Show(gallery));
+            Add(home, "Settings", "Settings", () => Show(settings));
+            Add(gallery, "InteractiveMoment3D", "Interactive moment 3D", () => Open("InteractiveMoment3D"));
+            Add(gallery, "CharacterCreator", "Character creator", () => Open("CharacterCreator"));
+            Add(gallery, "GalleryMatch", "Match 2D", () => Open("Match2D"));
+            Add(gallery, "CloseGallery", "Back", () => Show(home));
+            Label motion = null;
+            motion = Add(settings, "Motion", MotionLabel(), ToggleMotion);
+            string MusicTitle() => sound.Music ? "Music   ON" : "Music   OFF";
+            string EffectsTitle() => sound.Effects ? "Effects   ON" : "Effects   OFF";
+            Label music = null, effectsLabel = null;
+            music = Add(settings,"Music",MusicTitle(),() => { sound.ToggleMusic(); music.text = MusicTitle(); });
+            effectsLabel = Add(settings,"Effects",EffectsTitle(),() => { sound.ToggleEffects(); effectsLabel.text = EffectsTitle(); });
+            Add(settings, "CloseSettings", "Back", () => Show(home));
+            effects = new MatchdayEffects(stage, home, home.Q("KickoffFace"));
+            effects.SetMotion(!reduced);
+            Show(home);
+
+            string MotionLabel() => reduced ? "Menu motion   OFF" : "Menu motion   ON";
+            void ToggleMotion()
+            {
+                reduced = !reduced;
+                effects.SetMotion(!reduced);
+                motion.text = MotionLabel();
+                PlayerPrefs.SetInt(MotionKey, reduced ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        void Show(VisualElement active)
+        {
+            if (leaving) return;
+            foreach (var group in groups)
+            {
+                group.style.display = group == active ? DisplayStyle.Flex : DisplayStyle.None;
+                group.EnableInClassList("enter", !reduced && group == active);
+            }
+            active.schedule.Execute(() => active.RemoveFromClassList("enter")).StartingIn(35);
+        }
+
+        Label Add(VisualElement parent, string id, string title, Action click, bool primary = false)
+        {
+            var button = new Button(click) { name = id };
+            button.AddToClassList(primary ? "kickoff" : "option");
+            var face = new VisualElement { pickingMode = PickingMode.Ignore };
+            if (primary) face.name = "KickoffFace";
+            face.StretchToParentSize();
+            face.generateVisualContent += ctx => Paint(ctx, id, primary);
+            // Keep the text in front of the illustrated face.
+            button.Add(face);
+            var highlight = new VisualElement { pickingMode = PickingMode.Ignore };
+            highlight.AddToClassList("press");
+            highlight.StretchToParentSize();
+            highlight.generateVisualContent += ctx =>
+            {
+                var p = ctx.painter2D;
+                p.fillColor = primary ? Color.white : new Color32(0, 181, 191, 255);
+                Outline(p, ctx.visualElement.contentRect);
+                p.Fill();
+            };
+            button.Add(highlight);
+            var label = new Label(title) { pickingMode = PickingMode.Ignore };
+            button.Add(label);
+            parent.Add(button);
+            return label;
+        }
+
+        static void Outline(Painter2D p, Rect rect)
+        {
+            float w = rect.width, h = rect.height, y = h / 2;
+            p.BeginPath();
+            p.MoveTo(new Vector2(y, 1)); p.LineTo(new Vector2(w-2, 1));
+            p.LineTo(new Vector2(w-y, h-1)); p.LineTo(new Vector2(2, h-1));
+            p.ClosePath();
+        }
+
+        void Paint(MeshGenerationContext ctx, string id, bool primary)
+        {
+            var p = ctx.painter2D;
+            var rect = ctx.visualElement.contentRect;
+            float w = rect.width, h = rect.height, y = h / 2, x = 43;
+            Color ink = new Color32(3, 21, 42, 255);
+            Color cyan = new Color32(0, 227, 225, 255);
+            Color accent = new Color32(236, 255, 26, 255);
+            Color pen = primary ? ink : Color.white;
+            p.fillColor = primary ? accent : ink;
+            p.strokeColor = primary ? accent : cyan;
+            p.lineWidth = 1.5f;
+            Outline(p, rect); p.Fill(); p.Stroke();
+
+            if (primary) effects.Shine(p, w, h);
+            p.lineWidth = 2;
+            p.strokeColor = primary ? ink : cyan;
+            p.BeginPath(); p.MoveTo(new Vector2(73, 9)); p.LineTo(new Vector2(59, h-9)); p.Stroke();
+            p.strokeColor = p.fillColor = pen;
+            void Dot(float radius)
+            {
+                p.BeginPath(); p.Arc(new Vector2(x,y), radius, 0, 360); p.Stroke();
+            }
+            if (id == "Settings" || id == "Motion")
+            {
+                Dot(8); Dot(3);
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = Mathf.PI * i / 4;
+                    var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                    p.BeginPath(); p.MoveTo(new Vector2(x,y)+v*8); p.LineTo(new Vector2(x,y)+v*11); p.Stroke();
+                }
+            }
+            else if (id == "SceneGallery")
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    var corner = new Vector2(x-9+i%2*11, y-9+i/2*11);
+                    p.BeginPath(); p.MoveTo(corner); p.LineTo(corner+Vector2.right*7);
+                    p.LineTo(corner+Vector2.one*7); p.LineTo(corner+Vector2.up*7);
+                    p.ClosePath(); p.Fill();
+                }
+            }
+            else
+            {
+                float d = id.StartsWith("Close", StringComparison.Ordinal) ? -8 : primary ? 12 : 8;
+                p.BeginPath(); p.MoveTo(new Vector2(x-d*.6f,y-d)); p.LineTo(new Vector2(x+d,y));
+                p.LineTo(new Vector2(x-d*.6f,y+d)); p.ClosePath(); p.Fill();
+            }
+        }
+    }
+}

@@ -2,6 +2,8 @@
   "name": "Touchline.EditMode",
   "references": [
     "Touchline.Domain",
+    "Touchline.Gameplay",
+    "Touchline.Presentation",
     "Touchline.Simulation"
   ],
   "includePlatforms": [

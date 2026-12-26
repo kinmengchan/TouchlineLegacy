@@ -1,0 +1,180 @@
+# Touchline Legacy • Development backlog v1.0
+
+25 December 2026 · 94 records · GDD §§01–22 · Android first, iOS verification
+
+**The Glasswater drill is in development.** TL003-D receiving controls are in verification. First playable ends at TL003-G. External playtest ends at TL005-B. Numeric order is not execution order.
+
+Use dependencies to select work. Within each milestone the table is already ordered for sequential delivery. Art is grouped separately and can start once its own prerequisites are met. Supplied means the asset exists, not that Unity integration passed. OPEN means planned. Confirm existing work before implementing. Mark IN PROGRESS, VERIFY, BLOCKED or DONE with evidence as work advances.
+
+**On Ball preview · 26 December 2026.** [Controls](../Playtest.md#on-ball) and [verification](../DevelopmentStatus.md). A controlled Guided touch opens one more decision. Short directed Dribble, tap Shield, Pass and Shoot are available. Keep live duel acceptance open for continuous steering, held shielding and pressure tests.
+
+**Guided reception preview · 26 December 2026.** TL003-D remains in verification. [Receive then choose](../Playtest.md#first-touch) adds an owner-requested practice setting with a hold before contact. [Evidence](../DevelopmentStatus.md) includes delayed pass, touch and shot input. Follow-up decisions after a controlled touch remain open.
+
+**Shot review preview · 26 December 2026.** [Controls](../Playtest.md#first-touch) and [verification](../DevelopmentStatus.md). Relative ground aim, explicit cancellation, shot feedback, optional rear view and current-attempt replay are available in the receiving drill. TL003-D6 and E5 remain open for full acceptance including goal taps, skills and flight.
+
+**TL002-A evidence · 25 December 2026.** [Checks, six paired hashes and device gaps](../TL002-A.md) · [Offline Android 15 emulator launch](../captures/TL002-A-Android.png). TL001 revisions `3c0bed2` and `b665d0a` retained. Unity and Android matched the headless baseline. Generic iOS ARM64 build passed unsigned. Physical phone testing remains outstanding.
+
+**TL-UI-001 · Owner-requested menu interlude.** [Matchday verification and remaining device checks](../DevelopmentStatus.md). This leaves the 94 baseline tickets and TL002-B scope unchanged.
+
+**TL002-B evidence.** [Six Glasswater starts, offside checks and retry results](../DevelopmentStatus.md). No render changes.
+
+**TL002-C evidence.** [Pitch verification and Android captures](../DevelopmentStatus.md).
+
+[TL002-D steering checks and lanes](../DevelopmentStatus.md) · [Android](../captures/TL002-D.png)
+
+[Practice receiving assist and Around Town portrait update](../DevelopmentStatus.md) · Owner playtest feedback. Receive assist is retained during first touch.
+
+[After Hours portrait revision](../Glasswater.md#visual-direction--26-december-2026) · Owner-requested art update. ART014 remains open.
+
+[Additional city stories, character and audio preview](../Glasswater.md). TL006-A/B, TL008-A, TL010-A/B and ART015 remain separate gates.
+
+[First touch control preview](../Playtest.md#first-touch) · [Checks and remaining work](../DevelopmentStatus.md)
+
+## Scope boundaries
+
+- M1 proves that the run matters. M2 produces an installable Android build with replay. Release and participant evidence must come from real runs.
+- Specialist comparisons TL003-E3, E7, F4 and TL004-F can follow the basic loop. They do not gate the owner APK or core external test.
+- M4–M7 expand the drill into the family opening, full fixture and career. Keeper careers, online services and the optional expansions in §21 remain outside the compact release.
+- IDs TL01 through TL10 in the old kit are epic aliases for TL001 through TL010. TL011 carries pacing. TL012 groups §20 match rules. TL003-D1 to D3 and E7 split out receiving and chip controls. Lettered work under TL005–TL010 and ART integration makes the larger epics independently testable. No duplicated parent tasks.
+- Use the v1.0 mobile design over historic desktop guidance. The source kit's instruction to start with TL01 is satisfied. Retain applicable repository conventions and preserve existing changes.
+
+[Start here](START_HERE.md) · [Design](Touchline_Legacy_GDD_v1.0.md) · [Engineering](Engineering.md) · [Verification](Verification.md)
+
+## M0 • Completed foundation
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL001](tickets/TL001.md) | DONE | Headless C# foundation | None |
+
+## M1 • Interactive tactical break
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL002-A](tickets/TL002-A.md) | DONE | Unity mobile host and TL001 integration | TL001 |
+| [TL002-B](tickets/TL002-B.md) | DONE | Seeded Glasswater break | TL001 |
+| [TL002-C](tickets/TL002-C.md) | DONE | Readable overhead pitch | TL002-A, TL002-B |
+| [TL002-D](tickets/TL002-D.md) | DONE | Touch steering and sprint | TL002-C |
+| [TL002-F](tickets/TL002-F.md) | DONE | Role card and duties | TL002-B, TL002-D |
+| [TL002-G](tickets/TL002-G.md) | DONE | Dynamic support and spacing | TL002-F |
+| [TL002-K](tickets/TL002-K.md) | DONE | AI observation and choice engine | TL002-B |
+| [TL002-E](tickets/TL002-E.md) | DONE | Integrate the carrier, marker and keeper | TL002-K, TL002-G |
+| [TL002-H](tickets/TL002-H.md) | DONE | Recognise offers and missed windows | TL002-E |
+| [TL002-I](tickets/TL002-I.md) | DONE | Credit decoys and held width | TL002-H |
+
+## M2 • Owner build on Android
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL003-A](tickets/TL003-A.md) | DONE | Opportunity detection | TL002-E |
+| [TL003-B](tickets/TL003-B.md) | DONE | Eye-level camera and continuity | TL003-A, TL002-D |
+| [TL003-B2](tickets/TL003-B2.md) | DONE | Scan before the pass | TL003-B |
+| [TL003-C](tickets/TL003-C.md) | DONE | Decision clock and deadlines | TL003-A |
+| [TL003-D](tickets/TL003-D.md) | VERIFY | Fresh input and intent arbitration | TL003-B2, TL003-C |
+| [TL003-D1](tickets/TL003-D1.md) | VERIFY | Directional receiving touch | TL003-D |
+| [TL003-D2](tickets/TL003-D2.md) | IN PROGRESS | Touch weight | TL003-D1 |
+| [TL003-D3](tickets/TL003-D3.md) | IN PROGRESS | Foot and body preparation | TL003-D2 |
+| [TL003-E](tickets/TL003-E.md) | IN PROGRESS | Resolve contact and exit | TL003-D3, TL002-E |
+| [TL003-D4](tickets/TL003-D4.md) | IN PROGRESS | First-time return and shot intent | TL003-E |
+| [TL003-D5](tickets/TL003-D5.md) | OPEN | Pass target controls | TL003-D4 |
+| [TL003-E4](tickets/TL003-E4.md) | OPEN | Pass weight and live delivery | TL003-D5 |
+| [TL003-D6](tickets/TL003-D6.md) | OPEN | Quick shooting controls | TL003-D4 |
+| [TL003-E5](tickets/TL003-E5.md) | OPEN | Shot flight and scoring | TL003-D6 |
+| [TL003-E6](tickets/TL003-E6.md) | OPEN | Keeper reaction and second ball | TL003-E5 |
+| [TL003-F3](tickets/TL003-F3.md) | OPEN | Carry, push and shield | TL003-E |
+| [TL003-F](tickets/TL003-F.md) | OPEN | Follow-through and return | TL003-E4, TL003-E6, TL003-F3 |
+| [TL003-F5](tickets/TL003-F5.md) | OPEN | Turnover to defensive control | TL003-F |
+| [TL003-F6](tickets/TL003-F6.md) | OPEN | Contain and standing challenge | TL003-F5 |
+| [TL003-F7](tickets/TL003-F7.md) | OPEN | Regain and clearance | TL003-F6 |
+| [TL004-J](tickets/TL004-J.md) | OPEN | Contribution ledger | TL002-I, TL003-F7 |
+| [TL004-K](tickets/TL004-K.md) | OPEN | Single coaching replay | TL004-J |
+| [TL003-G](tickets/TL003-G.md) | OPEN | Owner APK and instant retry | TL004-K, TL003-F7 |
+
+## M3 • External playtest and specialist comparisons
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL002-J](tickets/TL002-J.md) | OPEN | Contextual calls | TL002-K, TL003-G |
+| [TL004-A](tickets/TL004-A.md) | OPEN | Session review and local logs | TL003-G |
+| [TL004-B](tickets/TL004-B.md) | OPEN | Mirrors, profiles and automatic control | TL004-A, TL002-J |
+| [TL004-C](tickets/TL004-C.md) | OPEN | Comfort, accessibility and interruption | TL003-G |
+| [TL003-F4](tickets/TL003-F4.md) | OPEN | Body feint comparison | TL003-G |
+| [TL003-E3](tickets/TL003-E3.md) | OPEN | Finesse comparison | TL003-G |
+| [TL003-E7](tickets/TL003-E7.md) | OPEN | Chip and optional precision trial | TL003-E3 |
+| [TL004-F](tickets/TL004-F.md) | OPEN | Technique comparison | TL003-F4, TL003-E3, TL004-A |
+| [TL004-G](tickets/TL004-G.md) | OPEN | Vision and passing feedback | TL004-A |
+| [TL004-H](tickets/TL004-H.md) | OPEN | Defensive review | TL004-A |
+| [TL004-I](tickets/TL004-I.md) | OPEN | Finishing and turnover replay | TL004-A |
+| [TL005-A](tickets/TL005-A.md) | OPEN | Device release candidate | TL004-B, TL004-C, TL004-G, TL004-H, TL004-I |
+| [TL005-B](tickets/TL005-B.md) | OPEN | Moderated Playtest 01 | TL005-A |
+
+## M4 • Winger drill and presentation
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL005-C](tickets/TL005-C.md) | OPEN | Expanded winger fixture | TL005-B |
+| [TL005-D](tickets/TL005-D.md) | OPEN | Club and coordinated press | TL005-C |
+| [TL004-L](tickets/TL004-L.md) | OPEN | Role ratings | TL005-C, TL004-J |
+| [TL004-M](tickets/TL004-M.md) | OPEN | Manager brief and revisions | TL004-L, TL005-D |
+
+## M5 • Family opening and player identity
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL008-A](tickets/TL008-A.md) | OPEN | Persistence foundation | TL005-C |
+| [TL008-B](tickets/TL008-B.md) | OPEN | Mobile character creator | TL008-A |
+| [TL008-C](tickets/TL008-C.md) | OPEN | Two-generation opening | TL008-B, TL004-K |
+| [TL008-D](tickets/TL008-D.md) | OPEN | Retirement and successor ledger | TL008-C |
+
+## M6 • Pacing and complete fixtures
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL011-A](tickets/TL011-A.md) | OPEN | Involvement detector | TL005-D, TL004-M |
+| [TL011-B](tickets/TL011-B.md) | OPEN | Acceleration and resume | TL011-A, TL008-A |
+| [TL011-D](tickets/TL011-D.md) | OPEN | Full team shape and duties | TL011-A |
+| [TL012-A](tickets/TL012-A.md) | OPEN | Match clock and referee state | TL011-D, TL011-B |
+| [TL012-B](tickets/TL012-B.md) | OPEN | Penalties and shootout | TL012-A, TL003-E7 |
+| [TL012-C](tickets/TL012-C.md) | OPEN | Fouls, advantage and free kicks | TL012-A |
+| [TL012-D](tickets/TL012-D.md) | OPEN | Crosses and aerial contests | TL012-A |
+| [TL012-E](tickets/TL012-E.md) | OPEN | Corners, throws and goal kicks | TL012-C, TL012-D |
+| [TL012-F](tickets/TL012-F.md) | OPEN | Full match lifecycle | TL012-B, TL012-E, TL004-M |
+| [TL011-C](tickets/TL011-C.md) | OPEN | Duration modes | TL012-F |
+| [TL011-E](tickets/TL011-E.md) | OPEN | Counterfactual review | TL011-C, TL004-K |
+
+## M7 • Calendar, skills and compact career
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [TL006-A](tickets/TL006-A.md) | OPEN | Calendar and credit ledger | TL008-A |
+| [TL006-B](tickets/TL006-B.md) | OPEN | Event scheduler and journal | TL006-A |
+| [TL007-A](tickets/TL007-A.md) | OPEN | Training, readiness and recovery | TL006-A |
+| [TL006-S1](tickets/TL006-S1.md) | OPEN | Technique discovery | TL006-B, TL007-A |
+| [TL007-S1](tickets/TL007-S1.md) | OPEN | Trials, equipped skills and mastery | TL006-S1, TL004-F, TL003-E7 |
+| [TL007-B](tickets/TL007-B.md) | OPEN | Technique catalogue completion | TL007-S1, TL012-D |
+| [TL008-S1](tickets/TL008-S1.md) | OPEN | Family technique teaching | TL008-D, TL007-S1 |
+| [TL009-A](tickets/TL009-A.md) | OPEN | Compact league and cup | TL006-A, TL012-F |
+| [TL009-B](tickets/TL009-B.md) | OPEN | Selection, contracts and transfers | TL009-A, TL007-A, TL004-L |
+| [TL009-C](tickets/TL009-C.md) | OPEN | Season rollover and world continuity | TL009-B, TL008-S1, TL006-B |
+| [TL010-A](tickets/TL010-A.md) | OPEN | Narrative and consequences | TL009-B, TL006-B |
+| [TL010-B](tickets/TL010-B.md) | OPEN | Career interface and accessibility | TL009-C, TL010-A, TL007-B, TL011-C |
+
+## M8 • Art integration and release
+
+| Ticket | Status | Scope | Depends on |
+|---|---|---|---|
+| [ART001](tickets/ART001.md) | APPROVED | Cel-shaded visual direction | None |
+| [ART002](tickets/ART002.md) | SUPPLIED | Four-player lineup | ART001 |
+| [ART003](tickets/ART003.md) | SUPPLIED | Static player prototypes | ART002 |
+| [ART004](tickets/ART004.md) | SUPPLIED | Pitch, ball, stand and goal prototypes | ART001 |
+| [ART005](tickets/ART005.md) | SUPPLIED | Control artwork | ART001 |
+| [ART006](tickets/ART006.md) | OPEN | URP shader and imports | ART003, ART004, ART005, TL002-C |
+| [ART007](tickets/ART007.md) | OPEN | Production models | ART006 |
+| [ART008](tickets/ART008.md) | OPEN | Shared humanoid rig | ART007 |
+| [ART009](tickets/ART009.md) | OPEN | Animation and contact library | ART008, TL003-F7 |
+| [ART010](tickets/ART010.md) | OPEN | Final HUD | ART006, TL004-C |
+| [ART011](tickets/ART011.md) | OPEN | Ground and lighting | ART006, TL005-C |
+| [ART012](tickets/ART012.md) | OPEN | Match transitions and cues | ART009, ART010 |
+| [ART013](tickets/ART013.md) | OPEN | Avatar production integration | ART008, TL008-B |
+| [ART014](tickets/ART014.md) | OPEN | Portraits and expressions | ART013, TL010-A |
+| [ART015](tickets/ART015.md) | OPEN | Career locations | ART011, TL010-A |
+| [TL010-C](tickets/TL010-C.md) | OPEN | Release audit | TL010-B, ART012, ART014, ART015, TL011-E, TL005-B |

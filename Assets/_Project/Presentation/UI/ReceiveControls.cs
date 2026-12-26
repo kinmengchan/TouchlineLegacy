@@ -1,0 +1,305 @@
+using System;
+using Touchline.Domain;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Touchline.Presentation
+{
+    internal sealed class ReceiveControls
+    {
+        readonly VisualElement panel,field,root,marker,thumb,feet;
+        readonly Label status,cancelShot;
+        readonly VisualElement sight,reticle;
+        readonly VisualElement presets;
+        int bearing,weight;
+        bool cancelling;
+        public bool TapMode { get; set; }
+        readonly string[] directions={"Forward","Right","Back","Left"};
+        readonly string[] weights={"Cushion","Set up","Push"};
+        Vector2 indicator;
+        readonly Camera camera;
+        readonly EyeView eye;
+        readonly Action commit;
+        readonly Button[] boots=new Button[3];
+        int pointer=-1;
+        VisualElement owner;
+        Vector2 start;
+        FirstAction action;
+        BreakPlay play;
+        FirstContact contact;
+        BreakState state;
+
+        public ReceiveControls(VisualElement root,VisualElement field,Camera camera,EyeView eye,Action commit)
+        {
+            this.root=root;
+            this.camera=camera;
+            this.field=field;
+            this.eye=eye;
+            this.commit=commit;
+            panel=new VisualElement { name="ReceiveControls",pickingMode=PickingMode.Ignore };
+            panel.StretchToParentSize();
+            field.Add(panel);
+            marker=new VisualElement { name="Landing",pickingMode=PickingMode.Ignore };
+            panel.Add(marker);
+            marker.generateVisualContent+=DrawDirection;
+            presets=new VisualElement { name="TapOptions" };
+            panel.Add(presets);
+            Button direction=null,strength=null;
+            direction=new Button(()=>{ bearing=(bearing+1)%4; direction.text=directions[bearing]; }) {text=directions[0]};
+            strength=new Button(()=>{ weight=(weight+1)%3; strength.text=weights[weight]; }) {text=weights[0]};
+            presets.Add(direction);
+            presets.Add(strength);
+            status=new Label { name="Intent",pickingMode=PickingMode.Ignore };
+            panel.Add(status);
+            cancelShot=new Label("CANCEL SHOT") { name="CancelShot", pickingMode=PickingMode.Ignore };
+            panel.Add(cancelShot);
+            sight=new VisualElement { name="ShotSight",pickingMode=PickingMode.Ignore };
+            reticle=new VisualElement { name="ShotReticle",pickingMode=PickingMode.Ignore };
+            sight.Add(reticle);
+            panel.Add(sight);
+            feet=new VisualElement { name="Feet" };
+            panel.Add(feet);
+            foreach(var boot in new[]{Boot.Left,Boot.Auto,Boot.Right})
+            {
+                var b=new Button(()=>{
+                    if (contact.Select(boot,state.ClockTicks,play.Remaining)) HighlightFoot();
+                }) { name="Boot"+boot,text=boot==Boot.Auto ? "AUTO" : boot==Boot.Left ? "L" : "R" };
+                boots[(int)boot]=b;
+                feet.Add(b);
+            }
+            var pad=Bind(FirstAction.Touch,"TouchPad","TOUCH");
+            thumb=new VisualElement { name="TouchThumb",pickingMode=PickingMode.Ignore };
+            pad.Add(thumb);
+            panel.Add(new Label("FIRST TIME") { name="FirstTime",pickingMode=PickingMode.Ignore });
+            Bind(FirstAction.Pass,"FirstPass","PASS");
+            Bind(FirstAction.Shoot,"FirstShoot","SHOOT");
+            Bind(FirstAction.Dribble,"Dribble","DRIBBLE");
+            Bind(FirstAction.Shield,"Shield","SHIELD");
+            Hide();
+        }
+
+        void HighlightFoot()
+        {
+            for(int i=0;i<3;i++) boots[i].EnableInClassList("selected",contact.Selected==(Boot)i);
+        }
+
+        VisualElement Bind(FirstAction kind,string id,string text)
+        {
+            var pad=new Label(text) { name=id };
+            pad.AddToClassList("action-pad");
+            panel.Add(pad);
+            pad.RegisterCallback<PointerDownEvent>(e=>{
+                if (pointer>=0 || e.button!=0 || contact==null) return;
+                var f=camera.transform.forward;
+                var unit=new Vector2(f.x,f.z).normalized;
+                var basis=new Point(Mathf.RoundToInt(unit.x*1000),Mathf.RoundToInt(unit.y*1000));
+                if (!contact.Begin(e.pointerId,kind,basis,eye.ReturnTarget(state.ClockTicks))) return;
+                pointer=e.pointerId;
+                start=e.position;
+                owner=pad;
+                action=kind;
+                pad.CapturePointer(pointer);
+                pad.AddToClassList("pressed");
+                Preview(Vector2.zero);
+                e.StopPropagation();
+            });
+            pad.RegisterCallback<PointerMoveEvent>(e=>{
+                if (owner==pad && e.pointerId==pointer) Preview((Vector2)e.position-start);
+            });
+            pad.RegisterCallback<PointerUpEvent>(e=>{
+                if (owner!=pad || pointer!=e.pointerId) return;
+                var delta=(Vector2)e.position-start;
+                var v=Value(delta);
+                bool abort=Abort(delta);
+                bool accepted=!abort && contact.Release(pointer,v.X,v.Y,state.ClockTicks);
+                Cancel();
+                if (accepted)
+                {
+                    if (kind==FirstAction.Shoot) status.text="SHOT QUEUED";
+                    commit();
+                }
+                else status.text=abort ? "Cancelled" : "Look at No. 8 or drag Pass";
+            });
+            pad.RegisterCallback<PointerCancelEvent>(e=>{ if(owner==pad && pointer==e.pointerId) Cancel(); });
+            pad.RegisterCallback<PointerCaptureOutEvent>(e=>{ if(owner==pad && pointer==e.pointerId) Cancel(); });
+            return pad;
+        }
+
+        bool Abort(Vector2 delta) => action==FirstAction.Shoot ?
+            cancelShot.worldBound.Contains(start+delta) : delta.magnitude>=125;
+
+        Point Value(Vector2 delta)
+        {
+            // A long upward swipe is still a shot. Horizontal displacement alone sets the aim.
+            if (action==FirstAction.Shield) return default;
+            if (action==FirstAction.Dribble) return Input(delta);
+            if (action==FirstAction.Shoot && (!TapMode || delta.magnitude>=7))
+                return new Point(Mathf.Abs(delta.x)<6 ? 0 : Mathf.RoundToInt(Mathf.Clamp(delta.x/54,-1,1)*850),0);
+            if (delta.magnitude>=7 || !TapMode) return Input(delta);
+            int power=weight==0 ? 0 : weight==1 ? 320 : 750;
+            if (action==FirstAction.Shoot) power=750;
+            return bearing switch
+            {
+                1=>new Point(power,0), 2=>new Point(0,-power),
+                3=>new Point(-power,0), _=>new Point(0,power)
+            };
+        }
+
+        static Point Input(Vector2 delta)
+        {
+            if (delta.magnitude<7) return default;
+            var v=Vector2.ClampMagnitude(delta/54,1);
+            return new Point(Mathf.RoundToInt(v.x*1000),Mathf.RoundToInt(-v.y*1000));
+        }
+
+        void Preview(Vector2 delta)
+        {
+            cancelling=Abort(delta);
+            if (action==FirstAction.Shoot)
+            {
+                cancelShot.style.display=DisplayStyle.Flex;
+                sight.style.display=DisplayStyle.Flex;
+                cancelShot.EnableInClassList("selected",cancelling);
+            }
+            if (cancelling)
+            {
+                marker.style.display=DisplayStyle.None;
+                status.text="Release to cancel";
+                return;
+            }
+            var v=Value(delta);
+            if (action==FirstAction.Touch)
+            {
+                var shift=Vector2.ClampMagnitude(delta,34);
+                thumb.style.translate=new Translate(shift.x,shift.y);
+                preview=contact.Offset(v.X,v.Y);
+                int distance=Meeting.Distance(default,preview);
+                status.text=distance==0 ? "Cushion" : $"{(distance<1500 ? "Set up" : "Push")}   {distance/1000f:0.0} m";
+                PlaceMarker();
+            }
+            else if (action==FirstAction.Dribble) status.text=delta.magnitude<7 ? "Carry upfield" : "Release to carry in this direction";
+            else if (action==FirstAction.Shield) status.text="Protect the ball from No. 4";
+            else if (action==FirstAction.Pass) status.text=delta.magnitude<7 ? "Return to No. 8" : "Directional pass";
+            else
+            {
+                reticle.style.left=66+v.X*.073f;
+                status.text=v.X==0 ? "Release to shoot centre" : v.X<0 ? "Release to shoot left" : "Release to shoot right";
+            }
+        }
+
+        Point preview;
+        void PlaceMarker()
+        {
+            var at=play.Lane.Target;
+            var screen=camera.WorldToViewportPoint(new Vector3((at.X+preview.X)*.001f,0,(at.Y+preview.Y)*.001f));
+            bool visible=screen.z>0 && screen.x>=0 && screen.x<=1 && screen.y>=0 && screen.y<=1;
+            var size=field.contentRect.size;
+            indicator=new Vector2(screen.x*size.x,(1-screen.y)*size.y);
+            if (!visible || indicator.y>size.y-225 || indicator.y<120)
+            {
+                // Offscreen target: show the dragged bearing in a local compass near the player.
+                var local=camera.transform.InverseTransformDirection(new Vector3(preview.X,0,preview.Y));
+                var direction=new Vector2(local.x,-local.z).normalized;
+                indicator=new Vector2(size.x*.5f,size.y*.56f)+direction*Mathf.Min(66,size.y*.10f);
+            }
+            marker.style.display=DisplayStyle.Flex;
+            marker.MarkDirtyRepaint();
+        }
+
+        void DrawDirection(MeshGenerationContext context)
+        {
+            var pen=context.painter2D;
+            var size=field.contentRect.size;
+            pen.strokeColor=new Color32(255,207,65,255);
+            pen.lineWidth=2.5f;
+            var origin=new Vector2(size.x*.5f,size.y*.56f);
+            if ((indicator-origin).sqrMagnitude>400)
+            {
+                pen.BeginPath();
+                pen.MoveTo(origin);
+                pen.LineTo(indicator+(origin-indicator).normalized*15);
+                pen.Stroke();
+            }
+            pen.BeginPath();
+            pen.Arc(indicator,14,0,360);
+            pen.Stroke();
+        }
+
+        public void Cancel()
+        {
+            int old=pointer;
+            pointer=-1;
+            contact?.Cancel();
+            sight.style.display=DisplayStyle.None;
+            cancelShot.style.display=DisplayStyle.None;
+            status.text="Tap to cushion   /   Drag to push";
+            if (owner!=null)
+            {
+                owner.RemoveFromClassList("pressed");
+                if (owner.HasPointerCapture(old)) owner.ReleasePointer(old);
+                owner=null;
+            }
+            thumb.style.translate=new Translate(0,0);
+            marker.style.display=DisplayStyle.None;
+        }
+
+        bool wasChoosing;
+        public void Hide()
+        {
+            Cancel();
+            wasChoosing=false;
+            root.RemoveFromClassList("on-ball");
+            root.RemoveFromClassList("choosing");
+            root.RemoveFromClassList("receiving");
+            panel.style.display=DisplayStyle.None;
+            contact=null;
+        }
+
+        public void Show(BreakPlay current,BreakState snapshot,bool approaching,bool choosing)
+        {
+            play=current;
+            state=snapshot;
+            if (contact!=current.Contact)
+            {
+                Cancel();
+                wasChoosing=false;
+                contact=current.Contact;
+                root.EnableInClassList("on-ball",contact.FollowUp);
+                root.AddToClassList("receiving");
+                panel.style.display=DisplayStyle.Flex;
+                HighlightFoot();
+                status.text="Tap to cushion   /   Drag to push";
+            }
+            root.EnableInClassList("choosing",choosing);
+            if (approaching)
+            {
+                wasChoosing=false;
+                panel.style.display=DisplayStyle.None;
+                return;
+            }
+            if (!contact.Active)
+            {
+                if (panel.style.display.value!=DisplayStyle.None) Cancel();
+                panel.style.display=DisplayStyle.None;
+                return;
+            }
+            panel.style.display=DisplayStyle.Flex;
+            if (wasChoosing && !choosing && pointer<0 && contact.Action==FirstAction.None)
+                status.text="Tap to cushion   /   Drag to push";
+            if (choosing && pointer<0 && contact.Action==FirstAction.None && !wasChoosing)
+                status.text=contact.FollowUp ? "Drag Dribble to steer   /   Tap Shield to protect" :
+                    "Take your time   /   Tap or drag an action";
+            wasChoosing=choosing;
+            presets.style.display=TapMode && !contact.FollowUp ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!cancelling && pointer>=0 && action==FirstAction.Touch) PlaceMarker();
+            bool early=play.Remaining>=play.FootTicks;
+            boots[1].SetEnabled(early);
+            boots[2].SetEnabled(early);
+            if (pointer<0 && contact.Action!=FirstAction.None)
+                status.text=contact.Action==FirstAction.Touch ? "Touch queued" :
+                    contact.Action==FirstAction.Pass ? "Return queued" : contact.AimX==0 ?
+                        "SHOT QUEUED  /  CENTRE" : contact.AimX<0 ? "SHOT QUEUED  /  LEFT" : "SHOT QUEUED  /  RIGHT";
+            else if (!early && !choosing && pointer<0) status.text="Too late to change foot";
+        }
+    }
+}

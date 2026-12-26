@@ -10,6 +10,35 @@ namespace Touchline.Presentation
         [SerializeField] StyleSheet styles;
         VisualElement page;
         bool loading;
+        [HideInInspector] public string glasswater, steering;
+        OverheadPitch pitch;
+        MatchAudio sound;
+        VisualElement audioRoot;
+
+#if UNITY_EDITOR
+        public bool ManualPlayback { get; set; }
+        public void PlaybackTick(bool start)
+        {
+            if (start) pitch.StartForward();
+            pitch.Advance(1f/60f);
+        }
+#endif
+        void Update()
+        {
+#if UNITY_EDITOR
+            if (ManualPlayback) return;
+#endif
+            pitch?.Advance(Time.unscaledDeltaTime);
+        }
+        void OnApplicationFocus(bool focused) { if (!focused) pitch?.Pause(); }
+        void OnApplicationPause(bool paused) { if (paused) pitch?.Pause(); }
+        void OnDisable()
+        {
+            pitch?.Dispose();
+            pitch = null;
+            sound?.Detach(audioRoot);
+            sound = null;
+        }
 
         void OnEnable()
         {
@@ -18,6 +47,25 @@ namespace Touchline.Presentation
             root.Clear();
             root.styleSheets.Add(styles);
             root.AddToClassList("screen");
+            root.RegisterCallback<GeometryChangedEvent>(_ => FitSafeArea(root));
+            FitSafeArea(root);
+            string scene = gameObject.scene.name;
+            audioRoot = root;
+            sound = new MatchAudio(gameObject,root,scene == "MainMenu");
+            if (scene == "MainMenu")
+            {
+                new MatchdayMenu(root, Navigate, sound);
+                return;
+            }
+            if (scene == "Match2D")
+            {
+#if UNITY_EDITOR
+                steering = System.IO.File.ReadAllText("data/steering.v1.json");
+                glasswater = System.IO.File.ReadAllText("data/glasswater.v1.json");
+#endif
+                pitch = new OverheadPitch(root, Camera.main, glasswater, steering, Navigate);
+                return;
+            }
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexGrow = 1;
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -26,18 +74,11 @@ namespace Touchline.Presentation
             page = new VisualElement();
             page.AddToClassList("page");
             scroll.Add(page);
-            root.RegisterCallback<GeometryChangedEvent>(_ => FitSafeArea(root));
             scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(e =>
                 page.style.minHeight = e.newRect.height);
-            FitSafeArea(root);
-
-            string scene = gameObject.scene.name;
-            bool home = scene == "MainMenu";
-            Text(home ? "TL    /    DEVELOPMENT PREVIEW" : "TL    /    SCENE PREVIEW", "eyebrow");
+            Text("TL    /    SCENE PREVIEW", "eyebrow");
             switch (scene)
             {
-                case "MainMenu": Title("TOUCHLINE", "LEGACY"); break;
-                case "Match2D": Title("MATCH", "2D"); break;
                 case "InteractiveMoment3D": Title("INTERACTIVE", "MOMENT 3D"); break;
                 case "CharacterCreator": Title("CHARACTER", "CREATOR"); break;
             }
@@ -45,20 +86,16 @@ namespace Touchline.Presentation
             field.AddToClassList("field");
             field.generateVisualContent += DrawField;
             page.Add(field);
-            if (home)
-            {
-                Text("EXPLORE SCENES", "caption");
-                Link("Match 2D", "Match2D", true);
-                Link("Interactive moment 3D", "InteractiveMoment3D");
-                Link("Character creator", "CharacterCreator");
-            }
-            else
-            {
-                Text("Placeholder scene", "caption");
-                if (scene == "Match2D") Link("View 3D scene", "InteractiveMoment3D", true);
-                if (scene == "InteractiveMoment3D") Link("View 2D scene", "Match2D", true);
-                Link("Back to main menu", "MainMenu", scene == "CharacterCreator");
-            }
+            Text("Placeholder scene", "caption");
+            if (scene == "InteractiveMoment3D") Link("View 2D scene", "Match2D", true);
+            Link("Back to main menu", "MainMenu", scene == "CharacterCreator");
+        }
+
+        void Navigate(string destination)
+        {
+            if (loading) return;
+            loading = true;
+            SceneManager.LoadSceneAsync(destination);
         }
 
         static void FitSafeArea(VisualElement root)
@@ -88,12 +125,7 @@ namespace Touchline.Presentation
 
         void Link(string label, string destination, bool primary = false)
         {
-            var button = new Button(() =>
-            {
-                if (loading) return;
-                loading = true;
-                SceneManager.LoadSceneAsync(destination);
-            }) { name = destination, text = label };
+            var button = new Button(() => Navigate(destination)) { name = destination, text = label };
             button.AddToClassList(primary ? "primary" : "secondary");
             button.Add(new Label(">") { pickingMode = PickingMode.Ignore });
             page.Add(button);

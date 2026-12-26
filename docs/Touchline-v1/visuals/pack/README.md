@@ -1,0 +1,10 @@
+# Touchline Legacy • Playtest 01
+Option B approved. Art/Lineup.png defines the proposed match palette and silhouettes. Art/Winger.png is the existing illustrated reference. Static geometry is for gameplay blocking only. The illustrations show intended finish.
+
+## Unity handoff
+* TL002-A/C • Copy Models, TouchlineCel.shader and PNGs into Assets. Keep SVG originals outside Assets. Import PNGs as Sprite (2D and UI) with transparency. Generate and track Unity metadata on import.
+* Import FBX at file units in metres. In the source half pitch +Y runs from halfway to the goal at 52. Align that direction with Unity +Z and confirm the right flank. Centre Goal at (0,0,52), net behind the line. Repeat Stand12m behind goal beyond Z 56. Front of players faces source minus Y. Rotate visual children to face the run. Hide the local model in eye view. Use simulation dimensions, never mesh bounds, for contacts.
+* Extract materials, assign Touchline/Cel and set BaseColor from each six digit hex material name. Use a directional main light above the pitch. This simple two band shader does not draw outlines or cast shadows. Keep pitch lines and UI unlit if contrast falls. Batch static parts before profiling.
+* TL002-D / TL003 • Overlay live numbers and clock in Unity. Team markers use circles, squares and diamonds. Controlled uses a hexagon. Rotate Direction to show offscreen ball or attack direction. Use Left and Right for shoulder glances. Animate timer with a radial UI fill. Use text labels for actions.
+* Source/build.py regenerates FBX with Blender 4.3 from a clean temporary scene and overwrites Models. Run in a fresh background process only. From the folder containing pack run blender -b -t 2 -P pack/Source/check.py to check mesh extents. All eight models reimported in Blender. Unity and device performance remain untested.
+* Remaining production work includes rigged bodies, animation clips, final facial likenesses, kit detail, closed goal net sides and roof, Unity prefab assembly, UI layout, camera tuning and mobile QA.

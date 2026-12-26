@@ -21,7 +21,7 @@ case "${1:-}" in
         run_editor "$1" -quit -executeMethod "FoundationChecks.$1"
         grep -E 'Touchline (compilation|validation) passed' "Logs/$1.log"
         ;;
-    EditMode|PlayMode|Capture)
+    EditMode|PlayMode|Capture|PitchCapture|EyeCapture|CityCapture)
         mode=$1
         filter=()
         if [[ "$1" == Capture ]]; then
@@ -29,6 +29,18 @@ case "${1:-}" in
             graphics=()
             export TOUCHLINE_CAPTURE=1
             filter=(-testFilter SceneFlowTests.CaptureMenu)
+        elif [[ "$1" == PitchCapture ]]; then
+            mode=PlayMode
+            graphics=()
+            filter=(-testFilter PitchTests.CapturePitch)
+        elif [[ "$1" == EyeCapture ]]; then
+            mode=PlayMode
+            graphics=()
+            filter=(-testFilter EyeTests.CaptureEye)
+        elif [[ "$1" == CityCapture ]]; then
+            mode=PlayMode
+            graphics=()
+            filter=(-testFilter CityViewTests.CaptureCity)
         fi
         xml="$PWD/Logs/$1-$$.xml"
         run_editor "$1" -runTests -testPlatform "$mode" -testResults "$xml" ${filter[@]+"${filter[@]}"}
@@ -52,5 +64,5 @@ PY
         fi
         run_editor "$1" -quit -buildTarget "$1" -executeMethod MobileBuild.Run
         ;;
-    *) echo "Usage: $0 Validate|Compile|EditMode|PlayMode|Capture|Android|iOS" >&2; exit 2 ;;
+    *) echo "Usage: $0 Validate|Compile|EditMode|PlayMode|Capture|PitchCapture|EyeCapture|CityCapture|Android|iOS" >&2; exit 2 ;;
 esac

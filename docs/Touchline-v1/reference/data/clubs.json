@@ -1,0 +1,74 @@
+[
+  {
+    "id": "club0",
+    "name": "Glasswater Assembly",
+    "press": 55,
+    "width": 72,
+    "direct": 20,
+    "youth": 45,
+    "pattern": "cutback"
+  },
+  {
+    "id": "club1",
+    "name": "Kilnbridge Works",
+    "press": 92,
+    "width": 50,
+    "direct": 70,
+    "youth": 60,
+    "pattern": "counterpress"
+  },
+  {
+    "id": "club2",
+    "name": "Tidevault Athletic",
+    "press": 60,
+    "width": 85,
+    "direct": 40,
+    "youth": 95,
+    "pattern": "late_runner"
+  },
+  {
+    "id": "club3",
+    "name": "Highmere Accord",
+    "press": 48,
+    "width": 60,
+    "direct": 44,
+    "youth": 28,
+    "pattern": "free_role"
+  },
+  {
+    "id": "club4",
+    "name": "Saltfen Rovers",
+    "press": 20,
+    "width": 38,
+    "direct": 94,
+    "youth": 67,
+    "pattern": "outlet"
+  },
+  {
+    "id": "club5",
+    "name": "Orchard Row",
+    "press": 62,
+    "width": 88,
+    "direct": 54,
+    "youth": 80,
+    "pattern": "switch"
+  },
+  {
+    "id": "club6",
+    "name": "Vesper Foundry",
+    "press": 68,
+    "width": 48,
+    "direct": 82,
+    "youth": 48,
+    "pattern": "second_ball"
+  },
+  {
+    "id": "club7",
+    "name": "Cloudstep Union",
+    "press": 43,
+    "width": 44,
+    "direct": 86,
+    "youth": 70,
+    "pattern": "trap"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "version": 1, "hz": 60, "clockSeconds": 5232,
+  "homeGoals": 1, "awayGoals": 1,
+  "ballOwner": 8, "ballX": 1200, "ballY": 30300,
+  "carrier": { "id": 8, "team": "club0", "foot": "R", "x": 1000, "y": 30000, "vx": 0, "vy": 75, "faceX": 0, "faceY": 1 },
+  "winger": { "id": 7, "team": "club0", "foot": "R", "x": 16700, "y": 28100, "vx": 10, "vy": 86, "faceX": -1, "faceY": 4 },
+  "keeper": { "id": 1, "team": "club1", "foot": "L", "x": 400, "y": 49400, "vx": 4, "vy": -14, "faceX": 0, "faceY": -1 },
+  "variants": [
+    { "name": "close", "seed": 872101,
+      "defender": { "id": 4, "team": "club1", "foot": "R", "x": 4700, "y": 34500, "vx": -43, "vy": -46, "faceX": -4, "faceY": -5 } },
+    { "name": "follow", "seed": 872102,
+      "defender": { "id": 4, "team": "club1", "foot": "R", "x": 12500, "y": 34500, "vx": 58, "vy": 18, "faceX": 3, "faceY": -4 } },
+    { "name": "delay", "seed": 872103,
+      "defender": { "id": 4, "team": "club1", "foot": "R", "x": 8500, "y": 34500, "vx": 0, "vy": 21, "faceX": -1, "faceY": -4 } }
+  ]
+}

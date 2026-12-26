@@ -1,6 +1,6 @@
-# Mobile delivery order
+# Historical backlog · v0.3
 
-GDD v0.3 §§10 and 13 govern sequencing. Keep ticket IDs stable. Deliver TL08 before the full career systems. Each ticket has its own branch. See DevelopmentStatus.md for current checks and TL01.md for the original regression baseline.
+> Archived for context. Use [v1.0 Backlog](Touchline-v1/Backlog.md) and [GDD §22](Touchline-v1/Touchline_Legacy_GDD_v1.0.md) for all current work. The instructions below are superseded.
 
 | Ticket | Deliverable | Acceptance |
 |---|---|---|

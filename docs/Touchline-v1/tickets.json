@@ -1,0 +1,1324 @@
+[
+  {
+    "id": "TL001",
+    "title": "Headless C# foundation",
+    "status": "DONE",
+    "milestone": "0",
+    "requires": [],
+    "gdd": "13,14",
+    "work": "Preserve the owner-completed runner, deterministic drill, lane margins and missed-pass handling. Do not regenerate the domain.",
+    "acceptance": "Link the existing revision when available. Rerun both LB variants and the 600-tick replay during TL002-A. Keep this ticket closed.",
+    "tests": []
+  },
+  {
+    "id": "TL002-A",
+    "title": "Unity mobile host and TL001 integration",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL001"
+    ],
+    "gdd": "01,14,22",
+    "work": "Find the existing C# library and runner. Record baseline commands and hashes. Create or reuse a portrait URP host, pin the compatible editor patch and add an assembly reference without copying the simulation. Set offline Android and iOS targets.",
+    "acceptance": "Compare 600 ticks twice against the headless hashes including both LB placements and a missed pass. Smoke-test Android installation and an iPhone build. Document signing or device gaps separately. Leave the original drill intact.",
+    "tests": []
+  },
+  {
+    "id": "TL002-B",
+    "title": "Seeded Glasswater break",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL001"
+    ],
+    "gdd": "13,16,22",
+    "work": "Create a new versioned fixture at 87:12, tied 1–1. Specify IDs, positions, velocities, feet, facing, team, ball owner and keeper. Use four actors only. Keep winger.json seed 71 unchanged.",
+    "acceptance": "Load close, follow and delay variants plus mirrors. Mirror twice to restore original state. Reset restores clock and possession. Use legal behind-ball starts and test offside at release without scripting outcomes.",
+    "tests": []
+  },
+  {
+    "id": "TL002-C",
+    "title": "Readable overhead pitch",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-A",
+      "TL002-B"
+    ],
+    "gdd": "03,14,15",
+    "work": "Render snapshot positions with an orthographic camera, pitch, attack direction, ball, clock, score, shirt IDs and shape-coded markers. Use proxies until asset import.",
+    "acceptance": "Check both flanks and a small portrait viewport. Align goal at positive attack end. Compare rendered and headless state at 30 and 60 fps.",
+    "tests": []
+  },
+  {
+    "id": "TL002-D",
+    "title": "Touch steering and sprint",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-C"
+    ],
+    "gdd": "03,22",
+    "work": "Map left drag to controlled No. 7, release to slow, sprint to accelerate and Call to a request intent. Record pointer, tick and sequence. Keep camera movement separate.",
+    "acceptance": "Hold wide, cut inside and check short from one start. Record different lanes. Test multitouch, focus loss, pause and release without stuck movement.",
+    "tests": []
+  },
+  {
+    "id": "TL002-F",
+    "title": "Role card and duties",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-B",
+      "TL002-D"
+    ],
+    "gdd": "17,22",
+    "work": "Present a traditional winger brief with two attack priorities and one defensive duty. Compute role targets from phase, ball and visible cover, with mirrored team coordinates.",
+    "acceptance": "Holding width earns position evidence. Stepping inside for a visible overlap is permitted. Do not apply missing full-team roles in this drill.",
+    "tests": []
+  },
+  {
+    "id": "TL002-G",
+    "title": "Dynamic support and spacing",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-F"
+    ],
+    "gdd": "17,18",
+    "work": "Generate hold, short, wide, penetrate and cover candidates. Resolve overlapping claims by duty, arrival and stable ID with plan persistence.",
+    "acceptance": "Compare hold, diagonal and short options. Moving into the same lane prompts complementary depth on the next observable update. No teleport or frame-by-frame oscillation.",
+    "tests": []
+  },
+  {
+    "id": "TL002-K",
+    "title": "AI observation and choice engine",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-B"
+    ],
+    "gdd": "04,16,22",
+    "work": "Build a pure C# perception record with 90-tick expiry, projected meetings, lane risk, contact time, fixed-point scores, personality and rehearsed timing. Emit candidate evidence before execution. Use seeded inputs independent of UI.",
+    "acceptance": "Reproduce all six worked scores and three passer profiles. Test the 8-point boundary, unknown defenders, late recognition, a reversed pair and a hidden runner. Make this runnable before integrating actor movement.",
+    "tests": [
+      "AI01",
+      "AI03",
+      "AI04",
+      "AI05",
+      "AI06",
+      "AI07",
+      "AI09"
+    ]
+  },
+  {
+    "id": "TL002-E",
+    "title": "Integrate the carrier, marker and keeper",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-K",
+      "TL002-G"
+    ],
+    "gdd": "13,16,17",
+    "work": "Consume K plans in the live drill. Model defender close, follow or delay and keeper adjustment from observable cues. Execute square pass, carry, shot or settle with current geometry.",
+    "acceptance": "Demonstrate a square pass, decoy finish, delay and intercepted ball from replayable starts. Same decisions and state hashes on repeated inputs. No forced pass to the human.",
+    "tests": [
+      "AI02",
+      "AI13"
+    ]
+  },
+  {
+    "id": "TL002-H",
+    "title": "Recognise offers and missed windows",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-E"
+    ],
+    "gdd": "16,18",
+    "work": "Track opportunity IDs, best lane, offside at release, first sight, recognition time, expiry, actual choice and contact. Separate perceived and retrospective evidence.",
+    "acceptance": "Classify unseen, late, covered, superior alternative, comparable choice and poor delivery. Flag unexplained clear misses. A short window still counts after it closes.",
+    "tests": []
+  },
+  {
+    "id": "TL002-I",
+    "title": "Credit decoys and held width",
+    "status": "OPEN",
+    "milestone": "1",
+    "requires": [
+      "TL002-H"
+    ],
+    "gdd": "04,18,22",
+    "work": "Compare initial, peak and final space. Require a marker response and usable gain before claiming creation. Merge duplicate episodes by phase, lane and duty.",
+    "acceptance": "Perfect unplayed offer scores 85 before outcome. Reward a decoy once, reject unrelated defender drift and sprint farming. Preserve the same grade after an execution error.",
+    "tests": [
+      "AI02",
+      "AI10"
+    ]
+  },
+  {
+    "id": "TL003-A",
+    "title": "Opportunity detection",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL002-E"
+    ],
+    "gdd": "03,10",
+    "work": "Predict reachable contacts over 1.2 simulated seconds. Gate on meaningful options and deduplicate by possession, contact and phase.",
+    "acceptance": "Reachable pass triggers once. Routine touch and unreachable crossing pass trigger zero. Deflection or materially changed lane can re-arm once.",
+    "tests": []
+  },
+  {
+    "id": "TL003-B",
+    "title": "Eye-level camera and continuity",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-A",
+      "TL002-D"
+    ],
+    "gdd": "03,14",
+    "work": "Drive both cameras from the same authoritative state. Preserve hip direction, run, velocities, clock, stamina and ball. Implement glance, level horizon and look strip.",
+    "acceptance": "Capture both transitions on both flanks. No head bob, teleport, extra simulation or held movement triggering an action.",
+    "tests": []
+  },
+  {
+    "id": "TL003-B2",
+    "title": "Scan before the pass",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-B"
+    ],
+    "gdd": "03,16",
+    "work": "Hold or toggle a shoulder check from 2D in either possession. Log occluded observations and assisted fading memory. Continue the same run while looking.",
+    "acceptance": "A voluntary check stays full speed. Reachable service during a glance enters one decision. Losing sight cannot update hidden positions or redirect a locked target.",
+    "tests": []
+  },
+  {
+    "id": "TL003-C",
+    "title": "Decision clock and deadlines",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-A"
+    ],
+    "gdd": "03,14",
+    "work": "Use unscaled input time, 60 Hz fixed simulation and a 15% rate for at most four real seconds. Split at deadlines, restore normal speed after commitment and handle untimed practice.",
+    "acceptance": "Four seconds advances 36 ticks. A 0.3 simulated second contact arrives after 18 ticks. Early interception cancels options. Timeout maintains run or cushions. Repeated strides do not retrigger.",
+    "tests": []
+  },
+  {
+    "id": "TL003-D",
+    "title": "Fresh input and intent arbitration",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-B2",
+      "TL003-C"
+    ],
+    "gdd": "03,10",
+    "work": "Capture pointer ownership for look, movement, pass, shoot and touch. Reserve edge look. Buffer one committed action per contact with target bearing captured at press.",
+    "acceptance": "Test a glance during a drag, held stick, double tap, cancellation and interrupted contact. No stale input crosses a phase. Accessible presets reach the same legal options.",
+    "tests": []
+  },
+  {
+    "id": "TL003-D1",
+    "title": "Directional receiving touch",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D"
+    ],
+    "gdd": "03",
+    "work": "Implement a dedicated Touch pad. Tap cushions and drag sets pitch-relative exit using the view at drag start. Show an intended marker while dragging.",
+    "acceptance": "Mirror both exits, glance mid-drag and confirm unchanged world direction. Marker disappears on release and never signals the best lane.",
+    "tests": []
+  },
+  {
+    "id": "TL003-D2",
+    "title": "Touch weight",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D1"
+    ],
+    "gdd": "03",
+    "work": "Map drag magnitude continuously to cushion, setup and attacking push. Add tap presets. Store requested weight separately from actual displacement.",
+    "acceptance": "On one uncontested feed compare a cushion up to 0.4 m, setup near 1 m and push near 2 m. Show a heavy touch creates a live contest.",
+    "tests": []
+  },
+  {
+    "id": "TL003-D3",
+    "title": "Foot and body preparation",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D2"
+    ],
+    "gdd": "03",
+    "work": "Implement Auto, L and R, reach checks, turn time and weak-foot setup. Disable unreachable foot with a reason. Choose plausible contact surface.",
+    "acceptance": "Mirror foot and feed. Auto favours the easiest reachable foot. A late switch can miss the ball without snapping it to the boot.",
+    "tests": []
+  },
+  {
+    "id": "TL003-E",
+    "title": "Resolve contact and exit",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D3",
+      "TL002-E"
+    ],
+    "gdd": "03,04",
+    "work": "Resolve attempted vector from incoming velocity, pressure, movement, body orientation, selected foot and technique. Log estimated versus actual contact in the domain.",
+    "acceptance": "Close inside then outside from the same start. Compare time to next touch and earliest actor. Demonstrate an overhit good decision and an available layoff.",
+    "tests": [
+      "AI08"
+    ]
+  },
+  {
+    "id": "TL003-D4",
+    "title": "First-time return and shot intent",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-E"
+    ],
+    "gdd": "03",
+    "work": "Replace queued touch with a committed pass or shot before contact. Retain the observed ground point and expire on loss.",
+    "acceptance": "Queue touch then return while glancing away. Resolve exactly once. An unseen change cannot redirect the ball. Intercept before arrival and resolve neither.",
+    "tests": []
+  },
+  {
+    "id": "TL003-D5",
+    "title": "Pass target controls",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D4"
+    ],
+    "gdd": "03",
+    "work": "Support teammate tap, grass tap, lead drag and manual bearing. Disambiguate overlapping numbers, protect edge look, lock receiver separately from ground target.",
+    "acceptance": "Use foot, grass and lead from one feed and verify distinct intents. Test sky, cancel, both hands and synthetic overlapping targets.",
+    "tests": []
+  },
+  {
+    "id": "TL003-E4",
+    "title": "Pass weight and live delivery",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D5"
+    ],
+    "gdd": "03,16",
+    "work": "Apply contextual weight using observed motion or explicit pad speed. Sweep for interception and leave the ball independent after contact.",
+    "acceptance": "On one lane compare soft and firm impact times, receiver control and a crossing defender. Log the minimum signed margin. Never home towards the runner.",
+    "tests": []
+  },
+  {
+    "id": "TL003-D6",
+    "title": "Quick shooting controls",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D4"
+    ],
+    "gdd": "03",
+    "work": "Tap goal or drag from Shoot using relative aim. Reserve fixed Curl and Chip slots for available skills. Keep adjacent button capture, foot setup, cancel and accessible confirmation.",
+    "acceptance": "Test a low target, high target, offscreen bearing, teammate overlap and stale release. Stub specialist intents until E3 and E7. No automatic choice of open corner.",
+    "tests": []
+  },
+  {
+    "id": "TL003-E5",
+    "title": "Shot flight and scoring",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-D6"
+    ],
+    "gdd": "03,14",
+    "work": "Calculate launch once. Implement fixed-tick height, gravity, spin interface, bounce, swept body and frame contacts, whole-ball line rule and a single score event.",
+    "acceptance": "Exercise blocked shot, post, bar, partial crossing, full goal and disrupted first-time wind-up. Replay at both frame rates. Compare curve when E3 lands.",
+    "tests": []
+  },
+  {
+    "id": "TL003-E6",
+    "title": "Keeper reaction and second ball",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-E5"
+    ],
+    "gdd": "03,20",
+    "work": "Read visible setup and flight only. Model closing angle, set position, response time, reach, catch, parry and recovery.",
+    "acceptance": "Hidden target changes leave keeper state identical before visible cues. Show catch, parry, miss and rebound without premature whistle.",
+    "tests": []
+  },
+  {
+    "id": "TL003-F3",
+    "title": "Carry, push and shield",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-E"
+    ],
+    "gdd": "03",
+    "work": "Steer close control at low speed and separate push at pace. Hold Shield to interpose the body while turning at reduced speed.",
+    "acceptance": "Compare identical pressure with a close and a pushed touch. Exposed ball is tackleable. No immunity or repeated slowdown.",
+    "tests": []
+  },
+  {
+    "id": "TL003-F",
+    "title": "Follow-through and return",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-E4",
+      "TL003-E6",
+      "TL003-F3"
+    ],
+    "gdd": "03,10",
+    "work": "Show consequences at full speed, chain only a new opportunity and return to overhead with real possession. Allow uninterrupted movement after four windows.",
+    "acceptance": "Verify run, reception, pass, support, no-pass finish and rebound. Assert position, clock and velocity continuity on both view changes.",
+    "tests": []
+  },
+  {
+    "id": "TL003-F5",
+    "title": "Turnover to defensive control",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-F"
+    ],
+    "gdd": "03,17",
+    "work": "Change to defensive actions on loss, retain the winger and separate loose-ball challenge from recovery. Require fresh input.",
+    "acceptance": "Intercept a return during held Pass. Never fire Tackle on release. Compare exposed versus controlled loss with no camera reset.",
+    "tests": []
+  },
+  {
+    "id": "TL003-F6",
+    "title": "Contain and standing challenge",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-F5"
+    ],
+    "gdd": "03,17",
+    "work": "Implement Jockey, screen, sprint recovery and timed poke. Model miss recovery and fair versus illegal contact. Keep sliding disabled.",
+    "acceptance": "Mirror the carrier. Screen the outlet, delay without tackling and miss a poke. No auto-win, repeated free poke or reach through a shield.",
+    "tests": []
+  },
+  {
+    "id": "TL003-F7",
+    "title": "Regain and clearance",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL003-F6"
+    ],
+    "gdd": "03,20",
+    "work": "Resolve loose deflection versus stable possession. Allow direction, safe clearance or early pass back to No. 8. Reset stale pointer ownership.",
+    "acceptance": "Replay a clean interception, a failed challenge and a parry race. No automatic clearance from held Tackle. A new contact triggers once.",
+    "tests": [
+      "AI15"
+    ]
+  },
+  {
+    "id": "TL004-J",
+    "title": "Contribution ledger",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL002-I",
+      "TL003-F7"
+    ],
+    "gdd": "04,16,18",
+    "work": "Store opportunity, observed evidence, role, component grades, intervention and eventual result. Show one local explanation for the decisive movement.",
+    "acceptance": "Show an ignored offer and a decoy goal. A shot changes result but cannot rewrite the run grade. Merge repeated lanes and cap live cues.",
+    "tests": []
+  },
+  {
+    "id": "TL004-K",
+    "title": "Single coaching replay",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL004-J"
+    ],
+    "gdd": "09,18,22",
+    "work": "Replay the decisive interval from overhead and eye level using recorded inputs and view evidence. Include the last useful passing tick and one short explanation.",
+    "acceptance": "Show why an open runner went unused and why a marker following a run mattered. Same replay state hash. Do not change career data.",
+    "tests": []
+  },
+  {
+    "id": "TL003-G",
+    "title": "Owner APK and instant retry",
+    "status": "OPEN",
+    "milestone": "2",
+    "requires": [
+      "TL004-K",
+      "TL003-F7"
+    ],
+    "gdd": "10,13,22",
+    "work": "Package the offline 87th-minute drill with clean ending, result, one replay and same-seed retry. Clear transient state. Record commit, device, seeds and installation method.",
+    "acceptance": "Complete ten consecutive Android attempts including ignored run, interception, timeout, defensive recovery and a rebound. Demonstrate reset without leaked state. Never certify an uninstalled build.",
+    "tests": [
+      "AI11"
+    ]
+  },
+  {
+    "id": "TL002-J",
+    "title": "Contextual calls",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL002-K",
+      "TL003-G"
+    ],
+    "gdd": "16",
+    "work": "Add Feet, Through and Return after release. One request per caller, 60 tick cooldown, 90 tick expiry. Supply bearing only when unseen.",
+    "acceptance": "Calling can prompt a safe look. Spam cannot stack, force a pass or reveal hidden coordinates. Return is a request only.",
+    "tests": [
+      "AI10"
+    ]
+  },
+  {
+    "id": "TL004-A",
+    "title": "Session review and local logs",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL003-G"
+    ],
+    "gdd": "04,09,22",
+    "work": "Extend the one-clip replay with a local export of build, seed, decisions, actual contacts, possession, timing, role revision, controller, device and participant code.",
+    "acceptance": "Reproduce a poor execution with good judgement. Inspect and delete the local export. No account or participant names. Log toggle leaves hashes unchanged.",
+    "tests": [
+      "AI08"
+    ]
+  },
+  {
+    "id": "TL004-B",
+    "title": "Mirrors, profiles and automatic control",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL004-A",
+      "TL002-J"
+    ],
+    "gdd": "10,16,22",
+    "work": "Create two unseen mirrored drills, a transfer layout and comparable automatic running. Load early creator, patient carrier and secure connector independently.",
+    "acceptance": "Run matched starts across 20 paired seeds per variant. Report opportunity funnel and denominator. Preserve ignored-run opportunities and all three clear-choice cases.",
+    "tests": [
+      "AI01",
+      "AI02",
+      "AI03",
+      "AI04",
+      "AI05",
+      "AI06",
+      "AI07",
+      "AI08",
+      "AI09",
+      "AI10",
+      "AI11",
+      "AI13",
+      "AI15"
+    ]
+  },
+  {
+    "id": "TL004-C",
+    "title": "Comfort, accessibility and interruption",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL003-G"
+    ],
+    "gdd": "03,09,21",
+    "work": "Support mirrored adjustable controls, colour-independent markers, reduced motion, captions for calls, untimed practice and pause or resume with independent assistance.",
+    "acceptance": "Background mid-window and after commitment. No lost deadline, duplicate contact or stale finger. Test small Android and iPhone layouts with hints disabled.",
+    "tests": []
+  },
+  {
+    "id": "TL003-F4",
+    "title": "Body feint comparison",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL003-G"
+    ],
+    "gdd": "03,06",
+    "work": "Offer a practice-only body feint from Touch. Lean first, then take the exit at legal contact. Hide exit intent from the defender.",
+    "acceptance": "Compare patient and committed defenders on both flanks. Preserve a basic pass and cancel path. No forced wrong-foot reaction.",
+    "tests": []
+  },
+  {
+    "id": "TL003-E3",
+    "title": "Finesse comparison",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL003-G"
+    ],
+    "gdd": "03,06",
+    "work": "Add a practice-only Curl shortcut and feasible side spin from chosen foot. Keep manual adjustment separate from default.",
+    "acceptance": "From the same origin compare straight and slower curved travel around a blocker. Sweep between ticks. Changing target during wind-up cannot steer flight.",
+    "tests": []
+  },
+  {
+    "id": "TL003-E7",
+    "title": "Chip and optional precision trial",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL003-E3"
+    ],
+    "gdd": "03,06",
+    "work": "Activate Chip in the practice loadout. Add separate precision experiment with lock, speed and curve. Keep default one-gesture controls unchanged.",
+    "acceptance": "Compare advancing, stationary and retreating keeper. Verify all three shortcuts on the same target. Vary power twice without retargeting. Cancel before commitment.",
+    "tests": []
+  },
+  {
+    "id": "TL004-F",
+    "title": "Technique comparison",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL003-F4",
+      "TL003-E3",
+      "TL004-A"
+    ],
+    "gdd": "06,18",
+    "work": "Compare matched starts with specialist enabled or disabled. Display cue, time spent, opponent reaction, contact and result.",
+    "acceptance": "Demonstrate a failed trick and a simpler successful action. No permanent unlock from practice.",
+    "tests": []
+  },
+  {
+    "id": "TL004-G",
+    "title": "Vision and passing feedback",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL004-A"
+    ],
+    "gdd": "03,04",
+    "work": "Review pre-pass and in-flight observations, requested target, ball speed and receiver control. Contrast alternative as hypothetical only.",
+    "acceptance": "An unseen stop stays unknown. No scan farming. Show a completed pass behind the runner without grading it as perfect.",
+    "tests": []
+  },
+  {
+    "id": "TL004-H",
+    "title": "Defensive review",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL004-A"
+    ],
+    "gdd": "03,18",
+    "work": "Compare the opportunity before and after recovery. Credit closing a lane, delaying or forcing a reset.",
+    "acceptance": "No tackle required. Repeated screening counts once. Reject a sprint to an already covered player.",
+    "tests": []
+  },
+  {
+    "id": "TL004-I",
+    "title": "Finishing and turnover replay",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL004-A"
+    ],
+    "gdd": "03,04",
+    "work": "Add intended versus actual endpoint, shot speed, keeper first step and next possession. Show exposure frame after loss.",
+    "acceptance": "Replay a save, miss, block and rebound with prior grades preserved. No future trajectory in live standard mode.",
+    "tests": []
+  },
+  {
+    "id": "TL005-A",
+    "title": "Device release candidate",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL004-B",
+      "TL004-C",
+      "TL004-G",
+      "TL004-H",
+      "TL004-I"
+    ],
+    "gdd": "10,14,22",
+    "work": "Build clean offline Android and iOS candidates. Record artifact IDs, device, frame times, heat, transition latency and blocked controls. Specialist experiments remain toggleable.",
+    "acceptance": "Run ten attempts per device. Check 30 fps baseline and 60 target, plus functional parity. Fix hangs, accidental actions, desync and resume defects before testing.",
+    "tests": []
+  },
+  {
+    "id": "TL005-B",
+    "title": "Moderated Playtest 01",
+    "status": "OPEN",
+    "milestone": "3",
+    "requires": [
+      "TL005-A"
+    ],
+    "gdd": "10,22",
+    "work": "Prepare the §10 script. Collect actual observations from five fans and one coach with consent. Include two unseen mirrors, ignored run and no-touch goal. Do not fabricate participant data.",
+    "acceptance": "Report counts, confusion, discomfort and reproducible issues. Target 4/5 understanding and 3/5 requesting retry. Apply §22 coach and clear-window checks. Record proceed or revise with evidence.",
+    "tests": []
+  },
+  {
+    "id": "TL005-C",
+    "title": "Expanded winger fixture",
+    "status": "OPEN",
+    "milestone": "4",
+    "requires": [
+      "TL005-B"
+    ],
+    "gdd": "10,13,17",
+    "work": "Load the original five attackers against four defenders plus keeper in the mobile host after review. Preserve seed 71, both LB positions and regression results.",
+    "acceptance": "Show ten actors plus ball. Mirror pressure, scan a second attacker, distinguish overlapping targets and compare tracking against screening.",
+    "tests": []
+  },
+  {
+    "id": "TL005-D",
+    "title": "Club and coordinated press",
+    "status": "OPEN",
+    "milestone": "4",
+    "requires": [
+      "TL005-C"
+    ],
+    "gdd": "07,17",
+    "work": "Load eight clubs. Apply press, width, directness and team preference caps. Assign nearest pressure, cover and balance. Resolve competing support claims deterministically.",
+    "acceptance": "At 8 m with cover compare Glasswater 6.85 m and Kilnbridge 9.44 m. Remove cover, bypass the press and test recovery. No swarm or hidden targeting.",
+    "tests": [
+      "AI12"
+    ]
+  },
+  {
+    "id": "TL004-L",
+    "title": "Role ratings",
+    "status": "OPEN",
+    "milestone": "4",
+    "requires": [
+      "TL005-C",
+      "TL004-J"
+    ],
+    "gdd": "07,18",
+    "work": "Implement opportunity-weighted winger and pivot reports with neutral priors and limited evidence state. Keep role fulfilment separate from form.",
+    "acceptance": "Each row totals 100. Omit unavailable categories, require three episodes and count each incident once. No penalty from unused minutes.",
+    "tests": []
+  },
+  {
+    "id": "TL004-M",
+    "title": "Manager brief and revisions",
+    "status": "OPEN",
+    "milestone": "4",
+    "requires": [
+      "TL004-L",
+      "TL005-D"
+    ],
+    "gdd": "17,18,19",
+    "work": "Show duties before kickoff, one halftime adjustment and role revision tick. Switch between traditional and inverted duties with overlap cover.",
+    "acceptance": "A recovery duty applies prospectively after a visible transition. No earlier run is rescored. Explain the strongest selection reason.",
+    "tests": []
+  },
+  {
+    "id": "TL008-A",
+    "title": "Persistence foundation",
+    "status": "OPEN",
+    "milestone": "5",
+    "requires": [
+      "TL005-C"
+    ],
+    "gdd": "08,09,14",
+    "work": "Implement versioned local SQLite, migrations, revision checks, last-good recovery and stable world, club, person and archive IDs. Separate practice from careers.",
+    "acceptance": "Open a prior schema, interrupt a migration and reject unknown future versions safely. Reload an already committed decision without duplication.",
+    "tests": []
+  },
+  {
+    "id": "TL008-B",
+    "title": "Mobile character creator",
+    "status": "OPEN",
+    "milestone": "5",
+    "requires": [
+      "TL008-A"
+    ],
+    "gdd": "02,15",
+    "work": "Offer veteran preset and academy winger quick start. Add name, shirt, skin, face, hair, kit, casual appearance, physique, foot and ambition. Separate editable style from football identity.",
+    "acceptance": "Cancel, reset, offline save, reload and age snapshots. Distinct appearances with identical inputs yield identical results. Explain unavailable positions.",
+    "tests": []
+  },
+  {
+    "id": "TL008-C",
+    "title": "Two-generation opening",
+    "status": "OPEN",
+    "milestone": "5",
+    "requires": [
+      "TL008-B",
+      "TL004-K"
+    ],
+    "gdd": "02,08,15",
+    "work": "Start from prepared parent age 38 and child age 16. Archive the real final clip, pick a lesson, create the child and reverse the defender behaviour in the trial.",
+    "acceptance": "A failed parent move still transfers a lesson. Replay both clips with historic appearances. Hide comparisons on demand. No duplicate perks on reload.",
+    "tests": []
+  },
+  {
+    "id": "TL008-D",
+    "title": "Retirement and successor ledger",
+    "status": "OPEN",
+    "milestone": "5",
+    "requires": [
+      "TL008-C"
+    ],
+    "gdd": "08,21",
+    "work": "Handle no child, adoption, siblings, existing professional and younger successor. Checkpoint before takeover and preview one football and one social opportunity, pressure and independent route.",
+    "acceptance": "Retry handover twice using the same identity key. No duplicate person, mastery, inherited funds or stacked perks. Verify one-season expiry and family pressure thresholds.",
+    "tests": []
+  },
+  {
+    "id": "TL011-A",
+    "title": "Involvement detector",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL005-D",
+      "TL004-M"
+    ],
+    "gdd": "19,22",
+    "work": "Observe turns, overlaps, loss, cross preparation and danger. Restore steering roughly 3–6 simulated seconds early where possible. Keep the 1.2-second decision trigger separate.",
+    "acceptance": "Restore control before an offer that is ignored and immediately after surprise loss. No use of future pass events.",
+    "tests": [
+      "AI14"
+    ]
+  },
+  {
+    "id": "TL011-B",
+    "title": "Acceleration and resume",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL011-A",
+      "TL008-A"
+    ],
+    "gdd": "09,19",
+    "work": "Delegate only settled periods and record controller. Summarise clock, score and fatigue. Persist role, ticks, possession, pending decision, RNG and opportunity state.",
+    "acceptance": "Stop on user input at next tick. Never skip active pressing, scanning, developing runs or rebounds. Reload a committed contact once.",
+    "tests": []
+  },
+  {
+    "id": "TL011-D",
+    "title": "Full team shape and duties",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL011-A"
+    ],
+    "gdd": "17,19",
+    "work": "Scale to 11v11. Seed 4-3-3 and 4-1-4-1 transitions, assign role cards, width and depth, press cover and runner handoffs. Support rotating backs and striker checks.",
+    "acceptance": "Test both ends and role changes at a stoppage. Verify complementary movement, a far-side runner and no omniscient offside trap. Gate unsupported career positions.",
+    "tests": []
+  },
+  {
+    "id": "TL012-A",
+    "title": "Match clock and referee state",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL011-D",
+      "TL011-B"
+    ],
+    "gdd": "19,20",
+    "work": "Implement periods, added time, end changes, substitution windows, possession, boundary exits and offside phase. Store actual referee evidence separately from AI.",
+    "acceptance": "Test level and behind-ball cases, active interference, saves versus deliberate play and exempt direct receipts. Resolve simultaneous boundary contacts once.",
+    "tests": []
+  },
+  {
+    "id": "TL012-B",
+    "title": "Penalties and shootout",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL012-A",
+      "TL003-E7"
+    ],
+    "gdd": "13,20",
+    "work": "Add penalty as first restart with taker choice, keeper reaction and restricted rebound. Implement alternating shootout sequence.",
+    "acceptance": "Verify five attempts per side, early decision and sudden death. Shootout has no rebound or extra league goal.",
+    "tests": []
+  },
+  {
+    "id": "TL012-C",
+    "title": "Fouls, advantage and free kicks",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL012-A"
+    ],
+    "gdd": "20",
+    "work": "Model fair, careless, reckless and excessive contact, advantage callback, sanctions, second yellow and restart placement. Add wall and indirect-touch guard.",
+    "acceptance": "Test penalty-area offence, pending booking at stoppage, dismissal and indirect goal rejection. Keep slides disabled until validated.",
+    "tests": []
+  },
+  {
+    "id": "TL012-D",
+    "title": "Crosses and aerial contests",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL012-A"
+    ],
+    "gdd": "03,20",
+    "work": "Offer early, low, lofted or cutback service. Stagger near, far and second-ball runs. Resolve jump, head, cushion, volley or clearance based on contact height.",
+    "acceptance": "Mirror the delivery, block at source, compare height and timing and confirm one winner per contact. A loose second ball remains live.",
+    "tests": []
+  },
+  {
+    "id": "TL012-E",
+    "title": "Corners, throws and goal kicks",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL012-C",
+      "TL012-D"
+    ],
+    "gdd": "20",
+    "work": "Implement ownership, legal start location and marking, short and long distribution, clearance cover and live restart after touch.",
+    "acceptance": "Test a short corner, throw to a runner, contested goal kick, restart exemption and subsequent offside check. No soft lock when delivery is blocked.",
+    "tests": []
+  },
+  {
+    "id": "TL012-F",
+    "title": "Full match lifecycle",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL012-B",
+      "TL012-E",
+      "TL004-M"
+    ],
+    "gdd": "19,20",
+    "work": "Integrate 90 minutes, break, planned minutes, five replacements in three windows plus half-time, AI keeper distribution, watch or sim after substitution, whistle and result commit.",
+    "acceptance": "A sub cannot return. Cover dismissal and unavailable player. Suspend twice, finish once. Capture full-match memory and heat. Keep keeper career locked.",
+    "tests": []
+  },
+  {
+    "id": "TL011-C",
+    "title": "Duration modes",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL012-F"
+    ],
+    "gdd": "19",
+    "work": "Offer instant, key moments, standard and extended using the same domain. Record explicit delegation and forced control returns. Show progress on long instant sims.",
+    "acceptance": "Profile under 30 seconds, 3–5, 8–12 and 20–30 minutes respectively. Report variance. No forced result or human blame for AI stretches.",
+    "tests": []
+  },
+  {
+    "id": "TL011-E",
+    "title": "Counterfactual review",
+    "status": "OPEN",
+    "milestone": "6",
+    "requires": [
+      "TL011-C",
+      "TL004-K"
+    ],
+    "gdd": "18,19",
+    "work": "Branch from the same evidence with prior course maintained. Compare space and opportunity during review only. Bound the branch cost.",
+    "acceptance": "Original hashes and grades unchanged. Clearly label as a possible alternative. Measure device time and memory. Disable if over budget.",
+    "tests": []
+  },
+  {
+    "id": "TL006-A",
+    "title": "Calendar and credit ledger",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL008-A"
+    ],
+    "gdd": "05,11,12",
+    "work": "Schedule AM, afternoon and evening slots, distant travel, rest, commitments and optional purchases. Apply costs and time in one transaction.",
+    "acceptance": "Verify travel pass, displaced midweek session, free essential alternative, late rest and stale confirmation. Never charge twice.",
+    "tests": []
+  },
+  {
+    "id": "TL006-B",
+    "title": "Event scheduler and journal",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL006-A"
+    ],
+    "gdd": "06,11",
+    "work": "Port typed triggers, scope, exclusions, hint recovery and resolve-at-commit checks. Implement frozen catalogue and lineage versus player counts.",
+    "acceptance": "Prove real calendar paths for all 48 entries beyond graph checks. Reach 40/40 and 40/48, then 48/48 across two careers. Test mutually exclusive locks, order reversal and abandoned saves.",
+    "tests": []
+  },
+  {
+    "id": "TL007-A",
+    "title": "Training, readiness and recovery",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL006-A"
+    ],
+    "gdd": "05,12",
+    "work": "Port all 12 existing sessions with half-point units, caps, repeat reductions, mastery and sharpness. Add preview, setbacks and managed return.",
+    "acceptance": "Match Friday readiness 64 versus 89. Verify 35 energy, 70 fatigue, rollover once, two-day absence, required return session and capped minutes.",
+    "tests": []
+  },
+  {
+    "id": "TL006-S1",
+    "title": "Technique discovery",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL006-B",
+      "TL007-A"
+    ],
+    "gdd": "06,11",
+    "work": "Join training and event routes using stable IDs. Add demonstrations, failed-trial hints and fallback encounters. Keep calendar side effects out of practice.",
+    "acceptance": "Both routes open one trial. Skip the event and earn through training. Reload cannot duplicate a grant.",
+    "tests": []
+  },
+  {
+    "id": "TL007-S1",
+    "title": "Trials, equipped skills and mastery",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL006-S1",
+      "TL004-F",
+      "TL003-E7"
+    ],
+    "gdd": "03,06,12",
+    "work": "Implement three attempts, two successes, free practice and one paid result per booked slot. Enforce three specialists with at most two shooting shortcuts.",
+    "acceptance": "One success fails, two pass. Verify matched technique, slot persistence, training-only changes, distinct fixtures at 3 and 6, mirrored challenge and no farming.",
+    "tests": []
+  },
+  {
+    "id": "TL007-B",
+    "title": "Technique catalogue completion",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL007-S1",
+      "TL012-D"
+    ],
+    "gdd": "03,06",
+    "work": "Finish drag-back, step-over, outside-foot pass, driven cutback, disguised touch and defensive trials alongside feint, curl and chip. Couple effects to legal contacts.",
+    "acceptance": "For every method test cue, downside, recovery, cancellation, practice and unavailable stance. Reward holding shape against a fake. No auto-win.",
+    "tests": []
+  },
+  {
+    "id": "TL008-S1",
+    "title": "Family technique teaching",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL008-D",
+      "TL007-S1"
+    ],
+    "gdd": "06,08",
+    "work": "Archive mastered cue and historic clip. Let successor reach a trial early and choose independent training instead.",
+    "acceptance": "No inherited equipped skills, pair timing, mastery or permanent boost. Reload twice. New appearance leaves football results identical.",
+    "tests": []
+  },
+  {
+    "id": "TL009-A",
+    "title": "Compact league and cup",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL006-A",
+      "TL012-F"
+    ],
+    "gdd": "07,20,21",
+    "work": "Schedule eight stable clubs, home and away, points, tiebreaks and title playoff. Seed remote fixtures and later knockout bracket with shootouts.",
+    "acceptance": "Verify 56 league fixtures, 14 per club and seven home. Check title tie, seeded cup and no duplicate fixtures after reload.",
+    "tests": []
+  },
+  {
+    "id": "TL009-B",
+    "title": "Selection, contracts and transfers",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL009-A",
+      "TL007-A",
+      "TL004-L"
+    ],
+    "gdd": "07,12,21",
+    "work": "Implement trial, reserve path, four-game review, role fit, wage budget, loan and contract window. Persist identity, pairing and tactical familiarity separately from friendship.",
+    "acceptance": "Verify 35/25/20/20 selection weights, availability overrides, unused substitute, failed move rollback, single loan return, free-agent fallback and rejoining rehearsal.",
+    "tests": [
+      "AI16"
+    ]
+  },
+  {
+    "id": "TL009-C",
+    "title": "Season rollover and world continuity",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL009-B",
+      "TL008-S1",
+      "TL006-B"
+    ],
+    "gdd": "07,08,21",
+    "work": "Advance honours, promotion of prospects, retirement, budgets, coaching and family opportunities. Resume time jumps from yearly checkpoints.",
+    "acceptance": "Simulate 100 handovers. No duplicate years, empty squads, repeated offers, missing people or inherited stacks. Stable archived records after migration.",
+    "tests": [
+      "AI16"
+    ]
+  },
+  {
+    "id": "TL010-A",
+    "title": "Narrative and consequences",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL009-B",
+      "TL006-B"
+    ],
+    "gdd": "05,11,21",
+    "work": "Author both consequences for eight arcs, invitations, optional adult family scenes, private decline, season recap and recorded-clip callbacks.",
+    "acceptance": "Show one callback within two fixtures and another in the child trial. Test missed visits, retired mentor fallback, recovery before retirement and spoiler settings.",
+    "tests": []
+  },
+  {
+    "id": "TL010-B",
+    "title": "Career interface and accessibility",
+    "status": "OPEN",
+    "milestone": "7",
+    "requires": [
+      "TL009-C",
+      "TL010-A",
+      "TL007-B",
+      "TL011-C"
+    ],
+    "gdd": "09,14,21",
+    "work": "Complete home, map, player card, tactical briefing, journal, archive, finance and review screens. Add guidance, timing, simulation difficulty and reduced setbacks independently.",
+    "acceptance": "Finish an offline season and trial with captions, alternate inputs and no optional purchases. Hints cannot change identical simulated inputs. Check save recovery and small screens.",
+    "tests": []
+  },
+  {
+    "id": "ART001",
+    "title": "Cel-shaded visual direction",
+    "status": "APPROVED",
+    "milestone": "8",
+    "requires": [],
+    "gdd": "15",
+    "work": "Preserve approved option B and teal No. 7 reference.",
+    "acceptance": "Use the established look for new work. No new style selection needed.",
+    "tests": []
+  },
+  {
+    "id": "ART002",
+    "title": "Four-player lineup",
+    "status": "SUPPLIED",
+    "milestone": "8",
+    "requires": [
+      "ART001"
+    ],
+    "gdd": "15",
+    "work": "Use Art/Lineup.png in the reference pack for the two teal players, red defender and yellow keeper.",
+    "acceptance": "Verify silhouette, number and contrast on device during integration.",
+    "tests": []
+  },
+  {
+    "id": "ART003",
+    "title": "Static player prototypes",
+    "status": "SUPPLIED",
+    "milestone": "8",
+    "requires": [
+      "ART002"
+    ],
+    "gdd": "14,15",
+    "work": "Reuse four existing FBX proxies for early integration.",
+    "acceptance": "Confirm metres, pivot and shirts in Unity. Models have no animation rig.",
+    "tests": []
+  },
+  {
+    "id": "ART004",
+    "title": "Pitch, ball, stand and goal prototypes",
+    "status": "SUPPLIED",
+    "milestone": "8",
+    "requires": [
+      "ART001"
+    ],
+    "gdd": "13,14",
+    "work": "Reuse arena FBXs and preserve the authoritative pitch dimensions.",
+    "acceptance": "Validate line alignment and visual ball contact against the domain.",
+    "tests": []
+  },
+  {
+    "id": "ART005",
+    "title": "Control artwork",
+    "status": "SUPPLIED",
+    "milestone": "8",
+    "requires": [
+      "ART001"
+    ],
+    "gdd": "03,09",
+    "work": "Use the initial 19 icon pairs as sources and reconcile with the simplified shooting design.",
+    "acceptance": "Inspect asset scale, safe areas and touch targets. Flag missing final icons.",
+    "tests": []
+  },
+  {
+    "id": "ART006",
+    "title": "URP shader and imports",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART003",
+      "ART004",
+      "ART005",
+      "TL002-C"
+    ],
+    "gdd": "14,15",
+    "work": "Import copies of the approved prototype models, material palette and sprites. Track stable metadata and test the cel shader in the actual pipeline.",
+    "acceptance": "Verify all eight models, shader compilation, high contrast, UV orientation and small phone performance. Preserve non-art fallback.",
+    "tests": []
+  },
+  {
+    "id": "ART007",
+    "title": "Production models",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART006"
+    ],
+    "gdd": "15",
+    "work": "Build compatible original bodies and kit slots with age and facial variation. Match proportions to contact anchors.",
+    "acceptance": "Compare winger, veteran and defender at eye level and overhead. No appearance-driven hitbox edits.",
+    "tests": []
+  },
+  {
+    "id": "ART008",
+    "title": "Shared humanoid rig",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART007"
+    ],
+    "gdd": "15",
+    "work": "Rig standard skeleton, eye anchor, hands, feet and head-look constraints. Retarget across bodies.",
+    "acceptance": "Look without rotating hips. Test feet, limbs and clothing on every preset. No root-motion simulation drift.",
+    "tests": []
+  },
+  {
+    "id": "ART009",
+    "title": "Animation and contact library",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART008",
+      "TL003-F7"
+    ],
+    "gdd": "03,14",
+    "work": "Implement locomotion, weighted touches, passes, shooting, keeper, tackling and recovery clips synced to domain contact ticks.",
+    "acceptance": "Check both feet, mirrored pressure and miss interrupts at 30 and 60 fps. Verify animation cannot move the authoritative ball.",
+    "tests": []
+  },
+  {
+    "id": "ART010",
+    "title": "Final HUD",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART006",
+      "TL004-C"
+    ],
+    "gdd": "03,09",
+    "work": "Apply the mobile references to scans, receiving, duels, release and defensive states. Complete gesture feedback and alternate control layouts.",
+    "acceptance": "Check both hands, small screen, timer, focus recovery and clear keeper visibility. No hidden-field data on HUD.",
+    "tests": []
+  },
+  {
+    "id": "ART011",
+    "title": "Ground and lighting",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART006",
+      "TL005-C"
+    ],
+    "gdd": "07,14",
+    "work": "Complete net and terrace, fictional club branding, daylight and mobile quality tiers.",
+    "acceptance": "Verify lines, shadows, frame budgets and original asset provenance.",
+    "tests": []
+  },
+  {
+    "id": "ART012",
+    "title": "Match transitions and cues",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART009",
+      "ART010"
+    ],
+    "gdd": "03,20",
+    "work": "Add reduced-motion transitions, tactile cues, original non-musical sound effects and skippable celebrations.",
+    "acceptance": "Mute or skip without simulation change. No extra reveal of a hidden run. Captions preserve directional information.",
+    "tests": []
+  },
+  {
+    "id": "ART013",
+    "title": "Avatar production integration",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART008",
+      "TL008-B"
+    ],
+    "gdd": "15",
+    "work": "Integrate rigged face, hair, physique and clothing presets with versioned snapshots.",
+    "acceptance": "Edit, cancel, age, reload and hand over. Archive visuals stay unchanged.",
+    "tests": []
+  },
+  {
+    "id": "ART014",
+    "title": "Portraits and expressions",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART013",
+      "TL010-A"
+    ],
+    "gdd": "08,15",
+    "work": "Create original cel-shaded life-stage and story portraits with recognisable family options.",
+    "acceptance": "Confirm historical appearance, expression clarity and unrelated-child option.",
+    "tests": []
+  },
+  {
+    "id": "ART015",
+    "title": "Career locations",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "ART011",
+      "TL010-A"
+    ],
+    "gdd": "05,09",
+    "work": "Illustrate city map, venue states and event landmarks for the calendar.",
+    "acceptance": "Show travel time, accessible labels, recovery choices and expired events at phone scale.",
+    "tests": []
+  },
+  {
+    "id": "TL010-C",
+    "title": "Release audit",
+    "status": "OPEN",
+    "milestone": "8",
+    "requires": [
+      "TL010-B",
+      "ART012",
+      "ART014",
+      "ART015",
+      "TL011-E",
+      "TL005-B"
+    ],
+    "gdd": "10,14,22",
+    "work": "Audit save migration, accessibility, brands, rights, on-device builds, analytics consent, retry integrity and interruption across generations.",
+    "acceptance": "Record actual device performance and gate evidence. Verify rollback on failed migration and clean install. List unresolved issues and prevent false release status.",
+    "tests": []
+  }
+]
