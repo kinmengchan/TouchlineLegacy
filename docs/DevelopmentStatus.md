@@ -1,3 +1,175 @@
+# Full league seasons · 27 December 2026
+
+Local branch `feature/full-league-seasons` carries the existing career and match changes. [Malaysia table](captures/Season-Malaysia.png) shows 12 clubs and 22 fixtures. [Directory and fact checks](WorldFootball.md#full-league-seasons) distinguish verified references from fictional settings. Replay seed 872101. The previous report below describes the earlier 14-match build.
+
+- Changed data/nations.json, scripts/career_data.py and Assets/_Project/Art/Resources/Glasswater/Career.json. The 64 nations have 102 divisions, 1,630 clubs and 26,286 league fixtures. Counts represent a fictional setting based on selected 2026/27 league sources. Each opponent visits once and hosts once. International duty is extra.
+- Under Assets/_Project, Simulation/Career/{AcademySeason,AcademyWeek,WorldFootball,CareerHonours}.cs, Simulation/MatchEngine/FullMatch.cs and Presentation/UI/{AcademyHub,MatchScreen}.cs handle the schedule, venue, table, season rollover, loans and ballot. The 966 top-flight candidates use club wins and goals scaled by games played. Match Review remains independent.
+- Tests/EditMode/{CareerHonoursTests,WorldFootballTests}.cs and tests/Headless/Program.cs verify results. Documentation in README, WorldFootball, Decisions, Playtest, Touchline-v1/Backlog and this report.
+- Unity 6000.7.1f1 compiled and validated. EditMode passed 140. PlayMode passed 6 with 5 explicit tests excluded. Capture and MatchCapture passed separately. The initial run exposed invalid loan tiers and ambiguous club codes. Both were corrected before this run. Checked each directed pairing across all 102 divisions plus odd test sizes. Malaysia played a complete season with reloads, international selection and a transfer. Controlled England results covered promotion, relegation and a world call-up after the schedule changed.
+- Reference, catalogue and spec checks passed. All 20 paired match replays passed. The shot sweep matched the prior local baseline. On 24 seeded seasons per standardised profile, world wins were 0 third-tier champion, 1 developing champion, 0 elite starter, 18 elite champion and 22 exceptional elite champion. Simulated profiles are balance probes.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/SeasonPairs.log
+dotnet run --no-build --project tests/Headless --configuration Release -- --shot-sweep > Logs/SeasonSweep.log
+cmp Logs/AcademySweep.log Logs/SeasonSweep.log
+dotnet run --no-build --project tests/Headless --configuration Release -- --award-sweep
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Capture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android
+```
+
+Android development APK `Builds/Android/Touchline-Legacy-Season-arm64.apk` installed offline on the isolated API 35 emulator. Verified [Match Review](captures/SeasonReview.png), [Start all 18](captures/Season01.png) and [Retry](captures/SeasonRetry.png) on the first scenario. No Unity or AndroidRuntime error entries at shutdown. Verify with `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Season-arm64.apk.sha256)`.
+
+Existing eight-club saves keep their calendar. Start a new player for the new sizes. No per-country playoffs, international transfers, real calendar breaks or physical device and iOS verification. Next check multi-season growth and fatigue across different calendar lengths.
+
+# Academy signings, honours and Match Review · 27 December 2026
+
+Local `feature/career-honours` includes the earlier `feature/academy-offers` working tree. [Main menu](captures/Meridian-MainMenu.png), [Malaysia offers](captures/Meridian-StartMAS.png), [signed career](captures/Meridian-SignClub.png). Match review seed 872101. The offer tests use 872101 and 7239. The UI chooses a new seed per career and stores the offers when a country is selected.
+
+- Under Assets/_Project, Simulation/Career/{AcademyWeek,AcademySeason,WorldFootball,CareerHonours}.cs now handle three distinct offers from the lowest division, tier movement, actual club results in the local pyramid, match practice, coach reviews, domestic agreements, a world ballot and inherited honours. Simulation/MatchEngine/FullMatch.cs identifies clubs on the scoreboard. CareerHonours.cs includes Unity metadata.
+- Presentation/UI/{AcademyHub,MatchdayMenu,MatchScreen}.cs expose country selection, signing, club tables, story callbacks, season records and agreements in the career. Use [Match Review](Playtest.md#review-the-match) directly from home for mechanics only. The original Glasswater profile remains under its previous key. [World football](WorldFootball.md) and [honours](Playtest.md#season-and-individual-honours) describe the assumptions.
+- Tests/EditMode/{WorldFootballTests,CareerHonoursTests}.cs and Tests/PlayMode/SceneFlowTests.cs include new checks. Updated README, Decisions, Playtest, WorldFootball, Touchline-v1/Backlog and this report.
+
+Verification from Game
+
+```sh
+python tests/reference.py && python scripts/career_data.py && python tests/verify_specs.py
+dotnet build tests/Domain -c Release -p:UseSharedCompilation=false
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/MeridianPairs.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep > Logs/MeridianSweep.log
+cmp Logs/AcademySweep.log Logs/MeridianSweep.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Capture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android
+git diff --check
+```
+
+Unity compiled and validated. 135 EditMode and 6 regular PlayMode passed. Five explicit tests skipped in the regular suite. Menu and MatchCapture passed separately, including all 18 scenarios. Passed 20 paired matches, unchanged local shot sweep and all reference checks. A simulated season ran from a Malaysia offer through 14 full club fixtures, international duty, the 512-player comparison and next-season transfer. Separate controlled fixtures checked wins, losses, repeat submissions, promotion and relegation, loan return and the lower-division exclusion.
+
+Limits include seeded rival performance estimates, generic opponent models, simplified minutes and contract terms, no cross-border or midyear moves, shared Glasswater locations, no live world electorate, and no migration to SQLite. Entry as a winger and the 14-game season are prototype assumptions. Physical devices and iOS remain unverified for this revision. Next step is a multi-season balance audit of finalist rates across division strengths.
+
+# National teams and league pyramids · 27 December 2026
+
+Local branch `feature/international-football`, including earlier uncommitted academy work. [Competition directory and selection rules](WorldFootball.md). Start seed 872101, choose Malaysia in week 1 and advance through six club fixtures. The 2026 Eastern Lantern Cup pairs Australia and Malaysia in week 7. International fixture seed −872107. The roster decision depends on overall and reputation. [Android home](captures/WorldAndroid.png), [Malaysia](captures/MalaysiaAndroid.png), [selection](captures/CallupAndroid.png), [draw](captures/DrawAndroid.png).
+
+- New data/nations.json, scripts/career_data.py and Assets/_Project/Art/Resources/Glasswater/Career.json cover 64 countries and 102 fictional divisions. Thirty-three countries have a single tier including Malaysia, 24 have two and seven have three.
+- Under Assets/_Project, Simulation/Career/{AcademyWeek,AcademySeason,WorldFootball}.cs, Simulation/MatchEngine/FullMatch.cs and Presentation/UI/{AcademyHub,MatchScreen}.cs implement the optional international career, scheduled midweek tournaments, shootouts and browsable domestic tables. Tests/EditMode/WorldFootballTests.cs and Tests/PlayMode/SceneFlowTests.cs cover promotion, registration, ability and reputation, bracket progression, save restore, the debut and return to club play. Added Unity metadata. Updated README, Playtest, Decisions, WorldFootball and Touchline-v1/Backlog.
+- Strength bands and cutoffs are prototype tuning. The national sides reuse existing footballer models, attributes and kits. The draw simulates other knockout ties as seeded picks and resolves the remaining tournament immediately on elimination. There are no qualifying campaigns, national roster selection for teammates, foreign transfers or playable foreign domestic clubs yet. The 14-match Glasswater season remains intact. Country choice is permanent per player. Competitions are optional per GDD §21.
+
+Verification from Game
+
+```sh
+python tests/reference.py && python scripts/career_data.py && python tests/verify_specs.py
+dotnet build tests/Domain -c Release -p:UseSharedCompilation=false
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Capture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android
+(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-World-arm64.apk.sha256)
+git diff --check
+```
+
+Passed 125 EditMode and 5 regular PlayMode tests, 5 explicit skipped in the regular run. Menu and match capture ran separately. Passed 20 paired fixtures, reference, data, specifications, compilation and validation. Corrected a missing second tier for Iran after the first catalogue test. The first menu capture showed distorted text despite passing, and a repeat lacked labels. Added real-time settling, render target restoration and title pixel checks. Recompiled, reran Capture and PlayMode, and visually verified readable Editor output. Only the test changed after the APK build. The offline API 35 emulator showed readable text. Installed with `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-World-arm64.apk` and launched with `adb -s emulator-5580 shell am start -W -n com.touchlinelegacy.game/com.unity3d.player.UnityPlayerActivity`. Browsed Asia, confirmed Malaysia, checked the one-tier table and draw. No Unity or AndroidRuntime errors in filtered logcat. Physical devices and iOS not verified for this update. Next check is selection balance over several seasons.
+
+# Academy career preview and match deadlines · 26 December 2026
+
+Local `feature/academy-week` includes `feature/match-countdown` and prior uncommitted work. Replay from week 1 with seed 872101. [Menu](captures/Academy-MainMenu.png), [dashboard](captures/Academy-Academy.png), [last second](captures/Academy-Countdown.png), [automatic miss](captures/Academy-OverhitResult.png). [Playtest walkthrough](Playtest.md#academy-career).
+
+- Under Assets/_Project, Simulation/Career/{AcademyWeek,AcademySeason}.cs and Presentation/UI/{AcademyHub,MatchdayMenu,CityScreen,MatchScreen}.cs connect three daily slots, training, invitations, evening relationships, family planning, Saturday key moments or simulation, league standings and an independent successor. Art/Resources/Glasswater/Career.json packages all 48 prototype entries and eight clubs. Keep the originals authoritative. Rebuild with `python scripts/career_data.py --write`.
+- Simulation/MatchEngine/FullMatch.cs and Presentation/UI/{MatchScreen,MatchPad}.cs and Foundation.uss add a nearest-opponent deadline, charge warning and a committed wide attempt past full power. Selecting Shoot locks the route. Cancelling a pointer releases the existing charge. Regular power through 100% preserves the previous results. The standalone guided drill is separate.
+- Tests/EditMode/{AcademyTests,FullMatchTests}.cs and Tests/PlayMode/{SceneFlowTests,FixtureTests}.cs cover story branches, handovers, training, resume, timed shooting, automatic misses and capture. Updated README, Decisions, Playtest and Touchline-v1/Backlog. New Unity files include metadata.
+
+Verification from Game
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep > Logs/AcademySweep.log
+cmp Logs/RunUpSweep.log Logs/AcademySweep.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture && scripts/unity.sh CityCapture && scripts/unity.sh Capture
+scripts/unity.sh Validate && scripts/unity.sh Android
+(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-Academy-r2-arm64.apk.sha256)
+scripts/unity.sh iOS
+xcodebuild -list -project Builds/iOS/Unity-iPhone.xcodeproj
+xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath "$PWD/Builds/AcademyDerivedData" CODE_SIGNING_ALLOWED=NO build > Logs/AcademyXcode.log 2>&1
+git diff --check
+```
+
+Unity compiled and validated. 120 EditMode and 5 regular PlayMode passed. Five explicit tests skipped in the regular run. Match, City and Menu capture passed separately. 20 paired matches passed. The 2,400-shot sweep matched the earlier local baseline. Two calendar routes covered 40 stories each and 48 combined using simulated completion markers. Separate tests ran two full fixtures and 100 synthetic handovers. The Android build is a development APK.
+
+### Android and iOS
+
+Built the corrected 84 MiB Android development APK locally. SHA-256 `0b38b129ef6f04a5def6ea290ae9c046ec0e3c5f50bcb22d66ea0b31ef58e318`. Unity logged a TLS certificate warning during SDK detection and a WingerSmoke preprocessor deprecation. The build finished with the installed tools. No TLS settings were changed.
+
+On a disposable API 35 emulator, disabled connectivity, verified no default network, then ran `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Academy-r2-arm64.apk` and `adb -s emulator-5580 shell am start -W -n com.touchlinelegacy.game/com.unity3d.player.UnityPlayerActivity`. Advanced to [Saturday](captures/Academy-AndroidSaturday.png), simulated a [1–1 draw](captures/Academy-AndroidResult.png), returned to the week, ran `adb -s emulator-5580 shell am force-stop com.touchlinelegacy.game`, relaunched and opened the career. [Saturday evening](captures/Academy-AndroidReload.png) retained 55 energy, 30 fatigue, 88 sharpness and the same score. No Unity or AndroidRuntime errors appeared in the filtered log. The emulator logged a graphics buffer warning. The first build exposed an extra resume button at full time. Revision 2 removes it and verifies that a completed career game offers neither resume nor replay.
+
+Unity generated the iOS project and Xcode 26.5 listed the schemes and built an unsigned Debug app for generic iOS. Signing, installation and iPhone testing remain open. The previous export is retained in Builds/iOS-before-Academy.
+
+## Open v1.0 scope
+
+- The current match freezes on decisions. Pressure is measured at the window, with no live 15% approach during the decision. Readiness minutes are recommendations. Sprint modifiers, full training trials, mastery, injuries and managed returns remain open.
+- This preview uses local JSON in PlayerPrefs. SQLite, save migration, recovery UI and crash tests remain open. The independent route archives summaries and skips intervening years. Siblings, multiple succession routes, a persistent evolving world and ageing art are unfinished. The same winger visuals and generic opponent squad are reused.
+- Home and away determine schedule labels. Remote scores are provisional seeded draws. A tied title is flagged. Playoffs, cup, contracts, transfers, club-specific AI, recurring expenses, purchases and travel still need work. Visits use prototype text and fixed slot gates. Consequence writing and location handling are partial. The After Hours preview remains independent.
+- Physical Android and iOS, balance, full campaign endurance and release acceptance remain unverified. Next priority is durable career saves and recovery before further progression.
+
+# Shot run-ups · 26 December 2026
+
+Branch `feature/shot-run-up` includes previous uncommitted match work. Match Centre seed 872101. [Open play](captures/RunUp-000.png), [penalty stance](captures/RunUp-042.png), [stride](captures/RunUp-063.png), [contact](captures/RunUp-084.png), [free kick](captures/RunUp-114.png), [approach](captures/RunUp-134.png), [shootout](captures/RunUp-183.png).
+
+- Extended `scripts/bake_kicks.py` and rebaked `Assets/_Project/Art/Resources/Match/KickMotion.json` from the supplied soccer pack. The rig uses captured hip travel and leg directions with constrained feet. The final plant blends into the existing strike.
+- Under `Assets/_Project`, changed `Presentation/UI/{EyeView,MatchMotion,MatchPad,MatchScreen}.cs`, `Simulation/MatchEngine/FullMatch.cs` and `Tests/PlayMode/FixtureTests.cs`. Release locks the shot. Open play uses a 24-tick stride, free kicks use 78 ticks and penalties including shootouts use 84. The saved restart type lets the presentation replay the approach on a load at contact time zero. Normal and power penalties share the approach. The guided Wide Winger drill is unchanged.
+- Updated `scripts/review_kicks.sh`, README, Playtest, Decisions and Touchline-v1/Backlog. [Review instructions and movie export](Playtest.md#run-ups). Check foot sliding and responsiveness on a physical phone. The recorded camera and ball checks do not measure perceived responsiveness.
+
+Verification from the Game root
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/bake_kicks.py -- ../Mocap_Pack_05_Soccer.zip
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep > Logs/RunUpSweep.log
+cmp Logs/FinalSweep.log Logs/RunUpSweep.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+TOUCHLINE_RUNUP_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Validate && scripts/unity.sh Android
+python tests/reference.py && python tests/verify_specs.py && git diff --check
+```
+
+Passed 20 paired matches and matched the previous local 2,400-shot sweep byte for byte. Unity compiled and validated. 110 EditMode and 4 regular PlayMode tests passed, 5 explicit tests skipped in the regular run. MatchCapture passed separately across 18 scenarios, including checks for early movement and launch after contact. Captured 255 run-up and 204 motion frames. Built and checksum-verified the local Android arm64 APK. Installed with `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-RunUp-arm64.apk` on the offline API 35 emulator. [Power penalty aimed high left](captures/RunUpAim.png) reached a [1–0 result](captures/RunUpResult.png). No Unity or AndroidRuntime errors in logcat.
+
+# Motion capture for kicks · 26 December 2026
+
+Local feature/mocap-kicks includes the existing uncommitted dual-thumb and strike work. Seed 872101. [Pass](captures/Mocap-014.png), [backswing](captures/Mocap-086.png), [contact](captures/Mocap-092.png), [follow-through](captures/Mocap-100.png), [placed penalty](captures/Mocap-215.png), [power penalty](captures/Mocap-298.png).
+
+- Imported four takes from Anderson Rohr's Soccer pack supplied locally. [Source, terms and bake command](Playtest.md#kick-motion). The archive contained 63 FBX files across three skeleton formats. Used only the Rokoko Default set. The 60 Hz contact frames are 84, 156, 394 and 294, estimated from toe travel relative to the planted foot. No source models were replaced. No new marketplace purchases or downloads.
+- scripts/bake_kicks.py writes Assets/_Project/Art/Resources/Match/KickMotion.json with Unity metadata. Two independent Blender 5.3.1 runs produced identical SHA-256 hashes. Assets/_Project/Presentation/UI/{MatchMotion,EyeView}.cs apply captured spine, shoulder, arm and kicking leg directions around a constrained ball contact. The plant leg, wrist shape, head direction and boot details still use the game rig. Open-play finishes share a drive take. Passes and crosses share the side-foot take. Penalties have two variants. No change to the shot solver, control phases or saved games for this task.
+- Assets/_Project/Presentation/UI/{FoundationScreen,MatchScreen}.cs and Assets/_Project/Tests/PlayMode/FixtureTests.cs add editor review and wrist checks on both sides. The first side camera clipped the boot. Reframed the camera, then ran `scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && TOUCHLINE_KICK_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android`. Passed 110 EditMode, four regular PlayMode and the 18-situation capture. Five explicit captures skipped by the ordinary PlayMode run. Verified support-side wrist motion and the existing plant-foot and sample-rate tests.
+- Ran `bash scripts/review_kicks.sh` to export Builds/Review/Touchline-Kicks-Slow.mp4 (synchronised cameras, 156 frames, 10.4 seconds at quarter speed) and Touchline-Kicks-Match.mp4 (164 frames at 30 fps). Checked selected frames and ffprobe. Updated README.md, docs/{Playtest,DevelopmentStatus,Decisions,Touchline-v1/Backlog}.md and docs/captures/Mocap-*.png.
+- Next check the movement on a physical phone before adapting dribbling, defensive actions or keeper saves. The other 17 takes are unused. No iOS test in this pass.
+- Verified checksum and ran `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-Mocap-arm64.apk` on a read-only Android API 35 emulator without an active network. Opened Penalty, selected Power, aimed high left and charged. Result was 1–0 with no Unity or AndroidRuntime errors in filtered logcat. Closed the emulator. Android checks covered the gameplay flow. Detailed arm and leg checks were in Unity. Also passed `python tests/reference.py && python tests/verify_specs.py && git diff --check`.
+
+# Shot execution and match animation · 26 December 2026
+
+Local branch feature/shot-realism carries the previous dual-thumb worktree. See [wind-up](captures/Strike-LoadShot.png), [contact](captures/Strike-BallStrike.png) and [follow-through](captures/Strike-FollowShot.png). Review seed 872101. The phases are unchanged. The aim axes now move independently and warn in red outside the frame. Play again advances the practice seed within one Match Centre session. Review retries stay reproducible. Completed fixtures advance the next league seed.
+
+- Assets/_Project/Simulation/MatchEngine/{ShotContact,FullMatch}.cs and the new Unity metadata separate the target from the actual strike. Seeded contact dispersion accounts for distance, lateral position, overcharge, pressure, movement and No. 7's finishing, composure and balance. A delivery can run out of range. The keeper has variable lateral movement and reduced reach on high shots. After shooting the winger follows play until manual steering overrides. Existing flight saves without these new fields have no extra drag.
+- Assets/_Project/Presentation/UI/{MatchMotion,EyeView,MatchScreen,MatchPad}.cs add a speed-based running gait, fixed plant ankle during the strike, a brief backswing after commitment, keeper reach, a more stable shooting camera and high-power warning. Presentation holds the committed pose sequence for 14 simulation-frame equivalents on shots or 10 on passes. Saved matches already have the command committed.
+- Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs and tests/Headless/Program.cs exercise dispersion, underhit shots, restart and replay behaviour, support-foot drift at 30 and 60 fps and follow-through. Initial tuning failed the low-drive, advantage or close rebound tests. Adjusted the low-drive launch limit, mirrored lateral error by striking foot and scaled movement and pressure error with distance. Preserved test expectations.
+- Ran `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep` against one keeper without outfield defenders. 200 seeds from 872101 per distance and method. Full-power upper-right Power goals at 12, 18, 25, 32, 40 and 55 metres were 92, 54, 20, 4, 2 and 0. The pre-change probe returned 200, 200, 200, 0, 0 and 0. This is a repeatable balance diagnostic. It does not measure real match conversion.
+- Passed `python tests/reference.py`, `python tests/verify_specs.py`, `git diff --check`, the same headless command with `--paired-matches` (20 pairs), `scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture && scripts/unity.sh Validate`. 110 EditMode, four regular PlayMode, five explicit tests skipped in the ordinary suite, separate MatchCapture covered 18 situations.
+- README.md, docs/{Playtest,Decisions,DevelopmentStatus,Touchline-v1/Backlog}.md and scripts/review.py updated. `python scripts/review.py` produced Builds/Review/Touchline-Shot-Review.html. Checked 96 frames and JavaScript syntax. Created a 164-frame silent Unity review with `ffmpeg -loglevel error -framerate 30 -i Logs/Motion/%03d.png -frames:v 164 -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart Builds/Review/Touchline-StrikeControl.mp4`.
+- Limitations include approximate drag and ground contact, no new post collision or bounce solver, no motion-captured clips, and procedural transitions that can still look stiff. This pass focuses on controlled foot shots. Headers and the separate tutorial retain their existing shot resolution. Next review on physical hardware, then tune running turns and dedicated recovery animations.
+- Ran `scripts/unity.sh Android`, verified the APK checksum and ran `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-StrikeControl-arm64.apk` on an offline read-only API 35 emulator. In Free kick, selected Power, dragged [outside](captures/Strike-AndroidOutside.png), returned [inside](captures/Strike-AndroidInside.png) the top-right corner, then held for 1.3 seconds. [Shot wide](captures/Strike-AndroidOutcome.png). The same input after Play again also missed. The counter increment was verified in source. Different seeds can give the same outcome. Filtered Unity and AndroidRuntime error log was empty. Closed the test emulator. Physical multi-touch and iOS remain unverified.
+
+# Dual-thumb match controls · 26 December 2026
+
+Local branch feature/dual-thumb-match. Seed 872101. [Choose](captures/Thumb-Review01.png), [aim](captures/Thumb-Aimed01.png), [penalty](captures/Thumb-PlaceKick.png), [free kick](captures/Thumb-Aimed08.png), [shootout](captures/Thumb-Aimed12.png), [target selection](captures/Thumb-Targets.png), [exit direction](captures/Thumb-Lanes.png), [full match](captures/Thumb-Eleven.png). [Control guide](Playtest.md#dual-thumb-controls).
+
+- Assets/_Project/Presentation/UI/{MatchScreen,MatchPad,EyeView}.cs, MatchPad.cs.meta and Foundation.uss replace Match Centre's shot grid, power increments and touch lane menu with a floating pad. All 18 situations and both live fixture modes share the same pending-decision and charge code. The clock waits during decisions. The original Wide Winger tutorial is unchanged.
+- Assets/_Project/Simulation/MatchEngine/{FirstContact,FullMatch,MatchControl}.cs add Chip and LowDriven IDs, shot height mapping, weighted deliveries, directed pushes and sprint. Charge time, gesture thresholds, launch tuning and the six available techniques are playtest defaults. Analogue passes select a teammate. Shot power sets ball speed. Career attributes, technique unlocks and additional accuracy penalties for maximum power are not simulated here.
+- Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs cover flight, save restoration, delivery, staged release, cancellation, a dragged touch, selected runner, visibility and high-right reticle movement on shooting scenarios. The existing 18-situation route samples one primary decision per case, not every possible combination. Initial captures showed lower buttons covering the ball. Moved secondary actions above play and adjusted camera distance.
+- Verification used `python tests/reference.py`, `python tests/verify_specs.py`, `git diff --check`, `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches` (20 pairs), `scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android`. 107 EditMode, four regular PlayMode and the explicit MatchCapture passed. Five graphics tests are skipped in the regular PlayMode run. Other dedicated capture suites were not rerun.
+- Updated README.md, docs/{Playtest,DevelopmentStatus,Decisions,Touchline-v1/Backlog}.md and scripts/review.py. `python scripts/review.py` produced Builds/Review/Touchline-DualThumb-Review.html with 93 embedded frames. Checked image count and JavaScript syntax. Historical celebration frames are retained.
+- Built and checked Builds/Android/Touchline-Legacy-DualThumb-arm64.apk. In a read-only API 35 emulator with no default network, ran `adb -s emulator-5580 install Builds/Android/Touchline-Legacy-DualThumb-arm64.apk`. From Penalty, tapped Shoot, used `adb -s emulator-5580 shell input swipe 187 2110 92 2015 420`, selected Power and checked [locked aim](captures/Thumb-AndroidAim.png). Ran `adb -s emulator-5580 shell input swipe 900 2130 900 2130 780`. [Result](captures/Thumb-AndroidGoal.png) showed one goal and the celebration. No Unity or AndroidRuntime errors in filtered logcat. Closed the temporary emulator.
+- Next check simultaneous thumbs, reach, charging speed and camera readability on physical phones. Android emulator input was sequential. iOS, simultaneous device input and an entire manually played 90-minute match were not verified.
+
 # Exhibition records and in-match animation · 26 December 2026
 
 Work started on feature/player-records and continued with the same local worktree on feature/match-contact-animation. Fixture seed 872101. See [Ezra Cole](captures/Motion-Player09.png), [forward card](captures/Motion-Record09.png), [Adi Lim](captures/Motion-Record08.png), [wind-up](captures/Motion-PlaceKick.png), [pass](captures/Motion-Contact02.png), [finish](captures/Motion-Contact03.png), [header](captures/Motion-Contact05.png) and [challenge](captures/Motion-Contact06.png).

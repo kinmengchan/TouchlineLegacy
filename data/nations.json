@@ -1,0 +1,974 @@
+[
+  {
+    "code": "ENG",
+    "name": "England",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Crownfield League",
+      "Foundry Championship",
+      "Shire Alliance"
+    ],
+    "strength": 3,
+    "district": "Foxmere",
+    "sizes": [
+      20,
+      24,
+      24
+    ]
+  },
+  {
+    "code": "ESP",
+    "name": "Spain",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Liga del Alba",
+      "Liga del Faro",
+      "Liga del Roble"
+    ],
+    "strength": 3,
+    "district": "Brisalta",
+    "sizes": [
+      20,
+      22,
+      20
+    ]
+  },
+  {
+    "code": "GER",
+    "name": "Germany",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Adlerkreis Liga",
+      "Stahlkreis Liga",
+      "Waldkreis Liga"
+    ],
+    "strength": 3,
+    "district": "Eldertal",
+    "sizes": [
+      18,
+      18,
+      20
+    ]
+  },
+  {
+    "code": "ITA",
+    "name": "Italy",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Lega Aurora",
+      "Lega del Ponte",
+      "Lega del Borgo"
+    ],
+    "strength": 3,
+    "district": "Belloro",
+    "sizes": [
+      20,
+      20,
+      20
+    ]
+  },
+  {
+    "code": "FRA",
+    "name": "France",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Ligue des Flèches",
+      "Ligue des Bastions",
+      "Ligue des Vallées"
+    ],
+    "strength": 3,
+    "district": "Montclair",
+    "sizes": [
+      18,
+      18,
+      18
+    ]
+  },
+  {
+    "code": "POR",
+    "name": "Portugal",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Liga da Maré",
+      "Liga da Serra"
+    ],
+    "strength": 2,
+    "district": "Valeiro",
+    "sizes": [
+      18,
+      18
+    ]
+  },
+  {
+    "code": "NED",
+    "name": "Netherlands",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Windhaven Liga",
+      "Deltaklasse"
+    ],
+    "strength": 2,
+    "district": "Westdam",
+    "sizes": [
+      18,
+      20
+    ]
+  },
+  {
+    "code": "BEL",
+    "name": "Belgium",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Bell Tower League",
+      "Canal Division"
+    ],
+    "strength": 2,
+    "district": "Veldor",
+    "sizes": [
+      18,
+      16
+    ]
+  },
+  {
+    "code": "SCO",
+    "name": "Scotland",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Thistle Heights",
+      "Granite Division"
+    ],
+    "strength": 2,
+    "district": "Glenarden",
+    "sizes": [
+      12,
+      10
+    ]
+  },
+  {
+    "code": "TUR",
+    "name": "Türkiye",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Crescent Strait League",
+      "Anatolian Shield"
+    ],
+    "strength": 2,
+    "district": "Kuzel",
+    "sizes": [
+      18,
+      20
+    ]
+  },
+  {
+    "code": "AUT",
+    "name": "Austria",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Summit Ring",
+      "River Ring"
+    ],
+    "strength": 2,
+    "district": "Bergau",
+    "sizes": [
+      12,
+      16
+    ]
+  },
+  {
+    "code": "SUI",
+    "name": "Switzerland",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Helvetic Peaks",
+      "Lake Circuit"
+    ],
+    "strength": 2,
+    "district": "Avenwald",
+    "sizes": [
+      12,
+      10
+    ]
+  },
+  {
+    "code": "DEN",
+    "name": "Denmark",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Sound League",
+      "Beacon Division"
+    ],
+    "strength": 2,
+    "district": "Sundvik",
+    "sizes": [
+      12,
+      12
+    ]
+  },
+  {
+    "code": "GRE",
+    "name": "Greece",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Aegean Crest",
+      "Marble Division"
+    ],
+    "strength": 2,
+    "district": "Thaliora",
+    "sizes": [
+      14,
+      16
+    ]
+  },
+  {
+    "code": "POL",
+    "name": "Poland",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Amber Eagle League",
+      "Baltic Gate"
+    ],
+    "strength": 2,
+    "district": "Zlotawa",
+    "sizes": [
+      18,
+      18
+    ]
+  },
+  {
+    "code": "CRO",
+    "name": "Croatia",
+    "region": "Europe",
+    "cup": "Silver Meridian Cup",
+    "leagues": [
+      "Adriatic Arch"
+    ],
+    "strength": 1,
+    "district": "Ravica",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "MAS",
+    "name": "Malaysia",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Liga Mahkota"
+    ],
+    "strength": 1,
+    "district": "Seraya",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "JPN",
+    "name": "Japan",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Dawn Eleven",
+      "Harbour Eleven"
+    ],
+    "strength": 2,
+    "district": "Sorano",
+    "sizes": [
+      20,
+      20
+    ]
+  },
+  {
+    "code": "KOR",
+    "name": "South Korea",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Taebaek Crown",
+      "Taebaek Rise"
+    ],
+    "strength": 2,
+    "district": "Haedam",
+    "sizes": [
+      12,
+      16
+    ]
+  },
+  {
+    "code": "CHN",
+    "name": "China",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Jade Summit"
+    ],
+    "strength": 1,
+    "district": "Yunhe",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "AUS",
+    "name": "Australia",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Southern Beacon League",
+      "Coastal Arc"
+    ],
+    "strength": 2,
+    "district": "Redhaven",
+    "sizes": [
+      12,
+      12
+    ]
+  },
+  {
+    "code": "KSA",
+    "name": "Saudi Arabia",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Dune Crown",
+      "Oasis Division"
+    ],
+    "strength": 2,
+    "district": "Najmar",
+    "sizes": [
+      18,
+      18
+    ]
+  },
+  {
+    "code": "UAE",
+    "name": "United Arab Emirates",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Pearl Coast League"
+    ],
+    "strength": 1,
+    "district": "Qasira",
+    "sizes": [
+      14
+    ]
+  },
+  {
+    "code": "QAT",
+    "name": "Qatar",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Gulf Lantern League"
+    ],
+    "strength": 1,
+    "district": "Thuray",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "IRN",
+    "name": "Iran",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Cypress League",
+      "Saffron Division"
+    ],
+    "strength": 2,
+    "district": "Javidan",
+    "sizes": [
+      16,
+      18
+    ]
+  },
+  {
+    "code": "IND",
+    "name": "India",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Monsoon League"
+    ],
+    "strength": 1,
+    "district": "Aranya",
+    "sizes": [
+      14
+    ]
+  },
+  {
+    "code": "IDN",
+    "name": "Indonesia",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Garuda Archipelago"
+    ],
+    "strength": 1,
+    "district": "Tirawan",
+    "sizes": [
+      18
+    ]
+  },
+  {
+    "code": "THA",
+    "name": "Thailand",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Lotus Crown"
+    ],
+    "strength": 1,
+    "district": "Nakhari",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "VIE",
+    "name": "Vietnam",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Bamboo Peak"
+    ],
+    "strength": 1,
+    "district": "Vinhdao",
+    "sizes": [
+      14
+    ]
+  },
+  {
+    "code": "SGP",
+    "name": "Singapore",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Straits Skyline"
+    ],
+    "strength": 1,
+    "district": "Selara",
+    "sizes": [
+      8
+    ]
+  },
+  {
+    "code": "PHI",
+    "name": "Philippines",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Sun Isles League"
+    ],
+    "strength": 1,
+    "district": "Amihan",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "UZB",
+    "name": "Uzbekistan",
+    "region": "Asia",
+    "cup": "Eastern Lantern Cup",
+    "leagues": [
+      "Silk Road Eleven"
+    ],
+    "strength": 1,
+    "district": "Dilara",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "BRA",
+    "name": "Brazil",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga do Sol",
+      "Liga das Pontes",
+      "Liga das Praças"
+    ],
+    "strength": 3,
+    "district": "Rioverde",
+    "sizes": [
+      20,
+      20,
+      20
+    ]
+  },
+  {
+    "code": "ARG",
+    "name": "Argentina",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga del Sur",
+      "Liga del Plata",
+      "Liga del Barrio"
+    ],
+    "strength": 3,
+    "district": "Palmaro",
+    "sizes": [
+      30,
+      18,
+      18
+    ]
+  },
+  {
+    "code": "URU",
+    "name": "Uruguay",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga del Puerto",
+      "Liga del Prado"
+    ],
+    "strength": 2,
+    "district": "Doravia",
+    "sizes": [
+      16,
+      14
+    ]
+  },
+  {
+    "code": "COL",
+    "name": "Colombia",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga Esmeralda",
+      "Liga Cafetera"
+    ],
+    "strength": 2,
+    "district": "Lunaverde",
+    "sizes": [
+      20,
+      16
+    ]
+  },
+  {
+    "code": "CHI",
+    "name": "Chile",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga Cordillera",
+      "Liga del Valle"
+    ],
+    "strength": 2,
+    "district": "Altamar",
+    "sizes": [
+      16,
+      16
+    ]
+  },
+  {
+    "code": "PER",
+    "name": "Peru",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga del Cóndor"
+    ],
+    "strength": 1,
+    "district": "Solpuna",
+    "sizes": [
+      18
+    ]
+  },
+  {
+    "code": "ECU",
+    "name": "Ecuador",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga del Volcán"
+    ],
+    "strength": 1,
+    "district": "Arcoluz",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "PAR",
+    "name": "Paraguay",
+    "region": "South America",
+    "cup": "Condor Summit Cup",
+    "leagues": [
+      "Liga del Río"
+    ],
+    "strength": 1,
+    "district": "Cedrillo",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "USA",
+    "name": "United States",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Frontier Eleven",
+      "Continental Circuit"
+    ],
+    "strength": 2,
+    "district": "Cedarfield",
+    "sizes": [
+      30,
+      24
+    ]
+  },
+  {
+    "code": "MEX",
+    "name": "Mexico",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Liga del Águila",
+      "Liga del Maíz"
+    ],
+    "strength": 2,
+    "district": "Calvera",
+    "sizes": [
+      18,
+      14
+    ]
+  },
+  {
+    "code": "CAN",
+    "name": "Canada",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Maple Crest",
+      "Northern Trail"
+    ],
+    "strength": 2,
+    "district": "Northlake",
+    "sizes": [
+      8,
+      10
+    ]
+  },
+  {
+    "code": "JAM",
+    "name": "Jamaica",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Blue Ridge Eleven"
+    ],
+    "strength": 1,
+    "district": "Palmwick",
+    "sizes": [
+      14
+    ]
+  },
+  {
+    "code": "CRC",
+    "name": "Costa Rica",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Liga del Bosque"
+    ],
+    "strength": 1,
+    "district": "Monteoro",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "PAN",
+    "name": "Panama",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Liga del Canal"
+    ],
+    "strength": 1,
+    "district": "Marazul",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "HON",
+    "name": "Honduras",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Liga del Jaguar"
+    ],
+    "strength": 1,
+    "district": "Ceibara",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "TRI",
+    "name": "Trinidad and Tobago",
+    "region": "North America",
+    "cup": "Twin Shores Cup",
+    "leagues": [
+      "Scarlet Isles League"
+    ],
+    "strength": 1,
+    "district": "Coralton",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "MAR",
+    "name": "Morocco",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Atlas Lanterns",
+      "Atlas Passage"
+    ],
+    "strength": 2,
+    "district": "Azrane",
+    "sizes": [
+      16,
+      16
+    ]
+  },
+  {
+    "code": "EGY",
+    "name": "Egypt",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Nile Crown",
+      "Nile Delta"
+    ],
+    "strength": 2,
+    "district": "Nahrin",
+    "sizes": [
+      18,
+      18
+    ]
+  },
+  {
+    "code": "NGA",
+    "name": "Nigeria",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Green Falcon League",
+      "Riverland League"
+    ],
+    "strength": 2,
+    "district": "Aderin",
+    "sizes": [
+      20,
+      16
+    ]
+  },
+  {
+    "code": "RSA",
+    "name": "South Africa",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Cape Star League"
+    ],
+    "strength": 1,
+    "district": "Kloofside",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "GHA",
+    "name": "Ghana",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Golden Coast Eleven"
+    ],
+    "strength": 1,
+    "district": "Ankora",
+    "sizes": [
+      18
+    ]
+  },
+  {
+    "code": "SEN",
+    "name": "Senegal",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Teranga Shield"
+    ],
+    "strength": 1,
+    "district": "Dalene",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "ALG",
+    "name": "Algeria",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Cedar Coast League"
+    ],
+    "strength": 1,
+    "district": "Tazira",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "CIV",
+    "name": "Ivory Coast",
+    "region": "Africa",
+    "cup": "Baobab Crown",
+    "leagues": [
+      "Lagoon Crown"
+    ],
+    "strength": 1,
+    "district": "Eboran",
+    "sizes": [
+      16
+    ]
+  },
+  {
+    "code": "NZL",
+    "name": "New Zealand",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Fern Crest"
+    ],
+    "strength": 1,
+    "district": "Kowhai",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "FIJ",
+    "name": "Fiji",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Coral Reach"
+    ],
+    "strength": 1,
+    "district": "Navira",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "SOL",
+    "name": "Solomon Islands",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Island Sound League"
+    ],
+    "strength": 1,
+    "district": "Talavo",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "PNG",
+    "name": "Papua New Guinea",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Highland Bird League"
+    ],
+    "strength": 1,
+    "district": "Morova",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "TAH",
+    "name": "Tahiti",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Black Pearl League"
+    ],
+    "strength": 1,
+    "district": "Maitoa",
+    "sizes": [
+      10
+    ]
+  },
+  {
+    "code": "VAN",
+    "name": "Vanuatu",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Reef Passage"
+    ],
+    "strength": 1,
+    "district": "Vanora",
+    "sizes": [
+      8
+    ]
+  },
+  {
+    "code": "SAM",
+    "name": "Samoa",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Ocean Star League"
+    ],
+    "strength": 1,
+    "district": "Samala",
+    "sizes": [
+      12
+    ]
+  },
+  {
+    "code": "TGA",
+    "name": "Tonga",
+    "region": "Oceania",
+    "cup": "Pacific Wayfinder Cup",
+    "leagues": [
+      "Red Sail League"
+    ],
+    "strength": 1,
+    "district": "Tokava",
+    "sizes": [
+      8
+    ]
+  }
+]

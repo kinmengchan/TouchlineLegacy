@@ -19,6 +19,97 @@ public class SceneFlowTests
     }
 
     [UnityTest]
+    public IEnumerator AcademyToFixtureAndBack()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        string exhibition=PlayerPrefs.GetString("Touchline.Fixture.1","");
+        VisualElement Root() => Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        void Tap(string id)
+        {
+            var b=Root().Q<Button>(id);
+            Assert.IsNotNull(b,id);
+            Assert.True(b.enabledSelf,id);
+            using var e=NavigationSubmitEvent.GetPooled();
+            e.target=b; b.SendEvent(e);
+        }
+        try
+        {
+            PlayerPrefs.DeleteKey(key);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Tap("Academy");
+            Tap("StartAsia"); Tap("StartMAS");
+            string offer=Root().Q<Button>("Offer1").text;
+            Tap("ExitAcademy"); Tap("Academy");
+            Assert.AreEqual(offer,Root().Q<Button>("Offer1").text);
+            Tap("Offer1"); Tap("Compare"); Tap("Offer1"); Tap("SignClub");
+            Tap("WorldFootball"); Tap("RegionEurope"); Tap("NationENG"); Tap("Tier2");
+            Tap("BackWorld"); Tap("RegionAsia"); Tap("NationMAS");
+            Assert.IsNull(Root().Q("Tier1"));
+            Assert.IsNull(Root().Q("RepresentMAS"));
+            Tap("BackWorld"); Tap("Bracket"); Tap("WeekBack");
+            Tap("Honours"); Tap("WeekBack");
+            Tap("Table"); Tap("WeekBack"); Tap("Journal"); Tap("WeekBack");
+            for(int i=0;i<16;i++)
+            {
+                if(i==1) { Tap("Storyshirt0"); Tap("Visit"); continue; }
+                if(i==2) { Tap("CareerCity"); Tap("Meet-mei"); Tap("Cooperate"); continue; }
+                Tap(i%3==1 ? "Session2" : "Session1"); Tap("Book");
+            }
+            Tap("ExitAcademy"); Tap("Academy");
+            Tap("CareerPlay");
+            yield return WaitForScene("InteractiveMoment3D");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Assert.NotNull(Root().Q("CareerContinue"));
+            Tap("ExitAcademy");
+            PlayerPrefs.DeleteKey(key);
+            Tap("Academy");
+            Tap("StartEurope"); Tap("StartENG"); Tap("Offer0"); Tap("SignClub");
+            Tap("Family"); Tap("WeekBack");
+            Tap("FastWeek"); Tap("AdvanceWeek");
+            Tap("CareerSim");
+            yield return WaitForScene("InteractiveMoment3D");
+            for(int i=0;i<450 && Root().Q("BackToWeek")==null;i++) yield return null;
+            Assert.IsNull(Root().Q("Resume"),"No resume after the final whistle");
+            Assert.IsNull(Root().Q("Again"),"A career result cannot be replayed");
+            Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            for(int i=0;i<4;i++) { Tap("Session0"); Tap("Book"); }
+            Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains("WEEK 02") && l.text.Contains("210 CR")));
+            Assert.AreEqual(exhibition,PlayerPrefs.GetString("Touchline.Fixture.1",""));
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator MatchReviewBypassesAcademy()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string before=PlayerPrefs.GetString(key);
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        yield return null;
+        void Tap(string id)
+        {
+            var button=Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Button>(id);
+            Assert.IsNotNull(button,id);
+            using var e=NavigationSubmitEvent.GetPooled();
+            e.target=button; button.SendEvent(e);
+        }
+        Tap("MatchReview");
+        yield return WaitForScene("InteractiveMoment3D");
+        Tap("Check7"); Tap("Repeat"); Tap("PauseFixture"); Tap("ReviewIndex");
+        Tap("ReviewExit");
+        yield return WaitForScene("MainMenu");
+        Assert.AreEqual(before,PlayerPrefs.GetString(key));
+    }
+
+    [UnityTest]
     public IEnumerator BootstrapAndMenuRoundTrip()
     {
         yield return SceneManager.LoadSceneAsync("Bootstrap");
@@ -44,30 +135,72 @@ public class SceneFlowTests
     {
         if (System.Environment.GetEnvironmentVariable("TOUCHLINE_CAPTURE") != "1")
             Assert.Ignore("Use scripts/unity.sh Capture with graphics enabled.");
-        yield return SceneManager.LoadSceneAsync("MainMenu");
-        var doc = Object.FindAnyObjectByType<UIDocument>();
-        var panel = doc.panelSettings;
+#if UNITY_EDITOR
+        var panel=UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/_Project/Settings/MobilePanel.asset");
+        var before=panel.targetTexture;
         var target = new RenderTexture(780, 1688, 24);
         var pixels = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
         var previous = RenderTexture.active;
         try
         {
+            PlayerPrefs.DeleteKey(key);
+            target.Create();
             panel.targetTexture = target;
-            for (int i = 0; i < 12; i++) yield return null;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            var doc = Object.FindAnyObjectByType<UIDocument>();
+            yield return new WaitForSecondsRealtime(.6f);
             RenderTexture.active = target;
             pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
             pixels.Apply();
             Assert.That(pixels.GetPixels32().Any(c => c.g > 220 && c.b < 160), Is.True,
                 "Expected the lime accent in the rendered menu");
             File.WriteAllBytes("Logs/MainMenu.png", pixels.EncodeToPNG());
+            RenderTexture.active=previous;
+            using var e=NavigationSubmitEvent.GetPooled();
+            var career=doc.rootVisualElement.Q<Button>("Academy");
+            e.target=career; career.SendEvent(e);
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
+            RenderTexture.active=previous;
+            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","WorldFootball","RegionAsia","NationMAS"})
+            {
+                var b=doc.rootVisualElement.Q<Button>(id);
+                using var click=NavigationSubmitEvent.GetPooled();
+                click.target=b; b.SendEvent(click);
+                yield return new WaitForSecondsRealtime(.5f);
+                RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+                pixels.Apply();
+                RenderTexture.active=previous;
+                File.WriteAllBytes("Logs/"+id+".png",pixels.EncodeToPNG());
+                var root=doc.rootVisualElement;
+                var title=root.Q<Label>(className:"academy-title").worldBound;
+                float scale=target.width/root.worldBound.width;
+                int ink=0;
+                for(int x=(int)(title.xMin*scale);x<title.xMax*scale;x++)
+                for(int y=(int)(title.yMin*scale);y<title.yMax*scale;y++)
+                {
+                    Color pixel=pixels.GetPixel(x,target.height-1-y);
+                    if(pixel.r>.85f && pixel.g>.85f && pixel.b>.8f) ink++;
+                }
+                Assert.Greater(ink,50,id+" title missing from rendered frame");
+            }
         }
         finally
         {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
             RenderTexture.active = previous;
-            panel.targetTexture = null;
+            panel.targetTexture = before;
             target.Release();
             Object.Destroy(target);
             Object.Destroy(pixels);
         }
+#endif
     }
 }

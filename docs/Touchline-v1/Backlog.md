@@ -2,9 +2,27 @@
 
 25 December 2026 · 94 records · GDD §§01–22 · Android first, iOS verification
 
+**Full league calendars · 27 December 2026.** [Division directory](../WorldFootball.md#full-league-seasons) and [verification](../DevelopmentStatus.md). New careers use one home and one away fixture per opponent. Real calendar breaks and country-specific playoff structures remain outside this prototype.
+
 **The Glasswater drill is in development.** TL003-D receiving controls are in verification. First playable ends at TL003-G. External playtest ends at TL005-B. Numeric order is not execution order.
 
 Use dependencies to select work. Within each milestone the table is already ordered for sequential delivery. Art is grouped separately and can start once its own prerequisites are met. Supplied means the asset exists, not that Unity integration passed. OPEN means planned. Confirm existing work before implementing. Mark IN PROGRESS, VERIFY, BLOCKED or DONE with evidence as work advances.
+
+**Career honours · 27 December 2026.** [Career weeks and honours](../Playtest.md#season-and-individual-honours). Match Review is accessible directly from the home screen. Added four-game coach feedback, story references to earlier decisions and annual individual awards. Competitive voting from persistent rival careers remains open.
+
+**Academy opening · 27 December 2026.** TL009-B partial. [Start in a domestic lower division](../WorldFootball.md) with three saved offers, club fixtures and promotion or relegation. Annual domestic transfers, renewals and loans are in verification. Midseason moves, budgets, negotiation, club-specific tactics and cross-border transfers remain open.
+
+**World football · 27 December 2026.** Optional expansion in verification. [League directory and national selection](../WorldFootball.md). Remote leagues simulate results and promotion. International fixtures use the match engine. Transfers into foreign leagues, unique national squads and qualification campaigns remain open.
+
+**Academy weekly preview · 26 December 2026.** [Playtest](../Playtest.md#academy-career). Partial TL006-A/B, TL007-A, TL008-D, TL009-A/C and TL010-B. Weekly calendar, story visits, career relationships, league, independent successor. The match prototype also has a proximity countdown and irreversible overcharge. [Evidence and remaining gates](../DevelopmentStatus.md). Ticket acceptance and production persistence remain open.
+
+**Run-ups · 26 December 2026.** ART009 partial. Captured approaches for penalties and free kicks and a short open-play stride. [Timing and review](../Playtest.md#run-ups). Physical device and transition polish remain open.
+
+**Kick motion · 26 December 2026.** ART009 partial. Four adapted motion captures for passing, shooting and penalties. [Review instructions](../Playtest.md#kick-motion). Dribbling, defending and goalkeeper capture integration remain open.
+
+**Shooting and movement · 26 December 2026.** Staged shot execution, keeper reach, distance sweep and support-foot check in verification. [Review](../DevelopmentStatus.md). Further tuning, full ball physics and final animation assets remain open.
+
+**Match controls · 26 December 2026.** Dual-thumb playtest across all 18 situations, key moments and full matches. [Gesture guide](../Playtest.md#dual-thumb-controls). Physical multi-touch, balancing and control sizing remain open.
 
 **Celebrations · 26 December 2026.** ART009 and ART012 partial. Eight solo routines, scorer camera, skip, reduced motion and a local favourite for No. 7. [Playtest steps](../Playtest.md). Group sequences and final animation polish remain open.
 

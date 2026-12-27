@@ -14,6 +14,24 @@ namespace Touchline.Domain
         public int GapTo(int i) => Distance(At(squad[i]),Ball);
         public bool CanTarget(int i) => i>=0 && i<11 && i!=User && cards[i]<2 && GapTo(i)>500;
 
+        public bool sprinting;
+        int deliveryPower;
+
+        public static int GoalHeight(int level,ShotMethod style) =>
+            style==ShotMethod.LowDriven ? 260+level*140/1000 : 1220+level*1070/1000;
+
+        public bool Deliver(int slot,MatchAction action,int power)
+        {
+            if(!CanTarget(slot) || defending || !pending || owner!=User ||
+                (action!=MatchAction.Pass && action!=MatchAction.Through && action!=MatchAction.Low &&
+                 action!=MatchAction.Loft && action!=MatchAction.Cutback && action!=MatchAction.Clear)) return false;
+            targetSlot=slot; passWeight=2;
+            deliveryPower=Math.Clamp(power,1,100);
+            bool accepted=Choose(action,0,0,deliveryPower);
+            targetSlot=-1; deliveryPower=0;
+            return accepted;
+        }
+
         public bool Deliver(int slot,bool ahead,int weight)
         {
             if(!pending || defending || owner!=User || !CanTarget(slot) || weight<1 || weight>3 ||
@@ -24,11 +42,21 @@ namespace Touchline.Domain
             return accepted;
         }
 
-        void PushAhead(int lane)
+        void PushAhead(int side,int level)
         {
             int d=Direction(team);
             originX=x; originY=y;
-            targetX=x+lane*d*1900; targetY=y+d*(lane==0 ? 2800 : 1950);
+            // Old saved commands contain just a lane. New drags supply a full direction.
+            int lane=Math.Sign(side);
+            if(level==0)
+            {
+                targetX=x+lane*d*1900; targetY=y+d*(lane==0 ? 2800 : 1950);
+            }
+            else
+            {
+                int length=Math.Max(1,Distance(new Point(0,0),new Point(side,level)));
+                targetX=x+d*side*2750/length; targetY=y+d*level*2750/length;
+            }
             loose=touchRace=true;
             receiver=lastKicker=owner; owner=-1;
             height=launchHeight=flight=offside=bend=carryUntil=0;

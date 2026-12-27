@@ -4,7 +4,145 @@ using UnityEngine;
 
 public class FullMatchTests
 {
+    [Test]
+    public void ExcessPowerMissesOnEitherSideEvenAfterRestore()
+    {
+        foreach(var scenario in new[]{Situation.Finish,Situation.FreeKick,Situation.Penalty,Situation.Shootout})
+        foreach(int side in new[]{-850,0,850})
+        foreach(ShotMethod method in System.Enum.GetValues(typeof(ShotMethod)))
+        {
+            var game=FullMatch.Start(872101,scenario);
+            Assert.True(game.Choose(MatchAction.Shoot,side,900,101,method));
+            Assert.True(game.overhit);
+            Assert.Greater(System.Math.Abs(game.targetX),3550);
+            game=Restore(game);
+            for(int i=0;i<240 && game.shot && !game.finished && !game.pending;i++) game.Step();
+            Assert.Zero(game.scored);
+            Assert.Zero(game.penGoals[0]);
+        }
+        Assert.False(IsolatedShot(872101,12,100).overhit);
+    }
+
+    [Test]
+    public void TimeoutRetainsClockAcrossSaveAndConsumesOneDecision()
+    {
+        var game=FullMatch.Start(872101,Situation.Finish);
+        game.decisionElapsed=2.75;
+        game=Restore(game);
+        Assert.AreEqual(2.75,game.decisionElapsed);
+        Assert.True(game.Timeout());
+        Assert.AreEqual(MatchAction.Cushion,game.lastMove);
+        Assert.Zero(game.decisionElapsed);
+        Assert.False(game.Timeout());
+    }
+
+    [Test]
+    public void OpponentPressureShortensOneSharedWindow()
+    {
+        var game=FullMatch.Start(872101,Situation.Finish);
+        for(int i=11;i<22;i++) game.squad[i].y=0;
+        game.squad[1]=game.squad[FullMatch.User];
+        Assert.AreEqual(4,game.DecisionSeconds);
+        game.squad[11]=game.squad[FullMatch.User];
+        Assert.AreEqual(1.6,game.DecisionSeconds);
+        game.squad[11].x+=5500;
+        Assert.AreEqual(2.8,game.DecisionSeconds);
+        game.cards[11]=2;
+        Assert.AreEqual(4,game.DecisionSeconds);
+        game.shotSelected=true;
+        game=Restore(game);
+        Assert.False(game.Choose(MatchAction.Pass));
+        Assert.True(game.Timeout());
+        Assert.True(game.overhit);
+    }
+
     static FullMatch Restore(FullMatch game) => JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+
+    static FullMatch IsolatedShot(int seed,int metres,int effort)
+    {
+        var game=FullMatch.Start(seed,Situation.Finish);
+        for(int i=0;i<22;i++) if(i!=FullMatch.User && i!=11) game.cards[i]=2;
+        game.x=game.squad[FullMatch.User].x=0;
+        game.y=game.squad[FullMatch.User].y=52111-metres*1000;
+        Assert.True(game.Choose(MatchAction.Shoot,850,1000,effort,ShotMethod.Power));
+        return game;
+    }
+
+    [Test]
+    public void DistanceAndOverchargeIncreaseDispersionWithoutForbiddingLongGoals()
+    {
+        int Goals(int metres)
+        {
+            int goals=0;
+            for(int seed=872101;seed<872301;seed++)
+            {
+                var game=IsolatedShot(seed,metres,100);
+                for(int t=0;t<300 && game.shot;t++) game.Step();
+                goals+=game.goals[0];
+            }
+            return goals;
+        }
+        int close=Goals(12),medium=Goals(25),far=Goals(40);
+        Assert.Greater(close,medium);
+        Assert.Greater(medium,far);
+        Assert.Greater(far,0);
+        Assert.Less(far,20);
+        Assert.Less(IsolatedShot(872101,25,75).shotSpread,IsolatedShot(872101,25,100).shotSpread);
+    }
+
+    [Test]
+    public void ShooterPlantsThenMovesTowardsTheRebound()
+    {
+        var game=IsolatedShot(872101,28,80);
+        int start=game.squad[FullMatch.User].y;
+        for(int i=0;i<16;i++) game.Step();
+        Assert.AreEqual(start,game.squad[FullMatch.User].y);
+        for(int i=0;i<22;i++) game.Step();
+        Assert.Greater(game.squad[FullMatch.User].y,start);
+    }
+
+    [Test]
+    public void LongStrikeIsRepeatableAndWeakShotsDropShort()
+    {
+        var game=IsolatedShot(872101,34,100);
+        Assert.AreEqual(3400,game.requestedX);
+        Assert.AreNotEqual(game.requestedX,game.targetX);
+        for(int i=0;i<17;i++) game.Step();
+        var copy=Restore(game);
+        for(int i=0;i<110;i++) { game.Step(); copy.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(game),JsonUtility.ToJson(copy));
+        var soft=IsolatedShot(872101,45,20);
+        Assert.True(soft.underhit);
+        Assert.Less(soft.targetY,52000);
+    }
+
+    [Test]
+    public void ShotTechniquesKeepTheRequestedSideAndChangeTheFlight()
+    {
+        foreach(ShotMethod style in System.Enum.GetValues(typeof(ShotMethod)))
+        {
+            var game=FullMatch.Start(872101,Situation.Penalty);
+            Assert.True(game.Choose(MatchAction.Shoot,850,1000,91,style));
+            Assert.AreEqual(3400,game.targetX*game.Direction(0));
+            Assert.AreEqual(style==ShotMethod.LowDriven ? 400 : 2290,game.rise);
+            Assert.AreEqual(91,game.shotPower);
+            var saved=Restore(game);
+            for(int i=0;i<10;i++) { saved.Step(); game.Step(); }
+            Assert.AreEqual(JsonUtility.ToJson(game),JsonUtility.ToJson(saved));
+        }
+    }
+
+    [Test]
+    public void PoweredDeliveryCommitsOnlyOnceAndPreservesRestartRules()
+    {
+        var soft=FullMatch.Start(872101,Situation.ThroughBall);
+        var firm=Restore(soft);
+        Assert.True(soft.Deliver(8,MatchAction.Through,32));
+        Assert.True(firm.Deliver(8,MatchAction.Through,95));
+        Assert.Greater(soft.duration,firm.duration);
+        Assert.False(firm.Deliver(8,MatchAction.Through,95));
+        Assert.False(FullMatch.Start(872101,Situation.Penalty).Deliver(8,MatchAction.Low,90));
+    }
 
     [Test]
     public void SaveBeforeAndAfterStrikeResolvesOnlyOnce()

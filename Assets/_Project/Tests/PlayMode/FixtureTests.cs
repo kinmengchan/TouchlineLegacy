@@ -47,7 +47,36 @@ public class FixtureTests
             using var e=NavigationSubmitEvent.GetPooled();
             e.target=b; b.SendEvent(e);
         }
+        void Pointer(string name,EventType type,Vector2 offset)
+        {
+            var pad=root.Q(name);
+            Assert.IsNotNull(pad,name);
+            var input=new Event {type=type,button=0,mousePosition=pad.worldBound.center+offset};
+            using EventBase e=type==EventType.MouseDown ? PointerDownEvent.GetPooled(input) :
+                type==EventType.MouseDrag ? PointerMoveEvent.GetPooled(input) : PointerUpEvent.GetPooled(input);
+            e.target=pad; pad.SendEvent(e);
+        }
+        void Aim(float x,float y)
+        {
+            Pointer("Stick",EventType.MouseDown,Vector2.zero);
+            Pointer("Stick",EventType.MouseDrag,new Vector2(x,y));
+            Pointer("Stick",EventType.MouseUp,new Vector2(x,y));
+        }
+        void Charge(int ticks)
+        {
+            Pointer("Strike",EventType.MouseDown,Vector2.zero);
+            for(int i=0;i<ticks;i++) host.MatchTick();
+            Assert.IsTrue(root.Q<Label>("Strike").text.Contains(Mathf.RoundToInt(ticks*100f/60)+"%"));
+        }
+        void Fire()
+        {
+            Pointer("Strike",EventType.MouseUp,Vector2.zero);
+            Assert.IsNull(root.Q("Strike"));
+        }
         bool movie=System.Environment.GetEnvironmentVariable("TOUCHLINE_MOTION_MOVIE")=="1";
+        bool runMovie=System.Environment.GetEnvironmentVariable("TOUCHLINE_RUNUP_MOVIE")=="1";
+        int runFrame=0;
+        if(runMovie) Directory.CreateDirectory("Logs/RunUp");
         int frameNumber=0;
         if(movie) Directory.CreateDirectory("Logs/Motion");
         IEnumerator Frame(string file,int wait=8)
@@ -215,6 +244,66 @@ public class FixtureTests
             Assert.AreSame(wingerHead.sharedMesh,sharedHead.sharedMesh);
             Assert.AreNotSame(wingerHead.transform,sharedHead.transform);
             Assert.IsFalse(Camera.main.orthographic);
+            // Inspect the support-side wrist in actor space on both feet.
+            var actor=hip.parent;
+            foreach(string foot in new[]{"L","R"})
+            {
+                var sleeve=System.Array.Find(actor.GetComponentsInChildren<Transform>(),
+                    t=>t.name=="Sleeve" && (t.localPosition.x<0)==(foot=="R"));
+                var elbow=sleeve.Find("Elbow");
+                Vector3 Wrist() => actor.InverseTransformPoint(elbow.TransformPoint(Vector3.down*.28f));
+                FullMatch Strike(bool pass)
+                {
+                    var example=FullMatch.Start(872101,Situation.Finish);
+                    example.squad[FullMatch.User].foot=foot;
+                    Assert.True(example.Choose(pass ? MatchAction.Pass : MatchAction.Shoot,0,0,90,ShotMethod.Power));
+                    return example;
+                }
+                host.RenderMotionSample(Strike(true));
+                var low=Wrist();
+                var drive=Strike(false);
+                host.RenderMotionSample(drive,9);
+                var load=Wrist();
+                host.RenderMotionSample(drive);
+                Assert.Greater(Wrist().y,low.y+.35f);
+                Assert.Greater(Wrist().z,load.z+.14f);
+                Assert.That(Mathf.Sign(load.x),Is.EqualTo(foot=="R" ? -1f : 1f));
+            }
+            bool captureKicks=System.Environment.GetEnvironmentVariable("TOUCHLINE_KICK_MOVIE")=="1";
+            if(captureKicks)
+            {
+                Directory.CreateDirectory("Logs/Kicks");
+                int frame=0;
+                var pad=root.Q("MatchPad");
+                pad.style.visibility=Visibility.Hidden;
+                string[] names={"SIDE FOOT PASS","POWER SHOT","PLACED PENALTY","POWER PENALTY"};
+                for(int take=0;take<4;take++)
+                {
+                    var sample=FullMatch.Start(872101,take<2 ? Situation.Finish : Situation.Penalty);
+                    Assert.True(sample.Choose(take==0 ? MatchAction.Pass : MatchAction.Shoot,0,0,90,
+                        take==2 ? ShotMethod.Normal : ShotMethod.Power));
+                    var camera=Camera.main;
+                    Vector3 centre=new Vector3(sample.originX*.001f,1,sample.originY*.001f);
+                    var heading=Quaternion.LookRotation(new Vector3(sample.targetX-sample.originX,0,sample.targetY-sample.originY));
+                    centre-=heading*Vector3.forward*.32f;
+                    foreach(float angle in new[]{85f,-153f})
+                    {
+                        var replay=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(sample));
+                        root.Q<Label>(className:"ticker").text=names[take];
+                        root.Q<Label>(className:"news").text="NO. 7    /    "+(angle==85 ? "SIDE" : "FRONT");
+                        for(int tick=-14;tick<=24;tick++)
+                        {
+                            if(tick>0) replay.Step();
+                            host.RenderMotionSample(replay,Mathf.Max(0,-tick));
+                            var offset=heading*Quaternion.Euler(0,angle,0)*new Vector3(0,.37f,-5.65f);
+                            camera.fieldOfView=43;
+                            camera.transform.SetPositionAndRotation(centre+offset,Quaternion.LookRotation(-offset));
+                            yield return Frame($"Kicks/{frame++:000}",2);
+                        }
+                    }
+                }
+                pad.style.visibility=Visibility.Visible;
+            }
             // Render identical flight ticks at two sample rates. The animation must
             // never feed a transformed position back to the fixture or consume RNG.
             foreach(string foot in new[]{"L","R"})
@@ -228,13 +317,16 @@ public class FixtureTests
                     var thighs=GameObject.Find("Footballer 3").transform;
                     var leg=thighs.GetComponentsInChildren<Transform>();
                     var kick=System.Array.Find(leg,t=>t.name=="Thigh" && (t.localPosition.x<0)==(foot=="L"));
+                    var plant=System.Array.Find(leg,t=>t.name=="Thigh" && (t.localPosition.x<0)!=(foot=="L")).Find("Shin/Boot");
+                    Vector3 planted=Vector3.zero;
                     Quaternion contact=Quaternion.identity;
                     for(int tick=0;tick<=8;tick+=60/fps)
                     {
                         var untouched=JsonUtility.ToJson(sample);
                         host.RenderMotionSample(sample);
                         Assert.AreEqual(untouched,JsonUtility.ToJson(sample));
-                        if(tick==0) contact=kick.localRotation;
+                        if(tick==0) { contact=kick.localRotation; planted=plant.position; }
+                        Assert.Less(Vector3.Distance(plant.position,planted),.012f,"Planted boot slid");
                         if(tick<8) for(int i=0;i<60/fps;i++) sample.Step();
                     }
                     Assert.Greater(Quaternion.Angle(contact,kick.localRotation),30);
@@ -242,10 +334,39 @@ public class FixtureTests
                     else Assert.Less(Quaternion.Angle(atThirty,kick.localRotation),.1f);
                 }
             }
-            Tap("Shoot"); Tap("Aim-1_1"); Tap("Style");
-            for(int i=0;i<12;i++) host.MatchTick();
+            Tap("Shoot"); yield return null; yield return null;
+            Aim(-58,-58); host.MatchTick();
+            Assert.True(root.Q("GoalSight").ClassListContains("outside"));
+            Aim(-46.8f,-46.8f); Tap("Method1"); host.MatchTick();
+            Assert.False(root.Q("GoalSight").ClassListContains("outside"));
+            Assert.IsNull(root.Q("Change"));
+            Charge(12);
+            Pointer("Strike",EventType.MouseUp,new Vector2(-145,0));
+            Assert.IsNull(root.Q("Strike"),"Sliding off must commit the strike");
+            for(int i=0;i<220 && root.Q("Again")==null;i++) host.MatchTick();
+            Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
+            yield return null; yield return null;
+            for(int i=0;i<181;i++) host.MatchTick();
+            Assert.True(root.Q("DecisionClock").ClassListContains("urgent"));
+            Charge(54);
+            yield return Frame("Countdown");
+            for(int i=0;i<5;i++) host.MatchTick();
+            Assert.IsNull(root.Q("Strike"),"Decision timeout must end charging");
+            for(int i=0;i<220 && root.Q("Again")==null;i++) host.MatchTick();
+            Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
+            yield return null; yield return null;
+            Charge(60);
+            host.MatchTick();
+            Assert.IsNull(root.Q("Strike"),"Overcharge must fire without waiting for release");
+            yield return Frame("Overhit");
+            for(int i=0;i<220 && root.Q("Again")==null;i++) host.MatchTick();
+            yield return Frame("OverhitResult");
+            Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
+            yield return null; yield return null;
+            Aim(-46.8f,-46.8f); Tap("Method1"); host.MatchTick();
+            Charge(45);
             yield return Frame("PlaceKick");
-            Tap("Strike");
+            Fire();
             for(int i=0;i<200 && root.Q("Again")==null;i++) host.MatchTick();
             yield return Frame("AfterKick");
             Assert.IsNotNull(root.Q("Again"));
@@ -302,18 +423,31 @@ public class FixtureTests
                 for(int i=0;i<1200 && root.Q(moves[n])==null;i++) host.MatchTick();
                 Assert.IsNotNull(root.Q(moves[n]),"Missing review action "+n);
                 yield return Frame("Review"+(n+1).ToString("00"));
-                Tap(moves[n]);
-                if(moves[n]=="Pass" || moves[n]=="Through")
+                if(n==15)
                 {
-                    if(n==16) { Tap("Weight3"); yield return Frame("Targets"); }
+                    Aim(-29,-31);
+                    yield return Frame("Lanes");
+                    Pointer("Carry",EventType.MouseDown,Vector2.zero);
+                    Pointer("Carry",EventType.MouseDrag,new Vector2(-47,-51));
+                    Assert.AreEqual("PUSH",root.Q<Label>("Carry").text);
+                    Pointer("Carry",EventType.MouseUp,new Vector2(-47,-51));
+                    Assert.IsNull(root.Q("Carry"));
+                }
+                else Tap(moves[n]);
+                yield return null; yield return null;
+                if(moves[n]=="Pass" || moves[n]=="Through" || moves[n]=="Low" || moves[n]=="Loft" || moves[n]=="Head")
+                {
+                    if(moves[n]=="Pass" || n==16) Tap("Runner7");
+                    if(n==1) Tap("Runner8");
+                    Charge(n==16 ? 60 : 45);
                     if(n==16)
                     {
+                        yield return Frame("Targets");
                         Assert.AreEqual(DisplayStyle.Flex,root.Q<Button>("Runner7").resolvedStyle.display);
-                        Tap("Runner7");
+                        Assert.True(root.Q("Runner7").ClassListContains("equipped"));
                     }
-                    else Tap(n==1 ? "Target8" : "Target7");
+                    Fire();
                 }
-                if(n==15) { yield return Frame("Lanes"); Tap("Push-1"); }
                 if(n==13)
                 {
                     for(int i=0;i<30;i++) host.MatchTick();
@@ -321,26 +455,62 @@ public class FixtureTests
                     yield return Frame("Contained");
                     Tap("Tackle");
                 }
+                var matchBall=GameObject.Find("Ball(Clone)").transform;
+                var beforeKick=matchBall.position;
+                bool trackRun=n==2 || n==6 || n==7 || n==11;
+                int lead=moves[n]!="Shoot" ? 14 : n==6 || n==11 ? 84 : n==7 ? 78 : 24;
                 bool record=movie && (n==1 || n==2 || n==4 || n==5 || n==6);
                 if(moves[n]=="Shoot")
                 {
-                    Tap("Aim1_1");
+                    var centre=root.Q("GoalSight").worldBound.center;
+                    Aim(40,-40);
+                    host.MatchTick();
+                    yield return null; yield return null;
+                    var corner=root.Q("GoalSight").worldBound.center;
+                    Assert.Greater(corner.x,centre.x,"Right corner "+n);
+                    Assert.Less(corner.y,centre.y,"High corner "+n);
+                    Assert.True(root.Q("MatchPad").worldBound.Contains(corner),"Visible target "+n);
+                    Charge(31);
                     for(int i=0;i<14;i++)
                     {
                         host.MatchTick();
                         if(record && i%2==0) yield return Frame($"Motion/{frameNumber++:000}",2);
                     }
-                    Tap("Strike");
+                    yield return Frame($"Aimed{n+1:00}");
+                    var start=actor.position;
+                    var spot=matchBall.position;
+                    Fire();
+                    Assert.Less(Vector3.Distance(actor.position,start),.04f,"Jump at release "+n);
+                    for(int t=0;t<lead-14;t++)
+                    {
+                        if(trackRun && runMovie && t%2==0) yield return Frame($"RunUp/{runFrame++:000}",2);
+                        if(record && t%2==0) yield return Frame($"Motion/{frameNumber++:000}",2);
+                        host.MatchTick();
+                        Assert.Less(Vector3.Distance(matchBall.position,spot),.002f,"Early launch "+n);
+                        if(trackRun && t==lead/2-1) yield return Frame($"Stride{n+1:00}");
+                    }
+                    if(trackRun) Assert.Greater(Vector3.Distance(actor.position,start),lead>24 ? .85f : .14f);
+
                 }
                 for(int i=0;i<18;i++)
                 {
+                    if(trackRun && runMovie && i%2==0) yield return Frame($"RunUp/{runFrame++:000}",2);
                     if(record && i%2==0) yield return Frame($"Motion/{frameNumber++:000}",2);
                     host.MatchTick();
-                    if(i==7 && n>=1 && n<=6) yield return Frame("Contact"+(n+1).ToString("00"));
+                    if(trackRun && i<=13)
+                        Assert.Less(Vector3.Distance(matchBall.position,beforeKick),.002f,"Moved before contact "+n);
+                    if(trackRun && i==14)
+                        Assert.Greater(Vector3.Distance(matchBall.position,beforeKick),.05f,"Ball still at launch "+n);
+                    if(i==6 && n==2) yield return Frame("LoadShot");
+                    if(i==13 && n==2) yield return Frame("BallStrike");
+                    if(i==(moves[n]=="Shoot" ? 14 : n==1 ? 10 : 7) && n>=1 && n<=6)
+                        yield return Frame("Contact"+(n+1).ToString("00"));
                 }
                 yield return Frame("Action"+(n+1).ToString("00"));
                 for(int i=0;i<90;i++)
                 {
+                    if(trackRun && runMovie && i<56 && i%2==0) yield return Frame($"RunUp/{runFrame++:000}",2);
+                    if(i==5 && n==2) yield return Frame("FollowShot");
                     if(record && i<42 && i%2==0) yield return Frame($"Motion/{frameNumber++:000}",2);
                     host.MatchTick();
                 }

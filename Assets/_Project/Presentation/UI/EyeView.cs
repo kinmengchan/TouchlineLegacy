@@ -24,6 +24,30 @@ namespace Touchline.Presentation
         public bool Replay { get; set; }
         public FirstContact Contact { get; set; }
         float manualYaw;
+        public int Shoulder { get; set; }
+        public Vector3 GoalPoint(int direction,int side,int level,ShotMethod style) =>
+            camera.WorldToViewportPoint(new Vector3(direction*side*.004f,
+                FullMatch.GoalHeight(level,style)*.001f,direction*52.111f));
+
+        public void FrameGoal(FullMatch match)
+        {
+            // Line up the optical axis with the goal, even after a swipe or end change.
+            int direction=match.Direction(0);
+            var goal=new Vector3(0,1.22f,52.111f*direction);
+            var origin=match.pending ? new Vector3(match.x,0,match.y)*.001f :
+                new Vector3(match.originX,0,match.originY)*.001f;
+            var restart=match.pending ? match.restart : match.launchRestart;
+            float behind=restart==Restart.Penalty || restart==Restart.FreeKick ? 2.6f : 1f;
+            origin-=Vector3.forward*direction*behind;
+            var line=goal-origin; line.y=0;
+            if(line.sqrMagnitude<1) line=Vector3.forward*direction;
+            // Pull back on long free kicks so the near foot clears the thumb controls.
+            var from=origin-line.normalized*Mathf.Max(4.8f,line.magnitude*.49f)+Vector3.up*2.2f;
+            from+=Vector3.Cross(Vector3.up,line.normalized)*.42f;
+            float distance=Vector3.Distance(from,goal);
+            camera.fieldOfView=Mathf.Clamp(2*Mathf.Atan(5.6f/(distance*camera.aspect))*Mathf.Rad2Deg,18,76);
+            camera.transform.SetPositionAndRotation(from,Quaternion.LookRotation(goal-from)*Quaternion.Euler(9*camera.fieldOfView/60,0,0));
+        }
         int shotFrame=-1;
         public void SetView(bool chase)
         {
@@ -434,7 +458,7 @@ namespace Touchline.Presentation
         static readonly int[] Order={7,14,11,6,0,1,2,3,4,5,8,9,10,12,13,15,16,17,18,19,20,21};
         internal static int StarterId(int slot) => Order[slot]+1;
 
-        public void ShowFixture(FullMatch match,bool broadcast,float windup=0,ShotMethod style=ShotMethod.Normal,int power=75,float goalSeconds=0,int move=0,bool reduced=false)
+        public void ShowFixture(FullMatch match,bool broadcast,float windup=0,ShotMethod style=ShotMethod.Normal,int power=75,float goalSeconds=0,int move=0,bool reduced=false,float leadTicks=0)
         {
             var team=match.squad;
             Chase=true;
@@ -459,22 +483,34 @@ namespace Touchline.Presentation
                 }
                 players[slot].gameObject.SetActive(match.cards[i]<2);
                 if (slot>=4) Pose(slot,team[i],match.tick);
+                float speed=Mathf.Sqrt((float)team[i].vx*team[i].vx+(float)team[i].vy*team[i].vy);
+                if(speed>22 && i%11!=0 && !(match.pending && i==match.owner) && !match.celebrate)
+                    RunCycle(slot,speed,match.tick);
                 if(match.owner<0 && match.lastKicker==i && !match.celebrate && !match.loose)
                 {
                     int foot=team[i].foot=="R" ? 1 : 0;
                     float side=foot*2-1;
-                    float age=match.flight;
+                    float age=match.flight-leadTicks;
                     float settle=Mathf.SmoothStep(0,1,(age-18)/16f);
                     var line=new Vector3(match.targetX-match.originX,0,match.targetY-match.originY);
+                    if(i==FullMatch.User && match.shot && age<0)
+                    {
+                        var centre=new Vector3(-match.originX,0,match.Direction(0)*52111-match.originY);
+                        line=Vector3.Lerp(centre,line,Mathf.SmoothStep(0,1,(age+23)/23));
+                    }
                     if(line.sqrMagnitude>0 && age<34)
                         players[slot].rotation=Quaternion.Slerp(Quaternion.LookRotation(line),players[slot].rotation,settle);
                     if(match.lastMove==MatchAction.Head) HeaderPose(slot,age);
                     else
                     {
                         // Keep the launch point fixed while the boot travels through it.
-                        players[slot].position-=players[slot].rotation*new Vector3(side*.15f,0,.47f)*(1-settle);
+                        var plant=new Vector3(match.originX*.001f,0,match.originY*.001f)-
+                            players[slot].rotation*new Vector3(side*.15f,0,.47f);
+                        players[slot].position=Vector3.Lerp(plant,players[slot].position,settle);
                         StrikePose(slot,foot,age,match.shot,i==FullMatch.User ? match.method : ShotMethod.Normal,
-                            i==FullMatch.User ? match.shotPower : 75);
+                            i==FullMatch.User ? match.shotPower : 75,match.launchRestart==Restart.Penalty);
+                        if(i==FullMatch.User && (match.shot || match.launchRestart==Restart.FreeKick))
+                            ApproachPose(slot,foot,age,match.launchRestart);
                     }
                 }
                 if(match.celebrate && i==match.lastKicker)
@@ -493,15 +529,20 @@ namespace Touchline.Presentation
                 var pivot=players[slot];
                 if (match.owner==FullMatch.User && match.pending)
                 {
-                    var facing=new Vector3(-pivot.position.x,0,match.Direction(0)*49-pivot.position.z);
+                    var facing=new Vector3(-pivot.position.x,0,match.Direction(0)*52.111f-pivot.position.z);
                     if (facing.sqrMagnitude>.1f) pivot.rotation=Quaternion.LookRotation(facing);
                 }
                 int foot=team[match.owner].foot=="R" ? 1 : 0;
                 if(match.pending && match.owner==FullMatch.User && !match.inAir && windup>0)
-                    StrikePose(slot,foot,-12*windup,true,style,power);
+                    StrikePose(slot,foot,-15+windup,true,style,power,match.restart==Restart.Penalty);
                 var offset=pivot.rotation*new Vector3((2*foot-1)*.15f,0,.47f);
                 if (match.restart!=Restart.None || match.pending) pivot.position-=offset;
                 else ball.position+=offset;
+                if(match.pending && match.owner==FullMatch.User && !match.inAir)
+                {
+                    bool set=match.restart==Restart.Penalty || match.restart==Restart.FreeKick;
+                    ApproachPose(slot,foot,-ApproachTicks(match.restart),match.restart,set ? 1 : windup);
+                }
             }
             // The head tracks only the displayed ball. Never turn the player's root to look.
             for(int slot=0;slot<Order.Length;slot++)
@@ -513,23 +554,11 @@ namespace Touchline.Presentation
                 rigs[slot].head.localRotation=Quaternion.Euler(-6,yaw,0);
             }
             ball.localRotation=Quaternion.Euler(match.tick*17,match.tick*7,0);
-            if (match.shot && match.flight>PassDrill.Reaction)
+            if(match.shot || match.parries>0 && match.tick-match.saveTick<54 &&
+                match.recovery[match.keeperIndex]>match.tick)
             {
-                int keeper=match.team==0 ? 2 : 4;
-                float lean=Mathf.Clamp((ball.position.x-players[keeper].position.x)*.35f,-1,1);
-                players[keeper].rotation=Quaternion.Euler(0,match.team==0 ? 180 : 0,0)*
-                    Quaternion.Euler(0,0,lean*32*match.Direction(0));
-                for(int j=0;j<2;j++) arms[keeper*2+j].localRotation=Quaternion.Euler(0,0,(j*2-1)*78);
-            }
-            if (match.parries>0 && match.tick-match.saveTick<54 && match.recovery[match.keeperIndex]>match.tick)
-            {
-                int slot=match.keeperIndex==11 ? 2 : 4;
-                float tilt=Mathf.Clamp01((match.recovery[match.keeperIndex]-match.tick)/24f);
-                float side=match.keeperIndex==11 ? 1 : -1;
-                players[slot].rotation=Quaternion.Euler(0,side>0 ? 180 : 0,0)*
-                    Quaternion.Euler(0,0,match.keeperSide*side*52*tilt);
-                for(int j=0;j<2;j++)
-                    arms[slot*2+j].localRotation=Quaternion.Euler(-22*tilt,0,(j*2-1)*86*tilt);
+                int keeper=match.shot ? (match.team==0 ? 2 : 4) : (match.keeperIndex==11 ? 2 : 4);
+                KeeperReach(keeper,match);
             }
             bearing.style.display=DisplayStyle.None;
             int d=match.Direction(0);
@@ -537,6 +566,11 @@ namespace Touchline.Presentation
             {
                 var scorer=players[System.Array.IndexOf(Order,match.lastKicker)];
                 GoalCamera(scorer.position,-match.Direction(match.team),move);
+                return;
+            }
+            if(!broadcast && match.shot && match.lastKicker==FullMatch.User && match.lastMove!=MatchAction.Head)
+            {
+                FrameGoal(match);
                 return;
             }
             Vector3 focus=players[3].position;
@@ -567,13 +601,13 @@ namespace Touchline.Presentation
                 var goal=new Vector3(0,0,52*d);
                 bool wide=Mathf.Abs(focus.x)>22;
                 if(wide) goal.z=42*d;
-                float angle=Mathf.Atan2(goal.x-focus.x,goal.z-focus.z)*Mathf.Rad2Deg+manualYaw;
+                float angle=Mathf.Atan2(goal.x-focus.x,goal.z-focus.z)*Mathf.Rad2Deg+(Shoulder==0 ? manualYaw : Shoulder*74);
                 var forward=Quaternion.Euler(0,angle,0);
                 camera.fieldOfView=wide ? 68 : 62;
-                var position=focus+Vector3.up*(wide ? 3.25f : 2.32f)-forward*new Vector3(-.98f,0,wide ? 4.9f : 3.75f);
+                var position=focus+Vector3.up*(wide ? 3.25f : 2.6f)-forward*new Vector3(-.62f,0,wide ? 5.2f : 4.65f);
                 position.x=Mathf.Clamp(position.x,-37.7f,37.7f);
                 position.z=Mathf.Clamp(position.z,-54.6f,54.6f);
-                camera.transform.SetPositionAndRotation(position,Quaternion.Euler(wide ? 21 : 15,angle,0));
+                camera.transform.SetPositionAndRotation(position,Quaternion.Euler(wide ? 21 : 20,angle,0));
             }
         }
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "Builds" / "Review" / "Touchline-Records-Review.html"
+OUT = ROOT / "Builds" / "Review" / "Touchline-Shot-Review.html"
 titles = [
     ("One on one", "Shoot high right", "Can you see the keeper and the square pass?"),
     ("Through ball", "Through", "Is the run behind the line easy to spot?"),
@@ -21,8 +21,8 @@ titles = [
     ("Rebound", "Finish after the save", "Can you read where the parry lands and choose a second shot?"),
     ("Close down", "Jockey then tackle", "Does waiting for a closer gap make the poke easier to read?"),
     ("Screen pass", "Screen", "Can you cut out the return to the keeper and launch a counter?"),
-    ("Beat the press", "Carry · Push left", "Compare a push to the left with one to the right. Can you regain the ball?"),
-    ("Pick a runner", "Driven through ball to No. 8", "Can you identify the runner and judge the weight?"),
+    ("Beat the press", "Drag Touch up and left", "Compare a push to the left with one to the right. Can you regain the ball?"),
+    ("Pick a runner", "Through to No. 8 at 100%", "Can you identify the runner and judge the weight?"),
     ("Advantage", "Shoot high right", "Does the referee let you finish the attack?"),
 ]
 
@@ -67,6 +67,12 @@ for group, prompt, names in (
 ):
     items.append([group, "Goal celebrations", prompt,
                   [capture("Celebration-" + name, "docs/captures") for name in names]])
+items.append(["Dual-thumb controls", "Choose · Aim · Release", "Can you see the ball and lock a corner without covering the goal?",
+              [capture(name) for name in ("Review01", "Aimed01", "Action01")]])
+items.append(["Set pieces", "Free kick · Penalty · Shootout", "Does the same gesture feel consistent at different distances?",
+              [capture(name) for name in ("Aimed08", "PlaceKick", "Aimed12")]])
+items.append(["Strike mechanics", "Finishing · No. 7", "Does the plant foot stay grounded while the kicking leg follows through?",
+              [capture(name) for name in ("LoadShot", "BallStrike", "FollowShot")]])
 page = r"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Touchline Legacy • Playtest review</title>
@@ -106,6 +112,9 @@ function draw(i){
   el('state').textContent=row.mark
   el('count').textContent=notes.filter(n=>n.mark!=='Open').length+' / '+items.length+' reviewed'
   const labels=({
+    'Strike mechanics':['Backswing','Contact','Follow-through'],
+    'Dual-thumb controls':['Choose','Aim and charge','Follow-through'],
+    'Set pieces':['Free kick','Penalty','Shootout'],
     'Player records':['Glasswater 09','Forward','Midfielder'],
     'Celebrations 1':['Double pump','Wings','Knee slide'],
     'Celebrations 2':['Skyward','Jump punch','Salute'],
@@ -138,7 +147,7 @@ el('save').onclick=()=>{
   link.href=URL.createObjectURL(new Blob(['Touchline Legacy / Glasswater 872101\n\n'+body],{type:'text/plain'}))
   link.download='Touchline-review.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
-draw(items.findIndex(row=>row[0]==='Player records'))
+draw(items.findIndex(row=>row[0]==='Strike mechanics'))
 </script></html>"""
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(page.replace("=DATA,", "=" + json.dumps(items) + ","), encoding="utf-8")

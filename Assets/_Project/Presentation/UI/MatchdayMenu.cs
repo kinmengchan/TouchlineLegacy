@@ -48,7 +48,23 @@ namespace Touchline.Presentation
                 }
             }
 
-            Add(home, "InteractiveMoment3D", "PLAY 11 v 11", () => Open("InteractiveMoment3D"), true);
+            void Academy()
+            {
+                effects.SetMotion(false);
+                stage.style.display=DisplayStyle.None;
+                new AcademyHub(root,()=>Open("InteractiveMoment3D"),()=>{
+                    stage.style.display=DisplayStyle.Flex;
+                    effects.SetMotion(!reduced);
+                    Show(home);
+                });
+            }
+            Add(home,"Academy","ACADEMY CAREER",Academy,true);
+            Add(home,"MatchReview","Match review   /   18 scenarios",()=>{
+                if(leaving) return;
+                MatchScreen.OpenReview=true;
+                Open("InteractiveMoment3D");
+            });
+            Add(home, "InteractiveMoment3D", "Play 11 v 11", () => Open("InteractiveMoment3D"));
             Add(home, "Match2D", "Explore demo", () => Open("Match2D"));
             Add(home, "CityStories", "After Hours", () =>
             {
@@ -78,6 +94,8 @@ namespace Touchline.Presentation
             effects = new MatchdayEffects(stage, home, home.Q("KickoffFace"));
             effects.SetMotion(!reduced);
             Show(home);
+
+            if(AcademySave.Return) { AcademySave.Return=false; Academy(); }
 
             string MotionLabel() => reduced ? "Menu motion   OFF" : "Menu motion   ON";
             void ToggleMotion()

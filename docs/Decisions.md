@@ -1,5 +1,34 @@
 # Foundation decisions
 
+## Full league calendars · 27 December 2026
+
+The owner requested a complete home and away calendar for each division. This extends the eight-club GDD §7 prototype for new signings. Store division sizes with the roster, keep lifetime games separate from completed seasons, and use one rotating fixture list for local and remote clubs. Reverse venues for the second leg. Preserve legacy tournament dates by translating the stored week to the active season. Use rates for domestic award contributions to compare unequal schedules. See [league references and exceptions](WorldFootball.md#full-league-seasons).
+
+## Career honours and match review · 27 December 2026
+
+Main menu Match review uses the existing scenario fixtures, review seed and flags. It bypasses career persistence. No career shortcut or simulated biography is exposed. Training, story decisions, club competition and international results remain in the career calendar.
+
+Season records receive each finished fixture once through the normal commit path. International contributions use separate counters. The final league match finalises the annual award before tier movement. The ballot compares the player with one simulated standout from each of 966 top-flight clubs. Actual team totals constrain local player goals and wins. Selection uses the same season points for everyone. Below D1 only exceptional world champions can enter. Annual domestic contracts preserve the player’s personal ratings while resetting local chemistry on a move. A loan remembers the original club by its stable name and returns after season rollover. Rising Star has a separate age and performance test. Recognition survives retirement in summaries and never raises a successor's stats.
+
+
+## Academy offers · 27 December 2026
+
+A new player chooses a country before signing. Sample three different clubs from its lowest tier with a partial shuffle seeded per career and country. Persist the shortlist before confirmation. Changing country and returning cannot reroll it. The signing registers the existing national selection rules. Keep the player’s club at index zero in its division. On rollover use the actual league table in the domestic pyramid, exchange the top and bottom teams across each boundary and find the same club again. National dates never affect the club table. Keep pre-offer saves in Touchline.Academy.v1 and new careers in Touchline.Academy.Offers.v1.
+
+
+## Optional international football · 27 December 2026
+
+The owner requested the expansion described in GDD §21. Keep the compact league intact. A registered player has one national association, selected independently of the parent. The country and bracket are saved by code. A separate negative fixture seed and knockout flag prevent club results from being posted as international appearances. International dates occupy Wednesday slots. The competition does not gate club or family progression. Fictional strength bands set league depth and selection thresholds. These settings do not represent actual world rankings. Remote league tables are reconstructed on demand from stable country codes, the season and the round.
+
+
+## Academy preview and decision clock · 26 December 2026
+
+- One real-time window per pending decision. Measure from the controlled player to the closest opponent still on the pitch. The frozen match snapshot gives a stable distance. Keep the four-second ceiling from §03. The clock is independent of replay speed. This preview still freezes pending play, so it does not complete the 15% live decision model.
+- Keep ordinary shots compatible through 100%. Mark an overhit once, target outside the posts and let existing collision and restart handling run. Flight remains deterministic. Feedback at 85% is a warning, not the miss threshold.
+- Store the calendar and serialized active fixture together under Touchline.Academy.v1. A slot index guards stale bookings, and the fixture seed guards stale results. The separate preview save avoids modifying exhibition or city data. It does not replace the planned SQLite migration and recovery work.
+- The eight-club schedule uses a rotating seven-club ring and a reversed second leg. The user remains team zero for camera and controls. Seed remote results independently. Resolve calendar branches against the supplied catalogue when confirming. A successor gets a fresh profile with archived summaries and collection IDs. The limited preview skips intervening seasons.
+
+
 ## TL002-A · 25 December 2026
 
 - **Authority.** Follow the v1.0 GDD for design and §22 for scope, the bundled engineering rules for evidence, and the live v1.0 backlog for delivery. The earlier TL01 and TL-001 records describe the existing runner and host respectively. The owner requires sequential delivery of TL002-A before TL002-B.
@@ -127,3 +156,21 @@ Sample contact poses from the existing simulation tick. Let the aim panel prepar
 ## Scorer presentation · 26 December 2026
 
 Share one tick-based rig sampler between Player Studio and scored goals. The existing two-second frozen hold controls live playback. Practice uses a presentation clock because the domain is finished. Skip consumes only the remaining frozen steps in a live fixture. Store the favourite separately from roster identity and match state. These eight original solo routines are a provisional art selection under GDD §20.
+
+## Dual-thumb match playtest · 26 December 2026
+
+The owner selected staged left-stick aim and right-thumb charge for Match Centre. This experiments with a different input than the default single-gesture shot in GDD v1.0. Keep the existing decision hold and original Wide Winger drill for comparison. The first test mapped the circular rim to the goal rectangle. This saturated the corners too easily. Each axis now continues independently beyond the goal frame. Standalone practice advances its seed per attempt within a Match Centre session. Review mode retains a fixed seed. Project the reticle from the same goal-plane coordinates used by the simulation. Charge runs on unscaled presentation time. Send one command on a valid release. Keep technique IDs stable by appending Chip and LowDriven. These are trial choices, pending the career unlock system.
+
+## Shot execution and plant foot · 26 December 2026
+
+Keep the requested corner distinct from the launch resolved at contact. Sample seeded execution error once and store the resolved flight, including drag and any shortfall. Use the roster ratings for new games. The keeper follows observed flight, without reading the requested target. Test isolated shots separately from match conversion. The GDD strike model remains partially implemented.
+
+The match waits through a short presentation wind-up after the user commits. The plant leg solves for a fixed ankle while the hips pass over it. The actor follows the ball after contact unless the user steers. Match outcomes never depend on rendered bone positions.
+
+## Retargeted strike motion · 26 December 2026
+
+Sample eight joint directions at 60 Hz from each of four owner-provided takes. Convert to a common right-foot orientation, then mirror in the actor frame at playback. The upper body uses shoulder and spine directions, with independent upper arm and forearm motion. Blend the kicking thigh and shin into the original game's contact constraint. Keep the existing support-leg solve and simulated trajectory. No source rig, root translation or clip event can advance gameplay. The original Blender meshes and interchangeable faces remain intact.
+
+## Shot approaches · 26 December 2026
+
+Keep the original restart type on a launched ball. The camera and player can then distinguish live free kicks and shootout penalties after the simulation clears its restart field. The adapted hip displacement is relative to impact and mirrored with the kicking foot. Use the placed penalty approach for both penalty techniques and blend to their separate strikes. Free kicks use the drive approach. Open play uses only its final stride so a close-range finish stays responsive. The simulation does not advance while the approach plays. A restored committed shot at flight zero replays the approach without rolling another outcome.

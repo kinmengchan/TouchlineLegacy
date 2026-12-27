@@ -5,9 +5,11 @@ using UnityEngine.UIElements;
 
 namespace Touchline.Presentation
 {
-    internal sealed class MatchScreen
+    internal sealed partial class MatchScreen
     {
+        internal static bool OpenReview;
         readonly SquadRecords records=new();
+        readonly AcademySave academy;
         const string FixtureKey="Touchline.Exhibition.Active.v1";
         string fixtureId;
         const string SaveKey="Touchline.Fixture.1";
@@ -23,10 +25,10 @@ namespace Touchline.Presentation
             "Carry   /   Choose a touch and exit lane","Through   /   Choose your runner","Advantage   /   Attack before the whistle"};
         readonly VisualElement top,field,controls,panel,lobby,wrapper,review;
         readonly Button[] targets=new Button[11];
-        bool reviewing, picking, dribbling, lead;
-        int weight=2;
+        bool reviewing, picking;
         int checkedMask,flagMask;
         const int Seed=872101;
+        int nextAttempt=Seed;
         readonly Label board,clock,report;
         readonly EyeView eye;
         readonly Button skipGoal;
@@ -40,7 +42,6 @@ namespace Touchline.Presentation
         int speed=12,steer=-1,saveMinute=-1,shotX,shotY,effort=75;
         bool broadcast,paused,aiming;
         ShotMethod method;
-        Vector2 origin;
         readonly Button angle;
 
         static VisualElement Box(VisualElement parent,string style)
@@ -79,6 +80,7 @@ namespace Touchline.Presentation
             board=Text(top,"","scoreline");
             angle=Button(top,"CameraMode","3D",()=>{ broadcast=!broadcast; Render(); },"mini");
             clock=Text(wrapper,"","ticker");
+            clock.name="DecisionClock";
             field=Box(wrapper,"stadium");
             field.generateVisualContent+=Draw;
             eye=new EyeView(field,camera);
@@ -86,7 +88,7 @@ namespace Touchline.Presentation
             {
                 int slot=i;
                 targets[i]=Button(field,"Runner"+slot,(slot+1).ToString(),()=>{
-                    if(picking && !paused && game.Deliver(slot,lead,weight)) Committed();
+                    if(picking && !paused) { selected=slot; Render(); }
                 },"runner");
                 Show(targets[i],false);
             }
@@ -103,6 +105,8 @@ namespace Touchline.Presentation
             });
             field.RegisterCallback<PointerCaptureOutEvent>(e=>{if(spinId==e.pointerId) spinId=-1;});
             field.RegisterCallback<GeometryChangedEvent>(_=>Render());
+            field.Add(sight); Show(sight,false);
+            field.Add(hud); hud.StretchToParentSize();
             skipGoal=Button(field,"SkipGoal","Skip",SkipGoal,"mini");
             skipGoal.style.position=Position.Absolute;
             skipGoal.style.bottom=8; skipGoal.style.right=8;
@@ -112,7 +116,18 @@ namespace Touchline.Presentation
             panel=Box(wrapper,"sheet");
             review=Box(wrapper,"fixture-row");
             lobby=Box(root,"fixture-body");
-            Lobby();
+            if(AcademySave.Launch)
+            {
+                AcademySave.Launch=false;
+                academy=AcademySave.Load(records.sheet);
+                Start(JsonUtility.FromJson<FullMatch>(academy.fixture),true);
+            }
+            else if(OpenReview)
+            {
+                OpenReview=false;
+                Summary();
+            }
+            else Lobby();
         }
 
         void Lobby()
@@ -151,7 +166,7 @@ namespace Touchline.Presentation
                 {
                     var s=(Situation)j;
                     string badge=(flagMask&(1<<j))!=0 ? "!  " : (checkedMask&(1<<j))!=0 ? "+  " : "";
-                    Button(row,s.ToString(),badge+Titles[j],()=>Start(FullMatch.Start(Seed,s)));
+                    Button(row,s.ToString(),badge+Titles[j],()=>Start(FullMatch.Start(nextAttempt++,s)));
                 }
             }
             var links=Box(card,"fixture-row");
@@ -161,7 +176,7 @@ namespace Touchline.Presentation
 
         bool studio,face,running;
         EyeView.Expression expression,nextExpression;
-        float intensity,windup,goalSeconds;
+        float intensity,windup,goalSeconds,contactLead;
         float turn,spinStart,startAngle,seconds;
         int studioSlot,spinId=-1;
         readonly System.Collections.Generic.Stack<string> undoLooks=new();
@@ -261,6 +276,7 @@ namespace Touchline.Presentation
         void Studio(int slot)
         {
             preview=-1;
+            Show(hud,false); Show(sight,false);
             studio=true; studioSlot=slot;
             Show(lobby,false); Show(wrapper,true); Show(top,false);
             Show(panel,false); Show(review,false); Show(controls,true);
@@ -344,7 +360,7 @@ namespace Touchline.Presentation
         {
             void Begin()
             {
-                var match=FullMatch.Start(Seed);
+                var match=FullMatch.Start(Seed+records.ledger.history.Count);
                 match.keyMoments=key;
                 Start(match);
             }
@@ -364,8 +380,12 @@ namespace Touchline.Presentation
             var scroll=new ScrollView(ScrollViewMode.Vertical);
             lobby.Add(scroll);
             var card=Box(scroll,"fixture-card");
-            Text(card,"REVIEW NOTES","mast");
-            Text(card,"Tap a situation to retry. Marks stay on this device.","description");
+            Text(card,"MATCH REVIEW","mast");
+            Text(card,"Pick a scenario. Retry keeps the same setup. Flag saves a note on this device. Career progress is unchanged.","description");
+            Button(card,"FirstReview","Start all 18",()=>{
+                reviewing=true; Start(FullMatch.Start(Seed,Situation.OneOnOne));
+            },"primary");
+            Button(card,"ReviewExit","Main menu",()=>navigate("MainMenu"),"quiet");
             for(int i=1;i<Titles.Length;i++)
             {
                 var scenario=(Situation)i;
@@ -397,11 +417,20 @@ namespace Touchline.Presentation
                 fixtureId=resume ? PlayerPrefs.GetString(FixtureKey,"") : "";
                 if(fixtureId.Length==0) fixtureId=Guid.NewGuid().ToString("N");
             }
-            windup=goalSeconds=0; game=match;
+            windup=goalSeconds=contactLead=0; game=match;
+            if(!resume)
+            {
+                var ratings=records.roster[FullMatch.User].ratings;
+                game.finishing=ratings[4]; game.balance=ratings[12]; game.composure=ratings[18];
+            }
             if(game.celebrate) SelectGoalMove();
+            else if(resume && game.shot && game.flight==0 && game.lastKicker==FullMatch.User &&
+                game.lastMove==MatchAction.Shoot && !game.delegated)
+                contactLead=EyeView.ApproachTicks(game.launchRestart);
             game.steerX=game.steerY=0; steer=-1;
             speed=game.Practice ? 1 : game.delegated ? 240 : game.keyMoments ? 48 : 12;
-            paused=broadcast=aiming=picking=dribbling=false;
+            paused=broadcast=aiming=picking=false;
+            if(game.pending && game.shotSelected) { aiming=true; intent=MatchAction.Shoot; }
             method=ShotMethod.Normal; effort=75; shotX=shotY=0;
             review.Clear();
             Show(review,reviewing);
@@ -420,6 +449,20 @@ namespace Touchline.Presentation
         void Save()
         {
             if(game==null || game.Practice) return;
+            if(academy!=null)
+            {
+                if(game.finished)
+                {
+                    var nations=academy.week.Round+1==academy.week.SeasonGames && !game.knockout ?
+                        JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).nations : null;
+                    if(!academy.week.Complete(game,nations)) return;
+                    academy.fixture="";
+                }
+                else academy.fixture=JsonUtility.ToJson(game);
+                academy.Store();
+                saveMinute=game.Minute;
+                return;
+            }
             if(game.finished)
             {
                 records.Finish(game,fixtureId);
@@ -438,6 +481,7 @@ namespace Touchline.Presentation
         public void Pause()
         {
             if(game==null || game.finished || game.interval) return;
+            if(ChargingShot) ReleaseKick();
             StopSteering();
             Save(); paused=true; BuildControls(); Render();
         }
@@ -454,175 +498,38 @@ namespace Touchline.Presentation
 
         void Committed()
         {
-            windup=0; aiming=picking=dribbling=false; budget=0; Save(); BuildControls(); Render();
+            contactLead=game.owner<0 && game.lastKicker==FullMatch.User && !game.loose &&
+                game.lastMove!=MatchAction.Head ?
+                (game.shot || game.launchRestart==Restart.FreeKick ? EyeView.ApproachTicks(game.launchRestart) : 10) : 0;
+            windup=0; aiming=picking=false; budget=0; Save(); BuildControls(); Render();
         }
 
         void Back()
         {
-            aiming=picking=dribbling=false; shotX=shotY=0;
+            aiming=picking=false; shotX=shotY=0; windup=0; effort=75; method=ShotMethod.Normal;
             BuildControls(); Render();
-        }
-
-        void PassMenu()
-        {
-            Text(controls,lead ? "LEAD A RUNNER    /    5.2 m ahead" : "PASS TO FEET    /    Select a teammate","kicker");
-            var options=new System.Collections.Generic.List<int>();
-            for(int i=0;i<11;i++) if(game.CanTarget(i)) options.Add(i);
-            options.Sort((a,b)=>game.GapTo(a).CompareTo(game.GapTo(b)));
-            for(int i=0;i<options.Count;i+=3)
-            {
-                var row=Box(controls,"fixture-row");
-                for(int j=i;j<i+3 && j<options.Count;j++)
-                {
-                    int slot=options[j];
-                    int dx=(game.squad[slot].x-game.x)*game.Direction(0);
-                    string lane=dx< -2200 ? "L" : dx>2200 ? "R" : "C";
-                    Button(row,"Target"+slot,$"#{slot+1}  {lane}  {game.GapTo(slot)/1000}m",()=>{
-                        if(game.Deliver(slot,lead,weight)) Committed();
-                    },"third");
-                }
-            }
-            var pace=Box(controls,"fixture-row");
-            for(int i=1;i<=3;i++)
-            {
-                int n=i;
-                Button(pace,"Weight"+n,n==1 ? "Soft" : n==2 ? "Normal" : "Driven",()=>{weight=n; BuildControls();},weight==n ? "chosen" : "third");
-            }
-            Button(controls,"CancelPass","Back",Back,"quiet");
-        }
-
-        void TouchMenu()
-        {
-            Text(controls,"EXIT LANE    /    Facing their goal","kicker");
-            void Lane(MatchAction action,string title)
-            {
-                var row=Box(controls,"fixture-row");
-                for(int i=-1;i<=1;i++)
-                {
-                    int dir=i;
-                    if(action==MatchAction.Feint && i==0) continue;
-                    string label=dir<0 ? "‹ "+title : dir>0 ? title+" ›" : title+" ↑";
-                    Button(row,action.ToString()+dir,label,()=>{
-                        if(game.Choose(action,dir*850,800)) Committed();
-                    },action==MatchAction.Feint ? "nav" : "third");
-                }
-            }
-            Lane(MatchAction.Carry,"Close");
-            Lane(MatchAction.Push,"Push");
-            Lane(MatchAction.Feint,"Feint");
-            Button(controls,"CancelTouch","Back",Back,"quiet");
-        }
-
-        void PlayControls()
-        {
-            var row=Box(controls,"fixture-row");
-            var pad=Text(row,"DRAG   /   RUN","steering");
-            pad.RegisterCallback<PointerDownEvent>(e=>{
-                if (steer>=0 || game==null || game.delegated) return;
-                steer=e.pointerId; origin=e.position;
-                pad.CapturePointer(steer);
-            });
-            pad.RegisterCallback<PointerMoveEvent>(e=>{
-                if (steer!=e.pointerId || game==null) return;
-                var v=Vector2.ClampMagnitude(((Vector2)e.position-origin)/35,1);
-                game.steerX=(int)(v.x*1000); game.steerY=(int)(-v.y*1000);
-            });
-            pad.RegisterCallback<PointerUpEvent>(e=>{if(steer==e.pointerId) StopSteering();});
-            pad.RegisterCallback<PointerCaptureOutEvent>(e=>{if(steer==e.pointerId) StopSteering();});
-            pad.RegisterCallback<PointerCancelEvent>(e=>{if(steer==e.pointerId) StopSteering();});
-            Button(row,"Signal","CALL",()=>game.Call(),"third");
-            Button(row,"Rate",speed+"x",()=>{
-                speed=speed==1 ? 4 : speed==4 ? 12 : speed==12 ? 48 : 1;
-                game.delegated=false;
-                BuildControls();
-            },"third");
-            if(!game.Manual) { pad.SetEnabled(false); row.Q<Button>("Signal").SetEnabled(false); }
-            if(game.Practice)
-            {
-                if(!reviewing) Button(controls,"ResetPlay","Restart situation",()=>Start(FullMatch.Start(game.seed,game.scenario)),"quiet");
-            }
-            else Button(controls,"Simulate",game.delegated ? "Take control" : "Simulate to interval",()=>{
-                game.delegated=!game.delegated; speed=game.delegated ? 240 : 12;
-                BuildControls();
-            },"quiet");
-        }
-
-        void StrikeControls()
-        {
-            Text(controls,"PICK A TARGET     /     "+method.ToString().ToUpperInvariant()+"   "+effort+"%","kicker");
-            for(int y=1;y>=-1;y--)
-            {
-                var row=Box(controls,"fixture-row");
-                for(int x=-1;x<=1;x++)
-                {
-                    int dx=x*850,dy=y*1000;
-                    Button(row,"Aim"+x+"_"+y,shotX==dx && shotY==dy ? "●" : "·",()=>{
-                        shotX=dx; shotY=dy; BuildControls();
-                    },shotX==dx && shotY==dy ? "chosen" : "target");
-                }
-            }
-            var adjust=Box(controls,"fixture-row");
-            Button(adjust,"Reduce","- 5%",()=>{ effort=Math.Max(25,effort-5); BuildControls(); },"third");
-            Button(adjust,"Style",method.ToString(),()=>{method=(ShotMethod)(((int)method+1)%4); BuildControls();},"third");
-            Button(adjust,"Increase","+ 5%",()=>{effort=Math.Min(100,effort+5); BuildControls();},"third");
-            var commit=Box(controls,"fixture-row");
-            Button(commit,"Change","Back",()=>{ aiming=false; BuildControls(); });
-            Button(commit,"Strike","STRIKE",()=>Resolve(MatchAction.Shoot),"gold");
-        }
-
-        void Decisions()
-        {
-            if(aiming) { StrikeControls(); return; }
-            if(picking) { PassMenu(); return; }
-            if(dribbling) { TouchMenu(); return; }
-            void Pair(MatchAction a,MatchAction b)
-            {
-                var row=Box(controls,"fixture-row");
-                void Choose(MatchAction action)
-                {
-                    if(action==MatchAction.Pass || action==MatchAction.Through)
-                    {
-                        lead=action==MatchAction.Through; picking=true; weight=2; BuildControls(); Render();
-                    }
-                    else if(action==MatchAction.Carry) { dribbling=true; BuildControls(); Render(); }
-                    else Resolve(action);
-                }
-                Button(row,a.ToString(),a.ToString(),()=>Choose(a));
-                Button(row,b.ToString(),b.ToString(),()=>Choose(b));
-            }
-            if(game.defending)
-            {
-                var row=Box(controls,"fixture-row");
-                Button(row,"Contain","Jockey",()=>Resolve(MatchAction.Contain));
-                Button(row,"Tackle","Tackle",()=>Resolve(MatchAction.Tackle));
-                Pair(MatchAction.Screen,MatchAction.Recover);
-                Text(controls,$"Gap  {game.ChallengeGap/1000f:0.0} m    /    Screen the keeper or recover goal-side","description");
-                return;
-            }
-            if(!game.inAir && game.restart!=Restart.Indirect && game.restart!=Restart.Throw && game.restart!=Restart.Corner)
-                Button(controls,"Shoot","SHOOT    /    AIM",()=>{ aiming=true; BuildControls(); },"primary");
-            if(game.restart==Restart.Penalty) return;
-            if(game.inAir)
-            {
-                Pair(MatchAction.Head,MatchAction.Cushion);
-                Pair(MatchAction.Pass,MatchAction.Clear);
-                return;
-            }
-            Pair(MatchAction.Pass,MatchAction.Through);
-            if(game.restart==Restart.Throw) return;
-            if(game.restart==Restart.None) Pair(MatchAction.Carry,MatchAction.Shield);
-            if(game.restart==Restart.None || game.restart==Restart.Corner || game.restart==Restart.FreeKick) Pair(MatchAction.Low,MatchAction.Loft);
-            Pair(MatchAction.Cutback,MatchAction.Clear);
         }
 
         void BuildControls()
         {
             StopSteering();
-            controls.Clear(); panel.Clear();
+            chargeId=-1; defenceSteps=0; eye.Shoulder=0; game.sprinting=false;
+            direction=Vector2.zero; leftLook=rightLook=null;
+            hud.Clear(); controls.Clear(); panel.Clear();
             bool modal=paused || game.finished || game.interval;
-            Show(panel,modal); Show(controls,!modal);
+            Show(panel,modal); Show(controls,false); Show(hud,!modal);
             if(!modal)
             {
+                if(!aiming && !picking)
+                {
+                    foreach(int side in new[]{-1,1})
+                    {
+                        var glance=Text(hud,side<0 ? "‹‹" : "››","glance");
+                        if(side<0) { leftLook=glance; glance.style.left=8; }
+                        else { rightLook=glance; glance.style.right=8; }
+                        Hold(glance,held=>eye.Shoulder=held ? side : 0);
+                    }
+                }
                 if(game.pending) Decisions();
                 else PlayControls();
                 return;
@@ -651,10 +558,14 @@ namespace Touchline.Presentation
                         ()=>{game.requestChange=!game.requestChange; Save(); BuildControls();},"quiet");
                 Button(panel,"ResumeHalf",game.requestChange ? "Watch second half" : "Second half",()=>{game.NextHalf(); Save(); BuildControls(); Render();},"primary");
             }
-            else if(game.finished)
-                Button(panel,"Again","Play again",()=>Start(FullMatch.Start(game.seed,game.scenario)),"primary");
-            else Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
-            Button(panel,"Lobby","Match centre",()=>{Save(); Lobby();},"quiet");
+            else if(game.finished && academy==null)
+                Button(panel,"Again","Play again",()=>Start(FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
+            else if(!game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
+            if(reviewing && academy==null) Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
+            if(academy==null) Button(panel,"Lobby","Match centre",()=>{Save(); Lobby();},"quiet");
+            else Button(panel,"BackToWeek","Return to academy",()=>{
+                Save(); AcademySave.Return=true; navigate("MainMenu");
+            },"primary");
         }
 
         public void Advance(float dt)
@@ -677,8 +588,31 @@ namespace Touchline.Presentation
                 return;
             }
             if(game==null || paused || game.finished || game.interval) return;
+            if(contactLead>0)
+            {
+                contactLead=Mathf.Max(0,contactLead-dt*FullMatch.Hz);
+                Render();
+                return;
+            }
             if(game.pending)
             {
+                game.decisionElapsed+=dt;
+                if(chargeId>=0)
+                {
+                    charging+=dt;
+                    if(ChargingShot && charging>1.000001)
+                    {
+                        effort=FullMatch.MaxPower+1;
+                        ReleaseKick();
+                        return;
+                    }
+                    effort=Mathf.Clamp(Mathf.RoundToInt((float)charging*100),1,FullMatch.MaxPower);
+                }
+                if(game.decisionElapsed+0.000001>=game.DecisionSeconds)
+                {
+                    if(game.Timeout()) Committed();
+                    return;
+                }
                 windup=Mathf.MoveTowards(windup,aiming ? 1 : 0,dt*5);
                 Render();
                 return;
@@ -696,9 +630,13 @@ namespace Touchline.Presentation
             budget+=Math.Min(.1f,dt)*FullMatch.Hz*(close || steer>=0 ? 1 : speed);
             int steps=Math.Min(1800,(int)budget);
             budget-=steps;
+            bool simulating=academy!=null && game.delegated;
+            if(simulating) steps=1800;
             while(steps-->0)
             {
                 game.Step();
+                if(simulating && game.interval) game.NextHalf();
+                if(defenceSteps>0 && --defenceSteps==0 && steer<0) StopSteering();
                 if(game.celebrate && !game.delegated)
                 {
                     SelectGoalMove();
@@ -716,7 +654,7 @@ namespace Touchline.Presentation
         }
 
 #if UNITY_EDITOR
-        internal void RenderMotionSample(FullMatch sample) => eye.ShowFixture(sample,false);
+        internal void RenderMotionSample(FullMatch sample,float leadTicks) => eye.ShowFixture(sample,false,leadTicks:leadTicks);
 #endif
         void Render()
         {
@@ -728,10 +666,14 @@ namespace Touchline.Presentation
             }
             if(game==null) return;
             int[] goals=game.penalties ? game.penGoals : game.goals;
-            board.text=$"GLA     {goals[0]}   -   {goals[1]}     KIL";
-            string time=game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
+            string opponent=game.TeamCode(1);
+            string home=game.TeamCode(0);
+            board.text=$"{home}     {goals[0]}   -   {goals[1]}     {opponent}";
+            string time=game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
                 $"{game.period}H   {game.Minute:00}:{game.periodTick/60%60:00}"+(game.added>0 ? " +"+game.added/3600 : "");
-            clock.text=time+"     /     "+(game.finished ? "END" : game.interval ? "BREAK" : game.pending ? "DECIDE" : game.delegated ? "SIMULATING" : game.loose ? "LOOSE BALL" : game.team==1 ? "DEFEND" : game.Direction(0)>0 ? "ATTACK ↑" : "ATTACK ↓");
+            double remaining=game.pending ? Math.Max(0,game.DecisionSeconds-game.decisionElapsed) : 0;
+            clock.EnableInClassList("urgent",game.pending && remaining<=1);
+            clock.text=time+"     /     "+(game.finished ? "END" : game.interval ? "BREAK" : game.pending ? $"DECIDE   {Math.Ceiling(remaining*10)/10:0.0}s" : game.delegated ? "SIMULATING" : game.loose ? "LOOSE BALL" : game.team==1 ? "DEFEND" : game.Direction(0)>0 ? "ATTACK ↑" : "ATTACK ↓");
             report.text=game.pending ? game.defending ? "Stop the runner" : game.inAir ? "Aerial contact" :
                 game.restart!=Restart.None ? game.restart.ToString()+"   /   No. 7" : "No. 7   /   Choose your move" : game.news;
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
@@ -744,21 +686,26 @@ namespace Touchline.Presentation
             if(game.Advantage) report.text="ADVANTAGE    /    "+((game.advantageUntil-game.tick)/60f).ToString("0.0")+" s";
             if(!game.Manual && !game.finished) report.text=game.OnPitch ? "SENT OFF    /    Watching" : "SUBSTITUTED    /    Watching";
             if(game.pending && game.news=="Advantage recalled") report.text="ADVANTAGE RECALLED    /    Free kick";
-            if(picking) report.text="L   Left     /     C   Centre     /     R   Right";
-            if(dribbling) report.text="Push for distance    /    Feint to change direction";
+
+
             if (game.pending && game.penalties) report.text="Your kick   /   Round "+(game.penKicks[0]+1);
+            if(contactLead>0 && game.shot) report.text=game.overhit ? "OVERHIT    /    WIDE" : contactLead>10 ? "RUN-UP" : "STRIKE";
             bool player=game.celebrate && !game.delegated || game.pending || game.DefensiveView && !game.delegated || game.scenario==Situation.Rebound || !game.delegated && (game.loose || game.owner<0 && game.lastKicker==FullMatch.User ||
                 game.owner==FullMatch.User && game.carryUntil>game.tick);
             bool live=player || broadcast!=game.Practice;
+            angle.SetEnabled(!aiming && !picking);
             angle.text=player ? (broadcast ? "BACK" : "WIDE") : live ? "2D" : "3D";
             if(live && field.contentRect.width>0 && field.contentRect.height>0)
-                eye.ShowFixture(game,!player || broadcast || picking,windup,method,effort,goalSeconds,goalMove,reduced);
+                eye.ShowFixture(game,!player || broadcast || picking,windup,method,effort,goalSeconds,goalMove,reduced,contactLead);
             else eye.Hide();
+            Show(hud,!paused && !game.finished && !game.interval && !game.celebrate && contactLead<=0);
+            DrawPad();
             for(int i=0;i<targets.Length;i++)
             {
                 bool visible=picking && !paused && eye.Active && game.CanTarget(i);
                 if(visible)
                 {
+                    targets[i].EnableInClassList("equipped",i==selected);
                     Vector3 v=eye.PlayerPoint(i);
                     float x=v.x*field.contentRect.width, y=(1-v.y)*field.contentRect.height;
                     visible=v.z>0 && x>18 && x<field.contentRect.width-18 && y>32 && y<field.contentRect.height;
@@ -774,6 +721,7 @@ namespace Touchline.Presentation
             if(game==null || eye.Active) return;
             var p=ctx.painter2D;
             float w=field.contentRect.width,h=field.contentRect.height;
+            if(!paused && !game.finished && !game.interval) h=Mathf.Max(1,h-159);
             float scale=Mathf.Min(w/72,h/108);
             Vector2 Pos(float x,float y)=>new Vector2(w/2+x*scale,h/2-y*scale);
             void Line(float x,float y,float x2,float y2)

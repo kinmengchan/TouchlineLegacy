@@ -4,7 +4,7 @@ using static Touchline.Domain.Meeting;
 namespace Touchline.Domain
 {
     public enum FirstAction { None, Touch, Pass, Shoot, Dribble, Shield }
-    public enum ShotMethod { Normal, Power, Finesse, Trivela }
+    public enum ShotMethod { Normal, Power, Finesse, Trivela, Chip, LowDriven }
     public enum ShotStage { None, Aiming, Cancelled, Queued, Late, Interrupted, Struck }
     public enum Boot { Auto, Left, Right }
 

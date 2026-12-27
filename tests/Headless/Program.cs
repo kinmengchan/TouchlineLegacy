@@ -2,6 +2,62 @@ using System.Text.Json;
 using Touchline.Domain;
 using Touchline.Gameplay;
 
+// Compare repeatable season profiles against all simulated top-flight standouts.
+if (args.Contains("--award-sweep"))
+{
+    var field=JsonSerializer.Deserialize<Nation[]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")),
+        new JsonSerializerOptions { IncludeFields=true })!;
+    foreach(var profile in new[] {
+        ("Third tier champion",3,3,95,18,12,true),
+        ("Developing champion",1,1,85,12,10,true),
+        ("Elite starter",1,3,78,6,7,false),
+        ("Elite champion",1,3,90,14,11,true),
+        ("Elite exceptional",1,3,97,18,13,true)
+    })
+    {
+        int won=0, finalists=0, nominated=0;
+        for(int season=2026;season<2050;season++)
+        {
+            var entry=new SeasonRecord {year=season,club="Reference XI",games=14,
+                tier=profile.Item2,strength=profile.Item3,ratingTotal=14*profile.Item4,
+                goals=profile.Item5,wins=profile.Item6,leagueTitle=profile.Item7};
+            entry.Vote(new AcademyWeek(),field);
+            if(entry.fieldSize!=field.Sum(n=>n.sizes[0])) throw new InvalidOperationException("Incomplete world ballot");
+            if(entry.rank>0) nominated++;
+            if(entry.rank is >0 and <=5) finalists++;
+            if(entry.rank==1) won++;
+        }
+        Console.WriteLine($"{profile.Item1}: {nominated}/24 eligible, {finalists} top five, {won} wins");
+    }
+    return;
+}
+
+// Fixed setup, no defenders other than the keeper. Compare execution, not team tactics.
+if (args.Contains("--shot-sweep"))
+{
+    foreach (var style in new[] { ShotMethod.Normal, ShotMethod.Power })
+    foreach (int metres in new[] { 12, 18, 25, 32, 40, 55 })
+    {
+        int scored=0, missed=0, stopped=0, shortBall=0;
+        for (int seed=872101;seed<872301;seed++)
+        {
+            var test=FullMatch.Start(seed,Situation.Finish);
+            for (int i=0;i<22;i++) if (i!=FullMatch.User && i!=11) test.cards[i]=2;
+            test.x=test.squad[FullMatch.User].x=0;
+            test.y=test.squad[FullMatch.User].y=52111-metres*1000;
+            Check(test.Choose(MatchAction.Shoot,850,1000,100,style),"shot accepted");
+            for (int tick=0;tick<600 && test.shot;tick++) test.Step();
+            scored+=test.goals[0];
+            if (test.keeperOutcome==KeeperOutcome.Wide) missed++;
+            else if (test.catches+test.parries>0) stopped++;
+            else if (test.underhit) shortBall++;
+        }
+        Check(scored+missed+stopped+shortBall==200,"all shots resolved");
+        Console.WriteLine($"{style} {metres}m {scored} goals {missed} misses {stopped} stops {shortBall} short");
+    }
+    return;
+}
+
 static JsonElement Read(string name) =>
     JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name + ".json")));
 

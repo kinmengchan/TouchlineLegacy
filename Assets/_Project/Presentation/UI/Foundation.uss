@@ -301,6 +301,7 @@
 .fixture .quiet { background-color: #092740; color: #27e2d1; }
 .fixture .mini { width: 54px; margin: 6px; }
 .fixture .scoreline { font-size: 22px; }
+.fixture .ticker.urgent { background-color: #ad2638; color: white; }
 .fixture .ticker { font-size: 13px; background-color: #0d354b; color: #21ddda; height: 29px; }
 .fixture .stadium { flex-grow: 1; overflow: hidden; background-color: #095042; }
 .fixture .news { height: 34px; font-size: 14px; color: #ffcf55; }
@@ -319,7 +320,6 @@
 .fixture .flagged, .fixture #Flag { background-color: #472939; color: #ffb391; }
 .fixture #Next { background-color: #00e7cf; color: #041930; }
 .fixture #Key { background-color: #165f69; }
-.fixture #Shoot { height: 42px; }
 .fixture .match-controls .nav { height: 41px; }
 .fixture .news { font-size: 13px; }
 
@@ -341,3 +341,53 @@
 .fixture .kit-active { background-color: #30e7cf; color: #041728; }
 
 .fixture .match-controls .save-look { width: 49%; background-color: #30e7cf; color: #041728; }
+
+.fixture .stick, .fixture .touch-disc, .fixture .disc, .fixture .charge, .fixture .chip, .fixture .sprint, .fixture .glance {
+    position: absolute;
+    background-color: rgba(3, 25, 48, .82);
+    color: white;
+    border-width: 2px;
+    border-color: rgba(224, 252, 255, .82);
+    border-radius: 64px;
+    margin: 0;
+    font-size: 13px;
+    -unity-font-style: bold-and-italic;
+}
+.fixture .stick {
+    left: 10px; bottom: 12px; width: 116px; height: 116px;
+    background-color: rgba(9, 36, 55, .32);
+}
+.fixture .knob {
+    position: absolute; top: 38px; left: 38px; width: 36px; height: 36px;
+    border-radius: 20px; border-width: 2px; border-color: white;
+    background-color: rgba(213, 244, 249, .68);
+}
+.fixture .chip { width: 64px; height: 37px; border-width: 1px; border-radius: 13px; font-size: 12px; }
+.fixture .charge { right: 12px; bottom: 9px; width: 110px; height: 110px; font-size: 18px; }
+.fixture .sprint { right: 111px; bottom: 22px; width: 66px; height: 66px; }
+.fixture .glance { top: 52px; width: 44px; height: 44px; font-size: 28px; border-width: 0; background-color: rgba(3,25,48,.4); }
+.fixture #GoalSight {
+    position: absolute; width: 20px; height: 20px; border-radius: 10px;
+    border-width: 3px; border-color: #ffdf40; background-color: rgba(8, 28, 48, .55);
+}
+.fixture .equipped, .fixture .disc:active, .fixture .sprint:active { background-color: #4cf5d8; color: #051d2d; border-color: white; }
+
+.fixture .touch-disc { right: 12px; bottom: 12px; width: 98px; height: 98px; font-size: 18px; }
+.fixture .extras {
+    position: absolute; left: 6px; right: 6px; top: 6px;
+    flex-direction: row; justify-content: center;
+}
+.fixture .option {
+    width: 19%; max-width: 80px; height: 38px; font-size: 12px; margin: 0 1px;
+    color: white; background-color: rgba(3,25,48,.75); border-radius: 12px;
+}
+.fixture #GoalSight.outside { border-color: #ff6151; }
+
+.academy { width: 100%; height: 100%; }
+.academy ScrollView { flex-grow: 1; }
+.academy-photo { height: 126px; margin-top: 12px; border-radius: 12px; overflow: hidden; }
+.academy .academy-title { font-size: 24px; -unity-font-style: bold-and-italic; margin-top: 5px; }
+.academy .week-strip { flex-direction: row; justify-content: space-between; margin: 12px 0; }
+.academy .week-strip Label { width: 13%; height: 32px; border-radius: 5px; background-color: #10304b; -unity-text-align: middle-center; color: #9ccae5; -unity-font-style: bold; }
+.academy .week-strip Label.today { background-color: #00ebd9; color: #03152a; }
+.academy .city-job { margin: 5px 0; }

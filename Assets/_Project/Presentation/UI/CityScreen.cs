@@ -8,7 +8,8 @@ namespace Touchline.Presentation
     internal sealed class CityScreen
     {
         const string SaveKey = "Touchline.AfterHours.Preview.v1";
-        const int PlayerAge = 25;
+        readonly AcademySave career;
+        int PlayerAge => career?.week.Age ?? 25;
         readonly CityPack pack;
         readonly CitySession session;
         readonly VisualElement page = new() { name = "City" };
@@ -20,11 +21,12 @@ namespace Touchline.Presentation
         internal static CitySession ReadSession() => PlayerPrefs.HasKey(SaveKey)
             ? JsonUtility.FromJson<CitySession>(PlayerPrefs.GetString(SaveKey)) : new CitySession();
 
-        public CityScreen(VisualElement root, Action exit)
+        public CityScreen(VisualElement root, Action exit,AcademySave career=null)
         {
             this.exit = exit;
             pack = JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
-            session = ReadSession();
+            this.career=career;
+            session = career?.week.city ?? ReadSession();
             page.style.width = Length.Percent(100);
             page.style.flexGrow = 1;
             page.style.height = Length.Percent(100);
@@ -35,7 +37,7 @@ namespace Touchline.Presentation
             page.Add(scroll);
             content.AddToClassList("city-content");
             scroll.Add(content);
-            var back = Button(page,"ExitCity","<   Main menu",() => { page.RemoveFromHierarchy(); exit(); });
+            var back = Button(page,"ExitCity",career==null ? "<   Main menu" : "<   Back to the week",() => { page.RemoveFromHierarchy(); exit(); });
             back.AddToClassList("city-exit");
             Browse();
         }
@@ -79,7 +81,7 @@ namespace Touchline.Presentation
             var hero = new Image { image = Resources.Load<Texture2D>("Glasswater/City"), scaleMode = ScaleMode.ScaleAndCrop };
             hero.AddToClassList("city-hero");
             content.Add(hero);
-            Text(content,"GLASSWATER    /    STORY PREVIEW    •    AGE 25","city-meta");
+            Text(content,career==null ? "GLASSWATER    /    STORY PREVIEW    •    AGE 25" : $"ONE EVENING    /    AGE {PlayerAge}","city-meta");
             Text(content,"AFTER HOURS","city-title");
             var tabs = new VisualElement();
             tabs.AddToClassList("city-tabs");
@@ -107,6 +109,7 @@ namespace Touchline.Presentation
             Clear();
             var s = session.Find(p.id);
             int revision = session.revision;
+            int slot=career?.week.slot ?? -1;
             var rules = pack.rules;
             Button(content,"Directory","<   Glasswater",Browse).AddToClassList("city-back");
             var photo = Portrait(p);
@@ -122,6 +125,13 @@ namespace Touchline.Presentation
                 if (!s.CanChoose(p,PlayerAge,session.Single,choice)) return;
                 Button(content,choice.ToString(),title,() =>
                 {
+                    if(career!=null)
+                    {
+                        if(!career.week.Meet(slot,p,revision,choice)) return;
+                        career.Store();
+                        page.RemoveFromHierarchy(); exit();
+                        return;
+                    }
                     if (!session.Commit(p,PlayerAge,revision,choice)) return;
                     PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(session));
                     PlayerPrefs.Save();
@@ -139,6 +149,7 @@ namespace Touchline.Presentation
                 else Beat(first+" saves a seat for you next Saturday. The two of you have a new tradition.");
                 Text(content,"END OF THIS STORY","city-meta");
                 Button(content,"ContinueCity","Meet someone else",Browse);
+                if(career!=null) return;
                 Button(content,"ReplayCity","Replay this story",() =>
                 {
                     Button(content,"ConfirmReplay","Reset only this preview relationship?",() =>
@@ -162,7 +173,7 @@ namespace Touchline.Presentation
                     break;
                 case 1:
                     Beat((s.decisions[0] == Connection.Cooperate ? p.one : p.two)+"\n\n"+p.outing);
-                    if (p.romance && session.Single)
+                    if (p.romance && session.Single && PlayerAge>=18 && p.age>=18)
                     {
                         Beat("“I'd like this to be a date, if you would too.”");
                         Option("Yes, let's make it a date",Connection.Date);
@@ -171,7 +182,7 @@ namespace Touchline.Presentation
                     Option("Make it a friendly competition",Connection.Challenge);
                     break;
                 case 2:
-                    Beat("Three months later\n\n"+p.plan);
+                    Beat(career==null ? "Three months later\n\n"+p.plan : p.plan);
                     Option(p.promise,Connection.Cooperate);
                     Option(p.alternative,Connection.Meet);
                     break;
@@ -192,7 +203,7 @@ namespace Touchline.Presentation
                     }
                     break;
                 case 4:
-                    Beat("Two seasons later\n\n"+p.future+"\n\n“You know, I'd love to marry you. How do you feel?”");
+                    Beat((career==null ? "Two seasons later\n\n" : "")+p.future+"\n\n“You know, I'd love to marry you. How do you feel?”");
                     Option("Plan our wedding together",Connection.Marry);
                     Option("Stay together without marrying",Connection.Wait);
                     break;

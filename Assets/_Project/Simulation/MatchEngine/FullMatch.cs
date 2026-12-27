@@ -43,12 +43,14 @@ namespace Touchline.Domain
         public int keeperIndex,keeperSide,saveTick,parries,catches;
         public int decisions,completed,tackles,losses,scored,stoppages,eventCount,callUntil,carryUntil;
         public int steerX,steerY,carryX,carryY,hold,shotSide,shotPower=75,shotLevel,duelUntil;
+        public bool knockout;
         public bool pending,defending,finished,interval,shot,shield,delegated,penalties,celebrate,inAir,exempt;
         public string news;
         public Situation scenario;
-        public Restart restart;
+        public Restart restart,launchRestart;
         public MatchAction lastMove;
         public ShotMethod method;
+        public bool chipped;
         public int Direction(int side) => (period==1 ? 1 : -1)*(side==0 ? 1 : -1);
         public int Minute => (period-1)*45+periodTick/(60*Hz);
         public int Rating => Math.Clamp(60+Math.Min(10,completed)+Math.Min(8,2*tackles+screens+delays)+9*scored-2*losses-Math.Min(6,missedPokes),10,100);
@@ -61,13 +63,24 @@ namespace Touchline.Domain
             return (int)((uint)random>>8)%count;
         }
 
-        public static FullMatch Start(int seed,Situation scenario=Situation.League)
+        public string TeamCode(int side)
         {
-            var m=new FullMatch { seed=seed,random=seed,scenario=scenario };
+            string name=squad[side*11].team;
+            // Domestic names share a district. Use the neighbourhood and club suffix.
+            int first=name.IndexOf(' '),last=name.LastIndexOf(' ');
+            if(first>=0 && last>first+2 && last+1<name.Length)
+                return (name.Substring(first+1,2)+(name.EndsWith(" Stars",StringComparison.Ordinal) ? 'T' : name[last+1])).ToUpperInvariant();
+            return name.Substring(0,Math.Min(3,name.Length)).ToUpperInvariant();
+        }
+
+        public bool awayFixture;
+        public static FullMatch Start(int seed,Situation scenario=Situation.League,bool awayFixture=false)
+        {
+            var m=new FullMatch { seed=seed,random=seed,scenario=scenario,awayFixture=awayFixture };
             for(int i=0;i<22;i++)
                 m.squad[i]=new BreakActor { id=i+1, team=i<11 ? "Glasswater":"Kilnbridge",
                     foot=i%4==2 ? "L":"R" };
-            m.Kickoff(0);
+            m.Kickoff(awayFixture ? 1 : 0);
             if (m.Practice) m.Prepare();
             return m;
         }
@@ -201,7 +214,7 @@ namespace Touchline.Domain
             if (!interval) return;
             interval=false; period=2; periodTick=stoppages=added=0;
             Substitute(0,true); Substitute(1,true);
-            Kickoff(1);
+            Kickoff(awayFixture ? 0 : 1);
         }
         void Substitute(int side,bool atBreak)
         {
@@ -272,6 +285,34 @@ namespace Touchline.Domain
             return choice<0 ? team*11 : choice;
         }
 
+        // Real decision time is separate from the accelerated fixture clock.
+        public const int MaxPower=100;
+        const int TightGap=1000, ClearGap=10000, TightTenths=16, ClearTenths=40;
+        public double decisionElapsed;
+        public bool shotSelected;
+        public double DecisionSeconds
+        {
+            get
+            {
+                if(restart!=Restart.None) return ClearTenths/10.0;
+                int gap=ClearGap;
+                for(int i=11;i<22;i++)
+                    if(cards[i]<2) gap=Math.Min(gap,Distance(At(squad[User]),At(squad[i])));
+                int scaled=Math.Max(0,gap-TightGap)*(ClearTenths-TightTenths)/(ClearGap-TightGap);
+                return (TightTenths+scaled)/10.0;
+            }
+        }
+        public bool overhit;
+
+        public bool Timeout()
+        {
+            if(defending) return Choose(MatchAction.Recover);
+            if(shotSelected) return Choose(MatchAction.Shoot,0,0,MaxPower+1);
+            if(restart==Restart.None) return Choose(MatchAction.Cushion);
+            if(restart==Restart.Penalty) return Choose(MatchAction.Shoot,0,0,MaxPower+1);
+            return Choose(MatchAction.Pass);
+        }
+
         public void Call() { if (Manual) callUntil=tick+4*Hz; }
         public bool Choose(MatchAction action,int side=0,int level=0,int power=75,ShotMethod type=ShotMethod.Normal)
         {
@@ -281,6 +322,7 @@ namespace Touchline.Domain
             if(defending)
             {
                 if(!defensive || recovery[User]>tick || owner<11 || !Manual) return false;
+                decisionElapsed=0;
                 nextMoment=tick+4*60*Hz;
                 challengeStart=tick;
                 duelUntil=tick+(action==MatchAction.Tackle ? PokeTicks : JockeyTicks);
@@ -290,7 +332,7 @@ namespace Touchline.Domain
                 return true;
             }
             if(action==MatchAction.Head && !inAir) return false;
-            if(owner!=User || defensive) return false;
+            if(owner!=User || defensive || shotSelected && action!=MatchAction.Shoot) return false;
             if (restart!=Restart.None && (action==MatchAction.Push || action==MatchAction.Feint)) return false;
             if (restart==Restart.Penalty && action!=MatchAction.Shoot) return false;
             if (restart==Restart.Throw && action!=MatchAction.Pass && action!=MatchAction.Through) return false;
@@ -298,10 +340,13 @@ namespace Touchline.Domain
             if (restart!=Restart.None && (action==MatchAction.Carry || action==MatchAction.Shield)) return false;
             nextMoment=tick+4*60*Hz;
             pending=counter=false; decisions++; hold=0;
-            shotSide=Math.Clamp(side,-850,850); shotLevel=Math.Clamp(level,-1000,1000);
-            shotPower=Math.Clamp(power,25,100); method=type;
+            shotSide=Math.Clamp(side,-1000,1000); shotLevel=Math.Clamp(level,-1000,1200);
+            decisionElapsed=0;
+            shotSelected=false;
+            overhit=action==MatchAction.Shoot && power>MaxPower;
+            shotPower=Math.Clamp(power,1,MaxPower); method=type;
             regathered=secondChance=false;
-            if(action==MatchAction.Push) { lastMove=action; PushAhead(Math.Sign(side)); return true; }
+            if(action==MatchAction.Push) { lastMove=action; PushAhead(side,level); return true; }
             if(action==MatchAction.Carry || action==MatchAction.Shield || action==MatchAction.Cushion || action==MatchAction.Feint)
             {
                 shield=action==MatchAction.Shield;
@@ -318,6 +363,7 @@ namespace Touchline.Domain
 
         void Launch(MatchAction action,int specified=-1)
         {
+            launchRestart=restart;
             int d=Direction(team);
             duelUntil=0; followUp=counter=false;
             lastMove=action; lastKicker=owner;
@@ -325,6 +371,9 @@ namespace Touchline.Domain
             keeperOutcome=KeeperOutcome.None;
             bool human=owner==User && Manual && !delegated && (Practice || !keyMoments || tick<nextMoment);
             shot=action==MatchAction.Shoot || action==MatchAction.Head;
+            underhit=false;
+            airLoss=shotSpread=0;
+            chipped=human && shot && method==ShotMethod.Chip;
             exempt=restart==Restart.Throw || restart==Restart.Corner || restart==Restart.GoalKick;
             offside=exempt ? 0 : OffsideMask(team)&~(1<<owner);
             originX=x; originY=y; launchHeight=height; rise=bend=0;
@@ -336,11 +385,25 @@ namespace Touchline.Domain
                     (Roll(2)==0 ? -1 : 1)*(2350+Roll(1700)) : Roll(13001)-6500;
                 targetX=d*aim; targetY=d*52111;
                 var style=human ? method : ShotMethod.Normal;
-                speed=(style==ShotMethod.Power ? 505 : style==ShotMethod.Finesse ? 345 : 390)*
+                speed=(style==ShotMethod.Power ? 505 : style==ShotMethod.Finesse ? 345 :
+                    style==ShotMethod.Chip ? 275 : style==ShotMethod.LowDriven ? 470 : 390)*
                     (75+(human ? shotPower : Roll(55)+45))/150;
                 bend=(style==ShotMethod.Trivela ? -1400 : style==ShotMethod.Finesse ? 1700 : 0)*d*
                     (squad[owner].foot=="L" ? -1 : 1);
-                rise=human ? 1220+shotLevel*1070/1000 : 150+Roll(restart==Restart.Penalty ? 2100 : 3100);
+                rise=human ? GoalHeight(shotLevel,style) : 150+Roll(restart==Restart.Penalty ? 2100 : 3100);
+                if(human && action==MatchAction.Shoot)
+                {
+                    StrikeContact(ref speed);
+                    if(overhit)
+                    {
+                        // Carry the miss through normal flight, including blocks and restarts.
+                        int side=shotSide==0 ? (squad[owner].foot=="L" ? -1 : 1) : Math.Sign(shotSide);
+                        targetX=d*side*5350;
+                        targetY=d*52111;
+                        underhit=false;
+                    }
+                }
+                else overhit=false;
                 receiver=-1;
             }
             else
@@ -361,8 +424,11 @@ namespace Touchline.Domain
                 if(action==MatchAction.Clear) targetY+=d*15000;
                 if(action==MatchAction.Low) speed=380;
                 if(action==MatchAction.Cutback) targetY=y-d*6500;
+                if(human && specified>=0 && deliveryPower>0)
+                    speed=speed*(50+deliveryPower)/125;
             }
             duration=Math.Max(1,(Distance(Ball,new Point(targetX,targetY))+speed-1)/speed);
+            if(airLoss>0) duration=duration*1000/(1000-airLoss);
             flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
             Log(shot ? (human ? method.ToString()+" shot" : "Shot") : action.ToString());
         }
@@ -395,7 +461,9 @@ namespace Touchline.Domain
             int horizon=Math.Min(6,ticksLeft);
             px=Math.Clamp(x+(x-originX)*horizon/flight,-3540,3540);
             py=-d*50600;
-            speed=74;
+            // Footwork varies by fixture and contact, independent of hidden aim or power.
+            int readiness=(int)((uint)unchecked(seed*2654435761L+(tick-flight)*7919L)%41);
+            speed=lastKicker==User && airLoss>0 ? 34+readiness : 74;
         }
 
         bool TryParry(int i,Point before)
@@ -436,11 +504,16 @@ namespace Touchline.Domain
             flight++;
             long arc=4L*flight*(duration-flight);
             long square=(long)duration*duration;
-            x=originX+(targetX-originX)*flight/duration+(int)(bend*arc/square);
-            y=originY+(targetY-originY)*flight/duration;
+            int AdvanceAxis(int start,int end) => start+(end-start)*flight/duration+
+                (shot ? (int)((long)(end-start)*airLoss*arc/(4000*square)) : 0);
+            x=AdvanceAxis(originX,targetX)+(int)(bend*arc/square);
+            y=AdvanceAxis(originY,targetY);
             height=shot ? rise*flight/duration+(int)(9810L*flight*(duration-flight)/(2*Hz*Hz)) :
                 (int)(rise*arc/square);
+            if(shot && chipped)
+                height+=(int)(1800*arc/square);
             height+=launchHeight*(duration-flight)/duration;
+            if(shot && airLoss>0) height=Math.Max(0,height);
             if(lastMove==MatchAction.Loft && rise>0) height+=1250*flight/duration;
             int winner=-1,earliest=int.MaxValue;
             for(int i=0;i<22;i++)
@@ -451,6 +524,8 @@ namespace Touchline.Domain
                 bool keeper=i%11==0 && Math.Abs(squad[i].x)<20160 && squad[i].y*Direction(i/11)<-35500;
                 if (height>(keeper ? 2350 : 1910)) continue;
                 int reach=keeper ? 1260 : 650;
+                if(keeper && shot && airLoss>0)
+                    reach-=Math.Clamp((height-1500)/2,0,420);
                 var pos=At(squad[i]);
                 if(Math.Abs(pos.X-x)>reach+650 || Math.Abs(pos.Y-y)>reach+650) continue;
                 int dx=x-before.X,dy=y-before.Y;
@@ -491,7 +566,7 @@ namespace Touchline.Domain
                     keeperOutcome=KeeperOutcome.Beaten;
                     Stoppage(); goals[team]++;
                     if(lastKicker==User && OnPitch) scored++;
-                    Log("Goal · "+(team==0 ? "Glasswater" : "Kilnbridge"));
+                    Log("Goal · "+squad[team*11].team);
                     celebrate=true; hold=Hz*2; shot=false; duration=0;
                     return;
                 }
@@ -507,6 +582,7 @@ namespace Touchline.Domain
             { int side=1-lastKicker/11; SetPiece(Restart.Throw,side,34000*Math.Sign(x),y,side*11+5); return; }
             if(flight>=duration)
             {
+                if(shot && underhit) { shot=false; loose=true; Log("Shot falls short"); }
                 int a=Nearest(0,Ball),b=Nearest(1,Ball);
                 int closest=At(squad[a]).SquaredDistance(Ball)<=At(squad[b]).SquaredDistance(Ball) ? a : b;
                 // Leave the ball live. The next contact must pass the same eligibility,
@@ -581,8 +657,14 @@ namespace Touchline.Domain
                     if(lastMove==MatchAction.Recover) { py=y-d*3500; speed=132; }
                     if(lastMove==MatchAction.Tackle && duelUntil>tick) { py=y; speed=105; }
                 }
+                // Complete the strike before chasing a rebound. Manual steering still wins.
+                if(shot && i==lastKicker && i==User && Manual && !delegated)
+                {
+                    px=targetX; py=targetY;
+                    speed=flight<18 ? 0 : flight<30 ? 36 : 72;
+                }
                 if(i==User && Manual && !delegated && (steerX!=0 || steerY!=0))
-                { px=a.x+steerX*10; py=a.y+steerY*10; speed=120; }
+                { px=a.x+steerX*10; py=a.y+steerY*10; speed=sprinting ? 145 : 120; }
                 if(penalties || restart==Restart.Penalty)
                     if (k!=0) { a.vx=a.vy=0; continue; }
                 var here=At(a);
@@ -718,6 +800,11 @@ namespace Touchline.Domain
                 {
                     Stoppage();
                     if(period==1) { interval=true; Log("Half time"); }
+                    else if(knockout && goals[0]==goals[1])
+                    {
+                        penalties=true;
+                        Penalty(0);
+                    }
                     else { finished=true; Log("Full time"); }
                     return;
                 }

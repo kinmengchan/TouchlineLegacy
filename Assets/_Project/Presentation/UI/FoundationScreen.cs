@@ -18,7 +18,7 @@ namespace Touchline.Presentation
 
 #if UNITY_EDITOR
         public bool ManualPlayback { get; set; }
-        public void RenderMotionSample(Touchline.Domain.FullMatch sample) => match.RenderMotionSample(sample);
+        public void RenderMotionSample(Touchline.Domain.FullMatch sample,float leadTicks=0) => match.RenderMotionSample(sample,leadTicks);
         public void MatchTick() => match?.Advance(1f/60);
         public void PlaybackTick(bool start)
         {

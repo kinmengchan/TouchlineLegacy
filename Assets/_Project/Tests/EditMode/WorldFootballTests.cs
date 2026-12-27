@@ -1,0 +1,261 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using Touchline.Domain;
+
+public class WorldFootballTests
+{
+    Nation[] nations;
+    [SetUp] public void Load()
+    {
+        nations=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).nations;
+    }
+    static AcademyWeek Player(int level=80) => new AcademyWeek {ratings=Enumerable.Repeat(level,24).ToArray()};
+    static AcademyWeek Restore( AcademyWeek w) => JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+
+    [Test] public void EveryCountryOffersThreeDistinctBottomDivisionClubs()
+    {
+        foreach(var nation in nations)
+        {
+            var w=Player(); w.offerSeed=7239;
+            Assert.True(w.Shortlist(nation));
+            var pool=new LeaguePyramid(nation,w.startYear,0).table.Skip(nation.Offset(nation.leagues.Length-1)).Select(t=>t.name);
+            Assert.AreEqual(3,w.offers.Length);
+            Assert.AreEqual(3,w.offers.Distinct().Count());
+            Assert.True(w.offers.All(pool.Contains));
+            var saved=Restore(w);
+            Assert.True(saved.Shortlist(nation));
+            CollectionAssert.AreEqual(w.offers,saved.offers);
+            Assert.False(saved.Sign(nations,nation.code,"unlisted"));
+            Assert.True(saved.Sign(nations,nation.code,w.offers[2]));
+            Assert.False(saved.Sign(nations,nation.code,w.offers[0]));
+            Assert.AreEqual(nation.strength-1,saved.division);
+            Assert.AreEqual(nation.code,saved.national.country);
+            Assert.AreEqual(w.offers[2],Restore(saved).Team(0));
+        }
+    }
+
+    [Test] public void SignedClubMovesAcrossTiersWithoutLosingIdentity()
+    {
+        var w=Player(); w.offerSeed=872101;
+        w.Shortlist(nations.Single(n=>n.code=="ENG"));
+        string club=w.offers[0];
+        Assert.True(w.Sign(nations,"ENG",club));
+        foreach(int target in new[]{1,0,1,2})
+        {
+            bool win=w.division>target;
+            int games=w.SeasonGames;
+            for(int i=0;i<games;i++)
+            {
+                w.slot=w.played*21+16;
+                var game=w.Kickoff(true);
+                Assert.AreEqual(club,game.squad[0].team);
+                Assert.AreEqual(w.Team(w.Opponent),game.squad[11].team);
+                Assert.AreNotEqual(game.TeamCode(0),game.TeamCode(1));
+                game.goals[win ? 0 : 1]=10;
+                game.finished=true;
+                Assert.True(w.Complete(game));
+            }
+            w=Restore(w);
+            Assert.AreEqual(target,w.division);
+            Assert.AreEqual(club,w.Team(0));
+            Assert.AreEqual(68,w.roster.Distinct().Count());
+        }
+    }
+
+    [Test] public void EveryDivisionHasOneHomeAndOneAwayAgainstEachOpponent()
+    {
+        foreach(int count in nations.SelectMany(n=>n.sizes).Concat(new[]{9,13}))
+        {
+            var seen=new bool[count,count];
+            int games=2*(count-1);
+            for(int day=0;day<AcademyWeek.CalendarDay(games,count);day++)
+            {
+                var busy=new bool[count];
+                for(int pair=0;pair<(count+1)/2;pair++)
+                {
+                    int home=AcademyWeek.Club(day,pair,false,count);
+                    int away=AcademyWeek.Club(day,pair,true,count);
+                    if(home>=count || away>=count) continue;
+                    Assert.False(busy[home] || busy[away] || seen[home,away]);
+                    seen[home,away]=busy[home]=busy[away]=true;
+                }
+                Assert.AreEqual(count-count%2,busy.Count(b=>b));
+            }
+            for(int a=0;a<count;a++)
+            for(int b=0;b<count;b++) Assert.AreEqual(a!=b,seen[a,b]);
+        }
+    }
+
+    [TestCase("ENG",46)]
+    [TestCase("MAS",22)]
+    [TestCase("GER",38)]
+    public void SignedCalendarSurvivesReloadAndEndsOnlyAfterBothLegs(string code,int games)
+    {
+        var w=Player(1); w.offerSeed=872101;
+        w.Shortlist(nations.Single(n=>n.code==code));
+        Assert.True(w.Sign(nations,code,w.offers[0]));
+        Assert.AreEqual(games,w.SeasonGames);
+        var venues=new System.Collections.Generic.HashSet<string>();
+        for(int i=0;i<games;i++)
+        {
+            Assert.True(w.FastForward(w.slot));
+            Assert.AreEqual(2026,w.Year);
+            Assert.AreEqual(i,w.Round);
+            Assert.Zero(w.honours.Count);
+            var g=w.Kickoff(true);
+            Assert.AreEqual(w.Away,g.awayFixture);
+            Assert.True(venues.Add(g.squad[11].team+g.awayFixture));
+            g.finished=true; g.goals[0]=5;
+            Assert.True(w.Complete(g,nations));
+            if(i+1==games/2) w=Restore(w);
+        }
+        Assert.AreEqual(games,w.honours.Single().games);
+        Assert.AreEqual(2027,w.Year);
+        Assert.Zero(w.Round);
+        Assert.AreEqual(w.Teams,w.points.Length);
+        Assert.AreEqual(w.Teams,w.Standings().Length);
+    }
+
+    [Test] public void InternationalCallUpsFollowTwoPromotionsAndAChangeOfSeasonLength()
+    {
+        var w=Player(99); w.offerSeed=872101;
+        w.Shortlist(nations.Single(n=>n.code=="ENG"));
+        Assert.True(w.Sign(nations,"ENG",w.offers[0]));
+        for(int i=0;i<100 && w.Season<3;i++)
+        {
+            Assert.True(w.FastForward(w.slot));
+            var g=w.Kickoff(true);
+            g.finished=true; g.goals[0]=3;
+            Assert.True(w.Complete(g,nations));
+        }
+        Assert.AreEqual(92,w.played);
+        Assert.AreEqual(38,w.SeasonGames);
+        Assert.AreEqual(2028,w.Year);
+        for(int i=0;i<2;i++)
+        {
+            Assert.True(w.FastForward(w.slot));
+            var g=w.Kickoff(true);
+            g.finished=true;
+            Assert.True(w.Complete(g,nations));
+        }
+        Assert.True(w.FastForward(w.slot));
+        Assert.True(w.International);
+        Assert.True(w.national.Global);
+        Assert.AreEqual(3,w.Week);
+        Assert.AreEqual(2,w.Round);
+    }
+
+    [Test] public void AllNationsHaveDistinctLeaguesAndPromotion()
+    {
+        Assert.AreEqual(64,nations.Select(n=>n.code).Distinct().Count());
+        Assert.AreEqual(102,nations.SelectMany(n=>n.leagues).Distinct().Count());
+        Assert.AreEqual(1,nations.Single(n=>n.code=="MAS").leagues.Length);
+        foreach(var n in nations)
+        {
+            Assert.AreEqual(n.strength,n.leagues.Length);
+            var final=new LeaguePyramid(n,2026,n.Games(0)).table;
+            var next=new LeaguePyramid(n,2027,0).table;
+            Assert.AreEqual(final.Length,next.Select(t=>t.name).Distinct().Count());
+            Assert.AreEqual(final.Sum(t=>t.goals),final.Sum(t=>t.against));
+            for(int tier=1;tier<n.leagues.Length;tier++)
+            {
+                int i=n.Offset(tier);
+                Assert.True(next.Skip(n.Offset(tier-1)).Take(n.Count(tier-1)).Any(t=>t.name==final[i].name));
+                Assert.True(next.Skip(i).Take(n.Count(tier)).Any(t=>t.name==final[i-1].name));
+            }
+        }
+    }
+
+    [Test] public void AbilityReputationAndNationMatter()
+    {
+        bool Pick(int ability,int wins,string code)
+        {
+            var w=Player(ability); w.wins=wins; w.played=6;
+            Assert.True(w.Register(nations,code));
+            Assert.False(w.Register(nations,"ARG"));
+            w.slot=w.national.nextSlot-8;
+            Assert.True(w.Book(w.slot,0));
+            return Restore(w).national.selected;
+        }
+        Assert.False(Pick(67,0,"MAS"));
+        Assert.True(Pick(67,6,"MAS"));
+        Assert.True(Pick(80,0,"MAS"));
+        Assert.False(Pick(80,0,"ENG"));
+    }
+
+    [Test] public void CupsDoNotConsumeClubFixtures()
+    {
+        var w=Player(90);
+        Assert.True(w.Register(nations,"MAS"));
+        for(int cup=0;cup<2;cup++)
+        {
+            int rounds=cup==0 ? 4 : 6;
+            Assert.AreEqual(cup==1,w.national.Global);
+            for(int i=0;i<rounds;i++)
+            {
+                w.slot=w.national.nextSlot-8;
+                Assert.True(w.Book(w.slot,0));
+                w=Restore(w);
+                Assert.True(w.FastForward(w.slot));
+                Assert.True(w.International);
+                var match=w.Kickoff(true);
+                Assert.AreEqual(w.national.Rival,match.squad[11].team);
+                match.goals[0]=1; match.finished=true;
+                Assert.True(w.Complete(match));
+                Assert.False(w.Complete(match));
+                Assert.Zero(w.played);
+                Assert.AreEqual(0,w.points.Sum());
+            }
+            Assert.AreEqual(cup+1,w.national.trophies);
+        }
+        Assert.AreEqual(10,w.national.caps);
+    }
+
+    [Test] public void AdvanceFromOpeningWeekToMalaysiaDebut()
+    {
+        var w=Player(69);
+        Assert.True(w.Register(nations,"MAS"));
+        for(int i=0;i<6;i++)
+        {
+            Assert.True(w.FastForward(w.slot));
+            Assert.False(w.International);
+            var club=w.Kickoff(true);
+            club.finished=true;
+            Assert.True(w.Complete(club));
+        }
+        Assert.True(w.FastForward(w.slot));
+        Assert.True(w.International);
+        var game=Restore(w).Kickoff(true);
+        game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+        for(int i=0;i<480000 && !game.finished;i++)
+        {
+            if(game.interval) game.NextHalf();
+            game.Step();
+        }
+        Assert.True(w.Complete(game));
+        Assert.AreEqual(1,w.national.caps);
+        Assert.AreEqual(6,w.played);
+        Assert.True(w.FastForward(w.slot));
+        Assert.False(w.International);
+        Assert.AreEqual(7,w.Week);
+    }
+
+    [Test] public void DrawGoesToShootoutAndSettlesOnce()
+    {
+        var w=Player(90);
+        w.Register(nations,"MAS");
+        w.slot=w.national.nextSlot-8;
+        w.Book(w.slot,0); w.FastForward(w.slot);
+        var g=w.Kickoff(true);
+        g.period=2; g.periodTick=FullMatch.Half+3600; g.added=3600;
+        g.Step();
+        Assert.True(g.penalties);
+        for(int i=0;i<30000 && !g.finished;i++) g.Step();
+        Assert.True(g.finished);
+        Assert.AreNotEqual(g.penGoals[0],g.penGoals[1]);
+        Assert.True(w.Complete(g));
+        Assert.AreEqual(1,w.national.caps);
+    }
+}
