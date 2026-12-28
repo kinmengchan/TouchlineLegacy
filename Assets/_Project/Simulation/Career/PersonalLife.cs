@@ -17,7 +17,7 @@ namespace Touchline.Domain
         public int cost,energy,load,bond,trust,chemistry;
     }
 
-    public enum JourneyKind { Local, HomeCamera, Walk, Pass, Travel }
+    public enum JourneyKind { Local, HomeCamera, Walk, Pass, Travel, Bicycle, Car }
     public enum LivingChoice { TravelPass, Camera, Apartment, MoveOut }
 
     public sealed partial class AcademyWeek
@@ -46,7 +46,7 @@ namespace Touchline.Domain
             if(!CanManageLife || expected!=slot || revision!=lifeRevision) return false;
             switch(choice)
             {
-                case LivingChoice.TravelPass when passWeek!=ClubWeek && lifeWeek!=ClubWeek && credits>=PassFare:
+                case LivingChoice.TravelPass when !lifestyle.Owns(LifestyleItem.Car) && passWeek!=ClubWeek && lifeWeek!=ClubWeek && credits>=PassFare:
                     passWeek=ClubWeek; PostCredits(-PassFare,"Travel pass"); break;
                 case LivingChoice.Camera when !cameraOwned && credits>=CameraCost:
                     cameraOwned=true; PostCredits(-CameraCost,"Camera"); break;
@@ -95,6 +95,8 @@ namespace Touchline.Domain
             if(string.IsNullOrEmpty(route.trip)) return JourneyKind.Local;
             if(route.trip=="film" && cameraOwned) return JourneyKind.HomeCamera;
             if(route.trip!="town" && apartment) return JourneyKind.Walk;
+            if(route.trip!="town" && lifestyle.Owns(LifestyleItem.Bicycle)) return JourneyKind.Bicycle;
+            if(lifestyle.Owns(LifestyleItem.Car)) return JourneyKind.Car;
             return PassReady ? JourneyKind.Pass : JourneyKind.Travel;
         }
 

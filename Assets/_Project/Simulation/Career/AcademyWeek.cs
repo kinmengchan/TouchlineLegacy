@@ -45,6 +45,8 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            if(lifestyle.version==0) lifestyle=new Lifestyle {version=1};
+            if(!lifestyle.Valid) return false;
             if(media==null || media.version==0) media=new FootballMedia();
             if(!media.Valid) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
@@ -161,6 +163,12 @@ namespace Touchline.Domain
             repeated=0; recovered=trained=false;
             if(Day==0)
             {
+                if(lifestyle.bookedWeek!=0)
+                {
+                    last+="   /   "+lifestyle.agreement.name+" expired unpaid";
+                    lifestyle.bookedWeek=0;
+                    lifestyle.agreement=null;
+                }
                 PostCredits(Allowance+weeklyBonus,"Weekly income");
                 if(apartment) PostCredits(-WeeklyRent,"Rent");
                 usedCommute=false;
@@ -185,6 +193,7 @@ namespace Touchline.Domain
             g.keyMoments=true;
             g.delegated=simulate;
             g.careerLoadout=true;
+            g.cyanBoots=lifestyle.Wears(LifestyleItem.Boots);
             g.equippedMoves=skillBook.equipped&skillBook.learned;
             g.dribbling=ratings[5]; g.agility=ratings[11];
             g.finishing=ratings[4]; g.balance=ratings[12]; g.composure=ratings[18];

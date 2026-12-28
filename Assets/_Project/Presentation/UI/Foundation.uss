@@ -636,3 +636,8 @@
 .handset .paper-lead { background-color: #fff9e9; color: #071a30; font-size: 26px; padding: 12px 14px; -unity-font-style: bold-and-italic; }
 .handset .paper-score { background-color: #f4e6c9; color: #071a30; font-size: 15px; padding: 12px 14px; -unity-font-style: bold; }
 .handset .phone-quote { background-color: #9df5da; color: #021b36; font-size: 17px; padding: 14px; margin: 5px 0 5px 30px; border-radius: 12px; -unity-font-style: bold-and-italic; }
+
+.academy .style-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.academy .style-grid Button { width: 48%; height: 114px; margin: 4px 1%; padding: 0; overflow: hidden; justify-content: flex-end; border-bottom-width: 3px; border-bottom-color: #11d6c5; }
+.academy .style-grid Button:active { border-bottom-color: #ebff38; opacity: .8; }
+.academy .style-grid Label { width: 100%; color: white; background-color: rgba(3,20,41,.93); font-size: 13px; padding: 6px; }

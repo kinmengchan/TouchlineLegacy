@@ -97,12 +97,12 @@ namespace Touchline.Presentation
             foreach(var button in dock.Children()) button.EnableInClassList("current",button.name==id);
         }
 
-        void Banner(string title,string subtitle,District? venue=null)
+        void Banner(string title,string subtitle,District? venue=null,int lifestyleTile=-1)
         {
             var banner=new VisualElement();
             banner.AddToClassList("career-banner");
             body.Add(banner);
-            var image=venue.HasValue ? VenueArt.Scene(venue.Value,Week.apartment,Week.Period) :
+            var image=lifestyleTile>=0 ? LifestyleArt(lifestyleTile) : venue.HasValue ? HomeArt(venue.Value) :
                 new Image {image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop};
             image.StretchToParentSize(); banner.Add(image);
             var badge=new Label(subtitle);
@@ -1071,6 +1071,7 @@ namespace Touchline.Presentation
                 }
                 if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
+            if(w.CampaignLive) Option("TodaySponsor",w.lifestyle.agreement.name+"   /   Due Sunday afternoon",Sponsorships);
             if(w.last.Length>0) Text(w.last,"city-tag");
             if(w.media.Latest is MatchReport report && report.slot+1==slot && !string.IsNullOrEmpty(report.outcome))
                 Text(report.outcome+$"   /   Media {report.change:+0;-0;0}","city-tag");
@@ -1243,7 +1244,8 @@ namespace Touchline.Presentation
         {
             var w=Week;
             Detail("PLAYER RECORD");
-            Banner("07   RIGHT WING",$"OVR {w.Overall}     /     AGE {w.Age}     /     REP {w.Reputation}");
+            Banner("07   RIGHT WING",$"OVR {w.Overall}     /     AGE {w.Age}     /     REP {w.Reputation}",
+                lifestyleTile:w.lifestyle.Wears(LifestyleItem.Jacket) ? 3 : w.lifestyle.Wears(LifestyleItem.Boots) ? 2 : -1);
             Option("Growth",$"LV {w.Level}    /    {w.xp} of {w.NextLevelXp} XP    ·    Stats  ›",()=>Growth(),w.statPoints>0);
             Option("PlayerTechniques","Techniques   /   Match kit",Locker);
             Option("Honours","Career honours    /    Golden Meridian",Honours);
@@ -1251,6 +1253,7 @@ namespace Touchline.Presentation
                 w.reducedSetbacks=!w.reducedSetbacks;
                 save.Store(); Player();
             });
+            if(w.Signed) Option("PlayerStyle","Lifestyle and endorsements",LifestyleHub);
             if(w.Signed) Option("Budget","Home & travel   /   "+w.credits+" CR",Budget);
             Option("Family","Family    /    Generation "+w.generation+"    ·    Age "+w.Age,Family);
             CareerSwitch();

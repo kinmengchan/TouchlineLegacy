@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Lifestyle · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#lifestyle-and-endorsements). Two weekly sponsor offers, optional community sharing, travel purchases, room upgrades and cosmetic equipment. Upcoming work includes long-term sponsor relationships and balance testing.
+
 **Football media · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#football-media). News and Social cover six recent fixtures. Midseason rumours link to live offers. Post-match interviews resolve on the next appearance. Keep open for physical phone checks, accessibility and long-career tuning.
 
 **Living Glasswater · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#living-glasswater). Forecasts, outdoor effects, resident portraits and optional chance meetings. Additional landmark art, broader expiry coverage and physical phone accessibility checks remain open.

@@ -1,3 +1,39 @@
+# Lifestyle and endorsements · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#lifestyle-and-endorsements) · [Collection](captures/Lifestyle.png) · [Appearance](captures/Sponsor.png)
+
+Six items, two weekly sponsor offers and a choice to share earnings with the community. Wallet, budget, market and player profile lead to the collection. Campaigns spend a free afternoon and energy, affect fatigue and attention and can improve family and squad bonds. Age 18 for the car, prices and sponsor thresholds are prototype tuning. Jacket art appears on the player record. Cyan trim is requested on the career match kit and shares the gold material tag with the armband. Neither affects football ability.
+
+Changed Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,PersonalLife,Lifestyle}.cs and Simulation/MatchEngine/MatchTechniques.cs, Presentation/UI/{AcademyHub,CareerPhone,CityMap,EyeView,LifeScreen,LifestyleScreen}.cs and Foundation.uss, Presentation/Resources/Stadium.shader, Art/Resources/Glasswater/{Career.json,Lifestyle.png}, new asset metadata, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, data/lifestyle.json, scripts/career_data.py, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and both linked captures.
+
+Seed 872101, Malaysia first offer, slot 1. CaptureMenu opens the collection from Wallet, buys boots, books Quayside and shares the fee. Unity 6000.7.1f1 compile, validate, 307 EditMode tests and 9 PlayMode tests passed, with 5 explicit cases skipped by the regular run and CaptureMenu passed separately. Python checks and .NET sweeps passed, including identical shot results. The ARM64 development APK passed v2 signature and SHA-256 checks. [Android 15 offline purchase](captures/LifestyleAndroid.png) shows a new career at Seraya Gate Sporting with boots equipped and 75 CR left. No Unity or AndroidRuntime errors appeared in filtered logcat. Physical devices, iOS, visible 3D trim and long-term economy balance remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/LifestyleRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Lifestyle-$mode.log
+tail -1 Logs/Lifestyle-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Lifestyle-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Lifestyle-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/LifestyleHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/LifestyleHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/LifestyleHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Lifestyle-arm64.apk && cmp Touchline.apk Touchline-Legacy-Lifestyle-arm64.apk && shasum -a 256 Touchline-Legacy-Lifestyle-arm64.apk | tee Touchline-Legacy-Lifestyle-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Lifestyle-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Football media · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#football-media) · [News](captures/FootballNews.png) · [Interview](captures/PressRoom.png) · [Social](captures/FanFeed.png) · [Rumours](captures/TransferWindow.png)

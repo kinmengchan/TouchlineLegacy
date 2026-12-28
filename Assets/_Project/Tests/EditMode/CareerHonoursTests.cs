@@ -14,6 +14,94 @@ public class CareerHonoursTests
         return w;
     }
     [Test]
+    public void LifestyleMigratesAndChargesOnceWithoutChangingAbility()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.lifestyle=default;
+        Assert.True(w.Upgrade());
+        var rules=pack.lifestyle;
+        int balance=w.credits,rev=w.lifeRevision,ovr=w.Overall;
+        Assert.False(w.Shop(0,rev,rules,LifestyleItem.Car));
+        Assert.True(w.Shop(0,rev,rules,LifestyleItem.Boots));
+        Assert.False(w.Shop(0,rev,rules,LifestyleItem.Boots));
+        Assert.True(w.lifestyle.Wears(LifestyleItem.Boots));
+        Assert.True(w.Shop(0,w.lifeRevision,rules,LifestyleItem.Boots));
+        Assert.False(w.lifestyle.Wears(LifestyleItem.Boots));
+        Assert.True(w.Shop(0,w.lifeRevision,rules,LifestyleItem.Boots));
+        Assert.AreEqual(balance-rules.prices[2],w.credits);
+        Assert.AreEqual(ovr,w.Overall);
+        w.slot=16;
+        Assert.True(w.Kickoff(true).cyanBoots);
+        Assert.False(w.Shop(16,w.lifeRevision,rules,LifestyleItem.Boots));
+    }
+
+    [Test]
+    public void TransportAndRoomsRespectAgeBalanceAndHome()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        bool Buy(LifestyleItem item)=>w.Shop(w.slot,w.lifeRevision,pack.lifestyle,item);
+        w.credits=0;
+        Assert.False(Buy(LifestyleItem.Bicycle));
+        w.credits=2000;
+        Assert.False(Buy(LifestyleItem.Car));
+        Assert.False(Buy(LifestyleItem.Cinema));
+        Assert.True(Buy(LifestyleItem.DiningRoom));
+        Assert.True(Buy(LifestyleItem.Bicycle));
+        Assert.False(Buy(LifestyleItem.Bicycle));
+        Assert.AreEqual(JourneyKind.Bicycle,w.Journey(new LifeRoute{trip="club"}));
+        var town=new LifeRoute{trip="town"};
+        Assert.AreEqual(JourneyKind.Travel,w.Journey(town));
+        w.seasonsDone=2;
+        Assert.True(Buy(LifestyleItem.Car));
+        Assert.AreEqual(JourneyKind.Car,w.Journey(town));
+        w.apartment=true;
+        Assert.True(Buy(LifestyleItem.Cinema));
+    }
+
+    [Test]
+    public void CampaignSurvivesReloadAndPaysOnceForAnAfternoon()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var rules=pack.lifestyle;
+        Assert.False(w.SignCampaign(0,w.lifeRevision,rules,1));
+        Assert.True(w.SignCampaign(0,w.lifeRevision,rules,0));
+        Assert.Null(w.PreviewCampaign(false));
+        w.slot=1;
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        int rev=w.lifeRevision,balance=w.credits,bond=w.family,team=w.chemistry;
+        var d=rules.campaigns[0];
+        var preview=w.PreviewCampaign(true);
+        Assert.AreEqual(balance+d.fee,w.PreviewCampaign(false).credits);
+        Assert.AreEqual(balance,w.credits);
+        Assert.True(w.FulfilCampaign(1,rev,true));
+        Assert.AreEqual(2,w.slot);
+        Assert.AreEqual(preview.credits,w.credits);
+        Assert.AreEqual(balance+d.fee-d.share,w.credits);
+        Assert.AreEqual(preview.fatigue,w.fatigue);
+        Assert.AreEqual(bond+d.family,w.family);
+        Assert.AreEqual(team+d.chemistry,w.chemistry);
+        Assert.False(w.FulfilCampaign(1,rev,true));
+        Assert.False(w.SignCampaign(2,w.lifeRevision,rules,0));
+        w.slot=22;
+        Assert.True(w.SignCampaign(22,w.lifeRevision,rules,0));
+        Assert.True(w.FulfilCampaign(22,w.lifeRevision,false));
+        w.slot=43;
+        w.trust=20;
+        Assert.True(w.SignCampaign(43,w.lifeRevision,rules,1));
+        Assert.True(w.CancelCampaign(43,w.lifeRevision));
+        Assert.False(w.CampaignLive);
+        Assert.True(w.SignCampaign(43,w.lifeRevision,rules,0));
+        w.slot=62;
+        Assert.True(w.Book(62,0));
+        Assert.Zero(w.lifestyle.bookedWeek);
+        Assert.AreEqual(2,w.lifestyle.jobs);
+    }
+
+    [Test]
     public void EveryPersonalRouteMatchesPreviewAndPreservesAFreeAlternative()
     {
         var pack=Pack();

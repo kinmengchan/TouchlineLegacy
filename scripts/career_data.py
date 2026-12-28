@@ -10,8 +10,19 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents", "media")
+    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents", "media", "lifestyle")
 }
+style = catalogue["lifestyle"]
+if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
+    raise SystemExit("Invalid lifestyle prices")
+if type(style["drivingAge"]) is not int or style["drivingAge"] <= 0 or len(style["campaigns"]) != 2:
+    raise SystemExit("Invalid lifestyle catalogue")
+for campaign in style["campaigns"]:
+    keys = ("fee", "share", "energy", "fatigue", "reputation", "requiredJobs", "attention", "family", "chemistry")
+    if any(type(campaign.get(k)) is not int or campaign[k] < 0 for k in keys) or not campaign["name"] or not campaign["pitch"]:
+        raise SystemExit("Invalid endorsement")
+    if not 0 < campaign["share"] < campaign["fee"] or campaign["energy"] > 100:
+        raise SystemExit("Invalid endorsement costs")
 media = catalogue["media"]
 for key in ("reputationLimit", "passTarget", "passReward", "passPenalty", "goalReward", "goalPenalty"):
     if type(media.get(key)) is not int or media[key] <= 0:
@@ -48,4 +59,4 @@ if args.write:
     target.write_text(json.dumps(catalogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 if json.loads(target.read_text(encoding="utf-8")) != catalogue:
     raise SystemExit("Career data out of sync. Run python scripts/career_data.py --write")
-print("PASS: career catalogue matches the event, club, nation and commitment fixtures")
+print("PASS: career catalogue matches the event, club, nation, commitment, media and lifestyle fixtures")

@@ -25,6 +25,8 @@ namespace Touchline.Presentation
                 var after=w.PreviewLife(catalogue.lifeEvents,offer.id,i);
                 string via=w.Journey(r) switch {
                     JourneyKind.Travel=>"Afternoon + evening   /   Travel",
+                    JourneyKind.Bicycle=>"Afternoon   /   Cycle to the club",
+                    JourneyKind.Car=>"Afternoon   /   Drive yourself",
                     JourneyKind.Pass=>"Afternoon   /   Uses travel pass",
                     JourneyKind.HomeCamera=>"Afternoon   /   Home camera",
                     JourneyKind.Walk=>"Afternoon   /   Walk from apartment",
@@ -57,6 +59,7 @@ namespace Touchline.Presentation
             Banner(w.credits+" CREDITS",w.apartment ? "CLUB DISTRICT" : "FAMILY HOME",District.Home);
             Text($"Weekly income   +{AcademyWeek.Allowance+w.weeklyBonus}     Rent   −{(w.apartment ? AcademyWeek.WeeklyRent : 0)}","city-meta");
             Text($"Next Monday   +{w.WeeklyNet} CR net","city-tag");
+            Option("BudgetStyle","Lifestyle   /   Sponsors and shopping",LifestyleHub);
             var offer=w.LifeOffer(catalogue.lifeEvents);
             if(offer!=null) Option("BudgetEvent","Return to "+offer.title,()=>LifeVisit(offer),true);
             bool open=w.CanManageLife && string.IsNullOrEmpty(save.fixture);

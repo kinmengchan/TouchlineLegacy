@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Lifestyle and paid appearances
+
+Use the existing offline career ledger for fictional credits. The catalogue in data/lifestyle.json sets prices, driving age and campaign terms. Store the agreed terms with the weekly booking so later tuning cannot change the promised payout. The calendar advances only on attendance. A missed appearance expires unpaid at Monday rollover. A shared fee posts two entries for traceability.
+
+Item indices are persistent save bits and atlas positions. Append or migrate explicitly before changing their order. Clothing changes presentation only. Vehicles affect event travel and rooms expose existing activities at home, preserving free alternatives. The age gate is game tuning.
+
 ## Football coverage and public promises
 
 The offline phone uses the last six signed career fixtures. Record the opponents, score, competition, player contribution and bench status before promotion or a knockout redraw can change them. News uses existing offers for rumours. A signed pre-contract is reported as conditional until registration. The Terrace contains fictional comments generated locally from each result.

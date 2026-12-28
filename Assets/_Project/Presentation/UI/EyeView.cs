@@ -519,6 +519,8 @@ namespace Touchline.Presentation
             {
                 int i=Order[slot];
                 if (!players[slot]) Footballer(slot);
+                if(i==FullMatch.User)
+                    looks[slot].SetFloat("_CyanTrim",match.OnPitch && match.cyanBoots ? 1 : 0);
                 faces[slot]?.Bind(team[i].id);
                 if(slot!=3)
                 {

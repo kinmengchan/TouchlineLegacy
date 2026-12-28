@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Lifestyle and endorsements
+
+Sign a club and open **Phone → Wallet → Lifestyle and endorsements**. You can also use Player or the market. Inspect Tide boots and cancel, then buy them and toggle them twice. Check that only the purchase costs credits. The jacket changes your player profile cover. Check the family dining room in the evening and the cinema after moving to the apartment. Compare club and town travel with a bike. The car unlocks at age 18.
+
+On Monday afternoon book Quayside Collective, exit and reload. Compare keeping the fee with sharing it, then attend. Check the wallet, Social and the clock. Repeat next week. Northlight Studio needs two completed appearances and 12 reputation. Let another booking lapse over Sunday and check that no sponsor fee posts. CaptureMenu uses seed 872101, Malaysia, first offer, slot 1.
+
 ## Football media
 
 After signing, open **Phone → News** for The Glasswater Post and **Phone → Social** for The Terrace. Play or simulate a match. Right after an appearance, open the microphone from Today, Messages or News. It expires when the slot changes.

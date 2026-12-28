@@ -4,7 +4,7 @@ namespace Touchline.Domain
 {
     public sealed partial class FullMatch
     {
-        public bool careerLoadout;
+        public bool careerLoadout,cyanBoots;
         public int equippedMoves,successfulMoves,duelRival=-1,duelStartX,duelStartY;
         public int lessonSession,lessonSkill=-1,lessonAttempt,lessonWins,lessonSlot;
         public bool Lesson => Practice && lessonSession>0;

@@ -3,6 +3,7 @@ Shader "Touchline/Stadium"
     Properties {
         _Tint("Tint", Color)=(1,1,1,1)
         _Player("Kit lighting", Float)=0
+        _CyanTrim("Winger boot and armband trim", Float)=0
     }
     SubShader
     {
@@ -15,7 +16,7 @@ Shader "Touchline/Stadium"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Player;
+            float _Player, _CyanTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
             struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; };
@@ -37,6 +38,9 @@ Shader "Touchline/Stadium"
                         kit.rgb=_LookHair.rgb*1.35+float3(.08,.07,.09);
                     if(abs(kit.a-.92)<.01) kit.rgb=_LookEye.rgb;
                 }
+                // Glasswater07 has matching gold boots and captain's band (#FFC345).
+                if (_CyanTrim>.5 && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
+                    kit.rgb=float3(.005,.61,.95);
                 o.kit=kit;
                 o.clip=TransformObjectToHClip(pos);
                 o.normal=TransformObjectToWorldNormal(normal);

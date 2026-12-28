@@ -39,7 +39,7 @@ namespace Touchline.Presentation
                 Text(title,"city-title");
                 room=new VisualElement {name="Interior"};
                 room.AddToClassList("interior");
-                var painting=VenueArt.Scene(area,w.apartment,w.Period);
+                var painting=HomeArt(area);
                 painting.StretchToParentSize();
                 room.Add(painting);
                 if(area==District.Pier) Atmosphere(painting,guide.weather,w.Period,true);
@@ -128,7 +128,9 @@ namespace Touchline.Presentation
                 case District.Home:
                     Activity(0,"Full rest");
                     if(w.ReturnDue) Activity(1,"Return session");
-                    if(w.cameraOwned) Activity(11,"Home film review");
+                    if(w.apartment && w.lifestyle.Owns(LifestyleItem.Cinema)) Activity(11,"Home screening");
+                    else if(w.cameraOwned) Activity(11,"Home film review");
+                    if(!w.apartment && w.lifestyle.Owns(LifestyleItem.DiningRoom)) Activity(12,"Host family supper");
                     Option("MapFamily","Family and legacy",Family);
                     if(w.Signed) Option("MapHousing","Housing and weekly costs",Budget);
                     break;
@@ -149,6 +151,7 @@ namespace Touchline.Presentation
                     Option("MapLocker","Techniques",Locker);
                     break;
                 case District.Market:
+                    if(w.Signed) Option("MapStyle","Lifestyle   /   Shop the collection",LifestyleHub);
                     if(w.Signed) Option("MapShop","Browse goods and prices",Budget);
                     if(w.Window && !w.OpenTraining) Option("MapAgent","Agent   /   Contract offers",Contracts);
                     break;

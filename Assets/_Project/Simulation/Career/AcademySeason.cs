@@ -19,6 +19,7 @@ namespace Touchline.Domain
         public CareerMoment[] turningPoints;
         public LifeEvent[] lifeEvents;
         public MediaRules media;
+        public LifestyleRules lifestyle;
     }
 
     public sealed partial class AcademyWeek
