@@ -1,6 +1,11 @@
 {
   "prices": [90, 750, 75, 65, 240, 300],
   "drivingAge": 18,
+  "partnershipJobs": 2, "partnershipRep": 12, "repLimit": 10,
+  "contracts": [
+    { "games": 3, "goals": false, "target": 9, "bonus": 180, "reward": 2, "penalty": 1 },
+    { "games": 4, "goals": true, "target": 2, "bonus": 420, "reward": 4, "penalty": 3 }
+  ],
   "campaigns": [
     {
       "name": "Quayside Collective",

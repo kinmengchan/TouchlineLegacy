@@ -16,7 +16,7 @@ namespace Touchline.Domain
     {
         public int slot,year,goals,passes,result,change;
         public bool bench,away,shootout;
-        public string competition,club,rival,score,outcome,quote;
+        public string competition,club,rival,score,outcome,quote,sponsorUpdate;
         public PressAnswer answer;
         public string Headline => bench ? club+" leave No. 7 on the bench" :
             goals>=2 ? $"No. 7 hits {goals} for {club}" :

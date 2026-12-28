@@ -17,6 +17,16 @@ if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for pri
     raise SystemExit("Invalid lifestyle prices")
 if type(style["drivingAge"]) is not int or style["drivingAge"] <= 0 or len(style["campaigns"]) != 2:
     raise SystemExit("Invalid lifestyle catalogue")
+def positive(record, key):
+    return type(record.get(key)) is int and record[key] > 0
+
+
+if not all(positive(style, key) for key in ("partnershipJobs", "partnershipRep", "repLimit")) or len(style["contracts"]) != 2:
+    raise SystemExit("Invalid partnership rules")
+for contract in style["contracts"]:
+    if type(contract.get("goals")) is not bool or not all(positive(contract, key) for key in ("games", "target", "bonus", "reward", "penalty")):
+        raise SystemExit("Invalid sponsor contract")
+
 for campaign in style["campaigns"]:
     keys = ("fee", "share", "energy", "fatigue", "reputation", "requiredJobs", "attention", "family", "chemistry")
     if any(type(campaign.get(k)) is not int or campaign[k] < 0 for k in keys) or not campaign["name"] or not campaign["pitch"]:

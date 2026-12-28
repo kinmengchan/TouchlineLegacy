@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Exclusive performance contracts
+
+The owner requested sponsorships beyond the compact GDD scope. Retain optional weekly jobs and let a qualified player choose one exclusive brand. Store signed terms by value, keeping prior saves neutral with the default inactive partnership. Resolve only on accepted domestic player appearances, after the match report exists. Use the same personal goals and completed passes as the press system. Remaining appearances survive a club move. Bench and national results bypass the counter.
+
+Keep sponsor reputation separate from interview results and cap its contribution before applying the existing overall limits. Cash posts once through the career ledger at the end of the term. No contract changes ball physics, player attributes or selection logic directly. Treat the gates and terms in data/lifestyle.json as prototype tuning. Brand names must stay stable for weekly exclusivity across saves.
+
 ## Lifestyle and paid appearances
 
 Use the existing offline career ledger for fictional credits. The catalogue in data/lifestyle.json sets prices, driving age and campaign terms. Store the agreed terms with the weekly booking so later tuning cannot change the promised payout. The calendar advances only on attendance. A missed appearance expires unpaid at Monday rollover. A shared fee posts two entries for traceability.

@@ -28,10 +28,13 @@ namespace Touchline.Presentation
             var rules=catalogue.lifestyle;
             Detail("LIFESTYLE");
             Text($"{w.credits} CR    /    MONDAY +{w.WeeklyNet}    /    {w.lifestyle.jobs} APPEARANCES","city-meta");
-            int brand=w.CampaignLive ? w.lifestyle.brand : w.CanSignCampaign(rules.campaigns[1]) ? 1 : 0;
+            int brand=w.CampaignLive ? w.lifestyle.brand : w.lifestyle.sponsor.Active ?
+                (w.lifestyle.sponsor.name==rules.campaigns[1].name ? 1 : 0) : w.CanSignCampaign(rules.campaigns[1]) ? 1 : 0;
             Banner(rules.campaigns[brand].name.ToUpperInvariant(),w.CampaignPaid ? "PAID THIS WEEK" :
                 w.CampaignLive ? "BOOKED   /   DUE SUNDAY" : "ENDORSEMENTS",lifestyleTile:6+brand);
             Option("Sponsors",w.CampaignLive ? "Review your booking" : "View sponsorships",Sponsorships,true);
+            var sponsor=w.lifestyle.sponsor;
+            Option("Partners",sponsor.Active ? sponsor.name+"   /   "+ProgressLabel(sponsor) : "Compare exclusive contracts",Partners);
             var grid=new VisualElement();
             grid.AddToClassList("style-grid");
             body.Add(grid);
@@ -74,6 +77,57 @@ namespace Touchline.Presentation
             Option("CancelStyle","Back to collection",LifestyleHub);
         }
 
+        static string Metric(SponsorTerms terms) => terms.goals ? "goals" : "completed passes";
+        static string ProgressLabel(Partnership s) => $"{s.total}/{s.terms.target} {Metric(s.terms)}";
+
+        void Partners()
+        {
+            var w=Week;
+            var rules=catalogue.lifestyle;
+            var s=w.lifestyle.sponsor;
+            int slot=w.slot,revision=w.lifeRevision;
+            Detail(s.Active ? "YOUR CONTRACT" : "CHOOSE A PARTNER");
+            Text($"REP {w.Reputation}    /    SPONSOR REP {s.rep:+0;-0;0}    /    {w.lifestyle.jobs} JOBS","city-meta");
+            if(!string.IsNullOrEmpty(s.news)) Text(s.news,"city-tag");
+            if(s.Active)
+            {
+                Text(s.name,"city-name");
+                Text(ProgressLabel(s),"city-tag");
+                Text($"{s.terms.games-s.games} club appearances left. Finish on target for {s.terms.bonus} CR and +{s.terms.reward} sponsor REP. Miss for −{s.terms.penalty} sponsor REP.");
+                Option("PartnerJobs","View weekly appearances",Sponsorships);
+            }
+            else
+            {
+                if(w.CampaignLive || w.CampaignPaid) Text("Finish or release your booking. After a paid job, return Monday.","city-tag");
+                else if(!w.CanPartner(rules)) Text($"Requires {rules.partnershipJobs} paid jobs and {rules.partnershipRep} REP on a free slot.","city-tag");
+                for(int i=0;i<rules.contracts.Length;i++)
+                {
+                    int index=i;
+                    var d=rules.contracts[i];
+                    string title=rules.campaigns[i].name.ToUpperInvariant();
+                    string target=$"{d.target} {Metric(d)} over {d.games} club appearances";
+                    string payout=$"Hit   +{d.bonus} CR   /   +{d.reward} REP       Miss   −{d.penalty} REP";
+                    Banner(title,d.goals ? "FINISHER" : "PLAYMAKER",lifestyleTile:6+i);
+                    Text(target,"city-name");
+                    Text(payout,"city-meta");
+                    Option("ReviewPartner"+i,"Review terms",()=>{
+                        Detail("EXCLUSIVE CONTRACT");
+                        Banner(title,"PERFORMANCE BONUS",lifestyleTile:6+index);
+                        Text(target,"city-name");
+                        Text(payout,"city-tag");
+                        Text($"Only this brand’s weekly jobs are available until the final appearance. The bonus pays then. Sponsor REP is capped at ±{rules.repLimit}.");
+                        Text("Played and simulated club appearances count. National matches and unused bench games pause the contract.");
+                        Option("ConfirmPartner","Sign exclusive contract",()=>{
+                            if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.SignPartner(slot,revision,rules,index)) return;
+                            save.Store(); Partners();
+                        },true);
+                        Option("DeclinePartner","Back to offers",Partners);
+                    }).SetEnabled(w.CanPartner(rules) && string.IsNullOrEmpty(save.fixture));
+                }
+            }
+            Option("PartnersBack","Back to collection",LifestyleHub);
+        }
+
         void Sponsorships()
         {
             var w=Week;
@@ -87,6 +141,7 @@ namespace Touchline.Presentation
                 save.Store(); Draw();
                 if(!advance) Sponsorships();
             }
+            if(w.lifestyle.sponsor.Active) Option("WeeklyPartner","Exclusive   /   "+w.lifestyle.sponsor.name,Partners);
             if(w.CampaignPaid) Text(w.lifestyle.news+" New offers on Monday.","city-tag");
             else Text("One appearance per week. Book for free and attend on a free afternoon by Sunday. Miss it and the fee expires.");
             for(int i=0;i<rules.campaigns.Length;i++)
@@ -94,6 +149,7 @@ namespace Touchline.Presentation
                 int brand=i;
                 if(w.CampaignLive && brand!=w.lifestyle.brand) continue;
                 var d=w.CampaignLive ? w.lifestyle.agreement : rules.campaigns[brand];
+                if(w.lifestyle.sponsor.Active && w.lifestyle.sponsor.name!=d.name) continue;
                 Banner(d.name.ToUpperInvariant(),d.fee+" CR   /   AFTERNOON",lifestyleTile:6+brand);
                 Text(d.pitch);
                 Text($"Energy −{d.energy}    /    Fatigue +{d.fatigue}    /    Attention +{d.attention}","city-meta");

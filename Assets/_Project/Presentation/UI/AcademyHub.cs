@@ -1073,8 +1073,11 @@ namespace Touchline.Presentation
             }
             if(w.CampaignLive) Option("TodaySponsor",w.lifestyle.agreement.name+"   /   Due Sunday afternoon",Sponsorships);
             if(w.last.Length>0) Text(w.last,"city-tag");
-            if(w.media.Latest is MatchReport report && report.slot+1==slot && !string.IsNullOrEmpty(report.outcome))
-                Text(report.outcome+$"   /   Media {report.change:+0;-0;0}","city-tag");
+            if(w.media.Latest is MatchReport report && report.slot+1==slot)
+            {
+                if(!string.IsNullOrEmpty(report.sponsorUpdate)) Text(report.sponsorUpdate,"city-meta");
+                if(!string.IsNullOrEmpty(report.outcome)) Text(report.outcome+$"   /   Media {report.change:+0;-0;0}","city-tag");
+            }
             if(w.InterviewOpen)
                 Option("MediaRequest","ON AIR    /    Post-match interview",PressRoom).AddToClassList("story-choice");
             if(w.media.promise!=PressAnswer.Pending)

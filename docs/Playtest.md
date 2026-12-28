@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Sponsor contracts
+
+Finish two weekly appearances, reach 12 reputation and return in a free week without a booking. Open **Phone → Wallet → Lifestyle and endorsements → Compare exclusive contracts**. Compare the playmaker and finisher offers. Review and back out freely. Signing locks out the other brand until the final qualifying appearance.
+
+Play or simulate club matches. Today shows progress after each appearance. Wallet shows remaining games and Social reports the result. A national match or an unused substitute appearance leaves the counter untouched. Reaching the target early still requires finishing the term. Missing it costs sponsor reputation without a credit deduction.
+
+CaptureMenu uses seed 872101, Malaysia first club offer, Monday afternoon with trust 20 and two completed jobs. It previews Quayside, signs Northlight, reloads and checks that only Northlight is available.
+
 ## Lifestyle and endorsements
 
 Sign a club and open **Phone → Wallet → Lifestyle and endorsements**. You can also use Player or the market. Inspect Tide boots and cancel, then buy them and toggle them twice. Check that only the purchase costs credits. The jacket changes your player profile cover. Check the family dining room in the evening and the cinema after moving to the apartment. Compare club and town travel with a bike. The car unlocks at age 18.

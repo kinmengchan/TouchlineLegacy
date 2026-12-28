@@ -1,3 +1,39 @@
+# Exclusive sponsor contracts · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#sponsor-contracts) · [Offers](captures/SponsorOffers.png)
+
+Owner-requested extension beyond the compact v1 sponsorship scope. Prototype tuning requires two completed jobs, 12 REP and a free booking week. Quayside targets nine completed passes over three club appearances for 180 CR and +2 sponsor REP or −1 for missing. Northlight targets two goals over four for 420 CR and +4 or −3. Sponsor REP is capped at ±10. Both offers are optional and exclusive for the full term. No early exit or renegotiation. Review on Today after a match, Wallet while active, Social after settlement.
+
+Changed Assets/_Project/Simulation/Career/{AcademyWeek,FootballMedia,Lifestyle,WorldFootball}.cs, Presentation/UI/{AcademyHub,CareerPhone,LifestyleScreen}.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, Art/Resources/Glasswater/Career.json, data/lifestyle.json, scripts/career_data.py, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and captures.
+
+Seed 872101, Malaysia first offer at slot 1 with two jobs and trust 20 for the qualified comparison. Unity 6000.7.1f1 compilation, 313 EditMode, 9 PlayMode passed. Five explicit cases skipped by normal PlayMode. Python reference, specification, catalogue checks and .NET regression sweeps passed. Shot results matched the baseline. CaptureMenu passed separately, including signing, reloading and exclusivity. Validation and ARM64 build passed. APK v2 signature and SHA-256 verified. [Android 15 emulator](captures/ContractAndroid.png) in airplane mode showed the locked offers for a fresh career through Phone → Wallet → Lifestyle. No Unity or AndroidRuntime errors appeared in filtered logcat. Physical devices, iOS and multi-season sponsor economy balance remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/ContractsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Contracts-$mode.log
+tail -1 Logs/Contracts-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Contracts-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Contracts-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/ContractsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/ContractsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/ContractsHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Contracts-arm64.apk && cmp Touchline.apk Touchline-Legacy-Contracts-arm64.apk && shasum -a 256 Touchline-Legacy-Contracts-arm64.apk | tee Touchline-Legacy-Contracts-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Contracts-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Lifestyle and endorsements · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#lifestyle-and-endorsements) · [Collection](captures/Lifestyle.png) · [Appearance](captures/Sponsor.png)

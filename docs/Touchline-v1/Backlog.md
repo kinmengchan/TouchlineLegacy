@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Sponsor contracts · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#sponsor-contracts). Optional exclusive deals with cumulative club targets, one-time payout, reputation effects and phone coverage. Requested expansion beyond GDD compact scope. Full ticket acceptance and economy balance remain open.
+
 **Lifestyle · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#lifestyle-and-endorsements). Two weekly sponsor offers, optional community sharing, travel purchases, room upgrades and cosmetic equipment. Upcoming work includes long-term sponsor relationships and balance testing.
 
 **Football media · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#football-media). News and Social cover six recent fixtures. Midseason rumours link to live offers. Post-match interviews resolve on the next appearance. Keep open for physical phone checks, accessibility and long-career tuning.

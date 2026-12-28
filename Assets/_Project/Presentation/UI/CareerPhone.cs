@@ -182,6 +182,7 @@ namespace Touchline.Presentation
                 else if(app=="Social")
                 {
                     Note($"THE TERRACE    /    REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}","phone-meta");
+                    if(!string.IsNullOrEmpty(w.lifestyle.sponsor.news)) Note(w.lifestyle.sponsor.news);
                     if(!string.IsNullOrEmpty(w.lifestyle.news)) Note(w.lifestyle.news);
                     if(w.InterviewOpen) Card("Press","Live microphone   /   Take the interview",()=>Go(PressRoom));
                     if(w.media.Latest==null)
@@ -270,6 +271,7 @@ namespace Touchline.Presentation
                 {
                     Note(w.credits+" CR","phone-title");
                     Note($"Weekly income   +{AcademyWeek.Allowance+w.weeklyBonus} CR\nRent   −{(w.apartment ? AcademyWeek.WeeklyRent : 0)} CR");
+                    if(w.lifestyle.sponsor.Active) Card("Contract",ProgressLabel(w.lifestyle.sponsor),()=>Go(Partners,"PlayerTab"));
                     Card("Style","Lifestyle and endorsements",()=>Go(LifestyleHub,"PlayerTab"));
                     Card("Budget","Home and travel budget",()=>Go(Budget));
                     for(int i=w.ledger.Count-1;i>=0;i--) Note(w.ledger[i]);

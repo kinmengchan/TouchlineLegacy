@@ -207,7 +207,11 @@ namespace Touchline.Domain
                     g.goals[0]==g.goals[1] && (!g.penalties || g.penGoals[0]==g.penGoals[1]))) return false;
             if(Signed && !International && (g.squad[0].team!=Team(0) || g.squad[11].team!=Team(Opponent))) return false;
             if(Signed) media.Record(this,g,false);
-            if(Signed && !International) ResolvePledge(g);
+            if(Signed && !International)
+            {
+                ResolvePledge(g);
+                CreditSponsor(g);
+            }
             if(g.careerLoadout) skillBook.Credit(slot,g.successfulMoves&g.equippedMoves);
             AwardExperience(g);
             Performance(g,International);

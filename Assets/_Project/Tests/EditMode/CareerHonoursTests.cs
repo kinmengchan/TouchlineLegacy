@@ -13,6 +13,83 @@ public class CareerHonoursTests
         Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
         return w;
     }
+    [TestCase(true)]
+    [TestCase(false)]
+    public void SponsorIgnoresInternationalAppearancesAndUnusedSubstitutes(bool international)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.lifestyle.jobs=pack.lifestyle.partnershipJobs;
+        w.trust=20;
+        Assert.True(w.SignPartner(0,w.lifeRevision,pack.lifestyle,1));
+        if(international)
+        {
+            w.national.selected=true;
+            w.slot=w.national.nextSlot;
+            var match=w.Kickoff(true);
+            match.finished=true;
+            match.scored=match.goals[0]=2;
+            Assert.True(w.Complete(match));
+        }
+        else
+        {
+            w.slot=16;
+            w.reviewed=true;
+            w.selectionMinutes=0;
+            Assert.True(w.WatchFromBench(w.slot,pack.nations));
+        }
+        Assert.True(w.lifestyle.sponsor.Active);
+        Assert.Zero(w.lifestyle.sponsor.games);
+        Assert.Zero(w.lifestyle.sponsor.total);
+        Assert.IsTrue(string.IsNullOrEmpty(w.media.Latest.sponsorUpdate));
+    }
+
+    [TestCase(0,true)]
+    [TestCase(0,false)]
+    [TestCase(1,true)]
+    [TestCase(1,false)]
+    public void ExclusivePartnerSettlesOnceAfterClubAppearances(int brand,bool success)
+    {
+        var pack=Pack();
+        var rules=pack.lifestyle;
+        var w=Sign(pack);
+        Assert.False(w.SignPartner(0,w.lifeRevision,rules,brand));
+        w.lifestyle.jobs=rules.partnershipJobs;
+        Assert.False(w.SignPartner(0,w.lifeRevision,rules,brand));
+        w.trust=20;
+        Assert.True(w.SignCampaign(0,w.lifeRevision,rules,0));
+        Assert.False(w.SignPartner(0,w.lifeRevision,rules,brand));
+        Assert.True(w.CancelCampaign(0,w.lifeRevision));
+        Assert.False(w.SignPartner(0,w.lifeRevision-1,rules,brand));
+        Assert.True(w.SignPartner(0,w.lifeRevision,rules,brand));
+        Assert.False(w.SignPartner(0,w.lifeRevision,rules,1-brand));
+        Assert.False(w.SignCampaign(0,w.lifeRevision,rules,1-brand));
+        Assert.True(w.CanSignCampaign(rules.campaigns[brand]));
+        var terms=rules.contracts[brand];
+        rules.contracts[brand].bonus++;
+        int target=terms.target-(success ? 0 : 1);
+        for(int i=0;i<terms.games;i++)
+        {
+            w.slot=i*21+16;
+            var game=w.Kickoff(i%2==0);
+            game.finished=true;
+            game.completed=game.userPasses=terms.goals ? 10 : i==0 ? target : 0;
+            game.scored=game.goals[0]=terms.goals && i==0 ? target : 0;
+            int before=w.credits;
+            Assert.True(w.Complete(game,pack.nations));
+            Assert.False(w.Complete(game,pack.nations));
+            bool done=i+1==terms.games;
+            Assert.AreEqual(before+(success && done ? terms.bonus : 0),w.credits);
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(w.Upgrade());
+            Assert.AreEqual(!done,w.lifestyle.sponsor.Active);
+            StringAssert.Contains(rules.campaigns[brand].name,w.media.Latest.sponsorUpdate);
+            if(!done) Assert.AreEqual(target,w.lifestyle.sponsor.total);
+        }
+        Assert.AreEqual(success ? terms.reward : -terms.penalty,w.lifestyle.sponsor.rep);
+        Assert.True(w.CanSignCampaign(rules.campaigns[1-brand]));
+    }
+
     [Test]
     public void LifestyleMigratesAndChargesOnceWithoutChangingAbility()
     {
