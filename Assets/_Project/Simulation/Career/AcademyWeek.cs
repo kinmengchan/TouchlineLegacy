@@ -45,6 +45,8 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            if(locals.version==0) locals=new LocalHistory {version=1};
+            if(locals.version!=1) return false;
             ledger??=new System.Collections.Generic.List<string>();
             lifeHistory??=new System.Collections.Generic.List<string>();
             lifeSeen??=new System.Collections.Generic.List<string>();
@@ -108,6 +110,7 @@ namespace Touchline.Domain
         public bool Book(int expected,int id)
         {
             if(slot!=expected || !Available(id)) return false;
+            var local=LocalNow;
             MissInvitations();
             TrackBooking(id);
             RecordTeamTraining(id);
@@ -135,11 +138,14 @@ namespace Touchline.Domain
                 if(Period==0 && Day!=6) sharpness=Clamp(sharpness+4);
                 trained=true;
             }
-            Advance(clearance ? "Return session complete   /   30 min next game" : a.name,true);
+            Advance(clearance ? "Return session complete   /   30 min next game" : a.name,true,local,id);
             return true;
         }
-        void Advance(string title,bool countedVisits=false)
+        void Advance(string title,bool countedVisits=false,LocalEvent bookedWindow=null,int session=-1)
         {
+            // Booking may already have spent energy or cleared medical restrictions.
+            var local=session<0 ? LocalNow : bookedWindow;
+            if(local!=null) locals.Resolve(local,slot,session);
             if(!countedVisits) MissInvitations();
             last=title;
             slot++;

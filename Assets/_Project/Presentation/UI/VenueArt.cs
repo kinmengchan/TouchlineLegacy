@@ -7,7 +7,7 @@ namespace Touchline.Presentation
 {
     internal static class VenueArt
     {
-        internal static Image Scene(District area,bool apartment)
+        internal static Image Scene(District area,bool apartment,int period)
         {
             // Two columns, read from the top. Inset the edges against texture filtering.
             int tile=area switch {
@@ -17,6 +17,8 @@ namespace Touchline.Presentation
                 _=>throw new ArgumentOutOfRangeException(nameof(area))
             };
             return new Image {
+                tintColor=period==2 ? new Color32(211,202,255,255) :
+                    period==0 ? new Color32(255,237,208,255) : Color.white,
                 name="VenueScene", image=Resources.Load<Texture2D>("Glasswater/Venues"),
                 uv=new Rect(tile%2*.5f+.004f,1-(tile/2+1)*.25f+.004f,.492f,.242f),
                 scaleMode=ScaleMode.StretchToFill, pickingMode=PickingMode.Ignore

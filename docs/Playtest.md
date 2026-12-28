@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Returning hosts
+
+- Sign with a club. Inspect Café on Monday morning and return in the evening for The long table. Preview the event, reconsider and check it remains available. Book family dinner to join it, or rest to let it expire.
+- Check Café again on Tuesday. Look for Joined or Expired. Save and reopen the career. On Friday evening Bea’s welcome depends on Monday’s decision. Saturday has a late sitting.
+- Look for Len at Training on Tuesday and Thursday mornings. Find Sol at Pier on Wednesday and Sunday afternoons. Compare the host’s next greeting after choosing a different activity.
+- The host tracks the booked session, including bookings from Today. No real-world countdown applies. A scheduled resident at the same venue takes priority.
+
 ## Illustrated venues
 
 Open Academy → Map after signing. Select Café in the afternoon and tap Cook Bea. Return to the café, then ask the conductor at Station about getting back for supper. Compare the actual times on the route preview. Browsing should leave credits, energy and time unchanged.

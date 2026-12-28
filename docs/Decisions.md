@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Local calendar and returning hosts
+
+The seven weekly windows are ambient scenes tied to existing sessions. Booking the corresponding activity from any route counts, including an automatic timetable. Other choices that advance through the window close it. Inspecting a preview, declining without advancing or opening a conversation has no effect. Matchdays, medical restrictions and unavailable sessions suppress these scenes. Existing major invitations retain priority.
+
+LocalHistory v1 is a value type on AcademyWeek, so preview copies cannot mutate the live host records. Each host remembers just the latest signed one-based slot. Positive means joined, negative means expired and zero means unknown. Absent history upgrades to an empty record. A successor starts fresh. The calendar uses no random draws and offers no additional rewards.
+
 ## Glasswater venue scenes
 
 Each district uses a cell of one original two-column, four-row texture. Home selects the rented flat from the week’s existing housing flag. Rows run from the top of the painting, while Unity UV coordinates start at the bottom. Insets keep the adjacent painting out of the sample.

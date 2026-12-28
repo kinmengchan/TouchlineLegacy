@@ -88,7 +88,7 @@ namespace Touchline.Presentation
         {
             Clear();
             evening=new CityEvening(pack,session,career?.week);
-            var hero=evening.person!=null ? VenueArt.Scene(GlasswaterGuide.Locate(evening.person.place),career?.week.apartment==true) :
+            var hero=evening.person!=null ? VenueArt.Scene(GlasswaterGuide.Locate(evening.person.place),career?.week.apartment==true,2) :
                 new Image { image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop };
             hero.AddToClassList("city-hero"); content.Add(hero);
             Text(content,career==null ? $"GLASSWATER    /    PREVIEW NIGHT {evening.Night:00}" :

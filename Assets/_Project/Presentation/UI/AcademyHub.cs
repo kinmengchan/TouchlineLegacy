@@ -100,7 +100,7 @@ namespace Touchline.Presentation
             var banner=new VisualElement();
             banner.AddToClassList("career-banner");
             body.Add(banner);
-            var image=venue.HasValue ? VenueArt.Scene(venue.Value,Week.apartment) :
+            var image=venue.HasValue ? VenueArt.Scene(venue.Value,Week.apartment,Week.Period) :
                 new Image {image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop};
             image.StretchToParentSize(); banner.Add(image);
             var badge=new Label(subtitle);
@@ -1025,6 +1025,8 @@ namespace Touchline.Presentation
             {
                 var next=w.Preview(preview);
                 var a=AcademyWeek.Sessions[preview];
+                if(w.LocalNow is LocalEvent local)
+                    Text((preview==local.session ? "Join " : "Will miss ")+local.host+"   /   "+local.title,"city-tag");
                 Text(a.name.ToUpperInvariant(),"city-meta");
                 Text($"Energy   {w.energy} → {next.energy}       Fatigue   {w.fatigue} → {next.fatigue}","city-name");
                 Text($"Readiness   {w.Readiness} → {next.Readiness}     /     {next.Recommended} min");

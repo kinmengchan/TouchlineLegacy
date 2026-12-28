@@ -11,6 +11,46 @@ public class CityTests
     public void Load() => pack = JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [Test]
+    public void LocalWindowsRememberBookingsAndExpireAcrossReloads()
+    {
+        var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        Assert.True(w.Shortlist(System.Array.Find(data.nations,n=>n.code=="MAS")));
+        Assert.True(w.Sign(data.nations,"MAS",w.offers[0]));
+        w.locals=default;
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(1,w.locals.version);
+        Assert.AreEqual(0,w.locals.bea);
+        for(int day=0;day<7;day++)
+        {
+            var e=LocalEvent.OnDay(day);
+            w.slot=day*3+e.period;
+            var guide=new GlasswaterGuide(w,data,pack);
+            Assert.AreSame(e,guide.local,day.ToString());
+            Assert.True(guide.Highlight(e.area));
+            var before=JsonUtility.ToJson(w);
+            Assert.AreEqual(w.slot+1,w.Preview(e.session).locals.Last(e.area));
+            Assert.AreEqual(before,JsonUtility.ToJson(w));
+            int slot=w.slot;
+            bool attend=day%2==0;
+            Assert.True(w.Book(slot,attend ? e.session : w.Period==0 ? 1 : 0));
+            Assert.False(w.Book(slot,e.session));
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(w.Upgrade());
+            Assert.AreEqual(attend ? slot+1 : -slot-1,w.locals.Last(e.area));
+            Assert.AreNotSame(e,w.LocalNow);
+        }
+        w.slot=23;
+        Assert.AreEqual(-18,w.locals.bea);
+        Assert.AreEqual(20,w.locals.sol);
+        Assert.AreEqual(-10,w.locals.len);
+        w.returnSlot=24;
+        Assert.Null(w.LocalNow);
+        w.locals.version=2;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
     public void EveryVenueHasADistrictAndBrowsingIsReadOnly()
     {
         var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);

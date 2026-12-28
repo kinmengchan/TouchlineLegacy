@@ -516,6 +516,13 @@ public class SceneFlowTests
             life.slot=2;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
             Submit("Academy"); Submit("CityMap"); Submit("PinCafe");
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/LocalSupper.png",pixels.EncodeToPNG());
+            Submit("LocalEvent"); Submit("Rethink"); Submit("CityMap"); Submit("PinCafe");
             Submit("MapSession12"); Submit("Book"); Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("Family  3")));
             Submit("ExitAcademy");

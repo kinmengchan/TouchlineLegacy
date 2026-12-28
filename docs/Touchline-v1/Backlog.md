@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Returning hosts · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#returning-hosts). Local windows now show upcoming, live and last joined or expired states. Three hosts remember previous attendance. Broader story expiry, unique landmark art and physical accessibility testing remain open.
+
 **Illustrated Glasswater venues · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#illustrated-venues). Seven districts, two housing states and local conversations share the calendar and existing action previews. Keep OPEN for event-specific landmarks, expired event visibility and physical phone accessibility checks.
 
 **Interactive Glasswater map · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#interactive-glasswater-map). Seven districts share the existing calendar, invitations, fixture and spending actions. Editor coverage includes pin bounds, unchanged saves while browsing, family dinner, declining After Hours and matchday gates. Keep OPEN for the remaining career interface, accessibility and save recovery requirements.

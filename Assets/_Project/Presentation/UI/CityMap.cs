@@ -90,7 +90,31 @@ namespace Touchline.Presentation
             {
                 EveningButton(guide.evening);
             }
-            else LocalConversation(area,title,guide);
+            else
+            {
+                var today=LocalEvent.OnDay(w.Day);
+                int previous=w.locals.Last(area);
+                if(guide.local?.area==area)
+                {
+                    var local=guide.local;
+                    string quote=previous==0 ? local.line : previous>0 ? local.returned : local.missed;
+                    Text(local.host+"   /   “"+quote+"”","city-beat");
+                    Option("LocalEvent",local.title+"   ·   This "+Times[w.Period].ToLowerInvariant(),()=>{
+                        if(w==Week && w.slot==slot && w.LocalNow==local) Draw(local.session);
+                    },true);
+                }
+                else
+                {
+                    if(today.area==area && w.Period<today.period && w.Signed && !w.Resting && !w.ReturnDue)
+                        Text(Times[today.period]+"   /   "+today.title+" with "+today.host,"city-tag");
+                    if(previous!=0)
+                    {
+                        var past=LocalEvent.OnDay((Math.Abs(previous)-1)/3%7);
+                        Text((previous<0 ? "Expired" : "Joined")+"   /   "+past.title+" with "+past.host,"city-tag");
+                    }
+                }
+                LocalConversation(area,title,guide);
+            }
             foreach(var e in guide.visits)
                 if(GlasswaterGuide.Locate(e.location)==area)
                     Option("Story"+e.id,e.location+"   /   "+e.title,()=>Invitation(e,slot));

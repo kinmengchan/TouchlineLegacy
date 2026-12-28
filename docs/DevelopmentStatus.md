@@ -1,3 +1,40 @@
+# Glasswater calendar · 28 December 2026
+
+ART015 partial · [Returning hosts](Playtest.md#returning-hosts) · [Monday supper](captures/LocalSupper.png)
+
+Seven local windows across three districts, time-of-day colour on district images, booking preview warnings and one remembered outcome per host. Existing activities resolve attendance from any route, including automatic schedules. These are recurring scenes, with no additional relationship points or new major invitations. LocalHistory v1 starts empty on older saves. Other story deadlines and individual landmark artwork are outside this pass.
+
+Changed Assets/_Project/Simulation/Career/{AcademyWeek,GlasswaterGuide}.cs, Presentation/UI/{AcademyHub,CityMap,CityScreen,VenueArt}.cs, Tests/{EditMode/CityTests,PlayMode/SceneFlowTests}.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and docs/captures/LocalSupper.png.
+
+Seed 872101, Malaysia, first offer, Monday slot 2. Unity 6000.7.1f1 compilation and validation passed. EditMode-17288 passed 297, PlayMode-18035 passed nine with five explicit captures skipped, Capture-18347 passed separately. CityTests exercised each window, previews, stale bookings, upgrade, JSON reload and recovery. Python reference before and after, specs, catalogue and headless sweeps passed. Nonfatal CSSM_ModuleLoad warnings from .NET.
+
+Android arm64 development APK v2 signature and SHA-256 verified, 69ac262f4e76d0fba54793ee3aa597e67f387e485573ea63b7b4c29d2c1e49ff. API 35 emulator in airplane mode showed [Monday morning’s supper notice](captures/UpcomingAndroid.png) after signing. No Unity or AndroidRuntime errors in the smoke test. Longer device playthroughs, physical phones and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/LocalEventsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/LocalEvents-$mode.log
+tail -1 Logs/LocalEvents-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/LocalEvents-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/LocalEvents-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/LocalEventsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/LocalEventsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/LocalEventsHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-LocalEvents-arm64.apk && cmp Touchline.apk Touchline-Legacy-LocalEvents-arm64.apk && shasum -a 256 Touchline-Legacy-LocalEvents-arm64.apk | tee Touchline-Legacy-LocalEvents-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-LocalEvents-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Illustrated Glasswater venues · 28 December 2026
 
 ART015 partial · [Playtest](Playtest.md#illustrated-venues) · [Café](captures/VenueCafe.png) · [Scheduled evening](captures/VenueEvening.png)
