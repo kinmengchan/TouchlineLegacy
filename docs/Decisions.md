@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Fixture congestion and selection
+
+Keep the GDD energy, fatigue, overnight recovery, readiness and return-session rules. The new tuning in data/rotation.json applies to signed careers and is a first balance pass. Store the player's actual minutes by absolute calendar day across club and national competitions. A six-day lookback excludes the previous Saturday from a normal Saturday match. Old saves start with no inferred minutes. An heir starts a fresh record.
+
+At 90 recent minutes the coach caps the appearance at 60. At 150 the cap is 30. Medical and existing selection limits still take priority. In these club games one reserve starts in midfield. Rotate through shirts 12–16 and alternate the outgoing No. 8 or No. 10 by calendar day. The outgoing player joins the available substitutes. Keep faces, pace and shirts bound to the original actor IDs. This is a team selection heuristic based on the controlled player's schedule. Teammates have no individual medical histories yet.
+
+For consecutive fixtures with at least 150 combined minutes and post-match fatigue at least 40, roll a seeded 15% chance of a two-day knock. Use a separate random stream keyed by fixture and slot. Reduced setbacks and the first managed return suppress the roll. Preserve the existing scripted assessment. A missed fixture can resolve while the return session is pending. No recovery purchases or permanent skill penalties.
+
 ## Club cups and qualification
 
 Use the previous top-flight table leader for each regional place. A tied title remains tied in the league history and the existing standings order assigns the single berth. Save that club separately from the next season's roster, which can change through promotion, relegation and transfers. Reconstruct unvisited leagues with the seeded pyramid. Skip the inaugural continental draw and incomplete qualification records. Existing variable-length careers enter at a season opening. Legacy fixed-length calendars stay unchanged.

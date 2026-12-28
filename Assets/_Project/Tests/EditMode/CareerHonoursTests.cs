@@ -665,6 +665,166 @@ public class CareerHonoursTests
         Assert.Zero(w.clubTrophies.Count+w.played);
     }
 
+    static AcademyWeek BusySaturday(AcademyCatalogue pack)
+    {
+        var w=Sign(pack);
+        w.PrepareCups(pack.nations);
+        w.EnableRotation(pack.rotation);
+        w.domesticCup.field=new[]{w.Team(0),w.Team(1)};
+        w.domesticCup.dates=new[]{7};
+        w.slot=7;
+        var cup=w.Kickoff(true);
+        cup.finished=true; cup.goals[1]=1;
+        Assert.True(w.Complete(cup));
+        Assert.True(w.FastForward(w.slot));
+        Assert.AreEqual(16,w.slot);
+        w.energy=100; w.sharpness=100; w.fatigue=23;
+        return w;
+    }
+
+    [Test]
+    public void SavedCupLoadCapsSaturdayAndActualSubstitutionCostsThirtyMinutes()
+    {
+        var pack=Pack();
+        var w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(BusySaturday(pack)));
+        Assert.True(w.Upgrade());
+        w.EnableRotation(pack.rotation);
+        Assert.AreEqual(90,w.RecentMinutes);
+        Assert.AreEqual(60,w.Recommended);
+        Assert.AreEqual(pack.rotation.knockPercent,w.KnockChance(60,0));
+        Assert.Zero(w.KnockChance(30,10));
+        var g=w.Kickoff(true,pack.nations,true);
+        g.periodTick=30*60*FullMatch.Hz-1;
+        g.Step();
+        Assert.False(g.OnPitch);
+        Assert.AreEqual(30,g.offMinute);
+        g.finished=true;
+        Assert.True(w.Complete(g,pack.nations));
+        Assert.AreEqual(85,w.energy);
+        Assert.AreEqual(33,w.fatigue);
+        Assert.AreEqual(120,w.RecentMinutes);
+        Assert.True(w.FastForward(w.slot));
+        Assert.Zero(w.RecentMinutes);
+        Assert.False(w.CanRestFixture);
+        Assert.False(w.WatchFromBench(w.slot,pack.nations,true));
+    }
+
+    [Test]
+    public void VoluntaryRestAdvancesLeagueExactlyOnceWithoutPersonalCredit()
+    {
+        var pack=Pack();
+        var w=BusySaturday(pack);
+        int xp=w.xp;
+        Assert.False(w.WatchFromBench(16,pack.nations));
+        Assert.True(w.WatchFromBench(16,pack.nations,true));
+        Assert.False(w.WatchFromBench(16,pack.nations,true));
+        Assert.AreEqual(1,w.played);
+        Assert.AreEqual(1,w.unusedGames);
+        Assert.AreEqual(xp,w.xp);
+        Assert.AreEqual(90,w.RecentMinutes);
+        Assert.AreEqual(100,w.energy);
+        Assert.AreEqual(23,w.fatigue);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void KnockRespectsSettingsAndManagedReturn(bool reduced)
+    {
+        var pack=Pack();
+        pack.rotation.knockPercent=100;
+        var w=BusySaturday(pack);
+        w.reducedSetbacks=reduced;
+        var g=w.Kickoff(true);
+        g.offMinute=60; g.finished=true;
+        Assert.True(w.Complete(g,pack.nations));
+        Assert.AreEqual(!reduced,w.Resting);
+        if(reduced) return;
+        while(w.Resting) Assert.True(w.Book(w.slot,0));
+        Assert.True(w.ReturnDue);
+        Assert.True(w.Book(w.slot,1));
+        Assert.True(w.FastForward(w.slot));
+        Assert.AreEqual(30,w.Kickoff(true).minuteLimit);
+    }
+
+    [Test]
+    public void MissedInternationalStillResolvesWithoutCap()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableRotation(pack.rotation);
+        w.national.selected=true;
+        w.slot=w.national.nextSlot;
+        w.returnSlot=w.slot+1;
+        Assert.True(w.International);
+        Assert.True(w.WatchFromBench(w.slot,pack.nations));
+        Assert.Zero(w.national.caps+w.played+w.RecentMinutes);
+        Assert.False(w.International);
+        Assert.True(w.media.Latest.bench);
+    }
+
+    [Test]
+    public void CongestedSeasonKeepsLeagueAndCupsMovingWithAutomaticRecovery()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.PrepareCups(pack.nations);
+        w.EnableRotation(pack.rotation);
+        int limited=0,starts=0,rounds=w.SeasonGames;
+        while(w.Year==2026 && w.slot<rounds*21)
+        {
+            if(!w.Matchday) Assert.True(w.FastForward(w.slot));
+            if(w.MustWatch) { Assert.True(w.WatchFromBench(w.slot,pack.nations)); continue; }
+            var game=w.Kickoff(true,pack.nations);
+            if(w.RotationMinutes<90) limited++;
+            starts++;
+            game.finished=true; game.goals[0]=2; game.completed=10;
+            game.offMinute=game.minuteLimit;
+            Assert.True(w.Complete(game,pack.nations));
+        }
+        Assert.AreEqual(rounds,w.played);
+        Assert.Greater(limited,0);
+        Assert.AreEqual(starts,w.played-w.unusedGames+w.cupAppearances+w.national.caps);
+        TestContext.WriteLine($"Starts {starts}, rotation limits {limited}, league bench {w.unusedGames}");
+    }
+
+    [Test]
+    public void RotationPreservesShirtsAndFiveDistinctSubstitutionsAcrossReload()
+    {
+        var pack=Pack();
+        var w=BusySaturday(pack);
+        w.EnableWorld(pack.worldPlayers);
+        var game=w.Kickoff(true,pack.nations,true);
+        int rotated=w.OutgoingShirt-1;
+        Assert.AreEqual(w.IncomingShirt+11,game.squad[rotated].id);
+        Assert.AreEqual(w.ActiveSquads.Player(w.Team(0),w.IncomingShirt).id,
+            game.footballers[game.squad[rotated].id-1]);
+        game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+        var seen=new System.Collections.Generic.HashSet<int>();
+        var previous=new int[11];
+        void Check()
+        {
+            for(int i=0;i<11;i++)
+            {
+                int actor=game.squad[i].id;
+                if(previous[i]!=actor) Assert.True(seen.Add(actor),"Reused shirt "+actor);
+                previous[i]=actor;
+            }
+        }
+        Check();
+        game.periodTick=30*60*FullMatch.Hz-1;
+        game.Step(); Check();
+        game.interval=true;
+        game.NextHalf(); Check();
+        foreach(int minute in new[]{15,30})
+        {
+            game.periodTick=minute*60*FullMatch.Hz-1;
+            game.Step(); Check();
+        }
+        Assert.AreEqual(5,game.subs[0]);
+        Assert.AreEqual(16,seen.Count);
+        Assert.True(seen.Contains(w.OutgoingShirt));
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

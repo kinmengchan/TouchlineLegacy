@@ -522,9 +522,9 @@ namespace Touchline.Presentation
             {
                 if(game.finished)
                 {
-                    var nations=academy.week.Round+1==academy.week.SeasonGames && !game.knockout && !game.clubCup ?
-                        JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).nations : null;
-                    if(!academy.week.Complete(game,nations)) return;
+                    var catalogue=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+                    academy.week.EnableRotation(catalogue.rotation);
+                    if(!academy.week.Complete(game,catalogue.nations)) return;
                     academy.fixture="";
                 }
                 else

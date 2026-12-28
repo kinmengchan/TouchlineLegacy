@@ -35,6 +35,7 @@ namespace Touchline.Domain
         public PersonalityRules personality;
         public WorldRules worldPlayers;
         public MarketRules market;
+        public RotationRules rotation;
         public LifestyleRules lifestyle;
         public SquadRules squadLife;
         public FamilyRules familyLife;

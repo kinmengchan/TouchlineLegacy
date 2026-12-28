@@ -81,11 +81,31 @@ namespace Touchline.Domain
             return current.Towards(desired,Math.Max(1,rate*elapsed/100),change);
         }
         public int lastPlanTick;
+        // Actor IDs identify shirts and faces. Swap the starter onto the bench
+        // without changing either player's identity or consuming a substitution.
+        public int restedActor,startingReserve;
+        internal void RotateStarter(int shirt,int reserve)
+        {
+            if(shirt<2 || shirt>11 || shirt==User+1 || reserve<12 || reserve>16 || tick!=0 || restedActor!=0)
+                throw new InvalidOperationException("Invalid starting rotation");
+            restedActor=shirt;
+            startingReserve=reserve+11;
+            squad[shirt-1].id=startingReserve;
+        }
+
+        int NextSubstitute(int side)
+        {
+            int id=23+side*5+subs[side]++;
+            return id==startingReserve ? restedActor : id;
+        }
+
+        bool Started(int actor) => actor==startingReserve || actor<=22 && actor!=restedActor;
+
         void ManagedSubstitution()
         {
             if(!Manual || (minuteLimit!=30 && minuteLimit!=60) || Minute<minuteLimit) return;
             offMinute=minuteLimit;
-            squad[User].id=23+subs[0]++;
+            squad[User].id=NextSubstitute(0);
             windows[0]++;
             tired[User]=cards[User]=steerX=steerY=callUntil=0;
             sprinting=requestChange=false;
@@ -298,7 +318,7 @@ namespace Touchline.Domain
             {
                 int id=-1;
                 for(int i=side*11+1;i<(side+1)*11;i++)
-                    if (i!=User && squad[i].id<=22 && cards[i]<2 && (id<0 || tired[i]>tired[id])) id=i;
+                    if (i!=User && Started(squad[i].id) && cards[i]<2 && (id<0 || tired[i]>tired[id])) id=i;
                 if (side==0 && atBreak && requestChange && Manual)
                 {
                     id=User; offMinute=45; steerX=steerY=callUntil=0;
@@ -306,7 +326,7 @@ namespace Touchline.Domain
                     timeline[entries++%timeline.Length]="45'   No. 7 substituted";
                 }
                 if (id<0) break;
-                squad[id].id=23+side*5+subs[side]++;
+                squad[id].id=NextSubstitute(side);
                 tired[id]=cards[id]=0;
             }
             if (!atBreak) windows[side]++;

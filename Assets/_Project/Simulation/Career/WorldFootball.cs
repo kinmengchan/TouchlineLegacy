@@ -191,14 +191,14 @@ namespace Touchline.Domain
             if(nextSlot<=now) Schedule(startYear,(year-startYear+1)*294);
         }
 
-        public void Resolve(FullMatch game,int startYear)
+        public void Resolve(FullMatch game,int startYear,bool appeared=true)
         {
             bool won=game.goals[0]>game.goals[1] ||
                 game.goals[0]==game.goals[1] && game.penGoals[0]>game.penGoals[1];
             string pens=game.penalties ? $"   pens {game.penGoals[0]}–{game.penGoals[1]}" : "";
             lastScore=$"{country}  {game.goals[0]}–{game.goals[1]}  {Rival}{pens}";
             history.Add($"{year} · {Title} · {Stage} · {lastScore}");
-            caps++; goals+=game.scored;
+            if(appeared) { caps++; goals+=game.scored; }
             bool first=true;
             do
             {

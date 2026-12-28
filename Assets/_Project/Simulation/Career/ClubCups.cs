@@ -105,7 +105,7 @@ namespace Touchline.Domain
             return null;
         }
         public CupDraw CupToday => CupAt(slot);
-        public bool CupBench => CupToday!=null && (Resting || ReturnDue || Reserve);
+        public bool CupBench => CupToday!=null && MustWatch;
 
         bool UpgradeCups()
         {
@@ -183,10 +183,16 @@ namespace Touchline.Domain
             var draw=CupToday;
             var game=FullMatch.Start(FixtureSeed,awayFixture:draw.Away);
             SetCupTeams(game,draw);
+            SimulateBenchScore(game,draw.Lead);
+            return FinishCup(game,true);
+        }
+
+        static void SimulateBenchScore(FullMatch game,int lead)
+        {
             uint rng=unchecked((uint)game.seed);
             game.goals[0]=LeaguePyramid.Goals(ref rng);
             game.goals[1]=LeaguePyramid.Goals(ref rng);
-            if(draw.Decider && game.goals[0]+draw.Lead==game.goals[1])
+            if(game.knockout && game.goals[0]+lead==game.goals[1])
             {
                 game.penalties=true;
                 do
@@ -199,7 +205,6 @@ namespace Touchline.Domain
                 } while(game.penKicks[0]<5 || game.penGoals[0]==game.penGoals[1]);
             }
             game.finished=true;
-            return FinishCup(game,true);
         }
 
         bool FinishCup(FullMatch game,bool bench)

@@ -29,7 +29,7 @@ namespace Touchline.Domain
         public bool reviewed;
         public bool Reserve => Signed && reviewed && selectionMinutes==0 && !International;
         public int ClubMinutes => !Signed || International || !reviewed ? 90 : selectionMinutes;
-        public int Recommended => Math.Min(HealthMinutes,ClubMinutes);
+        public int Recommended => Math.Min(RotationMinutes,Math.Min(HealthMinutes,ClubMinutes));
         public int CoachDrill(string club,int year,string country=null)
         {
             int start=ManagerSince(club,year,country);
@@ -99,10 +99,11 @@ namespace Touchline.Domain
 
         // Unused substitutes advance the competition but earn no appearance, rating,
         // skill evidence, fatigue, XP or personal statistics for the replacement.
-        public bool WatchFromBench(int expected,Nation[] nations)
+        public bool WatchFromBench(int expected,Nation[] nations,bool volunteer=false)
         {
-            if(slot==expected && CupBench && !PassingShirt) return SimulateCupBench();
-            if(slot!=expected || !Matchday || !Reserve || PassingShirt) return false;
+            if(slot!=expected || !Matchday || PassingShirt || !(MustWatch || volunteer && CanRestFixture)) return false;
+            if(International) return WatchInternational();
+            if(CupToday!=null) return SimulateCupBench();
             uint state=unchecked((uint)Seed^WorldDraw.Hash(Team(0)));
             var g=FullMatch.Start(Seed);
             g.goals[0]=LeaguePyramid.Goals(ref state);

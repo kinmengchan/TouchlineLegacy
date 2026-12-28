@@ -1,0 +1,7 @@
+{
+  "windowDays": 6,
+  "rotateAt": 90,
+  "protectAt": 150,
+  "fatigueThreshold": 40,
+  "knockPercent": 15
+}

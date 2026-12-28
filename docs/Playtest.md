@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Fixture rotation
+
+Play a midweek club cup, then advance to Saturday and open the stadium. After 90 minutes in the cup, check the incoming midfielder, a maximum of 60 minutes for your player and the forecast energy, fatigue and knock chance. Lower readiness or the manager's selection can shorten the limit. [See the matchday screen](captures/Rotation.png).
+
+- Choose **Short shift** and compare the 30-minute forecast before committing. Play or simulate. Check your substitute finishes the match.
+- On a different crowded club date choose **Sit out this fixture**. Confirm to simulate the result. Check personal XP, fatigue and appearances stay unchanged.
+- If a knock occurs, rest or review film. Complete active recovery when cleared and play up to 30 minutes on return. Reduced setbacks suppresses new workload knocks.
+- After seven days without a match, check the rotation limit has expired. A coach or medical restriction may still apply.
+
 ## Club cups
 
 Open **League → Club cups** to see the draw. A new Malaysia career is a quick way to see a preliminary round. Use **Advance to next fixture** until the club has a cup date. A bye should pass without a match. Play or simulate at the stadium. Check the match report, then confirm league games and national caps stayed unchanged.

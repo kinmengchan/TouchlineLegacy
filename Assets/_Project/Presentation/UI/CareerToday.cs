@@ -39,7 +39,7 @@ namespace Touchline.Presentation
             {
                 string rival=w.International ? Country(w.national.Rival).name : w.CupToday?.Rival??w.Team(w.Opponent);
                 Visit(District.Stadium,"Facing "+rival,!string.IsNullOrEmpty(save.fixture) ? "Your match is in progress." :
-                    w.Reserve || w.CupBench ? "You’re on the bench. Check in at the ground." :
+                    w.MustWatch ? "You’re on the bench. Check in at the ground." :
                     $"Kickoff this afternoon. The staff recommend {w.Recommended} minutes.");
             }
             else

@@ -3128,6 +3128,13 @@
     "loanPercent": 20,
     "minimumAge": 18
   },
+  "rotation": {
+    "windowDays": 6,
+    "rotateAt": 90,
+    "protectAt": 150,
+    "fatigueThreshold": 40,
+    "knockPercent": 15
+  },
   "worldPlayers": {
     "academyAge": 16,
     "tradeAfter": 4,

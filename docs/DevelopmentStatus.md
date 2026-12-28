@@ -1,3 +1,56 @@
+# Fixture rotation · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#fixture-rotation) · [Stadium](captures/Rotation.png)
+
+The signed career tracks minutes across all competitions. After 90 minutes in the previous six days the coach allows up to 60, and after 150 up to 30. A club midfielder rotates with a reserve on limited dates. Choose a shorter shift or sit out a crowded club game. The energy and fatigue forecast includes a range for sprint effects. The first tuning pass uses a 15% seeded knock chance only at 150 combined minutes and at least 40 post-match fatigue, with reduced setbacks and managed returns exempt. See [decisions](Decisions.md#fixture-congestion-and-selection). Existing saves start without inferred load.
+
+Changed data/rotation.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,ClubCups,ClubSelection,FixtureRotation,WorldFootball}.cs and FixtureRotation.cs.meta, Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/{AcademyHub,CareerToday,MatchScreen}.cs, Assets/_Project/Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/Rotation.png.
+
+Seed 872101. The England run used controlled scores and auto recovery over 46 league rounds, with 52 starts and six rotation limits including cup play. A separate forced 100% risk fixture tests the return path and reduced setbacks. Match tests reload the rotated XI and advance to substitution windows. The Malaysia capture supplies 90 prior minutes and verifies that the confirmed rest records one unused game. Unity compiled and validated. EditMode 383 passed, PlayMode 9 passed with five capture tests skipped, CaptureMenu passed separately. Python checks, .NET headless sweeps and the shot baseline comparison passed. The four other visual suites were not run.
+
+The club rotation uses a shared schedule proxy. The next step is to track individual teammate minutes and compare selection and downtime across seasons. Physical phones, iOS, alternate inputs and a full interactive season remain unverified.
+
+Android ARM64 development build passed SHA-256 and v2 signature checks. A temporary API 35 emulator at 1080×2400 installed and launched it offline. Selected Malaysia, signed the first offer and opened League. No Unity or AndroidRuntime errors appeared in the filtered log. The emulator smoke check stops before rotation. Taps assume the test resolution and starting menu.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/RotationRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Rotation-$mode.log
+tail -1 Logs/Rotation-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Rotation-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Rotation-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/RotationHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/RotationHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/RotationHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FixtureRotation-arm64.apk && cmp Touchline.apk Touchline-Legacy-FixtureRotation-arm64.apk && shasum -a 256 Touchline-Legacy-FixtureRotation-arm64.apk | tee Touchline-Legacy-FixtureRotation-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FixtureRotation-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FixtureRotation-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-FixtureRotation-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 12
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 534 2317 534 2317 350; sleep 1.5'
+device exec-out screencap -p > Logs/RotationAndroid.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Club cups · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#club-cups) · [Draw](captures/CupDraw.png) · [Trophy lift](captures/CupLift.png)

@@ -57,7 +57,7 @@ namespace Touchline.Domain
             if(saga.version==0) saga=new TransferSaga {version=1};
             if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.season==Season && dealSeason!=saga.season && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
             if(media==null || media.version==0) media=new FootballMedia();
-            if(!UpgradeWorld() || !UpgradeCups() || !UpgradeJourney() || !personality.Upgrade(Season)) return false;
+            if(!UpgradeRotation() || !UpgradeWorld() || !UpgradeCups() || !UpgradeJourney() || !personality.Upgrade(Season)) return false;
             if(!media.Upgrade()) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
             if(locals.version!=1) return false;
@@ -201,7 +201,7 @@ namespace Touchline.Domain
                 last+=$"  /  +{WeeklyNet} weekly net";
             }
         }
-        public FullMatch Kickoff(bool simulate,Nation[] nations=null)
+        public FullMatch Kickoff(bool simulate,Nation[] nations=null,bool shortShift=false)
         {
             if(!Matchday || Resting || ReturnDue || Reserve) throw new InvalidOperationException("No fixture scheduled");
             var cup=CupToday;
@@ -215,8 +215,9 @@ namespace Touchline.Domain
             else if(Signed)
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
             if(Signed && !International) RegisterSquads(g,nations);
+            if(IncomingShirt!=0) g.RotateStarter(OutgoingShirt,IncomingShirt);
             g.SetRunner(FullMatch.User+1,ratings[9],ratings[10]);
-            g.minuteLimit=Recommended;
+            g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;
             g.lowEnergy=energy<35;
             g.heavyLegs=fatigue>=70;
             g.keyMoments=true;
@@ -231,6 +232,7 @@ namespace Touchline.Domain
         int ApplyMatchLoad(FullMatch g)
         {
             int minutes=g.offMinute>0 ? Math.Min(90,g.offMinute) : 90;
+            RecordLoad(g,minutes);
             energy=Clamp(energy-(minutes+1)/2);
             fatigue=Clamp(fatigue+(minutes+2)/3+g.SprintLoad);
             managedReturn=false;
@@ -243,7 +245,7 @@ namespace Touchline.Domain
         public bool Complete(FullMatch g,Nation[] nations=null)
         {
             if(CupToday!=null) return !CupBench && g.clubCup && FinishCup(g,false);
-            if(g.clubCup || !Matchday || Reserve || g.seed!=FixtureSeed || !g.finished || g.Practice || g.knockout!=International ||
+            if(g.clubCup || !Matchday || MustWatch || g.seed!=FixtureSeed || !g.finished || g.Practice || g.knockout!=International ||
                 International && (g.squad[0].team!=national.country || g.squad[11].team!=national.Rival ||
                     g.goals[0]==g.goals[1] && (!g.penalties || g.penGoals[0]==g.penGoals[1]))) return false;
             if(Signed && !International && (g.squad[0].team!=Team(0) || g.squad[11].team!=Team(Opponent))) return false;

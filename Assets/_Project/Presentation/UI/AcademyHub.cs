@@ -69,6 +69,7 @@ namespace Touchline.Presentation
             save=AcademySave.Load(sheet);
             Week.EnableWorld(catalogue.worldPlayers);
             Week.EnableMarket(catalogue.market);
+            Week.EnableRotation(catalogue.rotation);
             page.AddToClassList("city"); page.AddToClassList("academy");
             root.Add(page);
             scroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;
@@ -274,12 +275,12 @@ namespace Touchline.Presentation
             }
         }
 
-        void Fixture(bool simulate)
+        void Fixture(bool simulate,bool shortShift=false)
         {
             if(!Week.Matchday || AcademySave.Launch) return;
             if(string.IsNullOrEmpty(save.fixture))
             {
-                var game=Week.Kickoff(simulate,catalogue.nations);
+                var game=Week.Kickoff(simulate,catalogue.nations,shortShift);
                 if(!game.knockout && !Week.Signed) for(int i=11;i<22;i++) game.squad[i].team=catalogue.clubs[Week.Opponent].name;
                 for(int i=0;i<sheet.players.Length;i++)
                 {
@@ -308,6 +309,7 @@ namespace Touchline.Presentation
             save=AcademySave.Load(sheet);
             Week.EnableWorld(catalogue.worldPlayers);
             Week.EnableMarket(catalogue.market);
+            Week.EnableRotation(catalogue.rotation);
             Draw();
         }
         void CareerSwitch()
@@ -519,6 +521,7 @@ namespace Touchline.Presentation
                     if(next==null) return;
                     save.parentPlay=save.recordedPlay; save.parentLabel=save.playLabel;
                     save.recordedPlay=save.playLabel=null; save.playGame=0;
+                    next.EnableRotation(catalogue.rotation);
                     save.week=next; save.Store(); Draw();
                 },true);
             }
@@ -995,6 +998,32 @@ namespace Touchline.Presentation
             }).AddToClassList("story-choice");
         }
 
+        static string LoadForecast(AcademyWeek w,int minutes)
+        {
+            int low=w.KnockChance(minutes,0),high=w.KnockChance(minutes,10);
+            string chance=low==high ? low+"%" : low+"–"+high+"%";
+            return $"{minutes} min   /   −{(minutes+1)/2} energy   ·   +{(minutes+2)/3} fatigue"+
+                $"\nSprints add up to 10 fatigue. Load knock risk {chance}.";
+        }
+
+        void RotationPlan(AcademyWeek w,int slot,bool rest)
+        {
+            Detail(rest ? "SIT OUT" : "SHORT SHIFT");
+            if(rest)
+            {
+                Text("Your replacement plays the fixture. The result counts. You keep your energy and earn no appearance or XP.","city-tag");
+                Option("ConfirmRest","Confirm   /   Simulate without me",()=>{
+                    if(!string.IsNullOrEmpty(save.fixture) || !w.WatchFromBench(slot,catalogue.nations,true)) return;
+                    save.Store(); Draw();
+                },true);
+                return;
+            }
+            Text(LoadForecast(w,30),"city-tag");
+            Text("Start the match and come off after 30 minutes. Your replacement finishes the game.","city-beat");
+            Option("PlayShort","Play key moments",()=>Fixture(false,true),true);
+            Option("SimShort","Simulate short shift",()=>Fixture(true,true));
+        }
+
         void MatchdayActions(AcademyWeek w,int slot)
         {
             if(w.CupToday is CupDraw tie)
@@ -1013,8 +1042,9 @@ namespace Touchline.Presentation
                 Text("SATURDAY FIXTURE","city-meta");
                 Text((w.Away ? "Away   /   " : "Home   /   ")+ClubName(w.Opponent),"city-name");
             }
-            if((w.Reserve || w.CupBench) && string.IsNullOrEmpty(save.fixture))
+            if(w.MustWatch && string.IsNullOrEmpty(save.fixture))
             {
+                if(w.Resting || w.ReturnDue) Text("Unavailable   /   Complete your return session after recovery.","city-tag");
                 Option("Bench","Watch from the bench",()=>{
                     if(!w.WatchFromBench(slot,catalogue.nations)) return;
                     save.Store(); Draw();
@@ -1022,6 +1052,20 @@ namespace Touchline.Presentation
             }
             else if(string.IsNullOrEmpty(save.fixture))
             {
+                if(w.Congested)
+                {
+                    Text($"ROTATION    /    {w.RecentMinutes} min in the last {catalogue.rotation.windowDays} days","city-meta");
+                    if(w.IncomingShirt!=0 && w.ActiveSquads!=null)
+                    {
+                        var player=w.ActiveSquads.Player(w.Team(0),w.IncomingShirt);
+                        Text($"No. {w.IncomingShirt} {player.name} starts for No. {w.OutgoingShirt}","city-beat");
+                    }
+                    Text(LoadForecast(w,w.Recommended),"city-tag");
+                    if(w.Recommended>30)
+                        Option("ManageLoad","Short shift    /    30 min",()=>RotationPlan(w,slot,false));
+                    if(w.CanRestFixture)
+                        Option("RestFixture","Sit out this fixture",()=>RotationPlan(w,slot,true));
+                }
                 Text("KIT    /    "+w.skillBook.Lineup(),"city-tag");
                 Option("CareerPlay","Play key moments",()=>Fixture(false),true);
                 Option("CareerSim","Simulate match",()=>Fixture(true));
