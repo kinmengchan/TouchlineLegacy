@@ -522,6 +522,7 @@ namespace Touchline.Presentation
                 if(i==FullMatch.User)
                     looks[slot].SetFloat("_CyanTrim",match.OnPitch && match.cyanBoots ? 1 : 0);
                 int actorId=team[i].id;
+                rigs[slot].BindNumber(FullMatch.ShirtNumber(actorId));
                 int incumbent=match.legacyFaces?.Length==32 ? match.legacyFaces[actorId-1] : 0;
                 if(incumbent>0 && incumbent!=7) faces[slot]?.Bind(incumbent);
                 else faces[slot]?.Bind(actorId,match.footballers?.Length==32 ? match.footballers[actorId-1] : null);
@@ -750,6 +751,7 @@ namespace Touchline.Presentation
             BindTexture();
             for(int i=0;i<players.Length;i++) if(players[i]) players[i].gameObject.SetActive(i==slot);
             Pose(slot,new BreakActor { faceY=1, vy=running ? 84 : 0 },(int)(seconds*60),true);
+            rigs[slot].BindNumber(Order[slot]%11+1);
             faces[slot]?.Bind(Order[slot]+1);
             AnimateFace(seconds,expression,strength,slot);
             var actor=players[slot];

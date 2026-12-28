@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Pending kick decisions
+
+Keep the selected action, shot method, aim coordinates and runner slot in an additive saved draft alongside the existing decision clock. Check target eligibility and equipped methods on restore. Preserve the irreversible shot flag from earlier saves. Do not persist pointer IDs or let a player bank charged power. Restore the stick indicator from the same axes used by the gesture. Look up the shirt by actor ID while keeping receiver selection attached to the frozen player slot. Reuse the torso mesh and update the number only on identity changes.
+
 ## Breakthrough reactions
 
 Freeze the player name and score at the final whistle. Public posts use the existing football feed. Keep promises and No. 14’s response private. A manager’s target waits through international duty and bench games. Clear it when changing clubs. One invitation per current club season bounds repetition.

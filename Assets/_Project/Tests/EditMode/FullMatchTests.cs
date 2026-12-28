@@ -4,6 +4,16 @@ using UnityEngine;
 
 public class FullMatchTests
 {
+    [Test]
+    public void BothTeamsKeepRegisteredShirtsThroughSubstitutions()
+    {
+        for(int shirt=1;shirt<=16;shirt++)
+        {
+            Assert.AreEqual(shirt,FullMatch.ShirtNumber(shirt<=11 ? shirt : shirt+11));
+            Assert.AreEqual(shirt,FullMatch.ShirtNumber(shirt<=11 ? shirt+11 : shirt+16));
+        }
+    }
+
     [TestCase(1,0)]
     [TestCase(2,0)]
     [TestCase(1,1)]
@@ -462,6 +472,24 @@ public class FullMatchTests
         copy.Step();
         Assert.AreEqual(7,copy.owner);
         Assert.AreEqual(random,copy.random);
+    }
+
+    [TestCase(4600,1200,Setback.Wide,"Shot wide")]
+    [TestCase(4600,3100,Setback.Over,"Over the bar")]
+    [TestCase(0,3100,Setback.Over,"Over the bar")]
+    public void MissCueAndResultAgreeAfterGoalKickReset(int x,int rise,Setback cue,string result)
+    {
+        var g=FullMatch.Start(872101,Situation.Penalty);
+        Assert.True(g.Choose(MatchAction.Shoot));
+        g.targetX=x; g.rise=rise;
+        g.squad[11].x=-25000;
+        Setback? shown=null;
+        g.SetbackShown+=(frame,kind,opponent)=>shown=kind;
+        for(int i=0;i<160 && !shown.HasValue;i++) g.Step();
+        Assert.AreEqual(cue,shown);
+        Assert.AreEqual(result,g.news);
+        Assert.AreEqual(result,Restore(g).news);
+        Assert.Zero(g.goals[0]);
     }
 
     [TestCase(Setback.Dispossessed)]

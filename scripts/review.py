@@ -1,10 +1,14 @@
 """Build a standalone, offline review from scripts/unity.sh MatchCapture."""
 from base64 import b64encode
 from pathlib import Path
+import argparse
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "Builds" / "Review" / "Touchline-Shot-Review.html"
+parser = argparse.ArgumentParser()
+parser.add_argument("--star", action="store_true", help="Include career and resume checks from approved captures and MatchCapture")
+star = parser.parse_args().star
+OUT = ROOT / "Builds" / "Review" / ("Touchline-Star-Review.html" if star else "Touchline-Shot-Review.html")
 titles = [
     ("One on one", "Shoot high right", "Can you see the keeper and the square pass?"),
     ("Through ball", "Through", "Is the run behind the line easy to spot?"),
@@ -73,6 +77,13 @@ items.append(["Set pieces", "Free kick · Penalty · Shootout", "Does the same g
               [capture(name) for name in ("Aimed08", "PlaceKick", "Aimed12")]])
 items.append(["Strike mechanics", "Finishing · No. 7", "Does the plant foot stay grounded while the kicking leg follows through?",
               [capture(name) for name in ("LoadShot", "BallStrike", "FollowShot")]])
+if star:
+    items.append(["Earn your place", "Opportunity · Decision · Reaction",
+                  "Does the coach give you a clear reason to fight for the shirt?",
+                  [capture(name, "docs/captures") for name in ("WingPlace", "Rotation", "Breakthrough")]])
+    items.append(["Match decisions", "Scan · Pick a runner · Resume aim",
+                  "Are your passing target, shot type and remaining decision time clear?",
+                  [capture(name) for name in ("Lanes", "Targets", "ResumeAim")]])
 page = r"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Touchline Legacy • Playtest review</title>
@@ -112,6 +123,8 @@ function draw(i){
   el('state').textContent=row.mark
   el('count').textContent=notes.filter(n=>n.mark!=='Open').length+' / '+items.length+' reviewed'
   const labels=({
+    'Earn your place':['Your chance','Manage your minutes','After the whistle'],
+    'Match decisions':['Passing lanes','Target selection','Saved aim'],
     'Strike mechanics':['Backswing','Contact','Follow-through'],
     'Dual-thumb controls':['Choose','Aim and charge','Follow-through'],
     'Set pieces':['Free kick','Penalty','Shootout'],
@@ -149,6 +162,8 @@ el('save').onclick=()=>{
 }
 draw(items.findIndex(row=>row[0]==='Strike mechanics'))
 </script></html>"""
+if star:
+    page = page.replace("row[0]==='Strike mechanics'", "row[0]==='Match decisions'")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(page.replace("=DATA,", "=" + json.dumps(items) + ","), encoding="utf-8")
 print(OUT, OUT.stat().st_size, "bytes")

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Match control review · TL011-B partial · 28 December 2026.** [Playtest](../Playtest.md#star-review). Saved aim, method and receiver, charge prompt and registered shirt numbers. Full pacing acceptance, physical multitouch and moderated testing remain open.
+
 **After the whistle · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#after-the-whistle). Coach and teammate replies, personal commitments, media and supporters. Physical phones and long-term frequency remain open.
 
 **Earning your place · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#earning-your-place). Personal right-wing opportunities, teammate minutes, recovery and selection feedback. Check longer-term selection balance, accessibility and play on physical phones.

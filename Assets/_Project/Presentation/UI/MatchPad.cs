@@ -158,6 +158,12 @@ namespace Touchline.Presentation
             };
             thumb=Box(pad,"knob");
             thumb.pickingMode=PickingMode.Ignore;
+            if(aiming)
+            {
+                var v=WingerGestures.AimStick(shotX,shotY);
+                thumb.style.left=38+WingerGestures.Radius*v.x;
+                thumb.style.top=38-WingerGestures.Radius*v.y;
+            }
             void Move(Vector2 position)
             {
                 Vector2 raw=(position-pad.worldBound.center)/WingerGestures.Radius;
@@ -199,6 +205,9 @@ namespace Touchline.Presentation
             pad.RegisterCallback<PointerCaptureOutEvent>(e=>Release(e.pointerId));
         }
 
+        readonly int[] targetShirts=new int[11];
+        int RunnerNumber(int index) => FullMatch.ShirtNumber(game.squad[index].id);
+
         void SelectRunner(Vector2 direction)
         {
             float best=float.NegativeInfinity;
@@ -213,11 +222,43 @@ namespace Touchline.Presentation
             }
         }
 
+        void RestoreKick()
+        {
+            aiming=picking=false;
+            method=ShotMethod.Normal; effort=75; shotX=shotY=0;
+            if(!game.pending || game.defending || game.owner!=FullMatch.User) return;
+            var draft=game.kickDraft;
+            if(game.shotSelected)
+            {
+                // Older saves only stored the irreversible choice to shoot.
+                aiming=true; intent=MatchAction.Shoot;
+                if(!draft.active || draft.action!=intent) return;
+                if((uint)draft.style<=(uint)ShotMethod.LowDriven && game.AllowsShot(draft.style))
+                    method=draft.style;
+            }
+            else if(draft.active && draft.action==MatchAction.Head && game.inAir)
+            {
+                aiming=true; intent=MatchAction.Head;
+            }
+            else
+            {
+                if(draft.active && game.CanTarget(draft.target) && game.restart!=Restart.Penalty &&
+                    draft.action is MatchAction.Pass or MatchAction.Through or MatchAction.Low or
+                        MatchAction.Loft or MatchAction.Clear or MatchAction.Cutback)
+                {
+                    picking=true; intent=draft.action; selected=draft.target;
+                }
+                return;
+            }
+            shotX=Mathf.Clamp(draft.side,-1000,1000);
+            shotY=Mathf.Clamp(draft.level,-1000,1200);
+        }
+
         void Prepare(MatchAction action)
         {
             if(!game.pending || passFinger>=0) return;
             intent=action;
-            if(action==MatchAction.Shoot) { game.shotSelected=true; Save(); }
+            if(action==MatchAction.Shoot) game.shotSelected=true;
             aiming=action==MatchAction.Shoot || action==MatchAction.Head;
             picking=!aiming;
             selected=action==MatchAction.Cutback ? game.CutbackRunner() : 8;
@@ -225,7 +266,7 @@ namespace Touchline.Presentation
             if(picking && !game.CanTarget(selected))
                 for(int i=0;i<11;i++) if(game.CanTarget(i)) { selected=i; break; }
             effort=75; shotX=shotY=0; method=ShotMethod.Normal;
-            BuildControls(); Render();
+            Save(); BuildControls(); Render();
         }
 
         void ReleaseKick()
@@ -241,6 +282,7 @@ namespace Touchline.Presentation
             charge.name="Strike";
             charge.generateVisualContent+=ctx=>{
                 var p=ctx.painter2D;
+                if(chargeId<0) return;
                 p.lineWidth=6; p.strokeColor=ChargingShot && effort>=85 ?
                     new Color32(255,77,64,255) : new Color32(255,204,66,255);
                 p.BeginPath(); p.Arc(new Vector2(53,53),49,-90,-90+effort*3.6f); p.Stroke();
@@ -412,7 +454,7 @@ namespace Touchline.Presentation
                     if(game.CanTarget(i) && game.GapTo(i)<nearest) { selected=i; nearest=game.GapTo(i); }
             }
             passPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
-                $"#{selected+1}\n{WingerGestures.PassPower(passTime)}%";
+                $"#{RunnerNumber(selected)}\n{WingerGestures.PassPower(passTime)}%";
         }
 
         void ShieldPad(Button button)
@@ -633,20 +675,21 @@ namespace Touchline.Presentation
             if(passFinger<0 && passPad!=null && passPad.parent==hud)
             {
                 int runner=eye.ScannedRunner(game);
-                passPad.text=runner<0 ? "PASS" : $"PASS #{runner+1}";
+                passPad.text=runner<0 ? "PASS" : $"PASS #{RunnerNumber(runner)}";
             }
             if(passFinger>=0)
             {
                 PreviewPass();
                 report.text="Aim with stick or drag   /   Release to pass";
             }
-            if(picking) report.text=$"Aim at #{selected+1}    /    Hold to charge";
+            if(picking) report.text=$"Aim at #{RunnerNumber(selected)}    /    Hold to charge";
             if(aiming || picking)
             {
-                if(displayPower!=effort)
+                int power=chargeId<0 ? 0 : effort;
+                if(displayPower!=power)
                 {
-                    displayPower=effort;
-                    charge.text=intent.ToString().ToUpperInvariant()+"\n"+effort+"%";
+                    displayPower=power;
+                    charge.text=intent.ToString().ToUpperInvariant()+"\n"+(power==0 ? "HOLD" : power+"%");
                     charge.MarkDirtyRepaint();
                 }
             }

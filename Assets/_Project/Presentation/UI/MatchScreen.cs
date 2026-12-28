@@ -477,9 +477,8 @@ namespace Touchline.Presentation
                 contactLead=EyeView.ApproachTicks(game.launchRestart);
             game.steerX=game.steerY=0; steer=-1;
             speed=game.Practice ? 1 : game.delegated ? 240 : game.keyMoments ? 48 : 12;
-            paused=broadcast=aiming=picking=false;
-            if(game.pending && game.shotSelected) { aiming=true; intent=MatchAction.Shoot; }
-            method=ShotMethod.Normal; effort=75; shotX=shotY=0;
+            paused=broadcast=false;
+            RestoreKick();
             review.Clear();
             Show(review,reviewing);
             if(reviewing)
@@ -506,6 +505,9 @@ namespace Touchline.Presentation
         void Save()
         {
             if(game==null || revisit!=null) return;
+            game.kickDraft=game.pending && (aiming || picking) ? new FullMatch.KickDraft {
+                active=true,action=intent,side=shotX,level=shotY,style=method,target=selected
+            } : default;
             if(game.Lesson && academy!=null)
             {
                 if(game.EntranceTrial ? academy.week.CurrentEpisode(game) :
@@ -581,7 +583,7 @@ namespace Touchline.Presentation
         void Back()
         {
             aiming=picking=false; shotX=shotY=0; windup=0; effort=75; method=ShotMethod.Normal;
-            BuildControls(); Render();
+            Save(); BuildControls(); Render();
         }
 
         void BuildControls()
@@ -933,6 +935,12 @@ namespace Touchline.Presentation
                 bool visible=picking && !paused && eye.Active && game.CanTarget(i);
                 if(visible)
                 {
+                    int shirt=RunnerNumber(i);
+                    if(targetShirts[i]!=shirt)
+                    {
+                        targetShirts[i]=shirt;
+                        targets[i].text=shirt.ToString();
+                    }
                     targets[i].EnableInClassList("equipped",i==selected);
                     Vector3 v=eye.PlayerPoint(i);
                     float x=v.x*field.contentRect.width, y=(1-v.y)*field.contentRect.height;

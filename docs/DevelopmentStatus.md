@@ -1,3 +1,91 @@
+# Match control review · 28 December 2026
+
+TL011-B partial · [Playtest route](Playtest.md#star-review) · seed 872101. Pause and resume preserve [aim, method](captures/ResumeAim.png), receiver and remaining decision time. Shirt numbers follow substitutions. HOLD distinguishes an idle pad from active charging. A shot stays committed. A high penalty previously showed Over the bar in flight and Shot wide after the goal kick. Both now use height at the line.
+
+Changed Assets/_Project/Presentation/UI/{EyeView,MatchPad,MatchPlayer,MatchScreen,WingerGestures}.cs, Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, scripts/review.py, README.md, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and docs/captures/{ResumeAim,StarVerdict}.png.
+
+Unity compiled and validated. 397 EditMode and nine regular PlayMode tests passed. Five skipped graphics tests passed separately including the 18-situation review. Earlier CityCapture and EyeCapture text checks failed intermittently and passed on rerun. Some Editor captures had garbled lettering. The offline review uses saved readable career captures. Checked 34 sections and 102 embedded images plus navigation and export in a simulated DOM. Python checks, 20 paired replays and headless sweeps passed. Normal shots scored 100/200 at 12 m, 10/200 at 25 m and 0/200 at 40 m in the controlled sweep. The shot sweep matched the prior log. These samples do not establish human difficulty.
+
+[Android penalty result](captures/StarVerdict.png) · signed development APK verified via v2 and SHA-256, installed on an offline API 35 emulator. Drill 07, outside top left, Power, 680 ms hold. Both messages read Over the bar. No Unity or AndroidRuntime errors appeared in the filtered log. Next test simultaneous aiming and charging on hardware. iOS, external playtesting and release readiness remain open.
+
+Commands below include the earlier graphics run (retry individual targets if interrupted) and the final verdict regression run. Use a fresh output name for another APK. Emulator coordinates assume 1080×2400 with the Android fullscreen prompt dismissed. Wait for the main menu before tapping.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/StarReviewRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/StarReview-$mode.log
+tail -1 Logs/StarReview-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/StarReview-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/StarReview-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/StarReviewHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/StarReviewHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/StarReviewHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EyeCapture && scripts/unity.sh PitchCapture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate
+python scripts/review.py --star
+python - <<'PY'
+from pathlib import Path
+import json,base64,struct
+text=Path('Builds/Review/Touchline-Star-Review.html').read_text()
+rows=json.loads(text.split('const items=',1)[1].split(', el=id=>',1)[0])
+assert len(rows)==34 and len({row[0] for row in rows})==34
+for title,action,prompt,images in rows:
+    assert title and action and prompt and len(images)==3
+    for image in images:
+        prefix,payload=image.split(',',1)
+        data=base64.b64decode(payload, validate=True)
+        assert prefix=='data:image/png;base64' and data.startswith(b'\x89PNG') and b'IEND' in data[-12:]
+print(len(rows),'review sections,',sum(len(row[3]) for row in rows),'embedded PNGs')
+PY
+node <<'JS'
+const page=require('fs').readFileSync('Builds/Review/Touchline-Star-Review.html','utf8')
+const nodes=new Map()
+let downloaded=''
+function element(){return {add(){},append(){},click(){downloaded=this.download},replaceChildren(...frames){this.frames=frames}}}
+const document={createElement:element,getElementById(key){if(!nodes.has(key))nodes.set(key,element());return nodes.get(key)}}
+const {strict:assert}=require('assert')
+const code=page.split('<script>')[1].split('</script>')[0]
+new Function('document','Image','Option',code)(document,element,element)
+assert.equal(nodes.get('title').textContent,'Match decisions')
+nodes.get('note').oninput({target:{value:'Test feedback'}})
+nodes.get('flag').onclick()
+nodes.get('next').onclick()
+assert.equal(nodes.get('title').textContent,'One on one')
+nodes.get('prev').onclick()
+assert.equal(nodes.get('note').value,'Test feedback')
+assert.equal(nodes.get('state').textContent,'Flag')
+nodes.get('save').onclick()
+assert.equal(downloaded,'Touchline-review.txt')
+console.log('PASS navigation, marking, notes and export handler in simulated DOM')
+JS
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-StarPlaytest-arm64.apk && cmp Touchline.apk Touchline-Legacy-StarPlaytest-arm64.apk && shasum -a 256 Touchline-Legacy-StarPlaytest-arm64.apk | tee Touchline-Legacy-StarPlaytest-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-StarPlaytest-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/StarReview-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-StarPlaytest-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 12
+device shell input swipe 530 1530 530 1530 350; sleep 2
+device shell 'input swipe 293 1880 293 1880 200; sleep 1; input swipe 910 1734 910 1734 160; sleep .55; input swipe 188 1957 60 1820 310; input swipe 777 1652 777 1652 160; sleep .4; screencap -p /data/local/tmp/FinalPower.png; input swipe 887 1978 887 1978 680; sleep 6'
+device exec-out screencap -p > Logs/FinalVerdict.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # After the whistle · 28 December 2026
 
 TL010-B partial · [Coach and teammate](captures/Breakthrough.png). Seed 872101, Malaysia first offer, 30-minute start in place of No. 14, ten passes and a controlled 0–0 score. A 7.0 wing opportunity or an 8.0 club appearance can trigger one conversation per club season. A player can share the credit or promise a pass target. News and supporter reactions are public. Private follow-up waits for the next club appearance. Terms use the existing squad rules and personality modifiers. Transfer clears the old club conversation. Existing saves start without a conversation.

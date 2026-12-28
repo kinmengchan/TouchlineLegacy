@@ -54,6 +54,7 @@ See [workstation setup](docs/Tools.md) for Android support, iOS support, Xcode a
 | `TOUCHLINE_RUNUP_MOVIE=1 scripts/unity.sh MatchCapture` | Record open play, penalty, free kick and shootout approaches to Logs/RunUp at 30 fps. [Export and timing](docs/Playtest.md#run-ups). |
 | `scripts/unity.sh MatchCapture` | Walk through the match centre, 18 review situations, restart, flags, pitch and resume. Capture seed 872101 to Logs. |
 | `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep` | Compare 2,400 full-power shots against a keeper at six distances |
+| `python scripts/review.py --star` | After MatchCapture, build Builds/Review/Touchline-Star-Review.html with career and match controls, 102 stills and shared notes export. |
 | `python scripts/review.py` | After MatchCapture, build the self-contained Builds/Review/Touchline-Shot-Review.html with 96 frames and one notes export. |
 | `scripts/unity.sh EyeCapture` | Check both receiving transitions and save Logs/Eye-*.png and Logs/Return-*.png |
 | `scripts/unity.sh PitchCapture` | Render all six starts at 320 × 568 and 780 × 1688 with 30 and 60 fps targets to Logs/Pitch-*.png |

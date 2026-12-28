@@ -96,11 +96,11 @@ namespace Touchline.Domain
         // Index by registered shirt, even when a reserve starts in another position.
         public int[] clubMinutes;
         public int missingBenchActor;
-        static int ClubShirt(int actor) => actor>22 ? actor-11 : actor;
+        public static int ShirtNumber(int actor) => actor<=11 ? actor : actor<=27 ? actor-11 : actor-16;
         internal void TrackClubMinutes(int absentShirt)
         {
             clubMinutes=new int[17];
-            for(int i=0;i<11;i++) clubMinutes[ClubShirt(squad[i].id)]=90;
+            for(int i=0;i<11;i++) clubMinutes[ShirtNumber(squad[i].id)]=90;
             missingBenchActor=absentShirt>11 ? absentShirt+11 : absentShirt>0 ? startingReserve : 0;
         }
 
@@ -113,8 +113,8 @@ namespace Touchline.Domain
             if(id==startingReserve) id=restedActor;
             if(side==0 && clubMinutes?.Length==17)
             {
-                clubMinutes[ClubShirt(squad[index].id)]=minute;
-                clubMinutes[ClubShirt(id)]=90-minute;
+                clubMinutes[ShirtNumber(squad[index].id)]=minute;
+                clubMinutes[ShirtNumber(id)]=90-minute;
             }
             squad[index].id=id;
         }
@@ -429,6 +429,15 @@ namespace Touchline.Domain
         const int TightGap=1000, ClearGap=10000, TightTenths=16, ClearTenths=40;
         public double decisionElapsed;
         public bool shotSelected;
+        [Serializable]
+        public struct KickDraft
+        {
+            public bool active;
+            public MatchAction action;
+            public ShotMethod style;
+            public int side,level,target;
+        }
+        public KickDraft kickDraft;
         // Preserve pressure interpolation, with a reading allowance and slower real-time pace.
         const double ReadSeconds=1, DecisionPace=2.5;
         public double DecisionSeconds => ReadSeconds+DecisionPace*PressureSeconds;
@@ -523,7 +532,7 @@ namespace Touchline.Domain
             pending=counter=false; decisions++; hold=0;
             shotSide=Math.Clamp(side,-1000,1000); shotLevel=Math.Clamp(level,-1000,1200);
             decisionElapsed=0;
-            shotSelected=false;
+            shotSelected=false; kickDraft=default;
             overhit=action==MatchAction.Shoot && power>MaxPower;
             shotPower=Math.Clamp(power,1,MaxPower); method=type;
             regathered=secondChance=false;
@@ -816,14 +825,16 @@ namespace Touchline.Domain
                     celebrate=true; hold=Hz*2; shot=false; duration=0;
                     return;
                 }
+                // SetPiece resets the flight. Keep the same verdict for the live cue and result.
+                bool aboveBar=height>=2330;
                 if(lastKicker==User)
-                    Signal(shot ? (height>=2330 ? Setback.Over : Setback.Wide) : touchRace ? Setback.HeavyTouch : Setback.PassOut);
+                    Signal(shot ? (aboveBar ? Setback.Over : Setback.Wide) : touchRace ? Setback.HeavyTouch : Setback.PassOut);
                 if(penalties) { EndKick(false); return; }
                 bool wide=shot;
                 int attacking=y*Direction(0)>0 ? 0 : 1;
                 if(lastKicker/11==attacking) SetPiece(Restart.GoalKick,1-attacking,0,46500*Math.Sign(y),(1-attacking)*11);
                 else SetPiece(Restart.Corner,attacking,34000*(x<0 ? -1 : 1),52000*Math.Sign(y),attacking*11+6);
-                if(wide) { keeperOutcome=KeeperOutcome.Wide; Log("Shot wide"); }
+                if(wide) { keeperOutcome=KeeperOutcome.Wide; Log(aboveBar ? "Over the bar" : "Shot wide"); }
                 return;
             }
             if(Math.Abs(x)>34110)

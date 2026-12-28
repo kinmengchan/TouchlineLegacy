@@ -153,6 +153,40 @@ namespace Touchline.Presentation
                     (bar ? .15f : .56f)*size,0,tint);
             }
         }
+        readonly Mesh shirtMesh;
+        readonly List<Vector3> shirtPoints;
+        readonly int numberOffset;
+        int number;
+
+        // Reserve the same vertices for all shirt numbers so a substitution needs
+        // neither another draw call nor a rebuilt rig. Unused bars have zero area.
+        void Number(int id)
+        {
+            int start=points.Count;
+            Color white=C(0xfff7e6),ink=C(0x101a32);
+            if(id==7)
+            {
+                Mark(0,.397f,-.134f,.085f,.022f,0,white);
+                Mark(.036f,.297f,-.135f,.022f,.086f,0,white);
+                int k=points.Count-4;
+                points[k]+=Vector3.left*.076f; points[k+1]+=Vector3.left*.076f;
+            }
+            else if(id>=10) { Digit(1,-.052f,.085f,white); Digit(id%10,.055f,.085f,white); }
+            else Digit(id,0,.105f,id==1 ? ink : white);
+            while(points.Count-start<14*4) Mark(0,.333f,-.133f,0,0,0,white);
+        }
+
+        public void BindNumber(int shirt)
+        {
+            if(number==shirt || shirt<1 || shirt>16) return;
+            number=shirt;
+            Number(shirt);
+            for(int i=0;i<points.Count;i++) shirtPoints[numberOffset+i]=points[i];
+            points.Clear(); colors.Clear(); tris.Clear();
+            shirtMesh.SetVertices(shirtPoints);
+            shirtMesh.RecalculateNormals();
+        }
+
         public MatchPlayer(Transform root,int id,bool away,Material cloth,List<Mesh> cache,
             Transform[] legs,Transform[] knees,Transform[] arms,int slot,Mesh[] portraits)
         {
@@ -202,17 +236,12 @@ namespace Touchline.Presentation
                 Detail(ink,1,.0062f,(.066f,.382f),(.099f,.382f),(.082f,.37f));
             }
             for(int n=0;n<3;n++) Detail(white,-1,.0035f,(.059f+n*.013f,.388f),(.066f+n*.013f,.406f),(.074f+n*.013f,.406f),(.067f+n*.013f,.388f));
-            if(id==7)
-            {
-                Mark(0,.397f,-.134f,.085f,.022f,0,white);
-                Mark(.036f,.297f,-.135f,.022f,.086f,0,white);
-                int k=points.Count-4;
-                points[k]+=Vector3.left*.076f; points[k+1]+=Vector3.left*.076f;
-            }
-            else if(id>=10) { Digit(1,-.052f,.085f,white); Digit(id%10,.055f,.085f,white); }
-            else Digit(id,0,.105f,keeper ? ink : white);
             Mark(0,.461f,-.121f,.064f,.006f,0,trim);
-            Finish(torso);
+            numberOffset=points.Count;
+            number=id;
+            Number(id);
+            shirtPoints=new List<Vector3>(points);
+            shirtMesh=Finish(torso);
             head=Joint(torso,"Head",0,.558f,0);
             // Reuse immutable geometry. Every actor still has its own head transform.
             if(portraits[variant]) Attach(head,portraits[variant]);

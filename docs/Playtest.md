@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Star review
+
+For the playable controls, launch **Match review → Play all 18** or choose a specific situation. [Full scenario list](#review-the-match). Use the left stick, choose a shot type, hold the kick pad and release at the desired power. HOLD means the charge has not begun. Overcharging still costs the attempt. Selecting Shoot locks that decision.
+
+In an exhibition or career match, pause before charging, exit to the menu, then resume. Check the [aim marker, Power choice and remaining time](captures/ResumeAim.png). A selected pass should resume with the same runner. The runner label uses the shirt of the current player even after a substitution. Pausing while charging a shot commits it.
+
+For a single offline feedback file, run the Unity MatchCapture suite, then run `python scripts/review.py --star`. Open `Builds/Review/Touchline-Star-Review.html`. The 34 sections include both match and career screens. Use Flag or Looks good, add a note, then download all notes before closing. The page shows still images. Test timing in the APK.
+
 ## After the whistle
 
 After an 8.0 club match or 7.0 wing opportunity, open Today or Messages and choose **A word before you go**. [See both replies](captures/Breakthrough.png). Share credit and check the bond in the dressing room, or promise passes. Sit out a game, then check the next club appearance resolves the promise once. Check News for the supporter reaction and the private feed for the result.
