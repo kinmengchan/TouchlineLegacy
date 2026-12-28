@@ -8,14 +8,14 @@ namespace Touchline.Presentation
         void ScoutLeague(WorldSquads squads,string[] clubs,Action back)
         {
             var w=Week;
-            bool domestic=w.Signed && squads.country==w.national.country;
+            bool domestic=w.Signed && squads.country==w.ClubCountry;
             void Places() => ScoutLeague(squads,clubs,back);
             void Club(string club)
             {
                 Detail("SQUAD REPORT");
                 Banner(club,squads.year+"   /   "+squads.country,District.Ground);
                 Text(squads.Coach(club),"city-name");
-                Text("Manager since "+LeagueHistory.CoachSince(club,squads.year),"city-tag");
+                Text("Manager since "+squads.ManagerSince(club,squads.year),"city-tag");
                 Option("AllSquads","‹   Scouting",Places);
                 for(int shirt=1;shirt<=LeagueHistory.SquadSize;shirt++)
                 {
@@ -68,9 +68,9 @@ namespace Touchline.Presentation
             Text("MANAGER CHANGES","city-meta");
             int changes=0;
             foreach(string club in clubs)
-                if(LeagueHistory.CoachSince(club,squads.year)==squads.year)
+                if(squads.ManagerSince(club,squads.year)==squads.year)
                 {
-                    Text(club+"   /   "+squads.Coach(club));
+                    Text(club+(squads.Dismissed(club) ? "   /   Sacked after finishing bottom. New boss   " : "   /   ")+squads.Coach(club));
                     changes++;
                 }
             if(changes==0) Text("All managers retained.");

@@ -67,6 +67,8 @@ namespace Touchline.Presentation
                 }
                 Offer("IntakeTrial",District.Ground,w.intakeRound==0 ? "Earn your place" : "Another shot",
                     "Show the coaches how you receive, move and recover.","Review trial");
+                if(w.DeadlineDay && !w.Midseason && w.Age>=w.marketRules.minimumAge)
+                    Offer("Contracts",District.Market,"Deadline day",w.WindowSlots==1 ? "Last call before kick-off." : "The phone is ringing again. "+w.WindowSlots+" slots before kick-off.","Compare late offers");
                 if(w.RivalLive) Offer("TodayBid",District.Market,"A call from your agent",BidDeadline(w),"Compare offers");
                 if(w.Period==0 && w.Day!=6 && !w.Resting) Session(w.Duty,"The squad is due on the training pitch this morning.");
                 if(w.LatestTalk is TeamTalk plan && plan.choice==1 && !plan.Resolved && !plan.trained)

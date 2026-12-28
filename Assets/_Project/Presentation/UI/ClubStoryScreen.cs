@@ -61,7 +61,9 @@ namespace Touchline.Presentation
             {
                 Text("A LETTER FROM HOME","city-meta");
                 var offer=w.Homecoming();
-                if(offer==null) Text("The academy wants you back. Check the opening window in a later season when you’re eligible to move and your first club is in your division or below.");
+                if(w.ClubCountry!=w.national.country && w.OverseasOffer(catalogue.nations,OverseasTerms.Return)!=null)
+                    Option("AbroadReturn","Review your return home",InternationalMarket,true).SetEnabled(free);
+                else if(offer==null) Text("The academy wants you back. Check the opening window in a later season when you’re eligible to move and your first club is in your division or below.");
                 else
                 {
                     Text("“There’s a hook in the dressing room with your name on it. Come home.”","city-beat");

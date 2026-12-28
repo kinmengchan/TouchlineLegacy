@@ -53,7 +53,7 @@ namespace Touchline.Domain
                     uint state=WorldDraw.Hash(n.code+team.name);
                     string name=first[WorldDraw.Roll(ref state,first.Length)]+" "+last[WorldDraw.Roll(ref state,last.Length)];
                     if(pyramid.squads!=null)
-                        name=pyramid.squads.Standout(team.name,career.Signed && n.code==career.national.country &&
+                        name=pyramid.squads.Standout(team.name,career.Signed && n.code==career.ClubCountry &&
                             team.name==career.Team(0)).name;
                     state^=(uint)year;
                     bool international=i<3 && year%2==0;
@@ -100,6 +100,9 @@ namespace Touchline.Domain
             public string title,club;
             public int tier,bonus,minutes,room,reps,drill;
             public bool loan;
+            public int fee,clause;
+            public Nation destination,origin;
+            public string[] destinationRoster;
         }
         public Deal[] Choices()
         {
@@ -117,6 +120,8 @@ namespace Touchline.Domain
             };
             foreach(var deal in deals) Forecast(deal,Midseason ? Year+1 : Year);
             ApplyManagerResponse(ref deals);
+            if(marketVersion==1)
+                for(int i=1;i<deals.Length;i++) deals[i].fee=AskingFee(deals[i].loan);
             if(CounterUsed && agent.kind<deals.Length && deals[agent.kind].club==agent.club)
             {
                 var counter=deals[agent.kind];
@@ -130,14 +135,16 @@ namespace Touchline.Domain
             var choices=Choices();
             if(Season!=expectedSeason || index<0 || index>=choices.Length) return false;
             var deal=choices[index];
+            if(!CanFund(deal)) return false;
             if(!Midseason) return RegisterDeal(index,deal,Season,Year);
-            pendingDeal=new Agreement {season=Season+1,kind=index,club=deal.club,tier=deal.tier,bonus=deal.bonus};
+            pendingDeal=new Agreement {season=Season+1,kind=index,club=deal.club,tier=deal.tier,bonus=deal.bonus,fee=deal.fee};
             contractNote=$"Agreed for season {Season+1}   /   {deal.title}   ·   {deal.club}   /   Final check after the last fixture.";
             return true;
         }
 
         void ContractEnd()
         {
+            releaseClause=0;
             weeklyBonus=0;
             if(string.IsNullOrEmpty(loanParent)) return;
             int year=startYear+Season-1;
@@ -147,6 +154,12 @@ namespace Touchline.Domain
             ChangeSquad();
             formerClub=Team(0);
             newManagerYear=0;
+            if(!string.IsNullOrEmpty(loanOrigin?.code))
+            {
+                var parent=Array.ConvertAll(new LeaguePyramid(loanOrigin,year+1,0,this).table,t=>t.name);
+                ChangeCountry(loanOrigin,parent);
+                loanOrigin=null;
+            }
             MoveToFirst(Array.IndexOf(roster,loanParent));
             trust=continuity.Recall(CoachKey(loanParent,year+1));
             chemistry=PartnerAt(loanParent,year)==PartnerAt(loanParent,year+1) ? homeChemistry : 0;
@@ -190,7 +203,7 @@ namespace Touchline.Domain
             campaign??=new SeasonRecord();
             var s=campaign;
             s.year=Year; s.tier=division+1; s.club=Signed ? Team(0) : "Glasswater Assembly";
-            s.strength=Signed ? national.strength : 2;
+            s.strength=Signed ? ClubStrength : 2;
             s.ratingTotal+=game.Rating;
             matchGrowth="";
             int earned=0;

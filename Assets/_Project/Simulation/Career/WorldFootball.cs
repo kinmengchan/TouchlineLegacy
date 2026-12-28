@@ -43,7 +43,7 @@ namespace Touchline.Domain
 
         public LeaguePyramid(Nation nation,int year,int rounds,AcademyWeek career=null,bool finishSeason=false)
         {
-            bool domestic=career!=null && career.Signed && career.national.country==nation.code;
+            bool domestic=career!=null && career.Signed && career.ClubCountry==nation.code;
             int tiers=nation.leagues.Length;
             offsets=new int[tiers+1];
             completed=new int[tiers];
@@ -60,7 +60,7 @@ namespace Touchline.Domain
             }
             if(career?.worldVersion==1)
                 squads=domestic ? career.SquadsFor(year) :
-                    new WorldSquads(nation.code,Array.ConvertAll(table,t=>t.name),year,career.firstSummer,career.worldPlayers);
+                    new WorldSquads(nation.code,Array.ConvertAll(table,t=>t.name),year,career.firstSummer,career.worldPlayers,saved);
             int source=career?.SeasonGames ?? nation.Games(0);
             for(int season=domestic ? year : saved?.nextYear ?? 2026;season<=year;season++)
             {
@@ -280,7 +280,7 @@ namespace Touchline.Domain
         {
             string signed=Team(0);
             int old=division;
-            var country=new Nation {code=national.country,district="",sizes=sizes,leagues=new string[Variable ? sizes.Length : roster.Length/8]};
+            var country=new Nation {code=ClubCountry,district="",sizes=sizes,leagues=new string[Variable ? sizes.Length : roster.Length/8]};
             var final=new LeaguePyramid(country,year,SeasonGames,this,finishSeason);
             roster=Array.ConvertAll(final.table,t=>t.name);
             for(int i=Count(0),tier=1;i<roster.Length;i+=Count(tier++))
@@ -291,7 +291,9 @@ namespace Touchline.Domain
             if(CoachKey(signed,year)!=CoachKey(signed,year+1))
             {
                 newManagerYear=year+1;
-                journey.Add(year+1,"The manager left "+signed+". A new name is on the office door.");
+                journey.Add(year+1,LeagueHistory.CoachSince(signed,year+1)!=year+1 ?
+                    signed+" sacked the manager after finishing bottom." :
+                    "The manager left "+signed+". A new name is on the office door.");
                 continuity.Remember(CoachKey(signed,year),trust);
                 trust=0;
             }

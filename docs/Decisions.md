@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Transfer fees, overseas registration and managers
+
+A player retains their national team and can change domestic competitions before the first league match from age 18. Switching to a foreign roster changes league strength, membership, coach, schedule and award context. An overseas loan carries its parent competition through save and reload. At expiry the existing world simulation supplies the parent league’s next table. A first-club invitation can also cross borders.
+
+The prototype prices a registration using overall, reputation and coach score. The club budget index funds transactions, with accumulated debits and credits carried across generations. Only weekly pay enters the player ledger. An accepted domestic pre-contract stores the quoted fee and blocks other registrations until settlement. Division, funds and wage limits are checked again. A release clause caps permanent midseason offers for the current one-season contract. It never compels a move.
+
+The final three calendar slots switch overseas offers to a late buyer. Playing time is forecast. A club finishing bottom in an active division replaces its coach in summer, unless the scheduled handover is already due. Recorded appointments drive coach identity, trust, scouting and preferences. Earlier saves have no retroactive bills or dismissals. Existing AI swaps remain domestic.
+
 ## Scouting and recurring players
 
 In the Unity career, country, academy club and intake year identify a player. Shirt numbers and match actor IDs remain local to each lineup. A domestic fixture stores 32 identity slots including reserves and keeps No. 7 under player control. Existing signed saves preserve incumbent preset references and begin exchanging players next summer. Older fixtures, international matches and standalone drills retain their existing registrations.

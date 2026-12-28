@@ -34,6 +34,7 @@ namespace Touchline.Domain
         public TerraceRules terrace;
         public PersonalityRules personality;
         public WorldRules worldPlayers;
+        public MarketRules market;
         public LifestyleRules lifestyle;
         public SquadRules squadLife;
         public FamilyRules familyLife;
@@ -87,6 +88,7 @@ namespace Touchline.Domain
                 // The direct simulation API also supports branching from the same save.
                 var copy=(AcademyWeek)MemberwiseClone();
                 copy.continuity=new SeasonContinuity();
+                copy.continuity.accounts=new(continuity.accounts);
                 foreach(var h in continuity.leagues)
                     copy.continuity.leagues.Add(h.Copy());
                 if(!copy.BeginHandover(expected)) return null;
@@ -94,10 +96,12 @@ namespace Touchline.Domain
                 return copy.Successor(expected,baseRatings);
             }
             var next=new AcademyWeek { generation=generation+1,startYear=NextYear,offerSeed=NextYear^generation<<16,
+                marketRules=marketRules,marketVersion=marketVersion,
                 worldVersion=worldVersion,worldPlayers=worldPlayers,firstSummer=firstSummer,originalSquad=originalSquad,
                 reducedSetbacks=reducedSetbacks,
                 archive=new List<string>(archive),memories=new List<string>(memories),
                 ratings=(int[])baseRatings.Clone() };
+            next.continuity.accounts=new(continuity.accounts);
             next.continuity.leagues=continuity.leagues.ConvertAll(h=>h.Copy());
             next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);

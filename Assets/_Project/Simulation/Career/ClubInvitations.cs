@@ -47,7 +47,7 @@ namespace Touchline.Domain
             bool coach=scene%2!=0;
             var offer=new ClubInvitation {
                 contact=MentorKey(coach), speaker=coach ? "Head coach" : "No. 9",
-                history=coach ? $"Coach since {LeagueHistory.CoachSince(Team(0),Year)}" :
+                history=coach ? $"Coach since {ManagerSince(Team(0),Year)}" :
                     "Academy intake   /   "+LeagueHistory.Member(Team(0),Year,9)
             };
             int prior=continuity.Recall("invite/"+offer.contact);

@@ -68,6 +68,7 @@ namespace Touchline.Presentation
             this.openMatch=openMatch;
             save=AcademySave.Load(sheet);
             Week.EnableWorld(catalogue.worldPlayers);
+            Week.EnableMarket(catalogue.market);
             page.AddToClassList("city"); page.AddToClassList("academy");
             root.Add(page);
             scroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;
@@ -306,6 +307,7 @@ namespace Touchline.Presentation
             AcademySave.Legacy=!AcademySave.Legacy;
             save=AcademySave.Load(sheet);
             Week.EnableWorld(catalogue.worldPlayers);
+            Week.EnableMarket(catalogue.market);
             Draw();
         }
         void CareerSwitch()
@@ -461,15 +463,15 @@ namespace Touchline.Presentation
         {
             var w=Week;
             Detail($"SEASON {w.Season}    /    {w.Round} of {w.SeasonGames}");
-            if(w.Signed) Text(Country(w.national.country).leagues[w.division],"city-tag");
+            if(w.Signed) Text(Country(w.ClubCountry).leagues[w.division],"city-tag");
             if(w.lastSeason.Length>0) Text(w.lastSeason,"city-tag");
             Text("LEAGUE    /    GOAL DIFFERENCE    /    POINTS","city-meta");
             if(w.Signed)
             {
                 Option("ScoutLeague","Scouting   /   Squads and transfers",()=>ScoutLeague(w.ActiveSquads,w.roster,League),true);
-                var h=w.continuity.Find(w.national.country);
+                var h=w.continuity.Find(w.ClubCountry);
                 string club=w.Team(0);
-                Text($"Coach since {LeagueHistory.CoachSince(club,w.Year)}   /   Budget index {h?.Budget(club) ?? LeagueHistory.OpeningBudget}","city-tag");
+                Text($"Coach since {w.ManagerSince(club,w.Year)}   /   Budget index {h?.Budget(club) ?? LeagueHistory.OpeningBudget}","city-tag");
                 Text($"No. 9   /   Academy intake {LeagueHistory.Member(club,w.Year,9)}","city-tag");
                 if(h!=null && h.champions.Count>0) Text("Last title   /   "+h.champions[h.champions.Count-1],"city-tag");
             }
@@ -625,6 +627,9 @@ namespace Touchline.Presentation
                 "Stay on base pay or sign now. The coach reviews minutes after four games. Fitness limits still apply.","city-beat");
             if(w.ScoutBacked) Text(w.division>0 ? "Scout backing opens a transfer one tier up." : "Scout backing adds 5 weekly credits to the D1 transfer offer.","city-tag");
             if(w.RenewalExtra>0) Text($"Kept promises   ·   +{w.RenewalExtra} weekly credits on renewal","city-tag");
+            MarketBrief();
+            if(!w.Midseason && w.Age>=w.marketRules.minimumAge)
+                Option("OverseasOffers",w.DeadlineDay ? "Deadline day   /   Late offers" : "Compare overseas offers",InternationalMarket,true);
             TransferBrief(w);
             if(w.Homecoming()!=null) Option("ReviewHomecoming","Your first club   /   Review offer",ClubStory,true);
             Option("OfferAgent",w.CounterUsed ? "Negotiated   /   "+w.agent.club : "Ask your agent for advice",AgentDesk);
@@ -634,7 +639,7 @@ namespace Touchline.Presentation
                 int i=choices.Length==4 ? (position+3)%4 : position;
                 int choice=i;
                 var d=choices[i];
-                Text(d.title.ToUpperInvariant()+"    /    "+Country(w.national.country).leagues[d.tier],"city-meta");
+                Text(d.title.ToUpperInvariant()+"    /    "+Country(w.ClubCountry).leagues[d.tier],"city-meta");
                 Text(d.club,"city-name");
                 Text($"{60+d.bonus} CR / WEEK    ·    "+(d.minutes==0 ? "RESERVES" : $"{d.minutes} MIN"),"city-tag");
                 Text("Coach wants "+AcademyWeek.Sessions[d.drill].name+"   /   No. 9 drills "+d.reps+" of 3");
@@ -643,6 +648,7 @@ namespace Touchline.Presentation
                     Detail(d.title.ToUpperInvariant());
                     Text(d.club,"city-name");
                     Text($"Season {(w.Midseason ? season+1 : season)}   /   {60+d.bonus} credits per week","city-meta");
+                    if(d.fee>0) Text($"Club fee   /   {d.fee} CR   ·   Buyer funds {w.TransferFunds(w.ClubCountry,d.club)} CR");
                     Text($"Weekly bonus   +{d.bonus}   /   Budget limit   +{d.room}","city-tag");
                     Text($"Coach focus   /   {AcademyWeek.Sessions[d.drill].name}");
                     Text(d.reps>0 ? $"Keep {d.reps} rehearsals with the same striker." : "Build a partnership with your number nine.");
@@ -652,10 +658,10 @@ namespace Touchline.Presentation
                     if(w.ManagerAnswered && w.saga.loyal && choice==1)
                         Text($"Breaking your word costs {w.saga.terms.brokenTrust} trust with your old coach if the transfer goes through.","city-tag");
                     Negotiate(w,d,choice);
-                    Option("AcceptDeal","Sign agreement",()=>{
+                    Option("AcceptDeal",w.CanFund(d) ? "Sign agreement" : "Buyer cannot fund this fee",()=>{
                         if(!w.AcceptDeal(season,choice)) return;
                         save.Store(); Draw();
-                    },true);
+                    },true).SetEnabled(w.CanFund(d));
                     Option("CompareDeals","Compare offers",Contracts);
                 });
                 review.AddToClassList("offer-choice");
@@ -1050,7 +1056,7 @@ namespace Touchline.Presentation
                 Text("FULL SCHEDULE","city-meta");
             }
             else Banner(stage,$"SEASON {w.Season:00}    /    WEEK {w.Week:00}    /    {w.credits} CR");
-            if(w.Signed) Text($"{w.Team(0).ToUpperInvariant()}    ·    D{w.division+1}   {Country(w.national.country).leagues[w.division]}","city-meta");
+            if(w.Signed) Text($"{w.Team(0).ToUpperInvariant()}    ·    D{w.division+1}   {Country(w.ClubCountry).leagues[w.division]}","city-meta");
             var strip=new VisualElement(); strip.AddToClassList("week-strip"); body.Add(strip);
             for(int i=0;i<7;i++)
             {

@@ -74,7 +74,13 @@ namespace Touchline.Domain
             routes[3]=bid;
         }
 
-        string TerraceKey(string club) => "supporters/"+national.country+"/"+club;
+        string TerraceKey(string club)
+        {
+            string country=club==journey.firstClub ? national.country : ClubCountry;
+            if(Signed && club!=journey.firstClub && Array.IndexOf(roster,club)<0)
+                country=continuity.leagues.Find(h=>Array.IndexOf(h.clubs,club)>=0)?.country??country;
+            return "supporters/"+country+"/"+club;
+        }
         public int SupporterMemory(string club) => continuity.Recall(TerraceKey(club));
 
         // Called only after all registration checks, before swapping the player to the new club.

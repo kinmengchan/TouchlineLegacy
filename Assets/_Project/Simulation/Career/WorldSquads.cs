@@ -52,7 +52,10 @@ namespace Touchline.Domain
         public int Edge(string a,string b) => Math.Clamp(Strength(a)-Strength(b),-goalLimit,goalLimit);
 
         internal static string Name(uint seed) => Given[WorldDraw.Roll(ref seed,Given.Length)]+" "+Family[WorldDraw.Roll(ref seed,Family.Length)];
-        uint CoachSeed(string club,int season) => WorldDraw.Hash("coach/"+country+"/"+club+"/"+LeagueHistory.CoachSince(club,season));
+        readonly LeagueHistory history;
+        public int ManagerSince(string club,int season) => history?.ManagerSince(club,season)??LeagueHistory.CoachSince(club,season);
+        public bool Dismissed(string club) => ManagerSince(club,year)==year && LeagueHistory.CoachSince(club,year)!=year;
+        uint CoachSeed(string club,int season) => WorldDraw.Hash("coach/"+country+"/"+club+"/"+ManagerSince(club,season));
         int Focus(string club,int season) => (int)(CoachSeed(club,season)%3);
         public string Coach(string club) => Name(CoachSeed(club,year))+"   /   "+Styles[Focus(club,year)];
         public WorldPlayer Player(string club,int shirt) => squads[club][shirt];
@@ -70,8 +73,9 @@ namespace Touchline.Domain
             return best;
         }
 
-        public WorldSquads(string country,string[] clubs,int year,int firstSummer,WorldRules rules)
+        public WorldSquads(string country,string[] clubs,int year,int firstSummer,WorldRules rules,LeagueHistory history=null)
         {
+            this.history=history;
             goalLimit=rules.goalLimit;
             this.country=country;
             this.year=year;

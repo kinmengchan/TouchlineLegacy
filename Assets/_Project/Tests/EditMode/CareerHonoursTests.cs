@@ -378,6 +378,157 @@ public class CareerHonoursTests
         CollectionAssert.AreEqual(original,award.ballot);
     }
 
+    static AcademyWeek MarketWindow(AcademyCatalogue pack)
+    {
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.EnableMarket(pack.market);
+        w.seasonsDone=2;
+        w.pastGames=w.played=w.SeasonGames*2;
+        w.slot=w.played*21+1;
+        w.reducedSetbacks=true;
+        Array.Fill(w.ratings,68);
+        return w;
+    }
+
+    [TestCase(OverseasTerms.Salary)]
+    [TestCase(OverseasTerms.Release)]
+    [TestCase(OverseasTerms.Loan)]
+    public void OverseasRegistrationPreservesPassportAndBooksOnlyClubMoney(OverseasTerms choice)
+    {
+        var pack=Pack();
+        var w=MarketWindow(pack);
+        string home=w.Team(0);
+        int cash=w.credits;
+        var offer=w.OverseasOffer(pack.nations,choice);
+        Assert.NotNull(offer);
+        Assert.AreNotEqual("ENG",offer.destination.code);
+        int funds=w.TransferFunds(offer.destination.code,offer.club);
+        int seller=w.TransferFunds("ENG",home);
+        Assert.False(w.SignOverseas(w.slot,w.lifeRevision-1,pack.nations,choice,offer));
+        Assert.True(w.SignOverseas(w.slot,w.lifeRevision,pack.nations,choice,offer));
+        Assert.False(w.SignOverseas(w.slot,w.lifeRevision,pack.nations,choice,offer));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(cash,w.credits);
+        Assert.AreEqual(seller+offer.fee,w.TransferFunds("ENG",home));
+        Assert.AreEqual(funds-offer.fee,w.TransferFunds(w.ClubCountry,offer.club));
+        Assert.AreEqual(offer.destination.code,w.ClubCountry);
+        Assert.AreEqual("ENG",w.national.country);
+        Assert.AreEqual(offer.club,w.Team(0));
+        Assert.AreEqual(offer.destination.Games(offer.tier),w.SeasonGames);
+        Assert.AreEqual(w.ClubCountry,w.ActiveSquads.country);
+        Assert.AreEqual(offer.bonus,w.weeklyBonus);
+        if(choice==OverseasTerms.Loan)
+        {
+            Assert.AreEqual(home,w.loanParent);
+            int season=w.Season;
+            while(w.Season==season)
+            {
+                while(!w.Matchday) Assert.True(w.Book(w.slot,w.ReturnDue ? 1 : w.Available(0) ? 0 : 1));
+                if(w.Reserve) Assert.True(w.WatchFromBench(w.slot,pack.nations));
+                else
+                {
+                    var game=w.Kickoff(true);
+                    game.finished=true;
+                    game.goals[0]=1;
+                    Assert.True(w.Complete(game,pack.nations));
+                }
+            }
+            Assert.AreEqual("ENG",w.ClubCountry);
+            Assert.AreEqual(home,w.Team(0));
+            Assert.AreEqual(w.Teams,w.points.Length);
+            Assert.True(w.Upgrade());
+        }
+        else
+        {
+            w.played=w.pastGames+w.SeasonGames/2;
+            w.slot=w.played*21;
+            int fee=w.Choices()[1].fee;
+            if(choice==OverseasTerms.Release) Assert.Less(fee,w.Valuation);
+            else Assert.AreEqual(w.Valuation,fee);
+            Assert.True(w.AcceptDeal(w.Season,1));
+            Assert.AreEqual(fee,w.pendingDeal.fee);
+            Assert.AreEqual(funds-offer.fee,w.TransferFunds(w.ClubCountry,offer.club));
+        }
+    }
+
+    [Test]
+    public void DeadlineChangesQuotesAndBlockedRegistrationLeavesThePlayerInPlace()
+    {
+        var pack=Pack();
+        var w=MarketWindow(pack);
+        var early=w.OverseasOffer(pack.nations,OverseasTerms.Release);
+        w.slot=w.played*21+15;
+        Assert.True(w.DeadlineDay);
+        var late=w.OverseasOffer(pack.nations,OverseasTerms.Release);
+        Assert.AreNotEqual(early.club,late.club);
+        Assert.False(w.SignOverseas(w.slot,w.lifeRevision,pack.nations,OverseasTerms.Release,early));
+        string club=w.Team(0);
+        var domestic=w.Choices()[1];
+        w.continuity.accounts.Add(new ClubAccount {club=domestic.club,net=-w.TransferFunds(w.ClubCountry,domestic.club)});
+        Assert.False(w.AcceptDeal(w.Season,1));
+        Assert.AreEqual(club,w.Team(0));
+        Assert.True(w.Window);
+        w.marketVersion=99;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void BottomFinishCanEndAManagerTenureEarly()
+    {
+        var pack=Pack();
+        var w=MarketWindow(pack);
+        string club=w.Team(0);
+        if(LeagueHistory.CoachSince(club,w.Year+1)==w.Year+1) w.seasonsDone++;
+        int year=w.Year;
+        w.played=w.pastGames+w.SeasonGames-1;
+        Array.Fill(w.points,40);
+        w.points[0]=0;
+        RoomMatch(w);
+        Assert.AreEqual(year+1,w.ManagerSince(club,w.Year));
+        Assert.True(w.ActiveSquads.Dismissed(club));
+        Assert.True(w.CoachFarewell);
+        StringAssert.Contains("sacked",w.journey.history);
+        var copy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(copy.Upgrade());
+        Assert.AreEqual(w.ActiveSquads.Coach(club),copy.ActiveSquads.Coach(club));
+    }
+
+    [Test]
+    public void OverseasPlayerCanRepairSupporterTrustAndReturnThroughTheOriginalLeague()
+    {
+        var pack=Pack();
+        var w=MarketWindow(pack);
+        var home=w.Team(0);
+        w.coachScore=100;
+        w.trust=100;
+        Array.Fill(w.ratings,95);
+        var flexible=w.OverseasOffer(pack.nations,OverseasTerms.Release);
+        var salary=w.OverseasOffer(pack.nations,OverseasTerms.Salary);
+        Assert.AreEqual(flexible.club,salary.club);
+        Assert.Greater(salary.bonus,flexible.bonus);
+        Assert.True(w.SignOverseas(w.slot,w.lifeRevision,pack.nations,OverseasTerms.Release,flexible));
+        Assert.AreEqual(-1,w.SupporterMemory(home));
+        Assert.True(w.SignCampaign(w.slot,w.lifeRevision,pack.lifestyle,0));
+        Assert.True(w.FulfilCampaign(w.slot,w.lifeRevision,true));
+        Assert.AreEqual(0,w.SupporterMemory(home));
+        Assert.True(w.journey.invited);
+        Assert.IsNull(w.OverseasOffer(pack.nations,OverseasTerms.Return));
+        w.seasonsDone++;
+        w.played+=w.SeasonGames;
+        w.pastGames=w.played;
+        w.slot=w.played*21+1;
+        var back=w.OverseasOffer(pack.nations,OverseasTerms.Return);
+        Assert.NotNull(back);
+        Assert.AreEqual(home,back.club);
+        Assert.True(w.SignOverseas(w.slot,w.lifeRevision,pack.nations,OverseasTerms.Return,back));
+        Assert.AreEqual(home,w.Team(0));
+        Assert.AreEqual("ENG",w.ClubCountry);
+        Assert.False(w.journey.invited);
+        Assert.True(w.Upgrade());
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

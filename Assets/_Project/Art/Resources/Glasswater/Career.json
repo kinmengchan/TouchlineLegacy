@@ -3114,6 +3114,20 @@
     "goalReward": 3,
     "goalPenalty": 2
   },
+  "market": {
+    "perOverall": 10,
+    "perReputation": 5,
+    "perForm": 3,
+    "budgetUnit": 25,
+    "wageStep": 18,
+    "clausePercent": 75,
+    "deadlineSlots": 3,
+    "deadlineRaise": 2,
+    "loyalRaise": 2,
+    "topFlight": 72,
+    "loanPercent": 20,
+    "minimumAge": 18
+  },
   "worldPlayers": {
     "academyAge": 16,
     "tradeAfter": 4,

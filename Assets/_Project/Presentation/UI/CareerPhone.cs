@@ -271,7 +271,7 @@ namespace Touchline.Presentation
                                 " linked with loan for No. 7" : " eye move for No. 7"),()=>Go(Contracts));
                         }
                     }
-                    Note(Country(w.national.country).leagues[w.division].ToUpperInvariant(),"phone-meta");
+                    Note(Country(w.ClubCountry).leagues[w.division].ToUpperInvariant(),"phone-meta");
                     if(w.Round>0)
                     {
                         int top=w.Standings()[0];

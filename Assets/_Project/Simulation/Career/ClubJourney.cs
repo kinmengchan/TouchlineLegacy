@@ -29,7 +29,7 @@ namespace Touchline.Domain
             if(journey.version==0 && journey.departure==0 && string.IsNullOrEmpty(journey.firstClub))
                 journey=new ClubJourney {version=1};
             return journey.Valid && (string.IsNullOrEmpty(journey.firstClub) ||
-                Signed && Array.IndexOf(roster,journey.firstClub)>=0);
+                Signed && (ClubCountry!=national.country || Array.IndexOf(roster,journey.firstClub)>=0));
         }
 
         void RememberMove(string club,int year,bool promised)

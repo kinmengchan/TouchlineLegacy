@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Transfer market
+
+Check My agent for value and weekly target. At age 18 or later, open Contracts before the first match while eligible for an offer. Compare local choices and Overseas offers. The last three calendar slots before kick-off bring a different approach. Review the wage, club fee, competition, minutes and coach focus before signing.
+
+- Take the flexible contract. At midseason compare the fee with your release clause. A local pre-contract registers after the final fixture if its budget and division still qualify.
+- Choose the salary alternative for higher weekly pay without a release clause, or take a season loan and verify the parent club on return.
+- Save and reopen. League should show your new competition while World still shows your original country. The fee should not appear in personal credits.
+- Check League → Scouting after the season for dismissals at bottom clubs. A scheduled appointment takes precedence. Use Story → The first shirt to review a possible return from abroad.
+
 ## World scouting
 
 Open League → Scouting → Next league rival. Check the manager, shirt numbers, current ratings and high-potential players. Use World → country → Scout to browse a different nation. The transfer wire lists exchanges involving active cohorts. Some summers have no exchange.

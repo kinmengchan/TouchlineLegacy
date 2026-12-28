@@ -18,6 +18,7 @@ namespace Touchline.Presentation
             Text($"Trust   ·   Paid job +{a.jobTrust}    Club registration +{a.clubTrust}    Sponsor hit +{a.hitTrust} / miss −{a.missTrust}");
             var deals=w.Choices();
             Text("TRANSFER BRIEF","city-name");
+            if(w.Signed) MarketBrief();
             if(deals.Length>0)
             {
                 var time=AcademyWeek.RecommendDeal(deals,false);

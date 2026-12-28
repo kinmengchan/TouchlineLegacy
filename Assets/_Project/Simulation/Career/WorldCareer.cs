@@ -44,8 +44,8 @@ namespace Touchline.Domain
         internal WorldSquads SquadsFor(int year)
         {
             if(worldVersion!=1) return null;
-            if(cachedSquads==null || cachedSquads.year!=year || cachedSquads.country!=national.country)
-                cachedSquads=new WorldSquads(national.country,roster,year,firstSummer,worldPlayers);
+            if(cachedSquads==null || cachedSquads.year!=year || cachedSquads.country!=ClubCountry)
+                cachedSquads=new WorldSquads(ClubCountry,roster,year,firstSummer,worldPlayers,continuity.Find(ClubCountry));
             return cachedSquads;
         }
 

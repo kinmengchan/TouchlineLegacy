@@ -6,7 +6,19 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class LeagueHistory
     {
+        [Serializable]
+        public struct Dismissal { public string club; public int year; }
+        public List<Dismissal> dismissals=new();
+        public int ManagerSince(string club,int year)
+        {
+            int start=CoachSince(club,year);
+            if(dismissals!=null)
+                foreach(var change in dismissals)
+                    if(change.club==club && change.year<=year && change.year>start) start=change.year;
+            return start;
+        }
         public LeagueHistory Copy() => new LeagueHistory {country=country,nextYear=nextYear,
+            dismissals=dismissals==null ? new() : new(dismissals),
             clubs=(string[])clubs.Clone(),budgets=(int[])budgets.Clone(),champions=new List<string>(champions)};
         public string country;
         public int nextYear;
@@ -42,6 +54,7 @@ namespace Touchline.Domain
     {
         public int version=1,checkpoint;
         public List<LeagueHistory> leagues=new();
+        public List<ClubAccount> accounts=new();
         public List<string> digest=new();
         public List<string> formerPartners=new();
         public List<int> timing=new();
@@ -73,12 +86,12 @@ namespace Touchline.Domain
         public SeasonContinuity continuity=new();
         public bool PassingShirt => continuity.checkpoint!=0;
         public string PartnerAt(string club,int year) =>
-            national.country+"/"+LeagueHistory.Member(club,year,9);
+            ClubCountry+"/"+LeagueHistory.Member(club,year,9);
 
         // Save the post-promotion order before moving the controlled club to slot zero.
         void RecordLeague(LeaguePyramid final,int year)
         {
-            string code=national.country;
+            string code=ClubCountry;
             var history=continuity.Find(code);
             if(history==null)
             {
@@ -86,6 +99,17 @@ namespace Touchline.Domain
                 continuity.leagues.Add(history);
             }
             if(history.nextYear>year) return;
+            history.dismissals??=new();
+            history.dismissals.RemoveAll(d=>d.year<year-LeagueHistory.SquadSize);
+            if(marketVersion==1)
+            {
+                for(int tier=0;tier<final.completed.Length;tier++)
+                {
+                    string bottom=final.table[Offset(tier+1)-1].name;
+                    if(LeagueHistory.CoachSince(bottom,year+1)==year+1) continue;
+                    history.dismissals.Add(new LeagueHistory.Dismissal {club=bottom,year=year+1});
+                }
+            }
             var budgets=new int[roster.Length];
             for(int i=0;i<roster.Length;i++)
             {
@@ -110,7 +134,7 @@ namespace Touchline.Domain
         public bool BeginHandover(int expected)
         {
             if(PassingShirt || expected!=slot || Age<18 || Day!=6 || Matchday || Choosing) return false;
-            continuity.checkpoint=Signed ? Math.Max(Year,continuity.Find(national.country)?.nextYear ?? Year) : Year;
+            continuity.checkpoint=Signed ? Math.Max(Year,continuity.Find(ClubCountry)?.nextYear ?? Year) : Year;
             continuity.digest.Clear();
             return true;
         }
@@ -124,9 +148,9 @@ namespace Touchline.Domain
                 // Finish any remaining fixtures on the parent's actual table.
                 string club=Team(0);
                 RollDivisions(year,true);
-                var history=continuity.Find(national.country);
+                var history=continuity.Find(ClubCountry);
                 summary=history.champions[history.champions.Count-1]+"   /   D"+(division+1);
-                if(LeagueHistory.CoachSince(club,year+1)==year+1) summary+="   ·   New coach";
+                if(history.ManagerSince(club,year+1)==year+1) summary+="   ·   New coach";
                 ResetTable();
             }
             continuity.digest.Add(summary);

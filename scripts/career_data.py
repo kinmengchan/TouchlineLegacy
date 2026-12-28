@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "worldPlayers", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "market", "worldPlayers", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -53,6 +53,13 @@ for campaign in style["campaigns"]:
         raise SystemExit("Invalid endorsement")
     if not 0 < campaign["share"] < campaign["fee"] or campaign["energy"] > 100:
         raise SystemExit("Invalid endorsement costs")
+market = catalogue["market"]
+if not all(positive(market, field) for field in (
+    "perOverall", "perReputation", "perForm", "budgetUnit", "wageStep", "clausePercent",
+    "deadlineSlots", "deadlineRaise", "loyalRaise", "topFlight", "loanPercent", "minimumAge"
+)) or not 0 < market["loanPercent"] < market["clausePercent"] < 100 or market["deadlineSlots"] >= 21:
+    raise SystemExit("Invalid transfer market rules")
+
 world = catalogue["worldPlayers"]
 if not (all(positive(world, key) for key in ("academyAge", "tradeAfter", "veteranAfter", "minimumPotential",
         "maximumPotential", "wonderkid", "styleBonus", "goalLimit"))

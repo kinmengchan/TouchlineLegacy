@@ -1,3 +1,61 @@
+# Transfer market · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#transfer-market) · [Deadline day](captures/OverseasOffers.png) · [Contract](captures/OverseasReview.png) · [New league](captures/OverseasLeague.png)
+
+Assumptions for this increment are opening-window overseas player contracts at age 18+, one-season terms, a lower midseason fee ceiling for a flexible deal and a late buyer in the last three calendar slots. Club debits and credits stay separate from wages. The active pyramid replaces bottom managers unless a planned appointment is already due. International AI trades, long-term financial balancing, physical devices, alternate inputs and iOS remain unverified or open.
+
+Changed data/market.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,CareerHonours,ClubInvitations,ClubJourney,ClubSelection,SeasonContinuity,SquadLife,TransferMarket,TransferSaga,WorldCareer,WorldFootball,WorldSquads}.cs, Assets/_Project/Presentation/UI/{AcademyHub,AgentScreen,CareerPhone,CareerToday,ClubStoryScreen,MarketScreen,WorldScouting}.cs, both new script metadata files, Assets/_Project/Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and portrait captures.
+
+Unity compiled and validated. EditMode 370 passed including saved overseas deals, a loan season with controlled results through the return fixture boundary, club account conservation, manager dismissal and a cross-border homecoming. PlayMode 9 passed and 5 skipped. Explicit capture 1 passed using seed 872101, first Malaysia offer, controlled fourth-season deadline checkpoint and French contract. It confirmed the national team after reload. Reference, specification, catalogue, headless and holdout regressions passed including unchanged shot-sweep output. The new market paths were exercised in Unity.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/TransferMarketRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/TransferMarket-$mode.log
+tail -1 Logs/TransferMarket-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/TransferMarket-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/TransferMarket-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/TransferMarketHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/TransferMarketHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/TransferMarketHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-TransferMarket-arm64.apk && cmp Touchline.apk Touchline-Legacy-TransferMarket-arm64.apk && shasum -a 256 Touchline-Legacy-TransferMarket-arm64.apk | tee Touchline-Legacy-TransferMarket-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-TransferMarket-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+Android ARM64 checksum and APK v2 signature passed. A fresh offline Malaysia career on a temporary API 35 emulator showed [Mara Vale’s market estimate](captures/MarketAgent.png) of 690 CR and a 63 CR weekly target. The filtered AndroidRuntime and Unity error log was empty. The emulator test covered the agent screen. The international move and loan were verified in Unity.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/TransferMarket-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-TransferMarket-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Once the menu is visible
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 510 2140 510 1370 400; sleep 1'; device shell 'input swipe 539 1168 539 1168 350; sleep 1.5'
+device shell input swipe 516 612 516 612 350
+sleep 1.5
+device exec-out screencap -p > Logs/MarketAgent.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # World scouting · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#world-scouting) · [Summer report](captures/WorldScouting.png) · [Next opponent](captures/WorldSquad.png)

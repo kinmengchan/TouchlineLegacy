@@ -55,7 +55,7 @@ namespace Touchline.Domain
             if(agent.version==0) agent=new PersonalAgent {version=1};
             if(!agent.Valid) return false;
             if(saga.version==0) saga=new TransferSaga {version=1};
-            if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
+            if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.season==Season && dealSeason!=saga.season && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
             if(media==null || media.version==0) media=new FootballMedia();
             if(!UpgradeWorld() || !UpgradeJourney() || !personality.Upgrade(Season)) return false;
             if(!media.Upgrade()) return false;
@@ -80,6 +80,7 @@ namespace Touchline.Domain
                 continuity.formerPartners==null || continuity.timing==null ||
                 continuity.formerPartners.Count!=continuity.timing.Count ||
                 PassingShirt && (continuity.checkpoint<Year || continuity.checkpoint>NextYear)) return false;
+            if(!UpgradeMarket()) return false;
             foreach(var h in continuity.leagues)
                 if(h==null || string.IsNullOrEmpty(h.country) || h.clubs==null || h.clubs.Length<8 ||
                     h.budgets?.Length!=h.clubs.Length || h.champions==null) return false;
