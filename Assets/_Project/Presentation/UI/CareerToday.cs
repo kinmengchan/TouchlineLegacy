@@ -55,6 +55,11 @@ namespace Touchline.Presentation
                     var venue=StoryVenue(AcademyWeek.ArcStart(moment.id));
                     Offer("TurningPoint",venue,moment.title,moment.why,"Read the story");
                 }
+                if(Route("TodayJourney")!=null)
+                    Offer("TodayJourney",District.Ground,w.TunnelOpen ? "The tunnel" : w.CoachFarewell ?
+                        "An empty office" : w.Homecoming()!=null ? "Come home" : "The first shirt",
+                        w.TunnelOpen ? "Your former strike partner has a question." : w.CoachFarewell ?
+                        "One last session for the manager who left?" : w.journey.firstClub+" remembers you.","Read club story");
                 if(w.PersonalityReady(catalogue.personality))
                 {
                     var path=w.personality.Lead(catalogue.personality);

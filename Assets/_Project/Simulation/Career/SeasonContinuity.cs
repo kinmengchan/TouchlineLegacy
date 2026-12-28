@@ -45,6 +45,14 @@ namespace Touchline.Domain
         public List<int> timing=new();
 
         public LeagueHistory Find(string code) => leagues.Find(h=>h.country==code);
+        internal SeasonContinuity CopyMemories()
+        {
+            var copy=(SeasonContinuity)MemberwiseClone();
+            copy.formerPartners=new(formerPartners);
+            copy.timing=new(timing);
+            return copy;
+        }
+
         public void Remember(string partner,int value)
         {
             int index=formerPartners.IndexOf(partner);

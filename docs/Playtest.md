@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## The first shirt
+
+Start a new career, sign and open Story → The first shirt. The first signing stays in Club history. Older careers without a recorded first club can still see manager changes.
+
+- After the manager leaves, choose the new coach’s drill for trust or the departing coach’s routine for morale. This uses one free training afternoon during that season.
+- Move permanently. Play against the first club while the same No. 9 is still there. Return to Story to swap shirts or start a rivalry. A bench appearance or replacement No. 9 cannot create the encounter.
+- Share the Quayside Collective fee to help your first academy. An ordinary departure takes one contribution. Breaking a promise takes two unless you already repaired some trust. Check the offer before confirming. A preview should leave history unchanged.
+- In a later season’s opening window, compare the invitation with your other options. The first club must be in your division or below. Confirming returns you on base pay and closes the window. A loan does not count as leaving permanently.
+
 ## Personality consequences
 
 Check Player → Personality for a clear lead. Ties use standard offers. Open the phone to compare three places.

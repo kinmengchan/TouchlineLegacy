@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## The first shirt follows actual registrations
+
+The first club is the first signed offer for this playable career. Older saves lacking that fact retain an unknown origin and keep their existing stories. Each successor records their own first signing. Track permanent departures at registration so loans and unfulfilled pre-contracts cannot create a betrayal. The old striker uses the club and intake year from the existing squad identity system. A new shirt holder cannot answer an earlier reunion.
+
+Supporter memory already distinguishes a transfer from a broken promise. Quayside community shares each repair one step toward neutral, including any progress from the torn banner story. A donation preview copies the memory lists before changing them. An earned invitation offers a base-pay contract during a later opening window, subject to division, registration and selection checks. The ordinary offer list and its saved indexes remain intact. Manager departures follow the existing tenure calendar.
+
 ## Personality and career offers
 
 A stable coach key selects a preferred personality without consuming match randomness. Matching the manager increases the trust earned for keeping a renewal promise. Club wage ceilings, transfer windows, brand exclusivity and reputation requirements still apply. These are prototype tuning choices in data/personality.json.

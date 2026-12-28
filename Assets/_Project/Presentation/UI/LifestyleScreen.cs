@@ -178,6 +178,8 @@ namespace Touchline.Presentation
                 else
                 {
                     Text($"Afterwards   /   Energy {preview.energy}   ·   Fatigue {preview.fatigue}","city-tag");
+                    if(brand==0 && w.CommunityReturn)
+                        Text("Share the fee to help the youth team at "+w.journey.firstClub+".","city-tag");
                     Option("KeepFee",$"Attend   /   Keep fee   →   {preview.credits} CR",()=>Commit(()=>w.FulfilCampaign(slot,rev,false),true),true);
                     var shared=w.PreviewCampaign(true);
                     Text($"Share {d.share} CR   /   Family +{d.family}   ·   Chemistry +{d.chemistry}");

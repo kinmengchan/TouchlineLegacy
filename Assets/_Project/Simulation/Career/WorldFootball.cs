@@ -255,6 +255,8 @@ namespace Touchline.Domain
             sizes=(int[])nation.sizes?.Clone();
             MoveToFirst(index);
             ResetTable();
+            journey.firstClub=club;
+            journey.Add(Year,"Your first shirt. "+club+" took a chance on you.");
             last="Signed   /   "+club;
             return true;
         }
@@ -282,6 +284,7 @@ namespace Touchline.Domain
             if(CoachKey(signed,year)!=CoachKey(signed,year+1))
             {
                 newManagerYear=year+1;
+                journey.Add(year+1,"The manager left "+signed+". A new name is on the office door.");
                 continuity.Remember(CoachKey(signed,year),trust);
                 trust=0;
             }

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**The first shirt · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#the-first-shirt). Coach farewells, former No. 9 reunions, broken promises, community repairs and return offers now share a club history. VERIFY longer playtest balance, alternate inputs and physical devices.
+
 **Personality consequences · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personality-consequences). Manager preferences, transfer bids, sponsorships and squad commitments use the current leading trait. VERIFY long-term balance, physical devices and full offline season accessibility.
 
 **Career personality · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personality). Interviews, squad choices and Terrace replies shape four paths with seasonal training invitations and contact bonds. Long-term balance and device coverage remain open.

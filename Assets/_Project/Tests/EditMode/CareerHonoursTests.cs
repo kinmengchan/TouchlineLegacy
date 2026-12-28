@@ -161,6 +161,121 @@ public class CareerHonoursTests
         StringAssert.Contains("of "+r.passTarget+" passes",w.room.report);
     }
 
+    static AcademyWeek LeaveFirstClub(AcademyCatalogue pack,bool promised,bool loan=false)
+    {
+        var w=Sign(pack);
+        w.seasonsDone=1;
+        w.pastGames=w.played=w.SeasonGames;
+        w.slot=w.played*21+1;
+        if(promised) Assert.True(w.AnswerManager(w.slot,w.lifeRevision,true,pack.lifestyle.transfers));
+        Assert.True(w.AcceptDeal(w.Season,loan ? 2 : 1));
+        return w;
+    }
+
+    [TestCase(false,1)]
+    [TestCase(true,2)]
+    public void SharesRepairTheActualDepartureAndUnlockALaterHomecoming(bool promised,int visits)
+    {
+        var pack=Pack();
+        var w=LeaveFirstClub(pack,promised);
+        var club=w.journey.firstClub;
+        Assert.AreEqual(w.formerClub,club);
+        for(int i=visits;i>0;i--)
+        {
+            Assert.True(w.SignCampaign(w.slot,w.lifeRevision,pack.lifestyle,0));
+            Assert.AreEqual(1-i,w.PreviewCampaign(true).SupporterMemory(club));
+            Assert.AreEqual(-i,w.SupporterMemory(club));
+            Assert.False(w.journey.invited);
+            Assert.True(w.FulfilCampaign(w.slot,w.lifeRevision,true));
+            w.slot+=20;
+        }
+        Assert.True(w.journey.invited);
+        Assert.IsNull(w.Homecoming());
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.seasonsDone++;
+        w.pastGames=w.played+=w.SeasonGames;
+        w.slot=w.played*21+1;
+        Assert.AreEqual(club,w.Homecoming().club);
+        Assert.False(w.SignHomecoming(w.slot,w.lifeRevision-1,club));
+        Assert.True(w.SignHomecoming(w.slot,w.lifeRevision,club));
+        Assert.AreEqual(club,w.Team(0));
+        Assert.AreEqual(0,w.weeklyBonus);
+        Assert.IsNull(w.Homecoming());
+        Assert.False(w.Window);
+        Assert.True(w.Upgrade());
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ReunionFollowsAnActualFixtureAndTheSameShirtHolder(bool friendly)
+    {
+        var pack=Pack();
+        var w=LeaveFirstClub(pack,false);
+        Assert.False(w.TunnelOpen);
+        int opponent=Array.IndexOf(w.roster,w.journey.firstClub)-w.Offset(w.division);
+        w.played=w.pastGames+opponent-1;
+        Assert.AreEqual(w.journey.firstClub,w.Team(w.Opponent));
+        RoomMatch(w,4,true);
+        Assert.True(w.TunnelOpen);
+        var next=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        next.seasonsDone+=LeagueHistory.SquadSize;
+        Assert.False(next.TunnelOpen);
+        Assert.True(w.AnswerReunion(w.slot,w.lifeRevision,friendly,pack.squadLife));
+        Assert.AreEqual(friendly ? 0 : 1,w.continuity.Recall("race/"+w.journey.partner));
+        Assert.False(w.AnswerReunion(w.slot,w.lifeRevision,!friendly,pack.squadLife));
+    }
+
+    [Test]
+    public void CoachFarewellIsOncePerChangeAndLoansDoNotCreateDepartures()
+    {
+        var pack=Pack();
+        var w=LeaveFirstClub(pack,false,true);
+        Assert.False(w.CommunityReturn);
+        Assert.AreEqual(0,w.journey.departure);
+        w.journey=default;
+        Assert.True(w.Upgrade());
+        Assert.IsTrue(string.IsNullOrEmpty(w.journey.firstClub));
+        w.newManagerYear=w.Year;
+        int trust=w.trust;
+        Assert.True(w.TrainAfterDeparture(w.slot,w.lifeRevision,true,pack.squadLife));
+        Assert.AreEqual(trust+pack.squadLife.coachGain,w.trust);
+        w.slot+=2;
+        Assert.False(w.TrainAfterDeparture(w.slot,w.lifeRevision,false,pack.squadLife));
+        w.journey.version=2;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void RealSeasonRolloversProduceTheFirstManagerDeparture()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        var club=w.Team(0);
+        int first=LeagueHistory.CoachSince(club,w.Year);
+        while(LeagueHistory.CoachSince(club,w.Year)==first)
+        {
+            Assert.Less(w.Season,6);
+            Assert.False(w.CoachFarewell);
+            while(!w.Matchday)
+                Assert.True(w.Book(w.slot,w.ReturnDue ? 1 : w.Available(0) ? 0 : 1));
+            if(w.Reserve) Assert.True(w.WatchFromBench(w.slot,pack.nations));
+            else
+            {
+                var match=w.Kickoff(true);
+                match.finished=true;
+                match.goals[0]=1;
+                Assert.True(w.Complete(match,pack.nations));
+            }
+        }
+        Assert.True(w.CoachFarewell);
+        StringAssert.Contains("The manager left "+club,w.journey.history);
+        while(w.Period!=1) Assert.True(w.Book(w.slot,w.Available(0) ? 0 : 1));
+        Assert.True(w.TrainAfterDeparture(w.slot,w.lifeRevision,false,pack.squadLife));
+        Assert.False(w.CoachFarewell);
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

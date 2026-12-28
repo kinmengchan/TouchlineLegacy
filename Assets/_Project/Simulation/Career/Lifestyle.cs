@@ -196,6 +196,7 @@ namespace Touchline.Domain
             if(share)
             {
                 PostCredits(-deal.share,"Community share");
+                if(lifestyle.brand==0) ShareWithAcademy();
                 family+=deal.family;
                 chemistry+=deal.chemistry;
             }

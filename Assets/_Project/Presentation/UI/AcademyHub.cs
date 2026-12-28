@@ -618,6 +618,7 @@ namespace Touchline.Presentation
             if(w.ScoutBacked) Text(w.division>0 ? "Scout backing opens a transfer one tier up." : "Scout backing adds 5 weekly credits to the D1 transfer offer.","city-tag");
             if(w.RenewalExtra>0) Text($"Kept promises   ·   +{w.RenewalExtra} weekly credits on renewal","city-tag");
             TransferBrief(w);
+            if(w.Homecoming()!=null) Option("ReviewHomecoming","Your first club   /   Review offer",ClubStory,true);
             Option("OfferAgent",w.CounterUsed ? "Negotiated   /   "+w.agent.club : "Ask your agent for advice",AgentDesk);
             var choices=w.Choices();
             for(int position=0;position<choices.Length;position++)
@@ -846,6 +847,7 @@ namespace Touchline.Presentation
             var collected=new System.Collections.Generic.HashSet<string>(Week.memories);
             collected.UnionWith(Week.journal);
             Text($"Family collection   {collected.Count} of 48");
+            if(Week.Signed) Option("ClubStory","The first shirt   /   Club stories",ClubStory);
             CommitmentStatus();
             if(!string.IsNullOrEmpty(Week.clubNote)) Text("Last club session   /   "+Week.clubNote,"city-tag");
             foreach(var letter in Week.letters)
@@ -1121,6 +1123,10 @@ namespace Touchline.Presentation
             if(w.media.promise!=PressAnswer.Pending)
                 Text("On record   /   "+(w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
             TeamFollowUp();
+            if(w.CanManageLife && string.IsNullOrEmpty(save.fixture) &&
+                (w.TunnelOpen || w.CoachFarewell || w.Homecoming()!=null || w.CommunityReturn && w.CampaignSlot &&
+                    (w.CampaignLive ? w.lifestyle.brand==0 : w.Day==0 && w.CanSignCampaign(catalogue.lifestyle.campaigns[0]))))
+                Option("TodayJourney","The first shirt   /   Club stories",ClubStory);
             if(w.PersonalityReady(catalogue.personality) && string.IsNullOrEmpty(save.fixture))
                 Option("TodayPersona",w.personality.Lead(catalogue.personality).title+"    /    Invitation",PersonalityScreen);
             foreach(var letter in w.letters)

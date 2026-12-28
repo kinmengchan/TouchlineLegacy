@@ -519,6 +519,35 @@ public class SceneFlowTests
             Assert.AreEqual(pack.lifestyle.campaigns[0].fee+styleWeek.personality.Lead(pack.personality).feeBoost,
                 JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.lifestyle.agreement.fee);
             Submit("ExitAcademy");
+            var trip=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            trip.seasonsDone=1;
+            trip.pastGames=trip.played=trip.SeasonGames;
+            trip.slot=trip.played*21+1;
+            Assert.True(trip.AnswerManager(trip.slot,trip.lifeRevision,true,pack.lifestyle.transfers));
+            Assert.True(trip.AcceptDeal(trip.Season,1));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=trip}));
+            Submit("Academy"); Submit("Journal"); Submit("ClubStory");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/FirstShirt.png",pixels.EncodeToPNG());
+            Submit("JourneySponsor"); Submit("SignSponsor0"); Submit("ShareFee"); Submit("ExitAcademy");
+            trip=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week;
+            Assert.AreEqual(-1,trip.SupporterMemory(trip.journey.firstClub));
+            trip.slot+=20;
+            Assert.True(trip.SignCampaign(trip.slot,trip.lifeRevision,pack.lifestyle,0));
+            Assert.True(trip.FulfilCampaign(trip.slot,trip.lifeRevision,true));
+            trip.seasonsDone++;
+            trip.played+=trip.SeasonGames;
+            trip.pastGames=trip.played;
+            trip.slot=trip.played*21+1;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=trip}));
+            Submit("Academy"); Submit("Journal"); Submit("ClubStory");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Homecoming.png",pixels.EncodeToPNG());
+            Submit("ReturnHome"); Submit("ConfirmHome");
+            Assert.AreEqual(trip.journey.firstClub,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.Team(0));
+            Submit("ExitAcademy");
             var household=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             household.seasonsDone=3; household.slot=2;
             household.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,

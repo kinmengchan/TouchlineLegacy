@@ -1,3 +1,60 @@
+# The first shirt · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#the-first-shirt) · [Broken promise](captures/FirstShirt.png) · [Homecoming](captures/Homecoming.png)
+
+The first signed club stands in for the childhood academy. The former teammate is its No. 9, tracked by squad identity. A normal permanent departure needs one shared Quayside fee to restore supporter trust. A broken promise needs two without prior reconciliation. Homecoming offers start in later opening windows at base pay for the same division or lower. Older saves without a verified origin retain manager changes but cannot replay a first-club storyline. These are playtest decisions, with no edits to the GDD or reference data.
+
+Changed Assets/_Project/Simulation/Career/{AcademyWeek,ClubJourney,Lifestyle,SeasonContinuity,TransferSaga,WorldFootball}.cs, Assets/_Project/Presentation/UI/{AcademyHub,CareerToday,ClubStoryScreen,LifestyleScreen}.cs, both new script metadata files, Assets/_Project/Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and captures.
+
+Unity compiled and validated. EditMode 360 passed including season progression to a manager departure, both reunion choices, replacement shirt holders, saved invitations, preview isolation and registration. PlayMode 9 passed and 5 skipped. First capture attempt failed when all Asia picker text disappeared. The same assertion passed on rerun and the corrected picker and two story captures were inspected. Intermittent Editor text rendering remains a risk. Explicit capture passed 1. Seed 872101, first Malaysia offer. The capture uses controlled season checkpoints for the departure and return, with the actual promise, registration, community shares and final confirmation. Python reference, specs, catalogue, headless and holdout runs passed including the baseline shot comparison. Physical devices, iOS, full uninterrupted multi-season user play and alternate inputs remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/FirstShirtRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/FirstShirt-$mode.log
+tail -1 Logs/FirstShirt-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/FirstShirt-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/FirstShirt-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/FirstShirtHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/FirstShirtHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/FirstShirtHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FirstShirt-arm64.apk && cmp Touchline.apk Touchline-Legacy-FirstShirt-arm64.apk && shasum -a 256 Touchline-Legacy-FirstShirt-arm64.apk | tee Touchline-Legacy-FirstShirt-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FirstShirt-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+The ARM64 APK passed checksum and v2 signature checks. A fresh offline Malaysia career reached [Seraya Bridge United’s first shirt](captures/JourneyAndroid.png) through Story on a temporary API 35 emulator. The filtered Unity and AndroidRuntime log returned no errors. Later story chapters were tested in Unity.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FirstShirt-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-FirstShirt-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Once the menu is visible
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 806 2320 806 2320 350; sleep 1.5'
+device shell input swipe 510 585 510 585 350
+sleep 1.5
+device exec-out screencap -p > Logs/JourneyAndroid.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Personality consequences · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#personality-consequences) · [Manager](captures/PersonalityManager.png) · [Sponsor](captures/PersonalitySponsor.png) · [Squad](captures/PersonalitySquad.png)
