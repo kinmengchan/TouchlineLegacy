@@ -77,11 +77,11 @@ namespace Touchline.Presentation
             dock.AddToClassList("career-dock"); page.Add(dock);
             void Tab(string id,string name,Action open)
             {
-                var button=new Button(()=>{open(); SelectTab(id);}) {name=id,text=name};
+                var button=new Button(()=>{CloseExplorer(); open(); SelectTab(id);}) {name=id,text=name};
                 dock.Add(button);
             }
             Tab("Today","TODAY",()=>Draw());
-            Tab("CityMap","MAP",()=>OpenMap());
+            Tab("CityMap","MAP",()=>Explore());
             Tab("Table","LEAGUE",League);
             Tab("WorldFootball","WORLD",World);
             Tab("Journal","STORY",Journal);
@@ -172,7 +172,7 @@ namespace Touchline.Presentation
         }
         Button Option(string id,string title,Action action,bool primary=false)
         {
-            var b=new Button(action) { name=id,text=title };
+            var b=new Button(action) { name=id,text=title,userData=action };
             b.EnableInClassList("active",primary);
             if(id.StartsWith("Story")) b.AddToClassList("story-choice");
             if(id.StartsWith("Offer")) b.AddToClassList("offer-choice");

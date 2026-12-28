@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Explore Glasswater
+
+Open Academy → Map after signing. Drag the panorama and pinch to zoom. Try dragging from a label, then releasing over a different one. Neither location should open. Use the arrows to move between districts or use − and + to zoom. The turquoise bar tracks the visible part of town. Tap Guide to see all seven locations at once.
+
+- Tap Shops, then Shop on the camera display. Check that prices appear without spending credits.
+- Swipe sideways across an interior to visit a neighbour. Swipe down on the painting to return to town. The city map link and bottom tabs remain available.
+- Try the café during a local event and tap Join. Review the preview and back out. Check the clock and family bond.
+- On matchday, verify another district points to the stadium. Opening a venue never starts a game automatically.
+
 ## Returning hosts
 
 - Sign with a club. Inspect Café on Monday morning and return in the evening for The long table. Preview the event, reconsider and check it remains available. Book family dinner to join it, or rest to let it expire.

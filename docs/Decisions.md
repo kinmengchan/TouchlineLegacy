@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Direct exploration of Glasswater
+
+The Map tab opens the panorama at the current guide focus. Coordinates live on the illustration, so a landmark and its neighbourhood move together. The viewport clips the image and clamps travel at the edges. The thin bar shows horizontal position. The Guide retains the complete district list with all seven locations visible together.
+
+A tap activates a target on release. Dragging, cancellation and a second contact suppress activation. Interior markers reuse enabled actions from the same activity list. Booking, event eligibility and fixture gates stay in their existing screens. Swiping to a neighbour is free browsing. No pan or zoom state enters the save.
+
 ## Local calendar and returning hosts
 
 The seven weekly windows are ambient scenes tied to existing sessions. Booking the corresponding activity from any route counts, including an automatic timetable. Other choices that advance through the window close it. Inspecting a preview, declining without advancing or opening a conversation has no effect. Matchdays, medical restrictions and unavailable sessions suppress these scenes. Existing major invitations retain priority.

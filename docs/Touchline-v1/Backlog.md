@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**City exploration · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#explore-glasswater). Panoramic map, direct interior interactions and a compact guide. Physical gesture and accessibility tests, additional landmark art and wider story expiry coverage remain open.
+
 **Returning hosts · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#returning-hosts). Local windows now show upcoming, live and last joined or expired states. Three hosts remember previous attendance. Broader story expiry, unique landmark art and physical accessibility testing remain open.
 
 **Illustrated Glasswater venues · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#illustrated-venues). Seven districts, two housing states and local conversations share the calendar and existing action previews. Keep OPEN for event-specific landmarks, expired event visibility and physical phone accessibility checks.

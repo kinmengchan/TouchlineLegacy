@@ -7,7 +7,7 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
-        void OpenMap(District? selected=null)
+        void OpenMap(District? selected=null,bool inside=false)
         {
             var w=Week;
             if(w.Choosing || w.PassingShirt || w.Assessing || w.skillBook.activeSlot>=0) { Draw(); return; }
@@ -16,49 +16,8 @@ namespace Touchline.Presentation
             var area=selected ?? guide.focus;
             body.Clear();
             scroll.scrollOffset=Vector2.zero;
-            Text($"{Days[w.Day].ToUpperInvariant()}   /   {Times[w.Period].ToUpperInvariant()}     ·     {w.credits} CR","city-meta");
-            Text("GLASSWATER","city-title");
-            var map=new VisualElement { name="Waterfront" };
-            map.AddToClassList("waterfront");
-            body.Add(map);
-            var image=new Image { image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop };
-            image.StretchToParentSize();
-            map.Add(image);
-            var tint=new VisualElement { pickingMode=PickingMode.Ignore };
-            tint.StretchToParentSize();
-            Color sky=w.Period==2 ? new Color32(28,10,76,125) :
-                w.Period==0 ? new Color32(255,162,59,25) : new Color32(5,29,54,18);
-            tint.style.backgroundColor=sky;
-            map.Add(tint);
-
-            void Pin(District district,string label,int x,int y)
-            {
-                var button=new Button(()=>OpenMap(district)) {name="Pin"+district,text=label};
-                button.AddToClassList("map-pin");
-                button.EnableInClassList("selected",area==district);
-                button.style.left=Length.Percent(x);
-                button.style.top=Length.Percent(y);
-                map.Add(button);
-                if(guide.Highlight(district) || w.Matchday && district==District.Stadium)
-                {
-                    var marker=new Label("!") {pickingMode=PickingMode.Ignore};
-                    marker.AddToClassList("map-event");
-                    button.Add(marker);
-                    if(PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)==0)
-                    {
-                        bool lit=false;
-                        marker.schedule.Execute(()=>marker.EnableInClassList("lit",lit=!lit)).Every(900);
-                    }
-                }
-            }
-            Pin(District.Market,"SHOPS",17,14);
-            Pin(District.Pier,"PIER",50,16);
-            Pin(District.Cafe,"CAFÉ",83,24);
-            Pin(District.Stadium,"STADIUM",17,47);
-            Pin(District.Station,"STATION",56,47);
-            Pin(District.Home,w.apartment ? "FLAT" : "HOME",33,82);
-            Pin(District.Ground,"TRAINING",83,78);
-            Text("!   Event available      ·      Tap a place to explore","map-key");
+            if(!inside) DistrictGuide(w,guide,area);
+            else Option("BackToCity","‹    GLASSWATER     /     City map",()=>Explore(area));
             Meters();
             if(w.Matchday && area!=District.Stadium)
             {
@@ -74,8 +33,25 @@ namespace Touchline.Presentation
                 District.Cafe=>"HARBOUR CAFÉ", District.Market=>"MARKET STREET",
                 District.Station=>"CENTRAL STATION", _=>"LANTERN PIER"
             };
-            Banner(title,Times[w.Period].ToUpperInvariant(),area);
-            if(w.Matchday) { MatchdayActions(w,slot); return; }
+            VisualElement room=null;
+            if(inside)
+            {
+                Text(title,"city-title");
+                room=new VisualElement {name="Interior"};
+                room.AddToClassList("interior");
+                var painting=VenueArt.Scene(area,w.apartment,w.Period);
+                painting.StretchToParentSize();
+                room.Add(painting);
+                body.Add(room);
+                Text("Tap a marker   ·   Swipe to explore   ·   Pull down for city","map-key");
+            }
+            else Banner(title,Times[w.Period].ToUpperInvariant(),area);
+            if(w.Matchday)
+            {
+                MatchdayActions(w,slot);
+                if(inside) Furnish(room,area);
+                return;
+            }
             string hours=area switch {
                 District.Ground=>"Morning duties   ·   Afternoon drills",
                 District.Stadium=>"Fixture days   ·   Archive open daily",
@@ -185,6 +161,54 @@ namespace Touchline.Presentation
                     if(w.Signed) Option("MapTravel","Travel and balance",Budget);
                     break;
             }
+            if(inside) Furnish(room,area);
+        }
+
+        void DistrictGuide(AcademyWeek w,GlasswaterGuide guide,District area)
+        {
+            Text($"{Days[w.Day].ToUpperInvariant()}   /   {Times[w.Period].ToUpperInvariant()}     ·     {w.credits} CR","city-meta");
+            Text("GLASSWATER","city-title");
+            var map=new VisualElement { name="Waterfront" };
+            map.AddToClassList("waterfront");
+            body.Add(map);
+            var image=new Image { image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop };
+            image.StretchToParentSize();
+            map.Add(image);
+            var tint=new VisualElement { pickingMode=PickingMode.Ignore };
+            tint.StretchToParentSize();
+            Color sky=w.Period==2 ? new Color32(28,10,76,125) :
+                w.Period==0 ? new Color32(255,162,59,25) : new Color32(5,29,54,18);
+            tint.style.backgroundColor=sky;
+            map.Add(tint);
+
+            void Pin(District district,string label,int x,int y)
+            {
+                var button=new Button(()=>OpenMap(district)) {name="Pin"+district,text=label};
+                button.AddToClassList("map-pin");
+                button.EnableInClassList("selected",area==district);
+                button.style.left=Length.Percent(x);
+                button.style.top=Length.Percent(y);
+                map.Add(button);
+                if(guide.Highlight(district) || w.Matchday && district==District.Stadium)
+                {
+                    var marker=new Label("!") {pickingMode=PickingMode.Ignore};
+                    marker.AddToClassList("map-event");
+                    button.Add(marker);
+                    if(PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)==0)
+                    {
+                        bool lit=false;
+                        marker.schedule.Execute(()=>marker.EnableInClassList("lit",lit=!lit)).Every(900);
+                    }
+                }
+            }
+            Pin(District.Market,"SHOPS",17,14);
+            Pin(District.Pier,"PIER",50,16);
+            Pin(District.Cafe,"CAFÉ",83,24);
+            Pin(District.Stadium,"STADIUM",17,47);
+            Pin(District.Station,"STATION",56,47);
+            Pin(District.Home,w.apartment ? "FLAT" : "HOME",33,82);
+            Pin(District.Ground,"TRAINING",83,78);
+            Text("!   Event available      ·      Tap a place to explore","map-key");
         }
     }
 }

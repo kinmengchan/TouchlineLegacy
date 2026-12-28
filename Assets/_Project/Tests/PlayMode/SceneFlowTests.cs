@@ -449,7 +449,44 @@ public class SceneFlowTests
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
             Submit("Academy");
             string beforeMap=PlayerPrefs.GetString(key);
-            Submit("CityMap"); Submit("PinStadium");
+            Submit("CityMap");
+            yield return new WaitForSecondsRealtime(.5f);
+            var viewport=doc.rootVisualElement.Q("CityViewport");
+            var places=viewport.Query<Button>(className:"landmark").ToList();
+            Assert.AreEqual(7,places.Count);
+            foreach(var pin in places)
+            {
+                Assert.GreaterOrEqual(pin.worldBound.height,43f);
+                foreach(var other in places)
+                    if(pin!=other) Assert.False(pin.worldBound.Overlaps(other.worldBound));
+            }
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/ExploreCity.png",pixels.EncodeToPNG());
+            var stadium=viewport.Q<Button>("VisitStadium");
+            float initialX=stadium.worldBound.x;
+            Submit("ZoomIn");
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.AreNotEqual(initialX,stadium.worldBound.x);
+            Submit("ZoomOut");
+            foreach(var district in System.Enum.GetNames(typeof(District)))
+            {
+                Submit("Visit"+district);
+                Assert.NotNull(doc.rootVisualElement.Q("Interior").Q<Button>(className:"landmark"));
+                Submit("BackToCity");
+            }
+            Submit("VisitMarket");
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/ExploreShop.png",pixels.EncodeToPNG());
+            Submit("TouchMapShop"); Submit("CityMap");
+            Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
+            Submit("CityGuide"); Submit("PinStadium");
             yield return new WaitForSecondsRealtime(.5f);
             var pins=doc.rootVisualElement.Query<Button>(className:"map-pin").ToList();
             Assert.AreEqual(7,pins.Count);
@@ -487,11 +524,11 @@ public class SceneFlowTests
                 Assert.AreEqual(scene.uv,doc.rootVisualElement.Q<Image>("VenueScene").uv);
             }
             Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
-            Submit("PinStation"); Submit("MapOuting"); Submit("CityMap");
-            Submit("PinMarket"); Submit("MapShop"); Submit("CityMap");
-            Submit("PinHome"); Submit("MapSession0"); Submit("Rethink"); Submit("CityMap");
-            Submit("PinGround"); Submit("MapSession3"); Submit("Rethink"); Submit("CityMap");
-            Submit("PinPier"); Submit("MapSession1"); Submit("Rethink"); Submit("CityMap");
+            Submit("PinStation"); Submit("MapOuting"); Submit("CityMap"); Submit("CityGuide");
+            Submit("PinMarket"); Submit("MapShop"); Submit("CityMap"); Submit("CityGuide");
+            Submit("PinHome"); Submit("MapSession0"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide");
+            Submit("PinGround"); Submit("MapSession3"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide");
+            Submit("PinPier"); Submit("MapSession1"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide");
             Submit("PinCafe");
             Assert.Null(doc.rootVisualElement.Q<Button>("MapSession12"));
             Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
@@ -515,33 +552,33 @@ public class SceneFlowTests
             Submit("ExitAcademy");
             life.slot=2;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
-            Submit("Academy"); Submit("CityMap"); Submit("PinCafe");
+            Submit("Academy"); Submit("CityMap"); Submit("CityGuide"); Submit("PinCafe");
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;
             pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
             pixels.Apply();
             RenderTexture.active=previous;
             File.WriteAllBytes("Logs/LocalSupper.png",pixels.EncodeToPNG());
-            Submit("LocalEvent"); Submit("Rethink"); Submit("CityMap"); Submit("PinCafe");
+            Submit("LocalEvent"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide"); Submit("PinCafe");
             Submit("MapSession12"); Submit("Book"); Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("Family  3")));
             Submit("ExitAcademy");
             life.slot=17; life.played=1; life.lastScored=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
-            Submit("Academy"); Submit("CityMap");
+            Submit("Academy"); Submit("CityMap"); Submit("CityGuide");
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;
             pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
             pixels.Apply();
             RenderTexture.active=previous;
             File.WriteAllBytes("Logs/CityEveningMap.png",pixels.EncodeToPNG());
-            Submit("CareerCity"); Submit("DeclineEvent"); Submit("CityMap"); Submit("PinStadium");
+            Submit("CareerCity"); Submit("DeclineEvent"); Submit("CityMap"); Submit("CityGuide"); Submit("PinStadium");
             Assert.Null(doc.rootVisualElement.Q<Button>("CareerCity"));
             Submit("ExitAcademy");
             life.played=0; life.lastScored=0;
             life.slot=16;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
-            Submit("Academy"); Submit("CityMap"); Submit("PinHome");
+            Submit("Academy"); Submit("CityMap"); Submit("CityGuide"); Submit("PinHome");
             Assert.Null(doc.rootVisualElement.Q<Button>("MapSession0"));
             Submit("MapKickoff");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("CareerPlay"));

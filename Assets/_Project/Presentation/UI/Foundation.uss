@@ -579,3 +579,22 @@
 }
 .academy .waterfront .map-event.lit { scale: 1.15 1.15; }
 .academy .map-key { color: #85e3eb; font-size: 12px; margin-top: 7px; -unity-font-style: bold; }
+
+.academy .explorer { flex-grow: 1; flex-basis: 0; padding: 0 14px 6px; }
+.academy .city-window { flex-grow: 1; flex-basis: 0; overflow: hidden; border-radius: 14px; background-color: #075677; }
+.academy .city-locator { height: 4px; margin-top: 10px; background-color: #184567; border-radius: 2px; }
+.academy .city-range { position: absolute; height: 4px; background-color: #00ebd9; border-radius: 2px; }
+.academy .city-tools { flex-direction: row; margin-top: 5px; }
+.academy .city-tools Button { flex-grow: 1; font-size: 21px; padding: 0; margin: 3px; min-width: 44px; }
+.academy .city-tools #CityGuide { color: #032039; background-color: #00ebd9; font-size: 14px; }
+.academy .interior { height: 196px; flex-shrink: 0; overflow: hidden; border-radius: 12px; }
+.academy Button.landmark {
+    position: absolute; translate: -50% -50%; height: 44px; min-height: 44px; width: 96px; white-space: nowrap;
+    padding: 0 12px; margin: 0; background-color: rgba(2,21,43,.90); border-radius: 22px;
+    border-color: white; border-width: 2px; color: white; font-size: 13px;
+}
+.academy .interior Button.landmark { width: 72px; padding: 0 4px; border-color: #37ffe4; background-color: rgba(2,21,43,.80); }
+.academy Button.landmark.live { background-color: #ecff1a; border-color: #071b33; color: #071b33; }
+.academy .landmark .live-dot { position: absolute; top: -9px; right: -5px; width: 23px; height: 23px;
+    border-radius: 12px; background-color: #ff5739; color: white; font-size: 15px; -unity-font-style: bold;
+    -unity-text-align: middle-center; border-color: white; border-width: 2px; }

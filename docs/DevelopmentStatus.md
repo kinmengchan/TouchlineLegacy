@@ -1,3 +1,42 @@
+# Direct city exploration · 28 December 2026
+
+ART015 partial · [Playtest](Playtest.md#explore-glasswater) · [City](captures/ExploreCity.png) · [Shop](captures/ExploreShop.png)
+
+Map opens a pannable panorama centred on the current district. Drag, pinch, zoom controls and district arrows share one viewport. Tap a marker to enter, swipe across a painting to visit the next district or pull down on the painting to return. Enabled markers reuse existing career actions. Guide opens the compact map. The original paintings are static. No changes to the save schema, time, purchase flow or simulation.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub,CityMap,CityExplore}.cs, CityExplore.cs.meta, Foundation.uss, Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,Playtest,DevelopmentStatus,Touchline-v1/Backlog}.md and docs/captures/Explore*.png.
+
+CaptureMenu replay seed 872101, first Malaysian offer, Monday slot 1. Verifies landmark sizes and separation, zoom movement, entry and return for all seven venues, shop navigation, unchanged save and the existing compact guide regressions. Python reference before and after, specs, catalogue and headless sweeps passed with nonfatal CSSM_ModuleLoad warnings.
+
+Unity 6000.7.1f1 compile and validation passed. EditMode-31543 passed 297, PlayMode-32108 passed nine with five explicit skips. Capture-32474 passed separately. Android development arm64 v2 signature and SHA-256 verified, 3aaf36a01aca1c36b40b094cbe2be3dc519c7b76a266d75eeef096653c25cf00.
+
+API 35 read-only emulator in airplane mode, 1080×2400. Dragging from Café panned without activating it. Tapping entered the [café](captures/ExploreRoom.png), swiping left opened [Training](captures/ExploreNeighbour.png), pulling down returned to town and the café Talk marker opened Bea’s dialogue. No Unity or AndroidRuntime errors logged. Two-finger pinch, physical device accessibility and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/ExploreRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Explore-$mode.log
+tail -1 Logs/Explore-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Explore-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Explore-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/ExploreHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/ExploreHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/ExploreHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Explore-arm64.apk && cmp Touchline.apk Touchline-Legacy-Explore-arm64.apk && shasum -a 256 Touchline-Legacy-Explore-arm64.apk | tee Touchline-Legacy-Explore-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Explore-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Glasswater calendar · 28 December 2026
 
 ART015 partial · [Returning hosts](Playtest.md#returning-hosts) · [Monday supper](captures/LocalSupper.png)
