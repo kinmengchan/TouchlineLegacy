@@ -92,29 +92,28 @@ namespace Touchline.Domain
     {
         public int dealSeason,weeklyBonus,homeChemistry;
         public string loanParent="",contractNote="";
-        public bool Window => Signed && played>0 && Round==0 && !Matchday && dealSeason<Season;
-
         public sealed class Deal
         {
             public string title,club;
-            public int tier,bonus,minutes;
+            public int tier,bonus,minutes,room,reps,drill;
             public bool loan;
         }
         public Deal[] Choices()
         {
-            if(!Window) return Array.Empty<Deal>();
+            if(!Window || OpenTraining) return Array.Empty<Deal>();
             uint state=WorldDraw.Hash(Team(0))+(uint)Season;
             int moveTier=(coachScore>=65 || ScoutBacked) && division>0 ? division-1 : division;
             int loanTier=Math.Min(division+1,(Variable ? sizes.Length : roster.Length/8)-1);
             int index=1+WorldDraw.Roll(ref state,Count(moveTier)-1);
             int extra=Math.Clamp(coachScore/10,0,10);
-            return new[] {
-                new Deal {title="Renew",club=Team(0),tier=division,bonus=extra+RenewalExtra,minutes=Recommended},
-                new Deal {title="Transfer",club=roster[Offset(moveTier)+index],tier=moveTier,bonus=extra+5+ScoutPremium,
-                    minutes=Math.Min(Recommended,moveTier<division ? 30 : 60)},
+            var deals=new[] {
+                new Deal {title="Renew",club=Team(0),tier=division,bonus=extra+RenewalExtra},
+                new Deal {title="Transfer",club=roster[Offset(moveTier)+index],tier=moveTier,bonus=extra+5+ScoutPremium},
                 new Deal {title="Loan",club=roster[Offset(loanTier)+1+index%(Count(loanTier)-1)],tier=loanTier,loan=true,
-                    bonus=extra,minutes=Recommended}
+                    bonus=extra}
             };
+            foreach(var deal in deals) Forecast(deal,Midseason ? Year+1 : Year);
+            return deals;
         }
 
         public bool AcceptDeal(int expectedSeason,int index)
@@ -122,20 +121,9 @@ namespace Touchline.Domain
             var choices=Choices();
             if(Season!=expectedSeason || index<0 || index>=choices.Length) return false;
             var deal=choices[index];
-            movedTo="";
-            dealSeason=Season;
-            weeklyBonus=deal.bonus;
-            if(deal.loan) { loanParent=Team(0); homeChemistry=chemistry; }
-            if(index!=0)
-            {
-                continuity.Remember(PartnerAt(Team(0),Year),chemistry);
-                movedTo=deal.club;
-                MoveToFirst(Array.IndexOf(roster,deal.club));
-                ResetTable();
-                chemistry=continuity.Recall(PartnerAt(Team(0),Year));
-            }
-            contractNote=$"Season {Season}   /   {deal.title}   ·   {deal.club}";
-            last=contractNote;
+            if(!Midseason) return RegisterDeal(index,deal,Season,Year);
+            pendingDeal=new Agreement {season=Season+1,kind=index,club=deal.club,tier=deal.tier,bonus=deal.bonus};
+            contractNote=$"Agreed for season {Season+1}   /   {deal.title}   ·   {deal.club}   /   Final check after the last fixture.";
             return true;
         }
 
@@ -145,9 +133,16 @@ namespace Touchline.Domain
             if(string.IsNullOrEmpty(loanParent)) return;
             int year=startYear+Season-1;
             continuity.Remember(PartnerAt(Team(0),year+1),chemistry);
+            continuity.Remember(PairKey(Team(0),year+1),pairPractice);
+            continuity.Remember(CoachKey(Team(0),year+1),trust);
             MoveToFirst(Array.IndexOf(roster,loanParent));
+            trust=continuity.Recall(CoachKey(loanParent,year+1));
             chemistry=PartnerAt(loanParent,year)==PartnerAt(loanParent,year+1) ? homeChemistry : 0;
             homeChemistry=0;
+            pairPractice=PartnerAt(loanParent,year)==PartnerAt(loanParent,year+1) ? homePractice : 0;
+            homePractice=0;
+            reviewed=false; reviewCount=reviewRole=reviewForm=recallWork=0;
+            coach="";
             contractNote="Loan complete   /   Back at "+loanParent;
             loanParent="";
         }
@@ -213,7 +208,8 @@ namespace Touchline.Domain
             reviewForm+=game.Rating;
             if(++reviewCount<4) return;
             int role=reviewRole/4,form=reviewForm/4,confidence=Clamp(50+trust);
-            coachScore=(35*role+25*form+20*Readiness+20*confidence+50)/100;
+            coachScore=SelectionScore(role,form,Readiness,confidence);
+            SetSelection();
             var factors=new[]{("Role",role,35),("Form",form,25),("Readiness",Readiness,20),("Trust",confidence,20)};
             Array.Sort(factors,(a,b)=>(Math.Abs(b.Item2-50)*b.Item3).CompareTo(Math.Abs(a.Item2-50)*a.Item3));
             coach=$"Review {played+1}   /   {coachScore} of 100\n{factors[0].Item1} {factors[0].Item2}   ·   {factors[1].Item1} {factors[1].Item2}\n"+

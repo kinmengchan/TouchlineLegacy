@@ -570,11 +570,13 @@ namespace Touchline.Presentation
 
         void Contracts()
         {
-            Detail("NEXT SEASON");
             var w=Week;
+            Detail(w.Midseason ? "MIDSEASON" : "CONTRACT WINDOW");
+            Banner("YOUR NEXT MOVE",w.Midseason ? "PRE-CONTRACT    /    SEASON "+(w.Season+1) : "SIGN NOW    /    SEASON "+w.Season);
             int season=w.Season;
             Text("RIGHT WING    /    ONE SEASON","city-meta");
-            Text("Minutes are forecasts. Skip this window to stay on your current terms without a bonus. Moving clubs resets local chemistry. A loan restores your original partnership on return.","city-beat");
+            Text(w.Midseason ? "Finish the season here. Your move depends on the final division and wage budget." :
+                "Stay on base pay or sign now. The coach reviews minutes after four games. Fitness limits still apply.","city-beat");
             if(w.ScoutBacked) Text(w.division>0 ? "Scout backing opens a transfer one tier up." : "Scout backing adds 5 weekly credits to the D1 transfer offer.","city-tag");
             if(w.RenewalExtra>0) Text($"Kept promises   ·   +{w.RenewalExtra} weekly credits on renewal","city-tag");
             var choices=w.Choices();
@@ -584,12 +586,17 @@ namespace Touchline.Presentation
                 var d=choices[i];
                 Text(d.title.ToUpperInvariant()+"    /    "+Country(w.national.country).leagues[d.tier],"city-meta");
                 Text(d.club,"city-name");
-                Text($"{60+d.bonus} credits per week    ·    Up to {d.minutes} min");
+                Text($"{60+d.bonus} CR / WEEK    ·    "+(d.minutes==0 ? "RESERVES" : $"{d.minutes} MIN"),"city-tag");
+                Text("Coach wants "+AcademyWeek.Sessions[d.drill].name+"   /   No. 9 drills "+d.reps+" of 3");
                 if(d.loan) Text($"Return after match {2*(w.Count(d.tier)-1)}   /   "+w.Team(0),"city-tag");
-                Option("Contract"+i,"Review "+d.title.ToLowerInvariant(),()=>{
+                var review=Option("Contract"+i,choice==0 ? "Review renewal" : "Review "+d.title.ToLowerInvariant(),()=>{
                     Detail(d.title.ToUpperInvariant());
                     Text(d.club,"city-name");
-                    Text($"Season {season}   /   {60+d.bonus} credits per week","city-meta");
+                    Text($"Season {(w.Midseason ? season+1 : season)}   /   {60+d.bonus} credits per week","city-meta");
+                    Text($"Weekly bonus   +{d.bonus}   /   Budget limit   +{d.room}","city-tag");
+                    Text($"Coach focus   /   {AcademyWeek.Sessions[d.drill].name}");
+                    Text(d.reps>0 ? $"Keep {d.reps} rehearsals with the same striker." : "Build a partnership with your number nine.");
+                    if(w.Midseason) Text("You stay here until the final whistle. A failed registration reopens your options.","city-beat");
                     Text(d.loan ? "Return to "+w.Team(0)+" at season end." : "This closes the current offer window.");
                     Option("AcceptDeal","Sign agreement",()=>{
                         if(!w.AcceptDeal(season,choice)) return;
@@ -597,6 +604,8 @@ namespace Touchline.Presentation
                     },true);
                     Option("CompareDeals","Compare offers",Contracts);
                 });
+                review.AddToClassList("offer-choice");
+                review.Add(Crest(d.club));
             }
         }
 
@@ -861,9 +870,34 @@ namespace Touchline.Presentation
                 Text(w.lastSeason,"city-tag");
                 Option("Ceremony",h.year+"    /    Golden Meridian results",()=>Ceremony(h),true);
             }
-            if(w.Window) Option("Contracts","Compare next season’s offers",Contracts);
+            if(w.OpenTraining)
+            {
+                Text("NO BIDS    /    OPEN TRAINING","city-meta");
+                Text("Stay on base pay. Earn a recall before the first league game to reopen offers. Training remains available afterward.");
+                if(w.Available(13)) Option("OpenTraining","Review combination play",()=>Draw(13),true);
+            }
+            else if(w.Window) Option("Contracts",w.Midseason ? "Midseason   /   Plan your next move" : "Compare this season’s offers",Contracts);
             if(!string.IsNullOrEmpty(w.contractNote)) Text(w.contractNote,"city-job");
-            if(w.coach.Length>0 && w.played%4==0) Text(w.coach,"city-job");
+            if(w.Reserve) Text(w.RecallHint,"city-beat");
+            foreach(var person in cityPack.people)
+            {
+                int drill=w.GuestDrill(cityPack.rules,person.id);
+                if(drill<0) continue;
+                var session=AcademyWeek.Sessions[drill];
+                Option("Guest"+person.id,person.name+"   /   Extra session",()=>{
+                    Detail(person.name.ToUpperInvariant());
+                    Text(session.name+"    /    −"+session.cost+" energy","city-name");
+                    Text(person.id=="owen" ? "Review the fullback’s movement together. Earn a recall for up to 30 minutes." :
+                        person.id=="adi" ? "Read the square pass with Adi. Get extra short passing practice." :
+                        "Beat Malik to the first touch. Get extra practice receiving under pressure.","city-beat");
+                    Text("Uses this afternoon. Choose one guest session every four league fixtures.");
+                    Option("GuestBook","Train together",()=>{
+                        if(!w.GuestSession(slot,cityPack.rules,person.id)) return;
+                        save.Store(); Draw();
+                    },true);
+                });
+            }
+            if(w.coach.Length>0 && w.reviewCount==0) Text(w.coach,"city-job");
             var tonight=w.Period==2 ? new CityEvening(cityPack,w.city,w) : null;
             if(tonight?.person!=null)
                 Option("CareerCity","AFTER HOURS    /    "+tonight.person.place+"\n"+tonight.Title,()=>{
@@ -889,7 +923,14 @@ namespace Touchline.Presentation
                     Text("SATURDAY FIXTURE","city-meta");
                     Text((w.Away ? "Away   /   " : "Home   /   ")+ClubName(w.Opponent),"city-name");
                 }
-                if(string.IsNullOrEmpty(save.fixture))
+                if(w.Reserve && string.IsNullOrEmpty(save.fixture))
+                {
+                    Option("Bench","Watch from the bench",()=>{
+                        if(!w.WatchFromBench(slot,catalogue.nations)) return;
+                        save.Store(); Draw();
+                    },true);
+                }
+                else if(string.IsNullOrEmpty(save.fixture))
                 {
                     Text("KIT    /    "+w.skillBook.Lineup(),"city-tag");
                     Option("CareerPlay","Play key moments",()=>Fixture(false),true);
@@ -941,6 +982,7 @@ namespace Touchline.Presentation
             var fill=new VisualElement(); fill.AddToClassList("energy"); track.Add(fill);
             fill.style.width=Length.Percent(100f*w.xp/w.NextLevelXp);
             if(feedback!="") Text(feedback,"city-tag");
+            else if(w.lastXp==0 && w.unusedGames>0) Text("Unused substitute   /   No appearance XP","city-tag");
             else if(w.lastXp==0) Text("Finish your first competitive game for a 100 XP bonus.","city-tag");
             else Text((w.lastLevelUp ? "LEVEL UP    /    " : "")+$"Last match   +{w.lastXp} XP","city-tag");
             var tabs=new VisualElement(); tabs.AddToClassList("growth-tabs"); body.Add(tabs);
@@ -996,7 +1038,8 @@ namespace Touchline.Presentation
             Option("Family","Family    /    Generation "+w.generation+"    ·    Age "+w.Age,Family);
             CareerSwitch();
             Text("NO. 7    /    ACADEMY RECORD","city-meta");
-            Text($"{w.played} played    {w.wins}W   {w.draws}D   {w.played-w.wins-w.draws}L     /     {w.goals} goals","city-name");
+            Text($"{w.played-w.unusedGames} played    {w.wins}W   {w.draws}D   {w.played-w.unusedGames-w.wins-w.draws}L     /     {w.goals} goals","city-name");
+            if(w.unusedGames>0) Text($"Unused substitute   /   {w.unusedGames}");
             if(w.played>0) Text(w.result);
             if(!string.IsNullOrEmpty(w.matchGrowth)) Text(w.matchGrowth,"city-tag");
             Text($"Family bond   {w.family}      /      Chemistry   {w.chemistry}");

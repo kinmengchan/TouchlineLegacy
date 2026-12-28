@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Earn your place
+
+- After four club appearances, read the two strongest reasons in your review. Your place can change between a 90-, 60- or 30-minute role and the reserves. Health takes precedence. National selections are separate.
+- If dropped, train twice in the coach’s preferred activity or Combination play. A 30-minute recall gives you a way back. Watch from the bench advances the fixture without appearance credit. At season end a reserve with no bid can train on base pay and reopen offers by earning a recall before the opening match.
+- On a free afternoon, friendship with Owen opens a coached reserve recall. Friendship with Adi opens short passing work. Rivalry with Malik opens contested first-touch practice. Each costs the normal session time and energy. One shared invitation can be used per four league fixtures.
+- Halfway through a season open **Midseason / Plan your next move**. Compare the minutes, number nine rehearsals, coach focus and capped bonus. You can skip it or agree terms while finishing the current calendar. A change of division or insufficient budget can cancel the move and reopen the window.
+- At the new season window, signing takes effect immediately. A full-season loan returns you automatically. Old rehearsals return only with the same number nine. A new coach starts with neutral trust.
+
 ## Follow the summers
 
 1. Open League to see the coach's start year, club budget index and the number nine's intake. After a full season, check the previous title winner.
@@ -131,7 +139,7 @@ These are part of Academy Career. Match Review cannot earn practice, caps or awa
 - **Career honours** tracks your form, goals, team results and competition level. The final league fixture settles the Golden Meridian and records the five finalists. 966 simulated standouts represent the 64 top divisions. Their club totals come from the season tables. Individual performances and remote international records are seeded approximations. This is an annual award with no permanent boost.
 - To enter the world ballot, play at least ten club games with an average match rating of 7.5 or better across club and country. Outside D1 you must also win the World Pinnacle Cup, earn at least four caps that season and average 8.5 or better. A regional cup does not qualify a lower-division player. The separate Rising Star award requires age under 21, ten league appearances and an average of 7.5.
 - Form contributes up to 40 points, calculated from the average rating above 5.0. First scale club wins and goals to a 14-game equivalent, rounding to the nearest whole number. Add international goals at full value. Each goal earns 1.5 points rounded down in aggregate, capped at 18. Team points include up to ten club wins, four caps, five points for a division title and seven for a regional or twelve for a world title. D1 contributes 7, 10 or 13 points by nation strength, D2 three, D3 zero. Equal totals use average rating, international goals and then name. Results live in the honours archive and family summaries.
-- After the last league match, open **Compare next season’s offers**. Compare an extension, a permanent domestic move or a one-season loan. Review the club, division, projected minutes and weekly credits before signing. The window closes at the next season’s opening fixture. Skipping it keeps the club at the base allowance. Loan players return automatically after the loan club’s final league match, even if the parent club changes tier. Training and individual honours remain with the player.
+- After the last league match, open **Compare this season’s offers**. Compare an extension, a permanent domestic move or a one-season loan. Review the club, division, projected minutes and weekly credits before signing. The window closes at the next season’s opening fixture. Skipping it keeps the club at the base allowance. Loan players return automatically after the loan club’s final league match, even if the parent club changes tier. Training and individual honours remain with the player.
 
 ## Match pressure
 

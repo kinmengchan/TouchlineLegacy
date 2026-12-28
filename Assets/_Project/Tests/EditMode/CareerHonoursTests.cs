@@ -79,9 +79,11 @@ public class CareerHonoursTests
         var w=Sign(Pack());
         w.seasonsDone=1; w.pastGames=w.played=w.SeasonGames;
         string origin=w.Team(0);
-        w.chemistry=19;
+        w.chemistry=19; w.pairPractice=3; w.trust=12;
         Assert.True(w.AcceptDeal(w.Season,1));
         Assert.Zero(w.chemistry);
+        Assert.Zero(w.trust);
+        Assert.Zero(w.pairPractice);
         Assert.AreEqual(19,w.continuity.Recall(w.PartnerAt(origin,w.Year)));
         Assert.Zero(w.continuity.Recall(w.PartnerAt(origin,w.Year+LeagueHistory.SquadSize)));
         w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
@@ -96,6 +98,8 @@ public class CareerHonoursTests
         (w.roster[from],w.roster[to])=(w.roster[to],w.roster[from]);
         Assert.True(w.AcceptDeal(w.Season,1));
         Assert.AreEqual(origin,w.Team(0));
+        Assert.AreEqual(LeagueHistory.CoachSince(origin,joined)==LeagueHistory.CoachSince(origin,w.Year) ? 12 : 0,w.trust);
+        Assert.AreEqual(w.PartnerAt(origin,joined)==w.PartnerAt(origin,w.Year) ? 3 : 0,w.pairPractice);
         Assert.AreEqual(w.PartnerAt(origin,joined)==w.PartnerAt(origin,w.Year) ? 19 : 0,w.chemistry);
         w.slot=18;
         var next=w.Successor(w.slot,w.ratings);
@@ -125,6 +129,136 @@ public class CareerHonoursTests
         next=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(next));
         Assert.True(next.Upgrade());
         Assert.AreEqual(stable,JsonUtility.ToJson(next.continuity.Find("ENG")));
+    }
+
+    [Test]
+    public void ReviewCanBenchAndRecallWithoutCreditingTheReplacement()
+    {
+        Assert.AreEqual(35,AcademyWeek.SelectionScore(100,0,0,0));
+        Assert.AreEqual(25,AcademyWeek.SelectionScore(0,100,0,0));
+        Assert.AreEqual(20,AcademyWeek.SelectionScore(0,0,100,0));
+        Assert.AreEqual(20,AcademyWeek.SelectionScore(0,0,0,100));
+        var w=Sign(Pack());
+        w.reducedSetbacks=true;
+        w.trust=-50;
+        for(int i=0;i<4;i++)
+        {
+            Assert.True(w.FastForward(w.slot));
+            var match=w.Kickoff(true);
+            match.finished=true; match.losses=40;
+            Assert.True(w.Complete(match));
+        }
+        Assert.True(w.Reserve);
+        w.slot=4*21+16;
+        int xp=w.xp,energy=w.energy;
+        Assert.Throws<InvalidOperationException>(()=>w.Kickoff(false));
+        Assert.True(w.WatchFromBench(w.slot,null));
+        Assert.False(w.WatchFromBench(w.slot,null));
+        Assert.AreEqual(5,w.played);
+        Assert.AreEqual(4,w.campaign.games);
+        Assert.AreEqual(xp,w.xp);
+        Assert.AreEqual(energy,w.energy);
+        w.slot=5*21+1; w.energy=100; w.fatigue=0;
+        Assert.True(w.Book(w.slot,13));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.True(w.Reserve);
+        w.slot=5*21+4;
+        Assert.True(w.Book(w.slot,13));
+        Assert.False(w.Reserve);
+        Assert.AreEqual(30,w.Recommended);
+        w.returnSlot=w.slot+1;
+        Assert.Zero(w.Recommended);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void MidseasonTermsSurviveReloadAndRevalidateBeforeRegistration(bool failed)
+    {
+        var pack=Pack();
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        Assert.True(w.Shortlist(Array.Find(pack.nations,n=>n.code=="MAS")));
+        Assert.True(w.Sign(pack.nations,"MAS",w.offers[0]));
+        string original=w.Team(0);
+        w.played=w.SeasonGames/2;
+        w.slot=w.played*21;
+        w.coachScore=failed ? 100 : 0;
+        var deal=w.Choices()[1];
+        Assert.LessOrEqual(deal.bonus,deal.room);
+        Assert.True(w.AcceptDeal(1,1));
+        Assert.False(w.AcceptDeal(1,2));
+        Assert.AreEqual(original,w.Team(0));
+        Assert.Zero(w.weeklyBonus);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.True(w.Reserved);
+        w.played=w.SeasonGames-1;
+        w.slot=w.played*21+16;
+        int target=Array.IndexOf(w.roster,deal.club);
+        for(int i=0;i<w.Teams;i++) w.points[i]=30;
+        w.points[target]=failed ? 0 : 60;
+        var last=w.Kickoff(true);
+        last.finished=true;
+        Assert.True(w.Complete(last));
+        Assert.False(w.Reserved);
+        Assert.AreEqual(failed ? original : deal.club,w.Team(0));
+        Assert.AreEqual(failed ? 0 : deal.bonus,w.weeklyBonus);
+        Assert.AreEqual(failed,w.Window);
+        Assert.AreEqual(0,w.Round);
+        if(failed) StringAssert.Contains("fell through",w.contractNote);
+        else Assert.AreEqual(deal.minutes,w.Recommended);
+    }
+
+    [TestCase("owen")]
+    [TestCase("adi")]
+    [TestCase("malik")]
+    public void ContactOpensTrainingButNeverAwardsAnAutomaticBonus(string person)
+    {
+        var pack=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
+        var w=Sign(Pack());
+        w.played=4; w.slot=4*21+1;
+        w.reviewed=true; w.selectionMinutes=0;
+        Assert.False(w.GuestSession(w.slot,pack.rules,person));
+        w.city.stories=new[]{new CityStory {person=person,decisions=person=="malik" ?
+            new[]{Connection.Meet,Connection.Challenge} : new[]{Connection.Cooperate,Connection.Friends}}};
+        Assert.True(w.Reserve);
+        int slot=w.slot,energy=w.energy;
+        var drill=w.GuestDrill(pack.rules,person);
+        Assert.GreaterOrEqual(drill,0);
+        Assert.True(w.GuestSession(slot,pack.rules,person));
+        Assert.AreEqual(slot+1,w.slot);
+        Assert.AreEqual(energy-AcademyWeek.Sessions[drill].cost,w.energy);
+        Assert.AreEqual(person=="owen" ? 30 : 0,w.Recommended);
+        if(person=="adi") Assert.AreEqual(2,w.practice[1]);
+        if(person=="malik") Assert.Greater(w.practice[0],2);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot+=2;
+        Assert.False(w.GuestSession(w.slot,pack.rules,person));
+    }
+
+    [Test]
+    public void OutOfContractReserveCanReopenOffersThroughOpenTraining()
+    {
+        var w=Sign(Pack());
+        w.seasonsDone=1;
+        w.pastGames=w.played=w.SeasonGames;
+        w.slot=w.played*21+1;
+        w.reviewed=true;
+        Assert.True(w.OpenTraining);
+        Assert.IsEmpty(w.Choices());
+        Assert.False(w.AcceptDeal(w.Season,0));
+        Assert.True(w.Book(w.slot,13));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot+=2;
+        Assert.True(w.Book(w.slot,13));
+        Assert.False(w.OpenTraining);
+        Assert.AreEqual(3,w.Choices().Length);
+        Assert.True(w.AcceptDeal(w.Season,0));
+        Assert.False(w.Window);
+        w.selectionVersion=2;
+        Assert.False(w.Upgrade());
     }
 
     static void Finish(AcademyWeek w,int passes,int goals)

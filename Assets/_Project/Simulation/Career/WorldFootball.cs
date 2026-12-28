@@ -118,7 +118,7 @@ namespace Touchline.Domain
                     }
             }
         }
-        static int Goals(ref uint state)
+        internal static int Goals(ref uint state)
         {
             int n=0;
             for(int k=0;k<6;k++) if(WorldDraw.Roll(ref state,256)<60) n++;
@@ -279,10 +279,16 @@ namespace Touchline.Domain
             RecordLeague(final,year);
             MoveToFirst(Array.IndexOf(roster,signed));
             if(finishSeason) return;
+            if(CoachKey(signed,year)!=CoachKey(signed,year+1))
+            {
+                continuity.Remember(CoachKey(signed,year),trust);
+                trust=0;
+            }
             if(PartnerAt(signed,year)!=PartnerAt(signed,year+1))
             {
                 continuity.Remember(PartnerAt(signed,year),chemistry);
-                chemistry=0;
+                continuity.Remember(PairKey(signed,year),pairPractice);
+                chemistry=pairPractice=0;
             }
             if(old!=division) lastSeason+=division<old ? "   ·   Promoted" : "   ·   Relegated";
         }
@@ -298,7 +304,7 @@ namespace Touchline.Domain
                 return (total+10)/20;
             }
         }
-        public int Reputation => Math.Clamp(Math.Min(40,played*2)+wins+goals*3+trust,0,100);
+        public int Reputation => Math.Clamp(Math.Min(40,(played-unusedGames)*2)+wins+goals*3+trust,0,100);
         public int Selection => (Overall*70+Reputation*30+50)/100;
         // International slots use the original 14-week encoding in saved tournaments.
         int InternationalSlot => Variable ? pastGames*21+national.nextSlot%294+

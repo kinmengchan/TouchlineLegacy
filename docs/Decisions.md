@@ -1,10 +1,18 @@
 # Foundation decisions
 
+## Selection and agreements
+
+TL009-B uses the GDD review weights. Prototype selection thresholds of 40, 50 and 60 grant 30, 60 and 90 minutes respectively. Lower scores send the player to open training. Two qualifying drills earn a recall. Guest sessions spend a standard session and are limited to one per four club fixtures. Coach trust follows a club and tenure. Rehearsals follow a specific teammate. Personal role practice stays with the footballer. Social standing unlocks training choices without adding selection points.
+
+An unused substitute gets an abstract seeded team result without individual stats or experience. Domestic fixture count remains the calendar cursor and unused games are subtracted from appearances. Existing saves default to unrestricted selection until review. Selection state has its own version inside AcademyWeek.
+
+A midseason deal reserves the single player’s next registration. The current squad finishes the home-and-away calendar. After promotions, validate the destination, division and weekly bonus before making any registration changes. The bonus cap is one eighth of the existing budget index. A failed move preserves the original club on base pay and reopens negotiations. This is a simplified wage model for one playable winger. A complete club payroll and AI bidding remain separate work.
+
 ## Season continuity and career saves
 
 TL009-C keeps an independently versioned continuity record inside AcademyWeek. A pre-existing v3 save starts recording at its first new rollover. Never invent old title winners. Save domestic clubs after promotion and relegation, before repositioning the user's club. During retirement, finish the remaining fixtures on the existing table, then simulate complete seasons. Checkpoint the next year after every summer. Use the same operation for one year or the entire jump.
 
-Club timing is a compact approximation. The number nine's club, nation and academy intake identify the partner. A return restores timing only for the same person. The successor receives club history, not the retired player's relationships. Prototype assumptions are a 16-person rotation with one replacement per year, four-year coaching cycles and a budget index moving halfway toward a finishing percentile scaled from 50 to 150. The latter two are informational. These models do not change match ratings, exhibition records or authored character appearances.
+Club timing is a compact approximation. The number nine's club, nation and academy intake identify the partner. A return restores timing only for the same person. The successor receives club history, not the retired player's relationships. Prototype assumptions are a 16-person rotation with one replacement per year, four-year coaching cycles and a budget index moving halfway toward a finishing percentile scaled from 50 to 150. TL009-B now uses the latter two for offer terms and coach preferences. These models do not change match ratings, exhibition records or authored character appearances.
 
 ## Family technique archive
 

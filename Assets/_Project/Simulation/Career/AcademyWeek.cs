@@ -60,9 +60,8 @@ namespace Touchline.Domain
             if(skillBook.version!=3 || skillBook.sessions?.Length!=14 ||
                 skillBook.best?.Length!=TechniqueBook.Count || skillBook.credits==null) return false;
             chapters??=new System.Collections.Generic.List<CareerChapter>();
-            return version==CurrentVersion;
+            return version==CurrentVersion && UpgradeSelection();
         }
-        public int Recommended => Resting || ReturnDue ? 0 : managedReturn ? 30 : Readiness>=75 ? 90 : Readiness>=55 ? 60 : 30;
         public int Seed => 872101+(startYear-2026)*14+slot/21;
         public int Duty => Day switch { 1=>3, 2=>4, 3=>5, _=>1 };
         public bool Offered(int id)
@@ -88,6 +87,7 @@ namespace Touchline.Domain
         {
             if(slot!=expected || !Available(id)) return false;
             TrackBooking(id);
+            TrainForSelection(id);
             var a=Sessions[id];
             energy=Clamp(energy-a.cost);
             fatigue=Clamp(fatigue+a.load);
@@ -128,7 +128,7 @@ namespace Touchline.Domain
         }
         public FullMatch Kickoff(bool simulate)
         {
-            if(!Matchday || Resting || ReturnDue) throw new InvalidOperationException("No fixture scheduled");
+            if(!Matchday || Resting || ReturnDue || Reserve) throw new InvalidOperationException("No fixture scheduled");
             var g=FullMatch.Start(FixtureSeed,awayFixture:Signed && !International && Away);
             if(International)
             {
@@ -152,7 +152,7 @@ namespace Touchline.Domain
         int FixtureSeed => International ? -Seed : Seed;
         public bool Complete(FullMatch g,Nation[] nations=null)
         {
-            if(!Matchday || g.seed!=FixtureSeed || !g.finished || g.Practice || g.knockout!=International ||
+            if(!Matchday || Reserve || g.seed!=FixtureSeed || !g.finished || g.Practice || g.knockout!=International ||
                 International && (g.squad[0].team!=national.country || g.squad[11].team!=national.Rival ||
                     g.goals[0]==g.goals[1] && (!g.penalties || g.penGoals[0]==g.penGoals[1]))) return false;
             if(Signed && !International && (g.squad[0].team!=Team(0) || g.squad[11].team!=Team(Opponent))) return false;

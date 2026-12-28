@@ -66,7 +66,7 @@ namespace Touchline.Domain
             next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);
             foreach(var entry in journal) if(!next.memories.Contains(entry)) next.memories.Add(entry);
-            next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played} games   /   {goals} goals   /   {journal.Count} stories");
+            next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played-unusedGames} games   /   {goals} goals   /   {journal.Count} stories");
             if(honours!=null)
                 foreach(var h in honours)
                     if(h.rank==1 || h.risingStar || h.leagueTitle || h.cup)
@@ -193,7 +193,12 @@ namespace Touchline.Domain
                 conceded[table[0]]==conceded[table[1]];
             lastSeason=$"Season {Season}   /   #{Array.IndexOf(table,0)+1}   /   {points[0]} pts"+(tied ? "   ·   Title tied" : "");
             CloseCampaign(!tied && table[0]==0,nations);
-            if(Signed) { RollDivisions(startYear+Season-1); ContractEnd(); }
+            if(Signed)
+            {
+                RollDivisions(startYear+Season-1);
+                ContractEnd();
+                SettleAgreement(Season+1,startYear+Season);
+            }
             if(Variable) { pastGames=played+1; seasonsDone++; }
             ResetTable();
         }

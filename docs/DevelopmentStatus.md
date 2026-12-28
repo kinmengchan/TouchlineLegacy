@@ -1,3 +1,43 @@
+# Club selection and contracts · 28 December 2026
+
+TL009-B VERIFY · [Playtest](Playtest.md#earn-your-place) · [Midseason offers](captures/Selection-Contracts.png)
+
+Seed 872101, Malaysia at round 11 of 22. The portrait check loads a controlled offer window, reviews the transfer, signs and checks that the comparison closes. Visual inspection caught overlapping crests and an intermittent Editor glyph issue. The final image is legible. All three buttons now have a crest position assertion.
+
+Changed Simulation/Career/{ClubSelection,AcademySeason,AcademyWeek,CareerHonours,WorldFootball}.cs and ClubSelection.cs.meta, Presentation/UI/AcademyHub.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs under Assets/_Project, Decisions.md, Playtest.md and Touchline-v1/Backlog.md. Selection v1 is additive to existing saves. Budget and role thresholds are prototype values documented in Decisions.md.
+
+Unity 6000.7.1f1 compiled and validated. 265 EditMode tests passed. Seven regular PlayMode cases passed, five explicit cases skipped by default. Capture passed separately after the final button adjustment. Reference, specifications, career fixtures, headless and holdout checks passed. Shot, defence, winger and attack outputs matched Continuity byte for byte. Coverage includes both settlement outcomes, coach and partner continuity, review weights, substitute accounting, open training, health limits, contact requirements and cooldown reloads.
+
+The arm64 development APK passed SHA-256 and signature checks. On an API 35 emulator in airplane mode I selected Asia, Malaysia and Seraya Vale United and reached [the first week](captures/Selection-Android.png). No Unity or Android runtime errors were logged. The Android check did not reach midseason. No physical phone or iOS check.
+
+Known gaps include the three-episode academy trial, broader positional demand and competing AI signings. Transfers remain domestic. The no-bid fallback retains training at the current club. No separate free-agent economy. Bench scores use an abstract seeded result. Next complete the academy trial with receiving, movement and recovery challenges and feedback.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/SelectionRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Selection-$mode.log
+tail -1 Logs/Selection-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Selection-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Selection-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/SelectionHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/SelectionHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/SelectionHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+scripts/unity.sh Compile && scripts/unity.sh Capture && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Selection-arm64.apk && cmp Touchline.apk Touchline-Legacy-Selection-arm64.apk && shasum -a 256 Touchline-Legacy-Selection-arm64.apk | tee Touchline-Legacy-Selection-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Selection-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Season continuity · 28 December 2026
 
 TL009-C VERIFY · [Playtest](Playtest.md#follow-the-summers) · [Android league](captures/Continuity-League.png) · [Editor handover](captures/Continuity-Summer.png)

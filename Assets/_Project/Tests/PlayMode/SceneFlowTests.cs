@@ -272,6 +272,29 @@ public class SceneFlowTests
             var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
             Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
             Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.played=week.SeasonGames/2;
+            week.slot=week.played*21;
+            week.coachScore=70;
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(week)+"}");
+            Submit("Academy"); Submit("Contracts");
+            for(int frame=0;frame<10;frame++) yield return null;
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/Contracts.png",pixels.EncodeToPNG());
+            foreach(string id in new[]{"Contract0","Contract1","Contract2"})
+            {
+                var button=doc.rootVisualElement.Q<Button>(id);
+                var crest=button.Q<VisualElement>(className:"club-crest");
+                Assert.Less(crest.worldBound.xMax,button.worldBound.xMin+button.worldBound.width/4,
+                    id+" crest overlaps the button label");
+            }
+            Submit("Contract1"); Submit("AcceptDeal");
+            Assert.Null(doc.rootVisualElement.Q<Button>("Contracts"));
+            Submit("ExitAcademy");
+            week.played=0;
             week.seasonsDone=16; week.slot=18; week.childYear=week.Year-11;
             Assert.True(week.BeginHandover(week.slot));
             Assert.True(week.AdvanceHandover(week.Year));
