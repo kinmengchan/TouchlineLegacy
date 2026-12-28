@@ -80,6 +80,7 @@ namespace Touchline.Presentation
                 var button=new Button(()=>{CloseExplorer(); open(); SelectTab(id);}) {name=id,text=name};
                 dock.Add(button);
             }
+            InstallPhone();
             Tab("Today","TODAY",()=>Draw());
             Tab("CityMap","MAP",()=>Explore());
             Tab("Table","LEAGUE",League);
@@ -92,6 +93,7 @@ namespace Touchline.Presentation
         void SelectTab(string id)
         {
             dock.style.display=Week.Choosing ? DisplayStyle.None : DisplayStyle.Flex;
+            RefreshPhone();
             foreach(var button in dock.Children()) button.EnableInClassList("current",button.name==id);
         }
 

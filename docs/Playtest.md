@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Career phone
+
+Sign for a club and swipe up from the phone strip above the bottom tabs, or tap PHONE. The live count is the number of current invitations and fixture notices.
+
+- Drag the city panorama, open the phone, browse an app, then close it. The same neighbourhood should stay in view.
+- Tap Messages to review an invitation. Check that opening the preview leaves time and credits unchanged. Decline an After Hours invitation and reopen Messages. It should disappear.
+- Check Calendar for a local event, the next league match this week and selected international duty. Future local events depend on availability.
+- Check Club, News and Player against the career screens. Wallet links to the existing purchase review. People lists relationships already established in this career. City opens the panorama or compact guide.
+
 ## Explore Glasswater
 
 Open Academy → Map after signing. Drag the panorama and pinch to zoom. Try dragging from a label, then releasing over a different one. Neither location should open. Use the arrows to move between districts or use − and + to zoom. The turquoise bar tracks the visible part of town. Tap Guide to see all seven locations at once.

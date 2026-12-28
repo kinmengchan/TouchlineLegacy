@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career phone
+
+The phone overlays the current screen. Closing it restores the same view and map position. Opening a destination dismisses the overlay and uses existing career screens, eligibility checks and confirmation steps. The phone is available after signing, outside active matches, lessons, assessments and succession.
+
+The live count is the number of available items in Messages. It comes from the same calendar slot, Glasswater guide and team conversations as Today. It is not an unread counter. The phone has no independent clock, save fields, network access or operating system notifications. Contacts use the existing relationship history. The calendar distinguishes the current invitation from tentative local plans later this week.
+
 ## Direct exploration of Glasswater
 
 The Map tab opens the panorama at the current guide focus. Coordinates live on the illustration, so a landmark and its neighbourhood move together. The viewport clips the image and clamps travel at the edges. The thin bar shows horizontal position. The Guide retains the complete district list with all seven locations visible together.

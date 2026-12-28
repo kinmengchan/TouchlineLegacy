@@ -192,7 +192,7 @@ namespace Touchline.Presentation
         }
 
         // Own the contact until release. A drag or pinch starting over a marker must never activate it.
-        static void Gestures(VisualElement surface,Action<Vector2,float,Vector2> move,Action<Vector2> swipe)
+        static void Gestures(VisualElement surface,Action<Vector2,float,Vector2> move,Action<Vector2> swipe,Action tap=null)
         {
             var touches=new Dictionary<int,Vector2>();
             Vector2 start=default;
@@ -228,6 +228,7 @@ namespace Touchline.Presentation
                 Vector2 point=e.position,delta=point-start;
                 if(delta.magnitude>=46) { swipe?.Invoke(delta); return; }
                 if(dragged || delta.magnitude>8) return;
+                if(tap!=null) { tap(); return; }
                 foreach(var pin in surface.Query<Button>(className:"landmark").ToList())
                     if(pin.worldBound.Contains(point) && pin.worldBound.Contains(start))
                     {

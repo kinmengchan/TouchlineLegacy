@@ -598,3 +598,27 @@
 .academy .landmark .live-dot { position: absolute; top: -9px; right: -5px; width: 23px; height: 23px;
     border-radius: 12px; background-color: #ff5739; color: white; font-size: 15px; -unity-font-style: bold;
     -unity-text-align: middle-center; border-color: white; border-width: 2px; }
+
+.academy .career-dock.connected { height: 102px; padding-top: 44px; }
+.academy .career-dock #PhoneStrip { position: absolute; top: 0; left: 0; width: 100%; height: 44px; }
+.academy .career-dock #OpenPhone {
+    width: 100%; height: 44px; min-height: 44px;
+    background-color: #0d3049; color: #47f5d4; font-size: 13px; letter-spacing: 1px;
+}
+.academy .handset { background-color: #04172a; align-items: center; }
+.handset .phone-tint { background-color: rgba(3,15,39,.60); }
+.handset .phone-frame { width: 100%; max-width: 510px; flex-grow: 1; flex-basis: 0; padding: 12px 20px; }
+.handset .phone-bar { flex-direction: row; justify-content: space-between; margin-bottom: 18px; }
+.handset .phone-bar Button { min-width: 98px; background-color: rgba(3,19,42,.88); border-radius: 24px; font-size: 13px; }
+.handset .phone-title { color: white; font-size: 44px; margin-bottom: 20px; -unity-font-style: bold-and-italic; }
+.handset .phone-meta { color: #7affec; font-size: 14px; letter-spacing: 1px; -unity-font-style: bold; margin: 12px 0 3px; }
+.handset .phone-copy { background-color: rgba(4,21,43,.87); color: white; font-size: 16px; padding: 14px; margin: 3px 0; border-radius: 12px; }
+.handset Button.phone-card { background-color: #123659; border-left-width: 4px; border-left-color: #4ef7da;
+    -unity-text-align: middle-left; padding: 14px; border-radius: 12px; min-height: 56px; }
+.handset #PhoneAlert { background-color: #eaff32; color: #051d32; border-left-width: 0; }
+.handset .phone-grid { flex-direction: row; flex-wrap: wrap; margin: 22px 0 8px; background-color: rgba(3,16,37,.84); border-radius: 23px; padding: 12px 0; }
+.handset Button.phone-app { width: 25%; padding: 0; margin: 0; height: 96px; align-items: center; justify-content: center; background-color: transparent; }
+.handset Button.phone-app Label { font-size: 12px; color: white; -unity-font-style: bold; }
+.handset .phone-icon { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 7px; }
+.handset .phone-ink { position: absolute; height: 4px; background-color: #051d32; }
+.handset Button.phone-app:active { background-color: #24506a; }

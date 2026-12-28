@@ -452,6 +452,29 @@ public class SceneFlowTests
             Submit("CityMap");
             yield return new WaitForSecondsRealtime(.5f);
             var viewport=doc.rootVisualElement.Q("CityViewport");
+            Submit("OpenPhone");
+            yield return new WaitForSecondsRealtime(.5f);
+            var handset=doc.rootVisualElement.Q("CareerPhone");
+            Assert.NotNull(handset);
+            var apps=handset.Query<Button>(className:"phone-app").ToList();
+            Assert.AreEqual(8,apps.Count);
+            foreach(var app in apps) Assert.GreaterOrEqual(app.worldBound.height,44);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/CareerPhone.png",pixels.EncodeToPNG());
+            foreach(var app in apps)
+            {
+                Submit(app.name);
+                Assert.AreEqual(app.name.Substring(5),handset.Q<Label>(className:"phone-title").text);
+                Submit("PhoneBack");
+            }
+            Submit("PhoneClose");
+            Assert.IsNull(doc.rootVisualElement.Q("CareerPhone"));
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.AreSame(viewport,doc.rootVisualElement.Q("CityViewport"));
+            Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
             var places=viewport.Query<Button>(className:"landmark").ToList();
             Assert.AreEqual(7,places.Count);
             foreach(var pin in places)
@@ -524,6 +547,16 @@ public class SceneFlowTests
                 Assert.AreEqual(scene.uv,doc.rootVisualElement.Q<Image>("VenueScene").uv);
             }
             Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
+            Submit("OpenPhone"); Submit("PhoneMessages");
+            yield return new WaitForSecondsRealtime(.4f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/PhoneMessages.png",pixels.EncodeToPNG());
+            Submit("PhoneOuting");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("LifeRoute0"));
+            Submit("CityMap"); Submit("CityGuide");
             Submit("PinStation"); Submit("MapOuting"); Submit("CityMap"); Submit("CityGuide");
             Submit("PinMarket"); Submit("MapShop"); Submit("CityMap"); Submit("CityGuide");
             Submit("PinHome"); Submit("MapSession0"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide");
@@ -559,6 +592,9 @@ public class SceneFlowTests
             pixels.Apply();
             RenderTexture.active=previous;
             File.WriteAllBytes("Logs/LocalSupper.png",pixels.EncodeToPNG());
+            Submit("OpenPhone"); Submit("PhoneCalendar");
+            Submit("PhoneNow");
+            Assert.NotNull(doc.rootVisualElement.Q("Interior"));
             Submit("LocalEvent"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide"); Submit("PinCafe");
             Submit("MapSession12"); Submit("Book"); Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("Family  3")));
@@ -572,7 +608,11 @@ public class SceneFlowTests
             pixels.Apply();
             RenderTexture.active=previous;
             File.WriteAllBytes("Logs/CityEveningMap.png",pixels.EncodeToPNG());
-            Submit("CareerCity"); Submit("DeclineEvent"); Submit("CityMap"); Submit("CityGuide"); Submit("PinStadium");
+            Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhoneEvening");
+            Submit("CareerCity"); Submit("DeclineEvent");
+            Submit("OpenPhone"); Submit("PhoneMessages");
+            Assert.Null(doc.rootVisualElement.Q<Button>("PhoneEvening"));
+            Submit("PhoneClose"); Submit("CityMap"); Submit("CityGuide"); Submit("PinStadium");
             Assert.Null(doc.rootVisualElement.Q<Button>("CareerCity"));
             Submit("ExitAcademy");
             life.played=0; life.lastScored=0;

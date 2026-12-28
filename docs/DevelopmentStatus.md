@@ -1,3 +1,42 @@
+# Swipe-up career phone · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#career-phone) · [Home](captures/CareerPhone.png) · [Messages](captures/PhoneMessages.png)
+
+Tap the phone strip or swipe up from the bottom dock after signing. The phone shows current invitations, a weekly schedule, football results and fixtures, club updates, existing connections, budget, player development and city shortcuts. News uses local simulated data. The live count tracks available invitations and match notices. No operating system notifications or new saved data. This pass does not include free-text messaging or a public social feed.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub,CareerPhone,CityExplore}.cs, CareerPhone.cs.meta, Foundation.uss, Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/{CareerPhone,PhoneMessages,PhoneAndroidCalendar}.png.
+
+Replay CaptureMenu using seed 872101, first Malaysian offer. Slot 1 checks all eight apps, map restoration, unchanged save and a personal outing preview. Slot 2 opens the local supper through Calendar. Slot 17 checks an After Hours invitation disappears from Messages on decline. Python reference before and after, specs, catalogue and headless sweeps passed with nonfatal macOS CSSM_ModuleLoad warnings. Existing Unity package and style warnings remain.
+
+Unity 6000.7.1f1 compiled and validated. EditMode-63098 passed 297. PlayMode-63785 passed nine with five explicit tests skipped. Capture-64064 passed separately. Initial compile issues with callback order and icon colours were corrected. The first APK opened by tap only in Android testing. Capturing on the strip before the button handles touch fixed the swipe.
+
+Use Touchline-Legacy-PhoneSwipe-arm64.apk, v2 signing and SHA-256 verified (4efbbdc418c6f1e00a229f77a4b4255cad6279547a87b4470cc7f7bfa19752ae). API 35 emulator in airplane mode, 1080×2400, retained a signed Malaysian career on update. Tested swipe from Map, close to same map, tap and [Calendar](captures/PhoneAndroidCalendar.png). No Unity or AndroidRuntime errors logged. Physical phone, iOS and full season checks remain open.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/PhoneRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Phone-$mode.log
+tail -1 Logs/Phone-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Phone-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Phone-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/PhoneHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/PhoneHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/PhoneHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-PhoneSwipe-arm64.apk && cmp Touchline.apk Touchline-Legacy-PhoneSwipe-arm64.apk && shasum -a 256 Touchline-Legacy-PhoneSwipe-arm64.apk | tee Touchline-Legacy-PhoneSwipe-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-PhoneSwipe-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Direct city exploration · 28 December 2026
 
 ART015 partial · [Playtest](Playtest.md#explore-glasswater) · [City](captures/ExploreCity.png) · [Shop](captures/ExploreShop.png)
