@@ -600,7 +600,7 @@ namespace Touchline.Presentation
             {
                 if(!reviewing && !game.Lesson) Chip("ResetPlay","Restart",76,123,()=>Start(FullMatch.Start(game.seed,game.scenario)));
             }
-            else Chip("Simulate",game.delegated ? "Control" : "Simulate",76,123,()=>{
+            else if(revisit==null) Chip("Simulate",game.delegated ? "Control" : "Simulate",76,123,()=>{
                 game.delegated=!game.delegated; speed=game.delegated ? 240 : 12; BuildControls();
             });
         }

@@ -5,6 +5,84 @@ using UnityEngine;
 public class AcademyTests
 {
     [Test]
+    public void EachStoryBranchReviewsRealTrainingOnce()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        int branches=0;
+        foreach(var e in pack.events)
+        {
+            if(!e.id.EndsWith("2") && !e.id.EndsWith("3")) continue;
+            var w=New();
+            w.journal.Add(e.arc+"0"); w.journal.Add(e.arc+"1");
+            w.slot=1;
+            Assert.True(w.Visit(1,e),e.id);
+            Assert.AreEqual(1,w.callbacks.Count,e.id);
+            var path=w.callbacks[0];
+            w.slot=path.drill==12 ? 5 : 4;
+            w.energy=100;
+            Assert.True(w.Preview(path.drill).callbacks[0].trained,e.id);
+            Assert.False(path.trained);
+            Assert.True(w.Book(w.slot,path.drill));
+            Assert.True(path.trained);
+            w.slot=16;
+            var match=w.Kickoff(true);
+            match.finished=true; match.goals[0]=2;
+            Assert.True(w.Complete(match));
+            Assert.False(w.AwaitingReview);
+            StringAssert.Contains("2–0",path.score);
+            w.slot=2*14*21+18;
+            var next=w.Successor(w.slot,w.ratings);
+            StringAssert.Contains(path.title,next.parentStory);
+            StringAssert.Contains(path.Letter,next.parentStory);
+            Assert.IsEmpty(next.callbacks);
+            branches++;
+        }
+        Assert.AreEqual(16,branches);
+    }
+
+    [Test]
+    public void OnlyTwoRealMissedVisitsRevealLocationAndSpoilersStayOptional()
+    {
+        var w=New();
+        w.invitations=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).events;
+        w.slot=7;
+        Assert.NotNull(w.Preview(1));
+        Assert.IsEmpty(w.missedOnce);
+        Assert.True(w.Book(7,1));
+        Assert.False(w.ShowLocation("court0"));
+        w.slot+=20;
+        Assert.True(w.Book(28,1));
+        Assert.True(w.ShowLocation("court0"));
+        w.hideStoryHints=true;
+        var restored=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.False(restored.ShowLocation("court0"));
+        restored.hideStoryHints=false;
+        Assert.True(restored.ShowLocation("court0"));
+    }
+
+    [Test]
+    public void StoryWeekRelaxesTheCalendarOnlyAndExpires()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        AcademyCatalogue.Story Story(string id)=>System.Array.Find(pack.events,e=>e.id==id);
+        var w=New();
+        w.slot=2*14*21+18;
+        Assert.False(w.Eligible(Story("press0")));
+        Assert.False(w.DelayRetirement(w.slot-1));
+        Assert.True(w.DelayRetirement(w.slot));
+        Assert.False(w.DelayRetirement(w.slot));
+        Assert.False(w.Eligible(Story("press2")));
+        foreach(string id in new[]{"press0","press1","press2"}) Assert.True(w.Visit(w.slot,Story(id)),id);
+        w.journal.AddRange(new[]{"film0","film1"});
+        w.slot++;
+        Assert.False(w.Eligible(Story("film2")));
+        Assert.True(w.Eligible(Story("film3")));
+        w.slot=w.catchUpEnd;
+        Assert.False(w.CatchingUp);
+        Assert.False(w.Eligible(Story("court0")));
+    }
+
+    [Test]
     public void EveryClubPlaysEveryOtherOnceAtHomeAndAway()
     {
         var games=new System.Collections.Generic.HashSet<int>();

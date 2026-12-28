@@ -1,5 +1,15 @@
 # Touchline Legacy · Glasswater preview
 
+## Story paths and match memories
+
+1. Open Academy → Story → Story paths. At Wednesday afternoon visit Floodlights. Use the next free slots for The return fixture and either branch. Inspect the invitation before committing. Hide hints to conceal the alternative and suggested session.
+2. Open Story → Match memories. Preview the requested session and back out. Only booking it should mark it done. Play key moments in the next league game and take an attacking decision in open play.
+3. Return to Match memories. Check the score, training and response. Open Replay decision, try a different move, retry, then return. Verify the same league result and XP. Simulated games produce a written review. Finish any suspended fixture before using film.
+4. In a separate career skip two Wednesday afternoon opportunities. Check the location hint in Story paths and toggle hints off. At age 18 or older on Sunday preview retirement. Choose the extra week and use free periods to revisit incomplete stories. Check that mutually exclusive routes stay closed.
+5. At the next generation’s trial inspect the family note and optional parent film. The child starts without the parent’s training progress.
+
+Editor evidence uses Malaysia offer seed 872101 and the court branch. [Match memories](captures/Story-Memories.png) uses a controlled score. The automated replay test generates its decision from the live league simulation.
+
 ## First-season dressing room
 
 1. Sign for a club and play or simulate the first domestic fixture. Look for **Owen Price / The first shirt** on Today. Open the conversation before the next league match. Match incidents appear when the recent log contains a goal, save, parry, block, interception or foul.

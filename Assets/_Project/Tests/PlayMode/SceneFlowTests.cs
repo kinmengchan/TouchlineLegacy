@@ -20,6 +20,117 @@ public class SceneFlowTests
     }
 
 #if UNITY_EDITOR
+    [System.Serializable]
+    class MemorySave
+    {
+        public AcademyWeek week;
+        public string recordedPlay,playLabel,fixture;
+        public int playVersion,playGame;
+    }
+
+    [UnityTest]
+    public IEnumerator RehearseLeagueDecisionWithoutChangingCareer()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        VisualElement Root() => Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        void Tap(string id)
+        {
+            var b=Root().Q<Button>(id);
+            Assert.NotNull(b,id);
+            using var e=NavigationSubmitEvent.GetPooled();
+            e.target=b; b.SendEvent(e);
+        }
+        void Touch(float drag)
+        {
+            var pad=Root().Q("Carry");
+            Assert.NotNull(pad);
+            var input=new Event {type=EventType.MouseDown,button=0,mousePosition=pad.worldBound.center};
+            using(var down=PointerDownEvent.GetPooled(input)) { down.target=pad; pad.SendEvent(down); }
+            input.mousePosition+=Vector2.down*drag;
+            input.type=EventType.MouseUp;
+            using var up=PointerUpEvent.GetPooled(input);
+            up.target=pad; pad.SendEvent(up);
+        }
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.journal.AddRange(new[]{"court0","court1"});
+            week.slot=1;
+            Assert.True(week.Visit(1,pack.events.First(e=>e.id=="court2")));
+            week.slot=16;
+            var game=week.Kickoff(false);
+            for(int i=0;i<400000 && !game.finished;i++)
+            {
+                if(game.interval) game.NextHalf();
+                if(game.pending)
+                {
+                    if(!game.defending && game.owner==FullMatch.User && game.restart==Restart.None) break;
+                    game.Timeout();
+                }
+                game.Step();
+            }
+            Assert.True(game.pending);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week,fixture=JsonUtility.ToJson(game)}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Tap("Academy"); Tap("CareerContinue");
+            yield return WaitForScene("InteractiveMoment3D");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            var saved=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
+            Assert.AreEqual(game.tick,JsonUtility.FromJson<FullMatch>(saved.recordedPlay).tick);
+            Tap("Journal"); Tap("MatchMemories");
+            Assert.Null(Root().Q("StoryReplay"));
+            Tap("ExitAcademy");
+            game.finished=true;
+            Assert.True(saved.week.Complete(game));
+            saved.fixture="";
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(saved));
+            Tap("Academy"); Tap("Journal"); Tap("MatchMemories");
+            string before=PlayerPrefs.GetString(key);
+            Tap("StoryReplay");
+            yield return WaitForScene("InteractiveMoment3D");
+            var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            yield return null;
+            Touch(0);
+            for(int i=0;i<480;i++) host.MatchTick();
+            Tap("ReplayMemory"); Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+
+            Tap("ExitAcademy");
+            while(saved.week.Season<3)
+            {
+                saved.week.slot=saved.week.played*21+16;
+                var match=saved.week.Kickoff(true);
+                match.finished=true; match.goals[0]=2;
+                Assert.True(saved.week.Complete(match));
+            }
+            saved.week.slot++;
+            Assert.True(saved.week.BeginHandover(saved.week.slot));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(saved));
+            foreach(string id in new[]{"Academy","AllSummers","Intake","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial"})
+                Tap(id);
+            Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains(saved.week.callbacks[0].title)));
+            string child=PlayerPrefs.GetString(key);
+            Tap("ParentReplay");
+            yield return WaitForScene("InteractiveMoment3D");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Assert.AreEqual(child,PlayerPrefs.GetString(key));
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
     [UnityTest]
     public IEnumerator PlayIntakeWithTouchAndResumeMovement()
     {
@@ -333,9 +444,14 @@ public class SceneFlowTests
             var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
             Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
             Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.journal.AddRange(new[]{"court0","court1"});
+            week.slot=1;
+            Assert.True(week.Visit(1,pack.events.First(e=>e.id=="court2")));
+            week.slot=4;
+            Assert.True(week.Book(4,13));
             week.slot=16;
             var debut=week.Kickoff(true);
-            debut.finished=true; debut.completed=5; debut.goals[0]=1;
+            debut.finished=true; debut.completed=5; debut.userPasses=7; debut.goals[0]=1;
             debut.highlights[0]="68'  Saved"; debut.eventCount=1;
             Assert.True(week.Complete(debut));
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(week)+"}");
@@ -349,7 +465,15 @@ public class SceneFlowTests
             File.WriteAllBytes("Logs/DressingRoom.png",pixels.EncodeToPNG());
             Submit("TalkTrain"); Submit("ExitAcademy"); Submit("Academy");
             Assert.Null(doc.rootVisualElement.Q<Button>("TeamTalk"));
-            Submit("Journal"); Submit("TalkHints"); Submit("ExitAcademy");
+            Submit("Journal"); Submit("TalkHints"); Submit("Routes"); Submit("StoryHints");
+            Submit("Journal"); Submit("MatchMemories");
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/MatchMemories.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             week.talks.Clear();
             week.played=week.SeasonGames/2;
             week.slot=week.played*21;

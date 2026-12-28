@@ -45,6 +45,11 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            missedOnce??=new System.Collections.Generic.List<string>();
+            locationHints??=new System.Collections.Generic.List<string>();
+            if(storyVersion==0) storyVersion=1;
+            if(storyVersion!=1) return false;
+            callbacks??=new System.Collections.Generic.List<StoryCallback>();
             talks??=new System.Collections.Generic.List<TeamTalk>();
             if(continuity==null || continuity.version==0) continuity=new SeasonContinuity();
             if(continuity.version!=1 || continuity.leagues==null || continuity.digest==null ||
@@ -81,8 +86,10 @@ namespace Touchline.Domain
         public AcademyWeek Preview(int id)
         {
             var copy=(AcademyWeek)MemberwiseClone();
+            copy.invitations=null;
             if(Registered) copy.national=national.PreviewCopy();
             copy.ratings=(int[])ratings.Clone();
+            if(callbacks.Count>0) copy.callbacks=callbacks.ConvertAll(t=>t.Copy());
             if(talks.Count>0) copy.talks=talks.ConvertAll(t=>t.Copy());
             copy.practice=(int[])practice.Clone();
             return copy.Book(slot,id) ? copy : null;
@@ -90,8 +97,11 @@ namespace Touchline.Domain
         public bool Book(int expected,int id)
         {
             if(slot!=expected || !Available(id)) return false;
+            MissInvitations();
             TrackBooking(id);
             RecordTeamTraining(id);
+            foreach(var t in callbacks)
+                if(!t.Resolved && t.drill==id) t.trained=true;
             TrainForSelection(id);
             var a=Sessions[id];
             energy=Clamp(energy-a.cost);
@@ -114,11 +124,12 @@ namespace Touchline.Domain
                 if(Period==0 && Day!=6) sharpness=Clamp(sharpness+4);
                 trained=true;
             }
-            Advance(clearance ? "Return session complete   /   30 min next game" : a.name);
+            Advance(clearance ? "Return session complete   /   30 min next game" : a.name,true);
             return true;
         }
-        void Advance(string title)
+        void Advance(string title,bool countedVisits=false)
         {
+            if(!countedVisits) MissInvitations();
             last=title;
             slot++;
             ReviewSelection();
@@ -183,6 +194,7 @@ namespace Touchline.Domain
             lastTrip=Away;
             lastResult=Math.Sign(g.goals[0]-g.goals[1]);
             lastScored=g.scored;
+            ReviewStories(g,false);
             DressingRoom(g,false);
             LeagueRound(g,nations);
             trained=true; played++; goals+=g.scored;

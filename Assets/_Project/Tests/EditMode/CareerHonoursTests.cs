@@ -132,6 +132,32 @@ public class CareerHonoursTests
     }
 
     [Test]
+    public void SecondUnusedFixtureClosesStoryWithoutCreditingAReplacement()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        w.trust=-50;
+        for(int i=0;i<4;i++)
+        {
+            Assert.True(w.FastForward(w.slot));
+            var match=w.Kickoff(true);
+            match.finished=true; match.losses=40;
+            Assert.True(w.Complete(match));
+        }
+        w.journal.AddRange(new[]{"shirt0","shirt1"});
+        Assert.True(w.Visit(w.slot,Array.Find(pack.events,e=>e.id=="shirt2")));
+        w.slot=4*21+16;
+        Assert.True(w.WatchFromBench(w.slot,null));
+        Assert.True(w.AwaitingReview);
+        w.slot=5*21+16;
+        Assert.True(w.WatchFromBench(w.slot,null));
+        Assert.False(w.AwaitingReview);
+        StringAssert.Contains("bench",w.callbacks[0].reply);
+        Assert.AreEqual(6,w.callbacks[0].round);
+    }
+
+    [Test]
     public void ReviewCanBenchAndRecallWithoutCreditingTheReplacement()
     {
         Assert.AreEqual(35,AcademyWeek.SelectionScore(100,0,0,0));

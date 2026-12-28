@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Story paths · TL010-A partial · 28 December 2026.** [Playtest](../Playtest.md#story-paths-and-match-memories). All eight branch pairs have optional session requests, domestic match follow-ups and family archive notes. Added read-only decision practice, two-miss hints and retirement catch-up. Child-trial replay and a second unused fixture are covered. Keep OPEN for named mentor departure handling and weekly invitation rotation.
+
 **First-season conversations · TL010-A partial · 28 December 2026.** [Playtest](../Playtest.md#first-season-dressing-room). Eight optional dressing-room scenes, match and training commitments, social consequences, season recap and a written successor callback. Leave TL010-A open for the wider collection arcs, playable recorded-clip callbacks and retirement catch-up coverage.
 
 **Academy entrance · TL009-B · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#academy-entrance-trial). New signings can play three right-wing assessments. Two passes earn a squad trial. Recheck physical phone controls and minute caps during tuning.

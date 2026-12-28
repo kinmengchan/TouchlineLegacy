@@ -66,6 +66,10 @@ namespace Touchline.Domain
             next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);
             next.hideTalkHints=hideTalkHints;
+            next.hideStoryHints=hideStoryHints;
+            var echo=callbacks.FindLast(t=>t.Resolved);
+            if(echo!=null) next.parentStory="From the family archive   /   "+echo.title+"\n"+echo.score+"\n"+
+                (echo.trained ? echo.Letter : echo.request);
             var remembered=talks.FindLast(t=>t.Resolved);
             if(remembered!=null)
                 next.familyNote=$"{remembered.score}   /   {remembered.title}\n"+(remembered.choice==1 ? remembered.plan : remembered.alternative);
@@ -101,8 +105,8 @@ namespace Touchline.Domain
         static readonly string[] Days={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
         public bool Eligible(AcademyCatalogue.Story story)
         {
-            if(Resting || ReturnDue || Matchday || journal.Contains(story.id) || Array.Exists(story.excludes,journal.Contains)) return false;
-            if(story.requiresAny.Length>0 && !Array.Exists(story.requiresAny,journal.Contains)) return false;
+            if(Resting || ReturnDue || Matchday || Assessing || Choosing || PassingShirt || !StoryReady(story)) return false;
+            if(CatchingUp && (Day==6 || Period!=0)) return true;
             if(story.time=="Any") return Period!=0 || Day==6;
             // Saturday PM invitations move to the free evening after the fixture.
             return story.time==Days[Day]+(Period==0 ? " AM" : " PM") && (Period!=2 || Day==5);
@@ -110,11 +114,14 @@ namespace Touchline.Domain
         public bool Visit(int expected,AcademyCatalogue.Story story)
         {
             if(slot!=expected || !Eligible(story)) return false;
+            MissInvitations(story.id);
             journal.Add(story.id);
+            var callback=StoryCallback.From(story,played);
+            if(callback!=null) callbacks.Add(callback);
             trust+=story.effect.trust; attention+=story.effect.attention;
             chemistry+=story.effect.chemistry; family+=story.effect.bond;
             if(!string.IsNullOrEmpty(story.effect.mastery)) techniques.Add(story.effect.mastery);
-            Advance(story.title);
+            Advance(story.title,true);
             return true;
         }
 

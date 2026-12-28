@@ -107,6 +107,7 @@ namespace Touchline.Domain
             if(HasPledge) pledgeStart++;
             campaign.year=Year; campaign.club=Team(0); campaign.tier=division+1;
             lastTrip=Away; lastResult=Math.Sign(g.goals[0]-g.goals[1]); lastScored=0;
+            ReviewStories(g,true);
             DressingRoom(g,true);
             LeagueRound(g,nations);
             unusedGames++; played++;

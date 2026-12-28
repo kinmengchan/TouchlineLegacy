@@ -1,3 +1,57 @@
+# Story paths and match memories · 28 December 2026
+
+TL010-A partial · [Playtest](Playtest.md#story-paths-and-match-memories) · [Editor capture](captures/Story-Memories.png)
+
+All 16 choices across the eight original arcs now request a session and return a written review with a match result. The session unlocks a personal response. The optional extra week opens free slots without removing exclusions. Future location hints count skipped eligible slots, including fast-forward. The Academy journal retains one playable attacking decision and one parent decision, separate from written records. Missing or simulated footage falls back to text. Existing saves start tracking new choices and misses after upgrade. No invented retrospective incidents. See Decisions.md for the storage and replay limits.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub,StoryRoutes,MatchScreen,MatchPad}.cs, Simulation/Career/{AcademyWeek,AcademySeason,StoryCallbacks,ClubSelection}.cs, both new .meta files and Tests/{EditMode/AcademyTests,EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs. Updated Decisions.md, Playtest.md, DevelopmentStatus.md, Touchline-v1/Backlog.md and the capture.
+
+Malaysia seed 872101. The Editor capture uses a controlled 1–0 score and a booked combination session. The PlayMode test obtains a genuine decision from the league engine, suspends and resumes through the academy, then supplies completed scores to reach succession. It checks the archive at intake and compares saves before and after both generations’ practice. The initial bench test advanced one slot too many after the first fixture. Fixed its calendar setup without changing fixture eligibility.
+
+Unity compilation and validation passed. 280 EditMode and 9 regular PlayMode tests passed. Five explicit captures were skipped in the normal run and the separate menu capture passed. Python reference, spec, fixture, headless and sweep checks passed. The macOS .NET process also printed CSSM_ModuleLoad warnings. Final reports are Logs/EditMode-81337.xml, Logs/PlayMode-80885.xml and Logs/Capture-82341.xml.
+
+Android development build passed. SHA-256 0d3d012d0790e92d5e91474beeca0395fc326ccbf26d3f6f6b786d9573c0e0a6. APK signature v2 verified. In a disposable API 35 phone emulator in airplane mode I signed for Seraya Dale Athletic and verified the [eight paths](captures/StoryRoutesAndroid.png) and [hidden hints after reopening](captures/StoryHintsAndroid.png). No Unity or AndroidRuntime error entries appeared in the filtered log. Physical hardware, iOS and full offline season play were not tested. Named mentor departures and weekly invitation rotation remain open. The current archive letter works independently of mentor availability.
+
+Verification commands from the repository root follow. The named APK copy assumes a fresh destination. Use a new filename for another build.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/StoryRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Story-$mode.log
+tail -1 Logs/Story-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Story-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Story-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/StoryHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/StoryHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/StoryHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh EditMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Story-arm64.apk && cmp Touchline.apk Touchline-Legacy-Story-arm64.apk && shasum -a 256 Touchline-Legacy-Story-arm64.apk | tee Touchline-Legacy-Story-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Story-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Story-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-Story-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Follow the Story paths steps in Playtest.md before stopping the temporary emulator.
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # First-season dressing room · 28 December 2026
 
 TL010-A partial · [Playtest](Playtest.md#first-season-dressing-room) · [Editor briefing](captures/DressingRoom.png)

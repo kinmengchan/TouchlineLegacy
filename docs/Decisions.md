@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Story decisions and match memories
+
+Keep the 48 supplied events and all exclusions intact. Attach one optional session to each of the 16 branch IDs. A booking can satisfy more than one request for the same session. A preview never counts as a booking or a missed visit. Record missed opportunities by event ID and keep the catalogue out of saves. Show the location of an upcoming invitation after two missed slots when hints are on. During the optional retirement week, keep prerequisites, exclusions, medical restrictions and fixtures in force.
+
+Resolve the request after the next domestic match. Allow one extra fixture for a bench appearance unless the season ends. Store a signed-off written memory for each branch even if the player simulated the match. Reuse existing training effects without adding XP for a story.
+
+Keep one latest eligible attacking decision per player and one from the immediate parent. Store the live match state because intervening decisions change positions and possession even at the same seed. Restart the input clock for practice and stop at the next decision, stoppage, celebration or six seconds of match time. Practice bypasses career writes. The latest available film can predate the latest written memory, so show its own season, round, minute and opponent. No simulated decision is substituted for missing film.
+
 ## First-season dressing-room conversations
 
 TL010-A adds optional, character-specific conversations outside the collectible catalogue. They keep a snapshot of the score, a recent match incident when available, the reply and an objective. Settle the promise once on the next domestic fixture, including a bench result. Training promises use actual bookings. A substitute cannot claim a replacement’s goals or passes. Practice previews copy pending conversations before predicting activity effects.

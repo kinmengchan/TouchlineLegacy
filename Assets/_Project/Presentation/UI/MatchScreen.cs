@@ -10,6 +10,8 @@ namespace Touchline.Presentation
         internal static bool OpenReview;
         readonly SquadRecords records=new();
         readonly AcademySave academy;
+        readonly string revisit;
+        int revisitTick;
         const string FixtureKey="Touchline.Exhibition.Active.v1";
         string fixtureId;
         const string SaveKey="Touchline.Fixture.1";
@@ -136,7 +138,10 @@ namespace Touchline.Presentation
             {
                 AcademySave.Launch=false;
                 academy=AcademySave.Load(records.sheet);
-                Start(JsonUtility.FromJson<FullMatch>(academy.fixture),true);
+                revisit=AcademySave.Revisit;
+                AcademySave.Revisit=null;
+                if(revisit!=null) RestartMemory();
+                else Start(JsonUtility.FromJson<FullMatch>(academy.fixture),true);
             }
             else if(OpenReview)
             {
@@ -489,9 +494,18 @@ namespace Touchline.Presentation
             BuildControls();
             Render();
         }
+        void RestartMemory()
+        {
+            var snapshot=JsonUtility.FromJson<FullMatch>(revisit);
+            snapshot.decisionElapsed=0;
+            revisitTick=snapshot.tick;
+            budget=0;
+            Start(snapshot,true);
+        }
+
         void Save()
         {
-            if(game==null) return;
+            if(game==null || revisit!=null) return;
             if(game.Lesson && academy!=null)
             {
                 if(game.EntranceTrial ? academy.week.CurrentEpisode(game) :
@@ -513,7 +527,11 @@ namespace Touchline.Presentation
                     if(!academy.week.Complete(game,nations)) return;
                     academy.fixture="";
                 }
-                else academy.fixture=JsonUtility.ToJson(game);
+                else
+                {
+                    academy.CaptureDecision(game);
+                    academy.fixture=JsonUtility.ToJson(game);
+                }
                 academy.Store();
                 saveMinute=game.Minute;
                 return;
@@ -594,6 +612,16 @@ namespace Touchline.Presentation
                 }
                 if(game.pending) Decisions();
                 else PlayControls();
+                return;
+            }
+            if(revisit!=null)
+            {
+                Text(panel,paused ? "MEMORY PAUSED" : "MATCH MEMORY","mast");
+                Text(panel,game.news,"role");
+                Text(panel,"Practice only   /   Your original result stands.","description");
+                if(paused && !game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
+                Button(panel,"ReplayMemory","Try another move",RestartMemory,"quiet");
+                Button(panel,"BackToWeek","Return to academy",()=>{AcademySave.Return=true; navigate("MainMenu");},"primary");
                 return;
             }
             string outcome=game.goals[0]>game.goals[1] ? "VICTORY" : game.goals[0]<game.goals[1] ? "DEFEAT" : "DRAW";
@@ -756,6 +784,12 @@ namespace Touchline.Presentation
             {
                 if(eye.Shoulder!=0) game.RequestReception();
                 game.Step();
+                if(revisit!=null && (game.pending || game.interval || game.tick-revisitTick>=FullMatch.Hz*6 ||
+                    game.restart!=Restart.None || game.celebrate))
+                {
+                    game.pending=false;
+                    game.finished=true;
+                }
                 // Spend no accelerated ticks inside a new receiving window.
                 if(!reading && game.ReadingWindow && setbackFrame==null) { budget=0; break; }
                 if(setbackFrame!=null)

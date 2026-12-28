@@ -13,6 +13,21 @@ namespace Touchline.Presentation
         public static string Key => Legacy ? LegacyKey : "Touchline.Academy.Offers.v1";
         public AcademyWeek week;
         public string fixture="";
+        public string recordedPlay,parentPlay,playLabel,parentLabel;
+        public int playVersion,playGame;
+        public static string Revisit;
+
+        public void CaptureDecision(FullMatch match)
+        {
+            if(!week.Signed || !week.AwaitingReview || match.Practice || match.knockout || !match.pending ||
+                match.delegated || match.defending || match.owner!=FullMatch.User ||
+                match.shotSelected || match.restart!=Restart.None || match.finished ||
+                playGame==week.played+1) return;
+            playVersion=1;
+            playGame=week.played+1;
+            recordedPlay=JsonUtility.ToJson(match);
+            playLabel=$"S{week.Season}   R{week.Round+1}   /   {match.Minute}′   ·   "+week.Team(week.Opponent);
+        }
         public static bool Launch,Return;
 
         public static AcademySave Load(SquadSheet sheet)
@@ -486,6 +501,8 @@ namespace Touchline.Presentation
                     if(save.week!=w) return;
                     var next=w.Successor(w.slot,sheet.players[FullMatch.User].ratings);
                     if(next==null) return;
+                    save.parentPlay=save.recordedPlay; save.parentLabel=save.playLabel;
+                    save.recordedPlay=save.playLabel=null; save.playGame=0;
                     save.week=next; save.Store(); Draw();
                 },true);
             }
@@ -555,6 +572,12 @@ namespace Touchline.Presentation
                     if(w.films.Exists(f=>f.generation==w.generation))
                         Text("Your successor can study one signature move in the first season. Trial results and mastery start fresh.","city-tag");
                     Text("An independent start. Keep your family record and story collection. Ratings, contacts, money and training start fresh. Follow each summer or skip to the academy intake.","city-beat");
+                    Text($"STORIES    /    {w.journal.Count} OF 40","city-meta");
+                    Option("ReviewStories","Review unfinished stories",StoryRoutes);
+                    if(w.CanCatchUp) Option("DelayRetirement","Stay one week for unfinished stories",()=>{
+                        if(!w.DelayRetirement(slot)) return;
+                        save.Store(); StoryRoutes();
+                    });
                     Option("Handover","Retire and begin generation "+(w.generation+1),()=>{
                         if(save.week!=w || w.PassingShirt) return;
                         string before=JsonUtility.ToJson(save);
@@ -773,6 +796,9 @@ namespace Touchline.Presentation
             collected.UnionWith(Week.journal);
             Text($"Family collection   {collected.Count} of 48");
             CommitmentStatus();
+            Option("Routes","Story paths   /   Plan a visit",StoryRoutes);
+            if(Week.callbacks.Count>0 || !string.IsNullOrEmpty(Week.parentStory))
+                Option("MatchMemories","Match memories",MatchMemories);
             Option("TalkHints",Week.hideTalkHints ? "Show relationship hints" : "Hide relationship hints",()=>{
                 Week.hideTalkHints=!Week.hideTalkHints;
                 save.Store(); Journal();
@@ -827,6 +853,7 @@ namespace Touchline.Presentation
         }
         void Invitation(AcademyCatalogue.Story e,int slot)
         {
+            var career=Week;
             Detail(e.title);
             Text(e.location,"city-meta");
             if(Callback(e)!="") Text(Callback(e),"city-tag");
@@ -834,13 +861,15 @@ namespace Touchline.Presentation
             for(int i=0;i<TechniqueBook.Count;i++)
                 if(TechniqueBook.MentorStory((Technique)i)==e.id && !Week.skillBook.Ready((Technique)i))
                     Text("Opens a mentor session in Techniques   /   "+TechniqueBook.Names[i],"city-tag");
+            var path=StoryCallback.From(e,Week.played);
+            if(path!=null && !Week.hideStoryHints) Text("Next training   /   "+AcademyWeek.Sessions[path.drill].name,"city-tag");
             foreach(string id in e.excludes)
             {
                 var other=Array.Find(catalogue.events,item=>item.id==id);
-                if(other!=null) Text("Closes this route   /   "+other.title,"city-tag");
+                if(other!=null) Text(Week.hideStoryHints ? "Closes another route this career" : "Closes this route   /   "+other.title,"city-tag");
             }
             Option("Visit","Spend this slot here",()=>{
-                if(!Week.Visit(slot,e)) return;
+                if(Week!=career || !career.Visit(slot,e)) return;
                 save.Store(); Draw();
             },true);
             Option("Later","Maybe later",()=>Draw());
@@ -851,6 +880,11 @@ namespace Touchline.Presentation
             int slot=w.slot;
             Detail("ACADEMY TRIAL");
             Banner("EARN YOUR PLACE","07   /   RIGHT WING");
+            if(!string.IsNullOrEmpty(w.parentStory))
+            {
+                Text(w.parentStory,"city-tag");
+                ReplayOffer(true);
+            }
             if(!string.IsNullOrEmpty(w.familyNote))
             {
                 Text("FROM YOUR PARENT’S FIRST SEASON","city-meta");
@@ -876,6 +910,7 @@ namespace Touchline.Presentation
 
         void Draw(int preview=-1)
         {
+            Week.invitations=catalogue.events;
             SelectTab("Today");
             if(Week.PassingShirt) { Summer(); return; }
             if(Week.Choosing) { Opening(); return; }
@@ -962,6 +997,9 @@ namespace Touchline.Presentation
             }
             if(w.last.Length>0) Text(w.last,"city-tag");
             TeamFollowUp();
+            if(w.CatchingUp) Option("CatchUp","Story week   /   Choose a visit",StoryRoutes,true);
+            if(w.AwaitingReview || w.callbacks.Exists(t=>t.Resolved && t.season==w.Season && t.round==w.Round))
+                Option("RecentMemory",w.AwaitingReview ? "Story training   /   Next match" : "Match memories   /   Review",MatchMemories);
             Option("Techniques",$"Techniques   ·   {w.skillBook.Slots}/3    ›",Locker);
             if(w.statPoints>0 && string.IsNullOrEmpty(save.fixture))
                 Option("SpendPoints",$"LV {w.Level}    /    {w.statPoints} STAT PT    ·    Upgrade  ›",()=>Growth()).AddToClassList("turning-point");
