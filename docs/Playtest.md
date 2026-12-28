@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Living Glasswater
+
+After signing, check Map for the forecast. The phone Calendar shows the same current conditions. Drag across town. On a day with showers check that rain does not intercept touches. Turn on reduced motion in the main menu and reopen the same slot. The weather stays visible without moving.
+
+- Look for a question mark on free afternoons. Tap the district, then Say hi. Check the time, energy and fatigue preview. Walk away, reopen and accept. The calendar should advance by one slot.
+- Check a scheduled After Hours evening. The portrait on the map should match the visitor in the venue. Declining removes the invitation.
+- Confirm that a matchday or mandatory recovery never offers a chance meeting. The weather does not change football difficulty.
+
 ## Career phone
 
 Sign for a club and swipe up from the phone strip above the bottom tabs, or tap PHONE. The live count is the number of current invitations and fixture notices.

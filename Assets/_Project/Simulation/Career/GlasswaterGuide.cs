@@ -13,9 +13,18 @@ namespace Touchline.Domain
         public readonly ClubInvitation club;
         public readonly District focus;
         public readonly LocalEvent local;
+        public readonly CityWeather weather;
+        public readonly StreetEncounter encounter;
+
+        public CityPerson At(District area)
+        {
+            if(evening?.person is CityPerson invited && Locate(invited.place)==area) return invited;
+            return encounter?.area==area ? encounter.person : null;
+        }
 
         public GlasswaterGuide(AcademyWeek w,AcademyCatalogue catalogue,CityPack city)
         {
+            weather=StreetEncounter.Forecast(w);
             focus=District.Home;
             if(w.Matchday) { focus=District.Stadium; return; }
             if(w.Choosing || w.Assessing || w.PassingShirt || w.skillBook.activeSlot>=0) return;
@@ -31,9 +40,11 @@ namespace Touchline.Domain
                     visits.Add(e);
                     if(evening!=null) break;
                 }
+            encounter=StreetEncounter.Find(w,city,this);
             if(visits.Count>0) focus=Locate(visits[0].location);
             else if(outing!=null) focus=Locate(outing.place);
             else if(local!=null) focus=local.area;
+            else if(encounter!=null) focus=encounter.area;
             else if(w.Period==0 && w.Day!=6 && !w.Resting) focus=District.Ground;
             else if(w.Period==2 && w.Available(12)) focus=District.Cafe;
         }
@@ -41,7 +52,7 @@ namespace Touchline.Domain
         public bool Highlight(District area) =>
             (evening?.person!=null && Locate(evening.person.place)==area) ||
             (outing!=null && Locate(outing.place)==area) ||
-            local?.area==area || visits.Exists(e=>Locate(e.location)==area);
+            encounter?.area==area || local?.area==area || visits.Exists(e=>Locate(e.location)==area);
 
         public static District Locate(string place) => place.ToLowerInvariant() switch {
             "family home" or "school hall"=>District.Home,
@@ -54,6 +65,95 @@ namespace Touchline.Domain
             "river bridge" or "lantern court" or "harbour pier" or "local music hall"=>District.Pier,
             _=>throw new System.ArgumentException("Unknown Glasswater venue: "+place)
         };
+    }
+
+    public enum CityWeather { Clear, Breeze, Showers, Mist }
+
+    // Optional afternoon scenes. A preview never reserves a slot or advances a relationship.
+    public sealed class StreetEncounter
+    {
+        public readonly District area;
+        public readonly CityPerson person;
+        public readonly string speaker,line,reply;
+        public readonly int session;
+        readonly int slot;
+
+        StreetEncounter(AcademyWeek w,District area,CityPerson person,string host,string line,string reply,int session)
+        {
+            slot=w.slot;
+            this.area=area;
+            this.person=person;
+            speaker=person?.name ?? host;
+            this.line=line;
+            this.reply=reply;
+            this.session=session;
+        }
+
+        static uint Draw(AcademyWeek w,int day) =>
+            unchecked((uint)w.offerSeed ^ (uint)w.Seed*2246822519u ^ (uint)day*2654435761u);
+
+        public static CityWeather Forecast(AcademyWeek w)
+        {
+            uint state=Draw(w,w.slot/3);
+            int outlook=WorldDraw.Roll(ref state,4);
+            // Some days keep their morning weather, others change after lunch.
+            if(w.Period>0 && WorldDraw.Roll(ref state,2)==1)
+                outlook=(outlook+1+WorldDraw.Roll(ref state,3))%4;
+            return (CityWeather)outlook;
+        }
+
+        internal static StreetEncounter Find(AcademyWeek w,CityPack pack,GlasswaterGuide guide)
+        {
+            if(!w.Signed || w.Period!=1 || w.ReturnDue || w.Resting || guide.local!=null) return null;
+            uint state=Draw(w,w.slot/3)^0xa2e9b143u;
+            if(WorldDraw.Roll(ref state,3)==0) return null;
+            bool Wet() => guide.weather==CityWeather.Showers || guide.weather==CityWeather.Mist;
+            bool Free(District area) => !guide.Highlight(area) && (area!=District.Ground || guide.club==null);
+            CityPerson visitor=null;
+            int count=0;
+            foreach(var p in pack.people)
+            {
+                if(p.freeDay!=w.Day || !Free(GlasswaterGuide.Locate(p.place))) continue;
+                var story=w.city.Find(p.id);
+                if(story.Stage==0 || w.slot/3+1-story.lastNight<pack.rules.quietDays) continue;
+                if(WorldDraw.Roll(ref state,++count)==0) visitor=p;
+            }
+            if(visitor!=null)
+            {
+                var area=GlasswaterGuide.Locate(visitor.place);
+                if(w.city.Find(visitor.id).Rivalry(pack.rules)>=pack.rules.rivalAt && w.Available(6))
+                    return new StreetEncounter(w,area,visitor,null,
+                        "Still favouring that same foot? Bet you can’t hit the far gate with the other one.",
+                        "Take up the challenge",6);
+                return new StreetEncounter(w,area,visitor,null,Wet() ?
+                    "I know a covered route back. Walk with me? I could use the company." :
+                    "I’ve got a bit of time before I head back. Want to take the long way round?",
+                    "Walk together",1);
+            }
+            if(Wet() && Free(District.Cafe) && w.Available(11))
+                return new StreetEncounter(w,District.Cafe,null,"Bea",
+                    "Everyone’s come inside. I found an old cup final on the little television. Can you spot when the winger starts his run?",
+                    "Watch the replay",11);
+            if(!Wet() && Free(District.Pier))
+                return new StreetEncounter(w,District.Pier,null,"Sol",
+                    "The ferry’s running late. Help me check the mooring ropes? We can walk the whole pier before it docks.",
+                    "Walk the pier",1);
+            if(Free(District.Market) && w.Available(11))
+                return new StreetEncounter(w,District.Market,null,"Kit",
+                    "I’m testing a camera. Watch the same cross from two angles and tell me which one shows the runner.",
+                    "Compare the footage",11);
+            return null;
+        }
+
+        public bool Join(AcademyWeek w,AcademyCatalogue catalogue,CityPack pack)
+        {
+            if(w.slot!=slot) return false;
+            var current=new GlasswaterGuide(w,catalogue,pack).encounter;
+            if(current==null || current.area!=area || current.speaker!=speaker || current.session!=session ||
+                !w.Book(slot,session)) return false;
+            w.last=speaker+"   /   "+reply+"   ·   "+w.last;
+            return true;
+        }
     }
 
     // Ambient scenes attached to calendar activities. They never roll a second major invitation.

@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Glasswater weather and chance meetings
+
+Weather uses the existing offer seed, week seed and calendar day. It can change at lunch. It never modifies match physics, activity costs or the random stream for other events. Visual motion uses unscaled display time, stops when the map is disabled, and stays static with reduced motion. Only outdoor views get atmospheric effects.
+
+Chance meetings are optional afternoon activities. Matchdays, recovery gates and local windows take priority. A host or previously met resident can appear in a free district. A resident must be on their free day and outside the quiet period. Existing scheduled evening encounters are unchanged. The map uses a question mark for a discovery and an exclamation mark for scheduled events. Spontaneous meetings stay off the phone inbox.
+
+The preview shows the normal activity and its costs. Confirmation checks the calendar again and books the underlying activity once. Walking away leaves the same meeting available until the slot changes. There is no extra relationship reward, save field or second time charge.
+
 ## Career phone
 
 The phone overlays the current screen. Closing it restores the same view and map position. Opening a destination dismisses the overlay and uses existing career screens, eligibility checks and confirmation steps. The phone is available after signing, outside active matches, lessons, assessments and succession.

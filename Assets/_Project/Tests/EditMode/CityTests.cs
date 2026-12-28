@@ -11,6 +11,68 @@ public class CityTests
     public void Load() => pack = JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [Test]
+    public void GlasswaterWeatherAndChanceMeetingsReplayWithoutReplacingPlans()
+    {
+        var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        Assert.True(w.Shortlist(System.Array.Find(data.nations,n=>n.code=="MAS")));
+        Assert.True(w.Sign(data.nations,"MAS",w.offers[0]));
+        var skies=new HashSet<CityWeather>();
+        int sightings=0;
+        for(int slot=0;slot<84;slot++)
+        {
+            w.slot=slot;
+            var before=JsonUtility.ToJson(w);
+            var guide=new GlasswaterGuide(w,data,pack);
+            skies.Add(guide.weather);
+            var copy=JsonUtility.FromJson<AcademyWeek>(before);
+            var replay=new GlasswaterGuide(copy,data,pack);
+            Assert.AreEqual(guide.weather,replay.weather);
+            Assert.AreEqual(guide.encounter?.speaker,replay.encounter?.speaker);
+            Assert.AreEqual(before,JsonUtility.ToJson(w));
+            if(guide.encounter==null) continue;
+            sightings++;
+            var scene=guide.encounter;
+            Assert.False(w.Matchday);
+            Assert.AreEqual(1,w.Period);
+            Assert.Null(guide.local);
+            Assert.False(guide.visits.Exists(s=>GlasswaterGuide.Locate(s.location)==scene.area));
+            if(guide.outing!=null) Assert.AreNotEqual(GlasswaterGuide.Locate(guide.outing.place),scene.area);
+            var after=copy.Preview(scene.session);
+            Assert.True(scene.Join(copy,data,pack));
+            Assert.AreEqual(slot+1,copy.slot);
+            Assert.AreEqual(after.energy,copy.energy);
+            Assert.AreEqual(after.fatigue,copy.fatigue);
+            Assert.AreEqual(w.credits,copy.credits);
+            Assert.AreEqual(w.city.revision,copy.city.revision);
+            Assert.False(scene.Join(copy,data,pack));
+            w.returnSlot=slot+1;
+            Assert.False(scene.Join(w,data,pack));
+            w.returnSlot=0;
+        }
+        Assert.AreEqual(4,skies.Count);
+        Assert.Greater(sightings,0);
+        w.slot=1;
+        w.offerSeed=872103;
+        Assert.AreEqual(CityWeather.Showers,new GlasswaterGuide(w,data,pack).weather);
+        var friend=System.Array.Find(pack.people,p=>p.id=="sofia");
+        w.city.stories=new[]{new CityStory {person=friend.id,decisions=new[]{Meet},lastNight=1}};
+        Assert.IsNull(new GlasswaterGuide(w,data,pack).encounter?.person);
+        w.slot=22;
+        bool met=false;
+        for(int i=0;i<32;i++)
+        {
+            w.offerSeed++;
+            var guide=new GlasswaterGuide(w,data,pack);
+            if(guide.encounter?.person!=friend) continue;
+            Assert.AreSame(friend,guide.At(District.Cafe));
+            met=true;
+            break;
+        }
+        Assert.True(met);
+    }
+
+    [Test]
     public void LocalWindowsRememberBookingsAndExpireAcrossReloads()
     {
         var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);

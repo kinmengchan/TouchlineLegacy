@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Living Glasswater · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#living-glasswater). Forecasts, outdoor effects, resident portraits and optional chance meetings. Additional landmark art, broader expiry coverage and physical phone accessibility checks remain open.
+
 **Career phone · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#career-phone). Swipe or tap to access live invitations, the weekly schedule, news, club, contacts, wallet, player and city shortcuts. Full offline season, save recovery and accessibility checks remain open.
 
 **City exploration · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#explore-glasswater). Panoramic map, direct interior interactions and a compact guide. Physical gesture and accessibility tests, additional landmark art and wider story expiry coverage remain open.

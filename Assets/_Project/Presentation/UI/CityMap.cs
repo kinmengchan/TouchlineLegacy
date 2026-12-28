@@ -42,6 +42,7 @@ namespace Touchline.Presentation
                 var painting=VenueArt.Scene(area,w.apartment,w.Period);
                 painting.StretchToParentSize();
                 room.Add(painting);
+                if(area==District.Pier) Atmosphere(painting,guide.weather,w.Period,true);
                 body.Add(room);
                 Text("Tap a marker   ·   Swipe to explore   ·   Pull down for city","map-key");
             }
@@ -62,6 +63,16 @@ namespace Touchline.Presentation
                 _=>"Open all day   ·   Rest in a free slot"
             };
             Text(hours,"city-meta");
+            if(guide.At(area) is CityPerson visitor)
+            {
+                var row=new VisualElement();
+                row.AddToClassList("visitor-row");
+                row.Add(CityScreen.Portrait(visitor));
+                row.Add(new Label(visitor.name+"    /    "+visitor.job));
+                body.Add(row);
+            }
+            if(guide.encounter?.area==area)
+                Option("StreetMeet","?   "+guide.encounter.speaker+"   /   Say hello",()=>StreetPreview(guide.encounter,inside),true);
             if(guide.evening?.person is CityPerson person && GlasswaterGuide.Locate(person.place)==area)
             {
                 EveningButton(guide.evening);
@@ -180,6 +191,7 @@ namespace Touchline.Presentation
                 w.Period==0 ? new Color32(255,162,59,25) : new Color32(5,29,54,18);
             tint.style.backgroundColor=sky;
             map.Add(tint);
+            Atmosphere(tint,guide.weather,w.Period);
 
             void Pin(District district,string label,int x,int y)
             {
@@ -191,7 +203,7 @@ namespace Touchline.Presentation
                 map.Add(button);
                 if(guide.Highlight(district) || w.Matchday && district==District.Stadium)
                 {
-                    var marker=new Label("!") {pickingMode=PickingMode.Ignore};
+                    var marker=new Label(guide.encounter?.area==district ? "?" : "!") {pickingMode=PickingMode.Ignore};
                     marker.AddToClassList("map-event");
                     button.Add(marker);
                     if(PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)==0)
@@ -208,7 +220,7 @@ namespace Touchline.Presentation
             Pin(District.Station,"STATION",56,47);
             Pin(District.Home,w.apartment ? "FLAT" : "HOME",33,82);
             Pin(District.Ground,"TRAINING",83,78);
-            Text("!   Event available      ·      Tap a place to explore","map-key");
+            Text("!   Event    ?   Chance meeting    ·    "+Outlook(guide.weather),"map-key");
         }
     }
 }

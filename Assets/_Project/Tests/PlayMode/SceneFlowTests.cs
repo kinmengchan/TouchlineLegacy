@@ -383,6 +383,8 @@ public class SceneFlowTests
         const string key="Touchline.Academy.Offers.v1";
         string prior=PlayerPrefs.GetString(key,"");
         var previous = RenderTexture.active;
+        const string motion="Touchline.Menu.ReduceMotion";
+        int priorMotion=PlayerPrefs.GetInt(motion,-1);
         try
         {
             PlayerPrefs.DeleteKey(key);
@@ -583,6 +585,51 @@ public class SceneFlowTests
             Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("OFF THE PITCH")));
             Submit("ExitAcademy");
+            var rainy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            rainy.slot=1; rainy.offerSeed=872103;
+            PlayerPrefs.SetInt(motion,0);
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(rainy)+"}");
+            Submit("Academy"); Submit("CityMap");
+            string rainSave=PlayerPrefs.GetString(key);
+            yield return new WaitForSecondsRealtime(.5f);
+            Assert.AreEqual("Showers",doc.rootVisualElement.Q<Label>(className:"forecast").text);
+            Assert.NotNull(doc.rootVisualElement.Q("Atmosphere"));
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/GlasswaterRain.png",pixels.EncodeToPNG());
+            Color[] WeatherPixels()
+            {
+                RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+                pixels.Apply();
+                RenderTexture.active=previous;
+                return pixels.GetPixels(100,1080,520,250);
+            }
+            var moving=WeatherPixels();
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.False(moving.SequenceEqual(WeatherPixels()),"Rain did not move");
+            PlayerPrefs.SetInt(motion,1);
+            Submit("CityMap");
+            yield return new WaitForSecondsRealtime(.5f);
+            var still=WeatherPixels();
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.True(still.SequenceEqual(WeatherPixels()),"Reduced motion changed the weather frame");
+            Assert.AreEqual("Showers",doc.rootVisualElement.Q<Label>(className:"forecast").text);
+            PlayerPrefs.SetInt(motion,0);
+            var surprise=new GlasswaterGuide(rainy,pack,JsonUtility.FromJson<CityPack>(
+                Resources.Load<TextAsset>("Glasswater/AfterHours").text)).encounter;
+            Assert.NotNull(surprise);
+            Submit("Visit"+surprise.area); Submit("TouchStreetMeet");
+            yield return new WaitForSecondsRealtime(.4f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/GlasswaterChance.png",pixels.EncodeToPNG());
+            Submit("StreetLeave");
+            Assert.AreEqual(rainSave,PlayerPrefs.GetString(key));
+            Submit("StreetMeet"); Submit("StreetJoin");
+            Assert.AreNotEqual(rainSave,PlayerPrefs.GetString(key));
+            Submit("ExitAcademy");
             life.slot=2;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
             Submit("Academy"); Submit("CityMap"); Submit("CityGuide"); Submit("PinCafe");
@@ -601,7 +648,15 @@ public class SceneFlowTests
             Submit("ExitAcademy");
             life.slot=17; life.played=1; life.lastScored=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
-            Submit("Academy"); Submit("CityMap"); Submit("CityGuide");
+            Submit("Academy"); Submit("CityMap");
+            yield return new WaitForSecondsRealtime(.5f);
+            Assert.NotNull(doc.rootVisualElement.Q<Image>("VisitorPortrait").image);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/GlasswaterVisitor.png",pixels.EncodeToPNG());
+            Submit("CityGuide");
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;
             pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
@@ -727,6 +782,7 @@ public class SceneFlowTests
         finally
         {
             if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            if(priorMotion<0) PlayerPrefs.DeleteKey(motion); else PlayerPrefs.SetInt(motion,priorMotion);
             PlayerPrefs.Save();
             RenderTexture.active = previous;
             panel.targetTexture = before;

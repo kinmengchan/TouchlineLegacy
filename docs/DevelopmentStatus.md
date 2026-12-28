@@ -1,3 +1,42 @@
+# Living Glasswater · 28 December 2026
+
+ART015 partial · [Playtest](Playtest.md#living-glasswater) · [Rain](captures/GlasswaterRain.png) · [Meeting](captures/GlasswaterChance.png) · [Evening visitor](captures/GlasswaterVisitor.png)
+
+The panorama and district guide reflect clear skies, a sea breeze, harbour mist or showers. The phone calendar shares the forecast. Outdoor effects include gulls, moving reflections, mist and rain. Residents appear as portraits at the district and inside the venue. Question marks lead to optional one-slot activity previews. A confirmed meeting uses existing film, recovery or weak-foot training rules. No bonus relationship points, random match effects, save schema changes or real weather services.
+
+Changed Assets/_Project/Simulation/Career/GlasswaterGuide.cs, Presentation/UI/{CityAtmosphere,CityExplore,CityMap,CareerPhone}.cs, CityAtmosphere.cs.meta, Foundation.uss, Tests/{EditMode/CityTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/Glasswater{Rain,Chance,Visitor}.png.
+
+CaptureMenu replay uses Malaysia and the first club offer with seed 872101. Set offerSeed to 872103 at slot 1 for rain and a chance meeting. Slot 17 with the original seed, one match played and one goal shows a scheduled visitor. CityTests checks four weather states over 84 slots, encounter availability, save replay, resident cooldown, duplicate booking and recovery. Python reference before and after, specs, career catalogue and headless sweeps passed. Nonfatal macOS CSSM_ModuleLoad warnings and existing Unity warnings remain.
+
+Unity 6000.7.1f1 compiled and validated. EditMode-73115 passed 298. PlayMode-73590 passed nine with five explicit captures skipped. Capture-73798 passed separately, including a rendered frame comparison with normal and reduced motion.
+
+Android ARM64 development APK v2 signature and SHA-256 verified (929d9f1e9225b235f02c2bf00e5f06ce2489b79d7af15bdbf4d25f412411f9f2). Read-only API 35 emulator, airplane mode, signed in Malaysia. [Rain on the map](captures/LivingAndroid.png) and [phone calendar](captures/LivingCalendar.png) agreed. Tapping the café through the rain opened its interior. No Unity or AndroidRuntime errors logged. These two Android captures are additional evidence. Physical phone performance and iOS remain unverified. Residents use portraits, with no walking character models.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/LivingCityRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/LivingCity-$mode.log
+tail -1 Logs/LivingCity-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/LivingCity-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/LivingCity-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/LivingCityHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/LivingCityHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/LivingCityHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-LivingCity-arm64.apk && cmp Touchline.apk Touchline-Legacy-LivingCity-arm64.apk && shasum -a 256 Touchline-Legacy-LivingCity-arm64.apk | tee Touchline-Legacy-LivingCity-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-LivingCity-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Swipe-up career phone · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#career-phone) · [Home](captures/CareerPhone.png) · [Messages](captures/PhoneMessages.png)

@@ -43,7 +43,10 @@ namespace Touchline.Presentation
                 explorer.Add(label);
             }
             Labelled($"{Days[w.Day].ToUpperInvariant()}   /   {Times[w.Period].ToUpperInvariant()}     ·     {w.credits} CR","city-meta");
-            Labelled("GLASSWATER","city-title");
+            var skyline=new VisualElement();
+            skyline.AddToClassList("skyline"); explorer.Add(skyline);
+            var name=new Label("GLASSWATER"); name.AddToClassList("city-title"); skyline.Add(name);
+            var weather=new Label(Outlook(guide.weather)); weather.AddToClassList("forecast"); skyline.Add(weather);
             var view=new VisualElement {name="CityViewport"};
             view.AddToClassList("city-window");
             explorer.Add(view);
@@ -54,6 +57,7 @@ namespace Touchline.Presentation
                 tintColor=w.Period==2 ? new Color32(154,161,226,255) : w.Period==0 ? new Color32(255,230,193,255) : Color.white};
             image.StretchToParentSize();
             world.Add(image);
+            Atmosphere(image,guide.weather,w.Period);
             int index=Array.FindIndex(stops,s=>s.area==focus);
             float zoom=1;
             Vector2 centre=new(stops[index].x*.01f,.5f);
@@ -91,9 +95,16 @@ namespace Touchline.Presentation
                 bool live=guide.Highlight(area) || w.Matchday && area==District.Stadium;
                 var pin=Marker(world,"Visit"+area,label,stop.x,stop.y,()=>Enter(area));
                 pin.EnableInClassList("live",live);
+                if(guide.At(area) is CityPerson visitor)
+                {
+                    var face=CityScreen.Portrait(visitor);
+                    face.name="VisitorPortrait";
+                    face.AddToClassList("visitor");
+                    pin.Add(face);
+                }
                 if(live)
                 {
-                    var badge=new Label("!") {pickingMode=PickingMode.Ignore};
+                    var badge=new Label(guide.encounter?.area==area ? "?" : "!") {pickingMode=PickingMode.Ignore};
                     badge.AddToClassList("live-dot");
                     pin.Add(badge);
                 }
@@ -107,7 +118,7 @@ namespace Touchline.Presentation
                 for(int i=0;i<stops.Length;i++)
                     if(Mathf.Abs(centre.x*100-stops[i].x)<Mathf.Abs(centre.x*100-stops[index].x)) index=i;
             },null);
-            Labelled("Drag to explore   ·   Pinch to zoom   ·   !  Event","map-key");
+            Labelled("Drag or pinch   ·   !  Event    ?  Chance meeting","map-key");
             var bar=new VisualElement();
             bar.AddToClassList("city-tools");
             explorer.Add(bar);
@@ -150,6 +161,7 @@ namespace Touchline.Presentation
             var talk=("VenueTalk","Talk");
             var meet=("CareerCity","Meet");
             var local=("LocalEvent","Join");
+            var chance=("StreetMeet","Say hi");
             switch(area)
             {
                 case District.Home:
@@ -157,27 +169,27 @@ namespace Touchline.Presentation
                     Spot(77,76,("MapSession0","Rest"),("MapHousing","Rent"));
                     break;
                 case District.Ground:
-                    Spot(25,42,meet,local,("MapClub","Coach"),talk);
+                    Spot(25,42,meet,chance,local,("MapClub","Coach"),talk);
                     Spot(80,70,("MapSession"+Week.Duty,"Train"),("MapLocker","Kit"));
                     break;
                 case District.Stadium:
-                    Spot(52,45,("CareerPlay","Play"),meet,("MapOuting","Visit"),talk);
+                    Spot(52,45,("CareerPlay","Play"),meet,chance,("MapOuting","Visit"),talk);
                     Spot(20,80,("MapLeague","Fixtures"));
                     break;
                 case District.Market:
-                    Spot(79,50,meet,talk);
+                    Spot(79,50,meet,chance,talk);
                     Spot(28,76,("MapShop","Shop"));
                     break;
                 case District.Cafe:
-                    Spot(22,46,meet,talk);
+                    Spot(22,46,meet,chance,talk);
                     Spot(68,74,local,("MapSession12","Dinner"),("MapOuting","Visit"));
                     break;
                 case District.Pier:
-                    Spot(23,71,meet,local,talk);
+                    Spot(23,71,meet,chance,local,talk);
                     Spot(78,72,("MapSession1","Walk"));
                     break;
                 case District.Station:
-                    Spot(26,62,meet,talk);
+                    Spot(26,62,meet,chance,talk);
                     Spot(78,68,("MapOuting","Routes"),("MapTravel","Pass"));
                     break;
             }

@@ -159,7 +159,7 @@ namespace Touchline.Presentation
                 }
                 else if(app=="Calendar")
                 {
-                    Note("This week   /   Local plans depend on availability.");
+                    Note(Outlook(guide.weather)+" now   /   Local plans depend on availability.");
                     for(int day=w.Day;day<7;day++)
                     {
                         var e=LocalEvent.OnDay(day);

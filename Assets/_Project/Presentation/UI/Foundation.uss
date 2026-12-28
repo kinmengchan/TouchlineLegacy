@@ -622,3 +622,12 @@
 .handset .phone-icon { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 7px; }
 .handset .phone-ink { position: absolute; height: 4px; background-color: #051d32; }
 .handset Button.phone-app:active { background-color: #24506a; }
+
+.academy .skyline { flex-direction: row; align-items: center; justify-content: space-between; }
+.academy .skyline .city-title { font-size: 27px; }
+.academy .skyline .forecast { font-size: 13px; color: #91fff2; background-color: #123658; border-radius: 14px; padding: 6px 9px; }
+.academy .landmark .visitor { position: absolute; width: 54px; height: 54px; top: -54px; left: 19px;
+    border-radius: 27px; overflow: hidden; border-width: 3px; border-color: #ebff38; }
+.academy .visitor-row { flex-direction: row; align-items: center; margin-top: 8px; }
+.academy .visitor-row Image { width: 52px; height: 52px; border-radius: 26px; overflow: hidden; margin-right: 12px; }
+.academy .visitor-row Label { flex-shrink: 1; font-size: 16px; color: #fff; -unity-font-style: bold; }
