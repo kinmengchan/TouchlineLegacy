@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Squad life
+
+Open **Phone → Club → Dressing room** after signing. After the first league game, accept the striker’s request, review Combination play and actually book it before the next club fixture. Revisit the room to see the result. On the next shirt dispute, try competing for coach trust instead. Only a club appearance counts for the four-pass challenge. Meet the same player later and train together to settle the rivalry.
+
+Four club appearances and two kept shared sessions can earn the armband when selected with morale at least 50. Accept the offer on Today or in the dressing room. Check the captain’s team talk and miss two squad commitments to test losing the role. The club screen also lists individual ties, your projected minutes and the coach’s focus.
+
+Replay seed 872101, first Malaysia offer, debut 1–0 with five completed passes. CaptureMenu opens the room from Club, saves a training promise, reloads and opens Owen’s original conversation.
+
 ## Transfer sagas
 
 At midseason or season opening, use **Phone → Messages → Manager** or **Contracts → Manager’s office**. Choose to decide later or answer once. The renewal path offers up to three extra weekly credits. A registered renewal earns three coach trust. A permanent departure after promising to stay costs four with the original coach. Check Social after registration and Today when facing a former club.

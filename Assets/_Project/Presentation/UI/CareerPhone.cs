@@ -40,6 +40,8 @@ namespace Touchline.Presentation
         {
             int slot=w.slot;
             var items=new List<(string,string,Action)>();
+            if(w.RoomTopic(catalogue.squadLife)!=SquadTopic.None)
+                items.Add(("Room","DRESSING ROOM    /    "+RoomTitle(w.RoomTopic(catalogue.squadLife)),SquadDesk));
             if(w.RivalLive) items.Add(("Bid",BidDeadline(w),Contracts));
             else if(w.Window && !w.OpenTraining && !w.ManagerAnswered) items.Add(("Manager","MANAGER    /    Your future",ManagerMeeting));
             if(w.InterviewOpen)
@@ -258,6 +260,7 @@ namespace Touchline.Presentation
                     if(!string.IsNullOrEmpty(w.clubNote)) Note(w.clubNote);
                     if(!string.IsNullOrEmpty(w.contractNote)) Note(w.contractNote);
                     if(w.Window && !w.OpenTraining) Card("Offers","Compare offers",()=>Go(Contracts));
+                    Card("Squad","Dressing room   /   Morale "+w.room.morale,()=>Go(SquadDesk));
                     Card("Schedule","Today’s schedule",()=>Go(()=>Draw()));
                     Card("Training","Training ground",()=>Go(()=>OpenMap(District.Ground,true),"CityMap"));
                 }

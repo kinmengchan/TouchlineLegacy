@@ -1094,6 +1094,9 @@ namespace Touchline.Presentation
             if(w.media.promise!=PressAnswer.Pending)
                 Text("On record   /   "+(w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
             TeamFollowUp();
+            if(w.Signed && (w.room.plan!=SquadPlan.None || w.RoomTopic(catalogue.squadLife)==SquadTopic.Armband))
+                Option("TodaySquad",RoomReminder(w),SquadDesk);
+            if(w.Signed && w.room.captain) Text("CAPTAIN    /    "+w.Team(0),"city-tag");
             var guide=new GlasswaterGuide(w,catalogue,cityPack);
             if(string.IsNullOrEmpty(save.fixture) && guide.club is ClubInvitation invite)
                 Option("ClubInvite",invite.speaker+"   /   "+invite.title,()=>ClubVisit(w,slot,invite)).AddToClassList("story-choice");

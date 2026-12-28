@@ -184,7 +184,7 @@ namespace Touchline.Domain
                     renewalWindow=Season+1; renewalPremium+=pledge.renewal;
                 }
             }
-            else trust--;
+            else { trust--; BreakWord(); }
             chapters??=new List<CareerChapter>();
             chapters.Add(new CareerChapter {id=pledgeId,title=pledgeTitle,choice=pledge.choice,
                 club=Team(0),season=Season,round=Round+1,kept=kept,

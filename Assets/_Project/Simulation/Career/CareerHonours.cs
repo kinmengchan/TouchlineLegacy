@@ -141,6 +141,7 @@ namespace Touchline.Domain
             continuity.Remember(PartnerAt(Team(0),year+1),chemistry);
             continuity.Remember(PairKey(Team(0),year+1),pairPractice);
             continuity.Remember(CoachKey(Team(0),year+1),trust);
+            ChangeSquad();
             formerClub=Team(0);
             newManagerYear=0;
             MoveToFirst(Array.IndexOf(roster,loanParent));

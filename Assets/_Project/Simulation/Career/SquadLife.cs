@@ -1,0 +1,120 @@
+using System;
+
+namespace Touchline.Domain
+{
+    public enum SquadTopic { None, Partnership, ShirtRace, Dispute, Armband, TeamTalk }
+    public enum SquadPlan { None, Train, Compete }
+
+    [Serializable]
+    public struct SquadRules
+    {
+        public int friendAt,bondGain,bondLoss,captainGames,captainPromises,captainMisses,passTarget,coachGain;
+        public bool Valid => friendAt>0 && friendAt<=100 && bondGain>0 && bondLoss>0 && captainGames>0 &&
+            captainPromises>0 && captainMisses>0 && passTarget>0 && coachGain>0;
+    }
+
+    [Serializable]
+    public struct SquadRoom
+    {
+        public int version,morale,appearances,kept,misses,answered,shirt,drill;
+        public bool captain,trained;
+        public string member,report;
+        public SquadPlan plan;
+        public SquadRules terms;
+        public bool Valid => version==1 && morale>=0 && morale<=100 && appearances>=0 && kept>=0 && misses>=0 &&
+            answered>=0 && (plan==SquadPlan.None || (plan==SquadPlan.Train || plan==SquadPlan.Compete) &&
+            terms.Valid && !string.IsNullOrEmpty(member) && (shirt==9 || shirt==14 || shirt==6) &&
+            drill>=0 && drill<AcademyWeek.Sessions.Length);
+    }
+
+    public sealed partial class AcademyWeek
+    {
+        // GDD §12 mood rules. These affect conversations, never match decisions.
+        public const int NeutralMood=50,WinMood=2,BrokenWord=4;
+        public SquadRoom room=new() {version=1,morale=NeutralMood};
+        void ChangeSquad() => room=new SquadRoom {version=1,morale=NeutralMood};
+        void BreakWord() => room.morale=Clamp(room.morale-BrokenWord);
+        public string SquadMember(int shirt) => national.country+"/"+LeagueHistory.Member(Team(0),Year,shirt);
+        public int SquadBond(int shirt) => continuity.Recall("bond/"+SquadMember(shirt));
+        public bool SquadRival(int shirt) => continuity.Recall("race/"+SquadMember(shirt))>0;
+
+        public SquadTopic RoomTopic(SquadRules rules)
+        {
+            if(!CanManageLife || Round==0 || room.answered==played || room.plan!=SquadPlan.None ||
+                Resting || ReturnDue || !rules.Valid) return SquadTopic.None;
+            if(!room.captain && !Reserve && room.appearances>=rules.captainGames &&
+                room.kept>=rules.captainPromises && room.morale>=NeutralMood) return SquadTopic.Armband;
+            if(Reserve) return SquadTopic.ShirtRace;
+            if(room.captain && Round%3==0) return SquadTopic.TeamTalk;
+            return (Round%3) switch {1=>SquadTopic.Partnership,2=>SquadTopic.ShirtRace,_=>SquadTopic.Dispute};
+        }
+
+        public static int RoomShirt(SquadTopic topic) => topic==SquadTopic.Partnership ? 9 :
+            topic==SquadTopic.ShirtRace ? 14 : 6;
+        public int RoomDrill(SquadTopic topic) => topic==SquadTopic.Partnership ? 13 :
+            topic==SquadTopic.ShirtRace ? CoachDrill(Team(0),Year) : 3;
+
+        public bool AnswerRoom(int expected,int revision,SquadTopic topic,SquadRules rules,bool together)
+        {
+            if(slot!=expected || lifeRevision!=revision || topic==SquadTopic.None || RoomTopic(rules)!=topic) return false;
+            room.answered=played;
+            lifeRevision++;
+            if(topic==SquadTopic.Armband)
+            {
+                room.captain=together;
+                room.misses=0;
+                room.report=together ? "The coach hands you the armband. The next team talk is yours." :
+                    "You asked the skipper to stay on. The coach will ask again.";
+                return true;
+            }
+            room.terms=rules;
+            room.shirt=RoomShirt(topic);
+            room.member=SquadMember(room.shirt);
+            room.drill=RoomDrill(topic);
+            room.trained=false;
+            room.plan=together ? SquadPlan.Train : SquadPlan.Compete;
+            if(!together) continuity.Remember("race/"+room.member,1);
+            room.report="";
+            return true;
+        }
+
+        void ResolveRoom(FullMatch game,bool bench)
+        {
+            if(game.goals[0]>game.goals[1]) room.morale=Clamp(room.morale+WinMood);
+            if(!bench) room.appearances++;
+            if(room.plan==SquadPlan.None || bench && room.plan==SquadPlan.Compete) return;
+            var r=room.terms;
+            bool shared=room.plan==SquadPlan.Train;
+            bool success=shared ? room.trained : game.completed>=r.passTarget;
+            string bond="bond/"+room.member;
+            string who="No. "+room.shirt;
+            if(success && shared)
+            {
+                room.kept++;
+                continuity.Remember(bond,Clamp(continuity.Recall(bond)+r.bondGain));
+                continuity.Remember("race/"+room.member,0);
+                room.report=who+" stayed after the session to practise with you. Your bond grew.";
+            }
+            else if(success)
+            {
+                trust+=r.coachGain;
+                room.report=$"{game.completed} passes. Coach trust +{r.coachGain}. {who} wants a rematch.";
+            }
+            else
+            {
+                BreakWord();
+                continuity.Remember(bond,Clamp(continuity.Recall(bond)-r.bondLoss));
+                room.report=shared ? who+" waited for you at training." : $"{game.completed} of {r.passTarget} passes. {who} won the challenge.";
+                room.report+=$" Morale −{BrokenWord}.";
+                if(room.captain && ++room.misses>=r.captainMisses)
+                {
+                    room.captain=false;
+                    room.kept=room.misses=0;
+                    room.report+=" The coach takes back the armband.";
+                }
+            }
+            room.plan=SquadPlan.None;
+            room.trained=false;
+        }
+    }
+}

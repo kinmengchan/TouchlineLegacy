@@ -111,7 +111,9 @@ namespace Touchline.Domain
 
         void DressingRoom(FullMatch g,bool bench)
         {
-            if(!Signed || Season!=1) return;
+            if(!Signed) return;
+            ResolveRoom(g,bench);
+            if(Season!=1) return;
             var previous=LatestTalk;
             if(previous!=null && !previous.Answered) talks.RemoveAt(talks.Count-1);
             if(previous!=null && previous.Answered && !previous.Resolved && previous.deadline==played+1)
@@ -119,6 +121,7 @@ namespace Touchline.Domain
                 bool race=previous.person=="malik" && previous.choice==2;
                 bool earned=previous.choice==1 ? previous.trained : !bench && (race ? g.scored>0 : g.completed>=3);
                 previous.kept=earned;
+                if(!earned && (!bench || previous.choice==1)) BreakWord();
                 if(earned)
                 {
                     if(previous.person=="owen" || race) trust++;

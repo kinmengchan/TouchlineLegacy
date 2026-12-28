@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Squad life · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#squad-life). Recurring squad conversations, training disputes, club-specific captaincy, friendship, rivalries and morale. Broader accessibility and long-term tuning remain open.
+
 **Transfer sagas · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#transfer-sagas). Optional manager meeting, loyalty choice, timed competing bid, registration checks and supporter memories. Full career accessibility and long-term tuning remain open.
 
 **Personal agent · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personal-agent). Agent advice, one club counter per window, persistent professional trust and optional higher sponsor targets. The wider ticket and long-term tuning remain open.

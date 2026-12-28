@@ -20,6 +20,7 @@ namespace Touchline.Domain
         public LifeEvent[] lifeEvents;
         public MediaRules media;
         public LifestyleRules lifestyle;
+        public SquadRules squadLife;
     }
 
     public sealed partial class AcademyWeek

@@ -733,7 +733,13 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/FanFeed.png",pixels.EncodeToPNG());
-            Submit("PhoneClose"); Submit("TeamTalk");
+            Submit("PhoneClose"); Submit("OpenPhone"); Submit("PhoneClub"); Submit("PhoneSquad");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/SquadLife.png",pixels.EncodeToPNG());
+            Submit("RoomTogether"); Submit("ExitAcademy"); Submit("Academy");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("TodaySquad"));
+            Submit("TeamTalk");
             for(int frame=0;frame<10;frame++) yield return null;
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;

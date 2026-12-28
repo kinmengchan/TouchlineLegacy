@@ -45,6 +45,8 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            if(room.version==0) ChangeSquad();
+            if(!room.Valid || room.answered>played) return false;
             if(lifestyle.version==0) lifestyle=new Lifestyle {version=1};
             if(!lifestyle.Valid) return false;
             if(agent.version==0) agent=new PersonalAgent {version=1};
@@ -122,6 +124,7 @@ namespace Touchline.Domain
             MissInvitations();
             TrackBooking(id);
             RecordTeamTraining(id);
+            if(room.plan==SquadPlan.Train && room.drill==id) room.trained=true;
             foreach(var t in callbacks)
                 if(!t.Resolved && t.drill==id) t.trained=true;
             TrainForSelection(id);
@@ -167,6 +170,7 @@ namespace Touchline.Domain
             repeated=0; recovered=trained=false;
             if(Day==0)
             {
+                room.morale+=Math.Sign(NeutralMood-room.morale);
                 if(lifestyle.bookedWeek!=0)
                 {
                     last+="   /   "+lifestyle.agreement.name+" expired unpaid";

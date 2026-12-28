@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Club dressing room
+
+Keep the original first-season cast and conversations. The recurring club thread uses the roster member’s country, club and intake year, so replacing a teammate changes the relationship. Friendship and competitive rivalry are independent. Record confirmed relationship changes only at a club result. Training previews copy the pending plan by value.
+
+GDD §12 gives morale a neutral value of 50, +2 per club win, −4 per broken commitment and a weekly step back towards neutral. Use it for dialogue and leadership readiness. It has no direct effect on match ratings, receiver ranking or coach selection weights. A voluntary passing challenge can earn coach trust. Captaincy is a career role with team talks and accountability. A change of club starts a fresh leadership record. Keep tuning in data/squadLife.json.
+
 ## Transfer window conversations
 
 An optional conversation at midseason or season opening can improve renewal terms or open a fourth offer. Use a stable club, season and round hash to select a different current-division bidder. The existing offers and playable match RNG stay intact. Count calendar slots, including time advanced by skipping, with a hard stop at the next domestic kickoff. A signed pre-contract keeps the agreed terms after the bid deadline. The original wage and division checks still govern registration.

@@ -13,6 +13,112 @@ public class CareerHonoursTests
         Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
         return w;
     }
+    static void RoomMatch(AcademyWeek w,int passes=0,bool win=false)
+    {
+        w.slot=w.played*21+16;
+        var g=w.Kickoff(true);
+        g.finished=true;
+        g.completed=g.userPasses=passes;
+        if(win) g.goals[0]=1;
+        Assert.True(w.Complete(g));
+    }
+
+    [Test]
+    public void RoomPreviewCannotFulfilPromisesAndWeeklyMoodReturnsTowardNeutral()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var r=pack.squadLife;
+        w.room=default;
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(50,w.room.morale);
+        RoomMatch(w,win:true);
+        Assert.AreEqual(52,w.room.morale);
+        Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,SquadTopic.Partnership,r,true));
+        Assert.False(w.AnswerRoom(w.slot,w.lifeRevision,SquadTopic.Partnership,r,false));
+        w.slot=20;
+        Assert.True(w.Book(w.slot,0));
+        Assert.AreEqual(51,w.room.morale);
+        w.slot=22;
+        Assert.True(w.Preview(13).room.trained);
+        Assert.False(w.room.trained);
+        RoomMatch(w);
+        Assert.AreEqual(47,w.room.morale);
+        Assert.Zero(w.SquadBond(9));
+        w.slot=41;
+        Assert.True(w.Book(w.slot,0));
+        Assert.AreEqual(48,w.room.morale);
+    }
+
+    [Test]
+    public void ShirtChallengeWaitsOnBenchAndCanBecomeFriendship()
+    {
+        var pack=Pack();
+        var r=pack.squadLife;
+        var w=Sign(pack);
+        w.played=2; w.slot=43;
+        Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,SquadTopic.ShirtRace,r,false));
+        Assert.True(w.SquadRival(14));
+        w.reviewed=true; w.selectionMinutes=0; w.slot=58;
+        Assert.True(w.WatchFromBench(w.slot,pack.nations));
+        Assert.AreEqual(SquadPlan.Compete,w.room.plan);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.selectionMinutes=60;
+        int trust=w.trust;
+        RoomMatch(w,r.passTarget);
+        Assert.AreEqual(trust+r.coachGain,w.trust);
+        Assert.AreEqual(SquadPlan.None,w.room.plan);
+        foreach(int round in new[]{5,8})
+        {
+            w.played=round; w.slot=round*21+1;
+            w.energy=100; w.fatigue=0;
+            Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,SquadTopic.ShirtRace,r,true));
+            Assert.True(w.Book(w.slot,w.room.drill));
+            RoomMatch(w);
+            Assert.False(w.SquadRival(14));
+        }
+        Assert.GreaterOrEqual(w.SquadBond(14),r.friendAt);
+        string member=w.SquadMember(14);
+        while(w.SquadMember(14)==member) w.seasonsDone++;
+        Assert.Zero(w.SquadBond(14));
+    }
+
+    [Test]
+    public void CaptaincyEarnedThroughTrainingCanBeLostAndDoesNotFollowATransfer()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var r=pack.squadLife;
+        for(int round=1;round<=4;round++)
+        {
+            RoomMatch(w);
+            if(round>2) continue;
+            w.slot=round*21+1; w.energy=100; w.fatigue=0;
+            Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,w.RoomTopic(r),r,true));
+            Assert.True(w.Book(w.slot,w.room.drill));
+        }
+        w.reviewed=false;
+        Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,SquadTopic.Armband,r,true));
+        Assert.True(w.room.captain);
+        var copy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(copy.Upgrade());
+        Assert.True(copy.room.captain);
+        copy.played=copy.pastGames=copy.SeasonGames; copy.seasonsDone++;
+        Assert.True(copy.AcceptDeal(copy.Season,1));
+        Assert.False(copy.room.captain);
+        Assert.Zero(copy.room.appearances);
+        RoomMatch(w);
+        for(int i=0;i<r.captainMisses;i++)
+        {
+            if(i==1) Assert.AreEqual(SquadTopic.TeamTalk,w.RoomTopic(r));
+            Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,w.RoomTopic(r),r,true));
+            RoomMatch(w);
+        }
+        Assert.False(w.room.captain);
+        StringAssert.Contains("armband",w.room.report);
+    }
+
     [Test]
     public void CompetingOfferExpiresWithoutRemovingTheOriginalRoutes()
     {

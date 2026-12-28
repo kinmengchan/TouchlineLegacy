@@ -1,3 +1,39 @@
+# Squad life · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#squad-life) · [Dressing room](captures/SquadLife.png)
+
+Phone → Club opens a recurring dressing room. Messages surfaces invitations after league games and Today tracks commitments. No. 9, No. 14 and No. 6 are identified by their academy intake. The original named cast still has its own conversations. The rules in data/squadLife.json are prototype tuning. Four appearances and two shared sessions qualify a selected player at neutral or higher morale for captaincy. Two missed squad commitments while captain cost the role. Captaincy affects career conversations and accountability. No new 3D armband, AI targeting changes or guaranteed playing time.
+
+Changed Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,CareerHonours,CareerMoments,ClubSelection,DressingRoom,SquadLife}.cs, Presentation/UI/{AcademyHub,CareerPhone,SquadRoomScreen}.cs, Foundation.uss, new .meta files, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, Art/Resources/Glasswater/Career.json, data/squadLife.json, scripts/career_data.py, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Seed 872101, first Malaysia offer, 1–0 debut and five passes. Unity 6000.7.1f1 compilation and 326 EditMode tests passed. Python reference, specification and catalogue checks and .NET regression sweeps passed. Shot results matched baseline. PlayMode passed 9 with 5 explicit skips. CaptureMenu passed separately with a saved No. 9 promise and Owen conversation. Validation and ARM64 build passed, including APK v2 and SHA-256 checks. The [Android 15 emulator](captures/SquadLifeAndroid.png) reached Phone → Club → Dressing room offline, showing 50 morale and the captaincy criteria for a fresh career, with no filtered Unity or AndroidRuntime errors. Captaincy progression was exercised in EditMode. Physical devices, iOS and long-term relationship balance remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/SquadLifeRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/SquadLife-$mode.log
+tail -1 Logs/SquadLife-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/SquadLife-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/SquadLife-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/SquadLifeHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/SquadLifeHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/SquadLifeHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-SquadLife-arm64.apk && cmp Touchline.apk Touchline-Legacy-SquadLife-arm64.apk && shasum -a 256 Touchline-Legacy-SquadLife-arm64.apk | tee Touchline-Legacy-SquadLife-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-SquadLife-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Transfer sagas · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#transfer-sagas) · [Manager](captures/ManagerMeeting.png) · [Competing offer](captures/RivalBid.png)
