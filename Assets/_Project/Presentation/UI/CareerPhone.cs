@@ -115,7 +115,21 @@ namespace Touchline.Presentation
             var list=new ScrollView {verticalScrollerVisibility=ScrollerVisibility.Hidden};
             frame.Add(list);
             var content=list.contentContainer;
-            back.clicked+=()=>Show("Home");
+            string current="Home",source="Home";
+            FeedItem selected=default;
+            Vector2 returnPosition=Vector2.zero;
+            void Discuss(FeedItem item)
+            {
+                selected=item;
+                source=current;
+                returnPosition=list.scrollOffset;
+                Show("Discussion");
+            }
+            back.clicked+=()=>{
+                if(current!="Discussion") { Show("Home"); return; }
+                Show(source);
+                list.schedule.Execute(()=>{if(current==source) list.scrollOffset=returnPosition;});
+            };
             void Note(string text,string style="phone-copy")
             {
                 var label=new Label(text);
@@ -130,10 +144,12 @@ namespace Touchline.Presentation
             }
             void Show(string app)
             {
+                current=app;
+                back.text=app=="Discussion" ? "‹    "+source.ToUpperInvariant() : "‹    HOME";
                 content.Clear(); list.scrollOffset=Vector2.zero;
                 back.style.visibility=app=="Home" ? Visibility.Hidden : Visibility.Visible;
                 Note($"SEASON {w.Season:00}    /    WEEK {w.Week:00}    ·    {Times[w.Period].ToUpperInvariant()}","phone-meta");
-                Note(app=="Home" ? Days[w.Day] : app,"phone-title");
+                Note(app=="Home" ? Days[w.Day] : app=="Circle" ? "Social" : app,"phone-title");
                 if(app=="Home")
                 {
                     if(inbox.Count>0)
@@ -189,43 +205,35 @@ namespace Touchline.Presentation
                     }
                     Card("Fixtures","All league fixtures   ›",()=>Go(League,"Table"));
                 }
-                else if(app=="Social")
+                else if(app=="Discussion")
                 {
-                    Note($"THE TERRACE    /    REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}","phone-meta");
-                    if(!string.IsNullOrEmpty(w.saga.news)) Note(w.saga.news);
-                    if(!string.IsNullOrEmpty(w.lifestyle.sponsor.news)) Note(w.lifestyle.sponsor.news);
-                    if(!string.IsNullOrEmpty(w.lifestyle.news)) Note(w.lifestyle.news);
-                    if(w.InterviewOpen) Card("Press","Live microphone   /   Take the interview",()=>Go(PressRoom));
-                    if(w.media.Latest==null)
-                        Note("@RailEnd    /    First game coming up. Who’s going to link up with No. 7?");
-                    foreach(var report in w.media.reports)
+                    SocialPost(content,selected,false,null,0);
+                    if(w.InterviewOpen && selected.match==w.media.Latest)
+                        Card("Press","Take the interview",()=>Go(PressRoom));
+                }
+                else if(app=="Social" || app=="Circle")
+                {
+                    bool circle=app=="Circle";
+                    SocialTabs(content,circle,Show);
+                    Note(circle ? "PRIVATE    /    Only you can see these messages" :
+                        $"REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}","phone-meta");
+                    if(!circle && w.InterviewOpen) Card("Press","Live microphone   /   Take the interview",()=>Go(PressRoom));
+                    var posts=w.PhoneFeed(circle);
+                    int index=0;
+                    foreach(var post in posts) SocialPost(content,post,circle,()=>Discuss(post),index++);
+                    if(!circle)
                     {
-                        Note(report.score,"phone-meta");
-                        if(!string.IsNullOrEmpty(report.outcome))
-                            Note("@BackPage    /    "+report.outcome+$"    ·    Media {report.change:+0;-0;0}");
-                        Note((report.slot/21%2==0 ? "@RailEnd" : "@AwayCoach")+"    /    "+report.Fan);
-                        Note("@RowSeven    /    "+report.Reaction);
-                        if(!string.IsNullOrEmpty(report.quote))
-                        {
-                            Note("YOU    /    “"+report.quote+"”","phone-quote");
-                            Note(report.answer==PressAnswer.Score ?
-                                "@RailEnd    /    I’m saving this. We’ll be watching the scoreboard." :
-                                "@TouchlineChat    /    Good. Get the midfield involved.");
-                        }
+                        if(!string.IsNullOrEmpty(w.saga.news) && !w.media.stories.Exists(b=>b.topic==FeedTopic.Transfer)) Note(w.saga.news);
+                        if(!string.IsNullOrEmpty(w.lifestyle.sponsor.news)) Note(w.lifestyle.sponsor.news);
+                        if(!string.IsNullOrEmpty(w.lifestyle.news)) Note(w.lifestyle.news);
                     }
                 }
                 else if(app=="News")
                 {
-                    Note("THE GLASSWATER POST","paper-name");
-                    if(w.media.Latest is MatchReport lead)
-                    {
-                        Note(lead.Headline,"paper-lead");
-                        Note(lead.year+"   /   "+lead.competition+"\n"+lead.score,"paper-score");
-                        if(!string.IsNullOrEmpty(lead.outcome)) Note(lead.outcome);
-                        if(!string.IsNullOrEmpty(lead.quote)) Note("No. 7 on record   /   “"+lead.quote+"”");
-                        if(w.InterviewOpen) Card("Reporter","Speak to the press   ›",()=>Go(PressRoom));
-                    }
-                    else Note(w.Team(0)+" prepare for "+ClubName(w.Opponent),"paper-lead");
+                    var posts=w.PhoneFeed(false);
+                    FrontPage(content,posts[0]);
+                    if(w.InterviewOpen) Card("Reporter","Speak to the press   ›",()=>Go(PressRoom));
+                    Card("Discuss","Read the reactions   ›",()=>Discuss(posts[0]));
                     if(w.Reserved)
                         Note("AGREEMENT    /    "+w.pendingDeal.club+" for next season, subject to registration.");
                     else
@@ -252,11 +260,11 @@ namespace Touchline.Presentation
                     if(!string.IsNullOrEmpty(w.lastSeason)) Note(w.lastSeason);
                     if(!string.IsNullOrEmpty(w.national.verdict)) Note(w.national.verdict);
                     Card("World",w.national.Title+"   /   World football",()=>Go(World,"WorldFootball"));
-                    for(int i=1;i<w.media.reports.Count;i++)
+                    if(posts.Count>1) Note("MORE FROM THE POST","phone-meta");
+                    for(int i=1;i<posts.Count;i++)
                     {
-                        var report=w.media.reports[i];
-                        Note(report.year+"   /   "+report.competition,"phone-meta");
-                        Note(report.Headline+"\n"+report.score);
+                        var entry=posts[i];
+                        Card("Article"+i,entry.Year+"   /   "+entry.Section+"\n"+entry.Title,()=>Discuss(entry));
                     }
                 }
                 else if(app=="Club")

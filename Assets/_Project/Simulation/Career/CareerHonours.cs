@@ -233,6 +233,15 @@ namespace Touchline.Domain
             campaign.Vote(this,nations);
             honours??=new List<SeasonRecord>();
             honours.Add(campaign);
+            if(won || campaign.rank==1 || campaign.risingStar)
+                media.Publish(FeedTopic.Honours,slot,campaign.year,
+                    campaign.rank==1 ? "No. 7 wins the Golden Meridian" : won ? campaign.club+" win the league" :
+                        "Rising star at "+campaign.club,
+                    $"{campaign.club}   /   {campaign.games} games   ·   {campaign.goals} goals"+
+                        (won ? "   ·   League champions" : ""),
+                    campaign.rank==1 ? "Best in the world. And we saw the beginning." :
+                        won ? "I’m keeping the ticket from the title season." : "Remember the name. Plenty more to come.",
+                    "adi","I’ve saved the back page. You’ll want a copy of this one.");
             leagueRemainder=null;
             campaign=new SeasonRecord();
         }

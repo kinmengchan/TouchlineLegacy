@@ -657,3 +657,19 @@
 .academy .today-nav { flex-direction: row; background-color: #10304b; padding: 0 6px 6px; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
 .academy .today-nav Button { width: 48px; margin: 2px 3px; font-size: 25px; padding: 4px; }
 .academy .today-nav Button.active { flex-grow: 1; font-size: 16px; }
+
+.handset .post-cover { height: 133px; justify-content: flex-end; border-top-left-radius: 13px; border-top-right-radius: 13px; overflow: hidden; }
+.handset .feed-tabs { flex-direction: row; margin: 0 0 6px; }
+.handset .feed-tabs Button { flex-grow: 1; flex-basis: 0; font-size: 13px; margin: 0 2px; padding: 5px; border-radius: 12px; }
+.handset .feed-tabs Button.active { background-color: #eaff32; color: #061c31; }
+.handset .feed-post { background-color: rgba(4,20,40,.97); border-radius: 15px; padding: 14px; margin: 7px 0; }
+.handset .feed-tag { font-size: 13px; color: #6ef5df; -unity-font-style: bold; margin: 0; }
+.handset .feed-title { font-size: 21px; color: white; -unity-font-style: bold-and-italic; margin: 6px 0; }
+.handset .feed-voice { flex-direction: row; border-top-width: 1px; border-top-color: #23425e; margin-top: 11px; padding-top: 12px; }
+.handset .feed-copy { flex-grow: 1; flex-basis: 0; }
+.handset .feed-author { color: #88f9dd; font-size: 14px; -unity-font-style: bold; margin: 0 0 3px; }
+.handset .feed-line { font-size: 15px; color: #e4f3ff; margin: 0; white-space: normal; }
+.handset .feed-face { width: 52px; height: 65px; border-radius: 10px; margin-right: 10px; overflow: hidden; }
+.handset .feed-icon { width: 38px; height: 38px; border-radius: 19px; background-color: #eaff32; color: #03152a; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; margin: 0 10px 0 0; }
+.handset .feed-icon.supporter { background-color: #ffac94; }
+.handset Button.feed-link { color: #85ffe6; background-color: #13395a; margin: 12px 0 0; font-size: 14px; }

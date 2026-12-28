@@ -91,6 +91,15 @@ namespace Touchline.Domain
                 else continuity.Remember(saga.coachKey,continuity.Recall(saga.coachKey)+change);
             }
             if(!deal.loan) continuity.Remember(TerraceKey(home),leaving ? (promised ? -2 : -1) : 1);
+            media.Publish(FeedTopic.Transfer,slot,year,
+                deal.loan ? deal.club+" take No. 7 on loan" : leaving ? deal.club+" sign No. 7" : home+" keep No. 7",
+                deal.loan ? "Loan confirmed from "+home : !leaving ? "Renewal confirmed at "+home :
+                    home+" → "+deal.club+(promised ? "   ·   A promise to stay, broken." : "   ·   Registration confirmed."),
+                promised && leaving ? "I believed you when you said you’d stay. What do I do with this scarf now?" :
+                    deal.loan ? "Get some minutes. We’ll be watching." : leaving ? "Hope the away end gives you a good send-off." :
+                    "Finally! I can order the new shirt.",
+                "malik",leaving || deal.loan ? "Different badge, same race. See you on the pitch." :
+                    "So you’re staying. I’ll save you a lane at training.");
             saga.news=home+"   /   "+(deal.loan ? $"“Get minutes at {deal.club}. We’ll see you back here.”" :
                 !leaving ? "“No. 7 stays! That’s a shirt worth keeping.”" :
                 promised ? $"“You said you’d stay. Now you’re signing for {deal.club}?”" :

@@ -15,7 +15,7 @@ namespace Touchline.Domain
     public sealed class MatchReport
     {
         public int slot,year,goals,passes,result,change;
-        public bool bench,away,shootout;
+        public bool bench,away,shootout,rivalry;
         public string competition,club,rival,score,outcome,quote,sponsorUpdate;
         public PressAnswer answer;
         public string Headline => bench ? club+" leave No. 7 on the bench" :
@@ -48,15 +48,16 @@ namespace Touchline.Domain
     }
 
     [Serializable]
-    public sealed class FootballMedia
+    public sealed partial class FootballMedia
     {
-        public int version=1,reputation;
+        public int version=2,reputation;
         public List<MatchReport> reports=new();
         public PressAnswer promise;
         public int target,reward,penalty,limit;
         public MatchReport Latest => reports.Count==0 ? null : reports[0];
 
-        internal bool Valid => version==1 && reports!=null && reports.Count<=6 &&
+        internal bool Valid => version==2 && stories!=null && stories.Count<=StoryLimit &&
+            stories.TrueForAll(b=>b!=null && b.Valid) && reports!=null && reports.Count<=6 &&
             reports.TrueForAll(r=>r!=null && r.slot>=0 && r.answer>=PressAnswer.Pending && r.answer<=PressAnswer.Score) &&
             limit>=0 && reputation>=-limit && reputation<=limit &&
             (promise==PressAnswer.Pending || (promise==PressAnswer.Create || promise==PressAnswer.Score) &&
@@ -70,7 +71,7 @@ namespace Touchline.Domain
             string rival=cup ? w.national.Rival : w.Team(w.Opponent);
             int a=g.goals[0], b=g.goals[1];
             var report=new MatchReport {
-                slot=w.slot,year=w.Year,club=club,rival=rival,bench=bench,away=!cup && w.Away,shootout=cup && g.penalties,
+                rivalry=w.city.Find("malik").teamRival,slot=w.slot,year=w.Year,club=club,rival=rival,bench=bench,away=!cup && w.Away,shootout=cup && g.penalties,
                 competition=cup ? w.national.Title+" · "+w.national.Stage : $"D{w.division+1} · Round {w.Round+1}",
                 goals=bench ? 0 : g.scored,passes=bench ? 0 : g.completed,
                 score=!cup && w.Away ? $"{rival}   {b}–{a}   {club}" : $"{club}   {a}–{b}   {rival}",

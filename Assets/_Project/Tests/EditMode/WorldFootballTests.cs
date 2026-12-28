@@ -22,6 +22,83 @@ public class WorldFootballTests
         return w;
     }
 
+    [Test]
+    public void FeedPreservesOldReportsAndKeepsFamilyPrivateAcrossReloads()
+    {
+        var w=SignedPlayer("MAS");
+        Assert.AreEqual(FeedTopic.Preview,w.PhoneFeed(false).Single().story.topic);
+        Assert.AreEqual("owen",w.PhoneFeed(true).Single().Contact);
+        Assert.IsEmpty(w.media.stories);
+        w.slot=16;
+        w.city.TeamConnection("malik",true);
+        var game=w.Kickoff(true);
+        game.finished=true;
+        game.scored=game.goals[0]=2;
+        Assert.True(w.Complete(game,nations));
+        string headline=w.media.Latest.Headline;
+        w.city.Find("malik").teamRival=false;
+        Assert.AreEqual("malik",w.PhoneFeed(true).Single().Contact);
+        w.media.version=1;
+        w.media.stories=null;
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(2,w.media.version);
+        Assert.AreEqual(headline,w.media.Feed(false).Single().Title);
+        w.seasonsDone=2;
+        w.slot=23;
+        Assert.True(w.PlanFamily(w.slot,true));
+        Assert.False(w.PlanFamily(w.slot,true));
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        string before=JsonUtility.ToJson(w);
+        Assert.AreEqual(1,w.media.Feed(false).Count);
+        var circle=w.media.Feed(true);
+        Assert.AreEqual(2,circle.Count);
+        Assert.AreEqual(FeedTopic.Family,circle[0].story.topic);
+        Assert.AreEqual(headline,circle[1].Title);
+        Assert.AreEqual("malik",circle[1].Contact);
+        Assert.AreEqual(before,JsonUtility.ToJson(w));
+        w.media.version=3;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void FeedKeepsConfirmedTransferAndBoundedChronology()
+    {
+        var w=SignedPlayer("ENG");
+        w.played=w.pastGames=w.SeasonGames;
+        w.seasonsDone=1;
+        w.slot=w.played*21+15;
+        var club=w.Team(0);
+        Assert.True(w.AcceptDeal(w.Season,1));
+        var item=w.media.Feed(false).First();
+        StringAssert.Contains(w.Team(0),item.Title);
+        StringAssert.Contains(club,item.Detail);
+        Assert.False(w.AcceptDeal(w.Season,1));
+        Assert.AreEqual(1,w.media.stories.Count);
+        for(int i=0;i<14;i++)
+        {
+            w.slot=w.played*21+16;
+            w.energy=100; w.fatigue=0;
+            var match=w.Kickoff(true);
+            match.finished=true;
+            w.pledgeId="arc.press";
+            w.pledgeTitle="The cut interview";
+            w.pledge=new Commitment {choice="Review",target=1,stat="passes",kept="Clip aired"};
+            match.completed=2;
+            Assert.True(w.Complete(match,nations));
+        }
+        Assert.AreEqual(12,w.media.stories.Count);
+        Assert.AreEqual(6,w.media.reports.Count);
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        var posts=w.media.Feed(false);
+        Assert.AreEqual(18,posts.Count);
+        Assert.AreEqual("The cut interview   /   No. 7 delivers",posts[0].Title);
+        Assert.AreEqual(w.media.Latest,posts[1].match);
+        CollectionAssert.AreEqual(posts.Select(x=>x.Slot).OrderByDescending(x=>x),posts.Select(x=>x.Slot));
+    }
+
     [TestCase(PressAnswer.Score,1,0)]
     [TestCase(PressAnswer.Score,0,0)]
     [TestCase(PressAnswer.Create,0,3)]
@@ -426,7 +503,12 @@ public class WorldFootballTests
         for(int i=0;i<30000 && !g.finished;i++) g.Step();
         Assert.True(g.finished);
         Assert.AreNotEqual(g.penGoals[0],g.penGoals[1]);
+        string stage=w.national.Stage;
         Assert.True(w.Complete(g));
         Assert.AreEqual(1,w.national.caps);
+        var debut=w.media.Feed(false).First();
+        Assert.AreEqual(FeedTopic.International,debut.story.topic);
+        StringAssert.Contains(stage,debut.Detail);
+        StringAssert.Contains(w.national.lastScore,debut.Detail);
     }
 }

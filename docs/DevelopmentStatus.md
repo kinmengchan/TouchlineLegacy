@@ -1,3 +1,58 @@
+# Football feed · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#football-feed) · [Front page](captures/FeedNews.png) · [The Terrace](captures/FeedTerrace.png) · [Discussion](captures/FeedDiscussion.png) · [Inner Circle](captures/FeedCircle.png)
+
+The phone opens with a preview of the next fixture, then builds a timeline of six reports and twelve other events. Private messages cover family and dressing-room events as well as personal responses to football news. All reactions are local scripted dialogue. Reading them is free. Public statements still use the existing interview and reputation rules. Old reports without a stored rivalry use Adi’s voice. Prior milestones are not inferred.
+
+Changed Assets/_Project/Presentation/UI/{CareerPhone.cs,PhoneFeed.cs and its .meta,Foundation.uss}, Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,CareerHonours,CareerMoments,FootballFeed,FootballMedia,SquadLife,TransferSaga}.cs and FootballFeed.cs.meta, Assets/_Project/Tests/{EditMode/WorldFootballTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and captures above.
+
+Seed 872101, Malaysia first offer. Controlled 1–0 club debut, five completed passes, then the Create interview. Four international regressions exposed a dependency on a club report for unsigned players. Capture competition and stage before resolving the national draw. Added shootout, save migration, privacy, navigation, transfer and bounded history checks. Python and headless regressions passed. Unity compilation, 341 EditMode and nine standard PlayMode tests passed. Five explicit captures are excluded from the standard run. Capture ran separately. Earlier captures had intermittent Editor glyph distortion. Root cause remains unresolved.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/FootballFeedRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/FootballFeed-$mode.log
+tail -1 Logs/FootballFeed-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/FootballFeed-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/FootballFeed-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/FootballFeedHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/FootballFeedHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/FootballFeedHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FootballFeed-arm64.apk && cmp Touchline.apk Touchline-Legacy-FootballFeed-arm64.apk && shasum -a 256 Touchline-Legacy-FootballFeed-arm64.apk | tee Touchline-Legacy-FootballFeed-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FootballFeed-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+Repeated Unity capture and visually verified the four screenshots. Android ARM64 build passed SHA-256 and APK v2 verification. Fresh first Malaysia offer, offline API 35 emulator, 1080×2400. Verified [News](captures/FeedAndroid.png), [Discussion](captures/FeedAndroidThread.png), back navigation and [Inner Circle](captures/FeedAndroidCircle.png). No Unity or AndroidRuntime errors in the filtered log. Post-match flow tested in Unity. Full Android career, physical devices and iOS remain unverified.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FootballFeed-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-FootballFeed-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 10
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 510 2140 510 1370 400; sleep 1'; device shell 'input swipe 860 902 860 902 350; sleep 1.5'
+for point in "437 1550" "174 114" "174 114" "549 1445" "777 610"; do device shell input swipe $point $point 350; sleep 1.5; done
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Career stories across seasons · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#career-stories) · [The empty chair](captures/EmptyChair.png) · [A second place setting](captures/SecondPlace.png)

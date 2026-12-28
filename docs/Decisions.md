@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Offline football coverage
+
+News and the Terrace read a single timeline. Keep the existing six match reports, including interviews, and a separate bounded list of twelve milestone bulletins. Merge by calendar slot, showing later events in the same slot first. Match reports remember whether Malik was a rival when the match happened. Rumours and provisional agreements stay separate from registration announcements. Competition and stage are captured before a knockout draw advances.
+
+FootballMedia v2 upgrades v1 reports without inventing historical milestones. Older reports lack rivalry snapshots and use the teammate voice. Family and dressing-room posts are restricted to Inner Circle. Public stories carry a separate personal reply visible only there. Browsing does not advance the clock, change reputation, post externally or require a network connection.
+
 ## Career stories across seasons
 
 Store the first qualifying incident of each kind in CareerCrises v1, a value type so calendar previews cannot commit events. Old saves begin empty and new incidents populate the history. A successor starts a fresh set. Keep the original 21 turning points intact. Merge the separate careerArcs catalogue into the same offer pool for live play. Apply existing priority, seeded ties, deferral, availability, cooldown and two-league-game rules.

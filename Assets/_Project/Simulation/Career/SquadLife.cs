@@ -62,6 +62,8 @@ namespace Touchline.Domain
             if(topic==SquadTopic.Armband)
             {
                 room.captain=together;
+                if(together) media.Publish(FeedTopic.Honours,slot,Year,"No. 7 takes the armband",
+                    Team(0)+" name a new captain.","Lead us out, skipper!","adi","First team talk is yours. I’ve got your back.");
                 room.misses=0;
                 room.report=together ? "The coach hands you the armband. The next team talk is yours." :
                     "You asked the skipper to stay on. The coach will ask again.";

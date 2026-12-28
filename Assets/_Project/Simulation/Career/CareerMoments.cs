@@ -252,6 +252,7 @@ namespace Touchline.Domain
                 club=Team(0),season=Season,round=Round+1,kept=kept,
                 outcome=(string.IsNullOrEmpty(pledgeContext) ? "" : pledgeContext+"\n")+
                     (kept ? pledge.kept+"   ·   "+pledge.Reward : pledge.missed+"   ·   −1 trust")});
+            ChapterReaction(kept);
             pledgeContext="";
             // Leave room for routine training, particularly in long divisions.
             nextOffer=played+Math.Max(2,SeasonGames/8);

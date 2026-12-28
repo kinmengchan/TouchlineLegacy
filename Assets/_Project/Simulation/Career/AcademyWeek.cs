@@ -57,7 +57,7 @@ namespace Touchline.Domain
             if(saga.version==0) saga=new TransferSaga {version=1};
             if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
             if(media==null || media.version==0) media=new FootballMedia();
-            if(!media.Valid) return false;
+            if(!media.Upgrade()) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
             if(locals.version!=1) return false;
             if(neighbours.version==0) neighbours=new NeighbourHistory {version=1};
@@ -243,10 +243,17 @@ namespace Touchline.Domain
             if(minutes>=30) sharpness=Clamp(sharpness+6);
             if(International)
             {
+                string competition=national.Title+"   ·   "+national.Stage;
                 int trophies=national.trophies;
                 cupNight=slot/3+1;
                 national.Resolve(g,startYear);
-                if(national.trophies>trophies) campaign.cup=true;
+                bool champion=national.trophies>trophies;
+                if(champion) campaign.cup=true;
+                if(champion || national.caps==1)
+                    media.Publish(FeedTopic.International,slot,Year,champion ? national.country+" lift the trophy" :
+                        "First cap for No. 7",competition+"   /   "+national.lastScore,
+                        champion ? "Every window on our street has a flag!" : "I remember that first club game. Now look where you are.",
+                        "owen",champion ? "Save that medal for a day when you need a reminder." : "That first shirt belongs in a frame.");
                 trained=true;
                 Advance(national.lastScore);
                 return true;

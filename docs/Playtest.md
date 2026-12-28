@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Football feed
+
+Swipe up for the phone. Open **News**, then **Read the reactions**. Back returns to the source feed. Answer a post-match interview, reopen **Social** and check your exact quote on the Terrace. Open **Read discussion** for supporter replies. The following appearance checks your promise. Benched matches keep it pending.
+
+Use **Inner Circle** for personal messages. A teammate or rival reacts to a match, while a coach or friend can react to a milestone. Family arrivals and dressing-room stories stay here. Compare a transfer rumour with the announcement after registration. First caps, international trophies, captaincy and season honours can also make the front page.
+
+Seed 872101, Malaysia first offer, controlled 1–0 debut with five completed passes. [News](captures/FeedNews.png) · [Terrace](captures/FeedTerrace.png) · [Discussion](captures/FeedDiscussion.png) · [Inner Circle](captures/FeedCircle.png).
+
 ## Career stories
 
 After one of these incidents, look for **Read the story** in Today or **Turning point** in the full schedule. Other events, a live commitment or the end of a season can delay it. Passing is free. Accept a route and meet the target by the second league appearance. Bench fixtures and international duty do not count. A miss costs one trust and four squad morale before other match effects. Open the story journal to review the choice and outcome.

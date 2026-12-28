@@ -57,6 +57,8 @@ namespace Touchline.Domain
         {
             if(slot!=expected || Period!=2 || Age<18 || childYear!=0) return false;
             childYear=Year; adopted=adoption;
+            media.Publish(FeedTopic.Family,slot,Year,"A new arrival","Your first child is home.",null,
+                "adi","Congratulations! I can cover the kit run this week. Go get some sleep.");
             Advance(adoption ? "Welcomed an adopted child" : "Welcomed a child");
             return true;
         }
@@ -65,6 +67,8 @@ namespace Touchline.Domain
             if(expected!=slot || revision!=lifeRevision || !CanManageLife || Period!=2 || Age<18 ||
                 childYear==0 || Year<=childYear || homeLife.otherYear!=0) return false;
             homeLife.otherYear=Year;
+            media.Publish(FeedTopic.Family,slot,Year,"Two little shirts","Your family welcomed a second child.",null,
+                "owen","I found a second tiny shirt. This one’s for the new arrival.");
             homeLife.otherAdopted=adoption;
             lifeRevision++;
             Advance(adoption ? "Welcomed a second child through adoption" : "Welcomed a second child");
