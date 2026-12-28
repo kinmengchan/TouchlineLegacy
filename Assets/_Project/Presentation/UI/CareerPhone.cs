@@ -50,6 +50,7 @@ namespace Touchline.Presentation
                 items.Add(("Room","DRESSING ROOM    /    "+RoomTitle(w.RoomTopic(catalogue.squadLife)),SquadDesk));
             if(w.RivalLive) items.Add(("Bid",BidDeadline(w),Contracts));
             else if(w.Window && !w.OpenTraining && !w.ManagerAnswered) items.Add(("Manager","MANAGER    /    Your future",ManagerMeeting));
+            if(w.CoachWaiting) items.Add(("CoachDoor","COACH    /    A word before you go",CoachDoor));
             if(w.InterviewOpen)
                 items.Add(("Interview","PRESS    /    Post-match interview",PressRoom));
             if(w.Matchday)

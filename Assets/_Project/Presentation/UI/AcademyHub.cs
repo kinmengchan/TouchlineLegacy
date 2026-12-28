@@ -1200,6 +1200,8 @@ namespace Touchline.Presentation
                 if(!string.IsNullOrEmpty(report.sponsorUpdate)) Text(report.sponsorUpdate,"city-meta");
                 if(!string.IsNullOrEmpty(report.outcome)) Text(report.outcome+$"   /   Media {report.change:+0;-0;0}","city-tag");
             }
+            if(w.CoachWaiting) Option("CoachDoor","COACH    /    A word before you go",CoachDoor,true);
+            if(w.breakthrough.target>0) Text(w.breakthrough.reply,"city-tag");
             if(w.InterviewOpen)
                 Option("MediaRequest","ON AIR    /    Post-match interview",PressRoom).AddToClassList("story-choice");
             if(w.media.promise!=PressAnswer.Pending)

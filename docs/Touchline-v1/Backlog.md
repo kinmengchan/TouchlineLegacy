@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**After the whistle · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#after-the-whistle). Coach and teammate replies, personal commitments, media and supporters. Physical phones and long-term frequency remain open.
+
 **Earning your place · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#earning-your-place). Personal right-wing opportunities, teammate minutes, recovery and selection feedback. Check longer-term selection balance, accessibility and play on physical phones.
 
 **Fixture rotation · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#fixture-rotation). Recent minutes, managed shifts, a rotating club midfielder, voluntary rest and seeded knocks. Individual teammate workloads, physical device checks, alternate inputs and extended season balancing remain open.

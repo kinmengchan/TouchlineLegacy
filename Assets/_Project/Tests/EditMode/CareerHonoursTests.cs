@@ -948,6 +948,44 @@ public class CareerHonoursTests
         StringAssert.Contains("review",w.wingReport);
     }
 
+    [TestCase(true,4)]
+    [TestCase(true,3)]
+    [TestCase(false,0)]
+    public void BreakthroughReplyIsPrivateAndTheCoachWaitsForAnAppearance(bool promise,int passes)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableRotation(pack.rotation);
+        w.EnableWorld(pack.worldPlayers);
+        w.slot=16;
+        var game=w.Kickoff(true);
+        game.goals[0]=game.scored=2; game.completed=2; game.finished=true;
+        Assert.True(w.Complete(game));
+        Assert.True(w.CoachWaiting);
+        Assert.True(w.media.stories.Exists(s=>s.topic==FeedTopic.Spotlight && !string.IsNullOrEmpty(s.fan)));
+        int slot=w.slot,revision=w.lifeRevision,bond=w.SquadBond(14);
+        Assert.False(w.AnswerBreakthrough(slot-1,revision,promise,pack.squadLife));
+        Assert.True(w.AnswerBreakthrough(slot,revision,promise,pack.squadLife));
+        Assert.False(w.AnswerBreakthrough(slot,revision,!promise,pack.squadLife));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.EnableRotation(pack.rotation);
+        Assert.False(w.CoachWaiting);
+        Assert.AreEqual(bond+(promise ? 0 : pack.squadLife.bondGain),w.SquadBond(14));
+        if(!promise) return;
+        w.slot=37; w.reviewed=true; w.selectionMinutes=0;
+        Assert.True(w.WatchFromBench(37,pack.nations));
+        Assert.AreEqual(4,w.breakthrough.target);
+        w.slot=58; w.selectionMinutes=90;
+        int trust=w.trust;
+        game=w.Kickoff(true); game.completed=passes; game.finished=true;
+        Assert.True(w.Complete(game));
+        Assert.Zero(w.breakthrough.target);
+        Assert.AreEqual(trust+(passes==4 ? pack.squadLife.coachGain : 0),w.trust);
+        Assert.False(w.PhoneFeed(false).Exists(item=>item.Title=="A word after the whistle"));
+        Assert.True(w.PhoneFeed(true).Exists(item=>item.Title=="A word after the whistle"));
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

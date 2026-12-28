@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## After the whistle
+
+After an 8.0 club match or 7.0 wing opportunity, open Today or Messages and choose **A word before you go**. [See both replies](captures/Breakthrough.png). Share credit and check the bond in the dressing room, or promise passes. Sit out a game, then check the next club appearance resolves the promise once. Check News for the supporter reaction and the private feed for the result.
+
 ## Earning your place
 
 As a reserve, watch a midweek club cup and check the dressing room for No. 14’s minutes. Go to the stadium for Saturday’s match. A tired or injured No. 14 can give you the start. An outstanding return session takes priority. [See the coach’s invitation](captures/WingPlace.png).

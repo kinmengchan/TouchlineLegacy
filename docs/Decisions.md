@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Breakthrough reactions
+
+Freeze the player name and score at the final whistle. Public posts use the existing football feed. Keep promises and No. 14’s response private. A manager’s target waits through international duty and bench games. Clear it when changing clubs. One invitation per current club season bounds repetition.
+
 ## Earning a place on the right wing
 
 Keep team selection with the coach. The player controls No. 7, decides how to train and plays for a place. Use the same No. 14 as the dressing-room shirt race. A reserve who is medically cleared can start for up to 30 minutes if No. 14 has reached the rotation threshold or is unavailable. A 7.0 performance earns the normal 30-minute role. On a fourth league appearance the GDD review takes precedence. Training recall remains independent. A post-match note and the dressing room retain the verdict.

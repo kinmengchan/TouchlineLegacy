@@ -3135,6 +3135,7 @@
     "fatigueThreshold": 40,
     "knockPercent": 15,
     "wingRating": 70,
+    "spotlightRating": 80,
     "teammatePercent": 5,
     "teammateDays": 5
   },

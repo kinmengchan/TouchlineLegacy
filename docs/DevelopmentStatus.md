@@ -1,3 +1,32 @@
+# After the whistle · 28 December 2026
+
+TL010-B partial · [Coach and teammate](captures/Breakthrough.png). Seed 872101, Malaysia first offer, 30-minute start in place of No. 14, ten passes and a controlled 0–0 score. A 7.0 wing opportunity or an 8.0 club appearance can trigger one conversation per club season. A player can share the credit or promise a pass target. News and supporter reactions are public. Private follow-up waits for the next club appearance. Terms use the existing squad rules and personality modifiers. Transfer clears the old club conversation. Existing saves start without a conversation.
+
+Changed data/rotation.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{Breakthrough,AcademyWeek,ClubCups,FixtureRotation,SquadLife}.cs and Breakthrough.cs.meta, Assets/_Project/Presentation/UI/{AcademyHub,CareerToday,CareerPhone,SquadRoomScreen}.cs, Assets/_Project/Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/Breakthrough.png.
+
+Unity compilation, validation, portrait capture and 393 EditMode tests passed. Nine PlayMode tests passed and five visual tests were skipped by that command. Python and headless checks passed. Physical devices and long career frequency remain open. Next check player controls across reloads.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/StarReviewRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/StarReview-$mode.log
+tail -1 Logs/StarReview-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/StarReview-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/StarReview-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/StarReviewHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/StarReviewHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/StarReviewHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+```
+
 # Earning your place · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#earning-your-place) · [Coach invitation](captures/WingPlace.png)

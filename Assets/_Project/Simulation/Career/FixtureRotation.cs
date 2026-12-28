@@ -6,10 +6,10 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class RotationRules
     {
-        public int windowDays,rotateAt,protectAt,fatigueThreshold,knockPercent,teammateDays,teammatePercent,wingRating;
+        public int windowDays,rotateAt,protectAt,fatigueThreshold,knockPercent,teammateDays,teammatePercent,wingRating,spotlightRating;
         public bool Valid => windowDays>0 && windowDays<7 && rotateAt>0 && protectAt>rotateAt &&
             fatigueThreshold>0 && fatigueThreshold<=100 && knockPercent>0 && knockPercent<=100 &&
-            teammateDays>0 && teammatePercent>0 && teammatePercent<=100 && wingRating>0 && wingRating<=100;
+            teammateDays>0 && teammatePercent>0 && teammatePercent<=100 && wingRating>0 && wingRating<=100 && spotlightRating>=wingRating && spotlightRating<=100;
     }
 
     public sealed partial class AcademyWeek

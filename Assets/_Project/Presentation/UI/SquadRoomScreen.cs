@@ -21,6 +21,34 @@ namespace Touchline.Presentation
             _=>"Coach   /   The captain’s armband"
         };
 
+        void CoachDoor()
+        {
+            var w=Week;
+            if(!w.CoachWaiting) { Draw(); return; }
+            var b=w.breakthrough;
+            var rules=w.RoomTerms(catalogue);
+            int slot=w.slot,revision=w.lifeRevision;
+            Detail("AFTER THE WHISTLE");
+            Banner("ONE SHIRT","RIGHT WING    /    "+b.club,District.Ground);
+            Text(b.score,"city-meta");
+            Text($"NO. 7    /    {b.rating/10f:0.0}    ·    {b.goals} goals    ·    {b.passes} passes","city-tag");
+            Text("COACH","city-meta");
+            Text("“You’ve got their attention. Can you bring the rest of the team into it next time?”");
+            Text(b.name.ToUpperInvariant()+"    /    NO. 14","city-meta");
+            Text(w.SquadRival(14) ? "“Enjoy the headlines. I’m taking that place back.”" :
+                "“Heard them singing your number. Strange feeling when you’re both chasing the same place.”");
+            void Answer(bool accept)
+            {
+                if(w!=Week || !w.AnswerBreakthrough(slot,revision,accept,rules)) return;
+                save.Store();
+                Detail("AFTER THE WHISTLE");
+                Text(b.reply,"city-name");
+                Text(accept ? "Bench appearances leave your promise open." : "Your bond with No. 14 grew.","city-tag");
+            }
+            Option("CoachTarget",$"Promise {rules.passTarget} passes next club game",()=>Answer(true),true);
+            Option("ShareCredit","Share the credit with No. 14",()=>Answer(false));
+        }
+
         void SquadDesk()
         {
             var w=Week;
@@ -41,6 +69,8 @@ namespace Touchline.Presentation
             Text("Coach focus   /   "+AcademyWeek.Sessions[w.CoachDrill(w.Team(0),w.Year)].name,"city-tag");
             Text($"Right wing   /   No. 14 {w.WingName}   ·   "+
                 (w.WingDaysOut>0 ? $"{w.WingDaysOut} days out" : $"{w.WingMinutes} min in {catalogue.rotation.windowDays} days"),"city-beat");
+            if(w.CoachWaiting) Option("RoomCoach","Speak to the coach",CoachDoor);
+            else if(!string.IsNullOrEmpty(w.breakthrough.reply)) Text(w.breakthrough.reply,"city-beat");
             if(!string.IsNullOrEmpty(w.wingReport)) Text(w.wingReport,"city-tag");
             if(!string.IsNullOrEmpty(w.room.report)) Text(w.room.report,"city-beat");
 

@@ -49,6 +49,7 @@ namespace Touchline.Presentation
                     Offer("TodayPersonal",District.Home,"Time with "+ContactName(w.homeLife.person),
                         w.homeLife.due==slot ? "Tonight is your last chance to keep your promise." :
                         "You promised an evening together. Make it tonight?","Review plans");
+                Offer("CoachDoor",District.Ground,"A word before you go","The coach waves you over. "+w.breakthrough.name+" is still by the lockers.","Talk to them");
                 Offer("MediaRequest",District.Stadium,"Still in your kit","The cameras are waiting. What will you say about the match?","Meet the press");
                 if(w.ReturnDue) Session(1,"The physio needs to clear you before full training.");
                 if(moment!=null && AcademyWeek.IsArc(moment.id))

@@ -603,6 +603,18 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/WingPlace.png",pixels.EncodeToPNG());
             Submit("ExitAcademy");
+            breakIn.EnableRotation(pack.rotation);
+            var audition=breakIn.Kickoff(true,pack.nations);
+            audition.completed=10; audition.offMinute=30; audition.finished=true;
+            Assert.True(breakIn.Complete(audition,pack.nations));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=breakIn}));
+            Submit("Academy"); Submit("CoachDoor");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Breakthrough.png",pixels.EncodeToPNG());
+            Submit("ShareCredit");
+            Assert.False(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.breakthrough.open);
+            Submit("ExitAcademy");
             var trip=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             trip.seasonsDone=1;
             trip.pastGames=trip.played=trip.SeasonGames;

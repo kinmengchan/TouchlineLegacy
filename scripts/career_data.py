@@ -55,9 +55,9 @@ for campaign in style["campaigns"]:
         raise SystemExit("Invalid endorsement costs")
 rotation = catalogue["rotation"]
 if not all(positive(rotation, field) for field in (
-    "windowDays", "rotateAt", "protectAt", "fatigueThreshold", "knockPercent", "teammatePercent", "teammateDays", "wingRating"
-)) or rotation["windowDays"] >= 7 or rotation["rotateAt"] >= rotation["protectAt"] or max(
-    rotation["fatigueThreshold"], rotation["knockPercent"], rotation["teammatePercent"], rotation["wingRating"]
+    "windowDays", "rotateAt", "protectAt", "fatigueThreshold", "knockPercent", "teammatePercent", "teammateDays", "wingRating", "spotlightRating"
+)) or rotation["spotlightRating"] < rotation["wingRating"] or rotation["windowDays"] >= 7 or rotation["rotateAt"] >= rotation["protectAt"] or max(
+    rotation["fatigueThreshold"], rotation["knockPercent"], rotation["teammatePercent"], rotation["wingRating"], rotation["spotlightRating"]
 ) > 100:
     raise SystemExit("Invalid rotation rules")
 

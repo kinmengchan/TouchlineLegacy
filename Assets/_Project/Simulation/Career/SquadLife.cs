@@ -35,6 +35,7 @@ namespace Touchline.Domain
         void ChangeSquad()
         {
             room=new SquadRoom {version=1,morale=NeutralMood};
+            breakthrough=new();
             clubShifts=new(); injuredMember=null; fitDay=0; wingReport=null;
         }
         void BreakWord() => room.morale=Clamp(room.morale-BrokenWord);
