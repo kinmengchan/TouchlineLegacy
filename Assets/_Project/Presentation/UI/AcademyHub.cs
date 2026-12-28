@@ -709,6 +709,8 @@ namespace Touchline.Presentation
             Detail("TURNING POINT");
             Banner(offer.title.ToUpperInvariant(),$"S{w.Season:00}    /    {w.Team(0)}");
             Text(offer.why,"city-tag");
+            string context=w.MomentContext(offer.id);
+            if(context.Length>0) Text(context,"city-meta");
             Text(offer.story,"city-beat");
             Text("Across the next two league games. International duty does not count. Missing your target costs 1 trust.");
             for(int i=0;i<offer.routes.Length;i++)
@@ -718,12 +720,12 @@ namespace Touchline.Presentation
                 Text($"{route.target} {route.Unit}"+(route.cost>0 ? $"   ·   {route.cost} credits upfront" : ""),"city-meta");
                 Text(route.Reward,"city-tag");
                 Option("Pledge"+i,route.choice,()=>{
-                    if(!w.Decide(catalogue.turningPoints,slot,offer.id,choice)) return;
+                    if(Week!=w || !w.Decide(catalogue.turningPoints,slot,offer.id,choice)) return;
                     save.Store(); Draw();
                 },i==0).SetEnabled(w.credits>=route.cost);
             }
             Option("DeclinePledge","Pass for now   ·   No penalty",()=>{
-                if(!w.Decide(catalogue.turningPoints,slot,offer.id,-1)) return;
+                if(Week!=w || !w.Decide(catalogue.turningPoints,slot,offer.id,-1)) return;
                 save.Store(); Draw();
             });
         }
@@ -733,6 +735,7 @@ namespace Touchline.Presentation
             var w=Week;
             if(!w.HasPledge) return;
             Text("COMMITMENT    /    "+w.pledgeTitle.ToUpperInvariant(),"city-meta");
+            if(!string.IsNullOrEmpty(w.pledgeContext)) Text(w.pledgeContext,"city-tag");
             Text($"{w.progress}/{w.pledge.target} {w.pledge.Unit}    ·    {w.GamesLeft} league game{(w.GamesLeft==1 ? "" : "s")} left","city-name");
             Text(w.progress>=w.pledge.target ? "Target met. Reward after your next league game." : w.pledge.choice,"city-tag");
         }

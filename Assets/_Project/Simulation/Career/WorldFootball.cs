@@ -281,6 +281,7 @@ namespace Touchline.Domain
             if(finishSeason) return;
             if(CoachKey(signed,year)!=CoachKey(signed,year+1))
             {
+                newManagerYear=year+1;
                 continuity.Remember(CoachKey(signed,year),trust);
                 trust=0;
             }

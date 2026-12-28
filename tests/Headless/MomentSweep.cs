@@ -22,6 +22,11 @@ static class MomentSweep
             w.played=8;
             switch(item.id)
             {
+                case "oldbadge": w.formerClub=w.Team(w.Opponent); break;
+                case "newboss": w.played=0; w.newManagerYear=w.Year; break;
+                case "fracture": w.talks.Add(new TeamTalk {choice=1,deadline=8,reply="Missed",title="Review"}); break;
+                case "grudge": w.seasonsDone=1; w.city.TeamConnection("malik",true); break;
+                case "allies": w.seasonsDone=1; w.truceSeason=1; break;
                 case "debut": w.played=0; break;
                 case "legacy": w.played=0; w.generation=2; break;
                 case "move": w.played=0; w.dealSeason=1; w.movedTo=w.Team(0); break;

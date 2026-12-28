@@ -296,6 +296,12 @@ public class CareerHonoursTests
         Assert.True(w.Complete(last));
         Assert.False(w.Reserved);
         Assert.AreEqual(failed ? original : deal.club,w.Team(0));
+        if(failed) Assert.True(string.IsNullOrEmpty(w.formerClub));
+        else
+        {
+            Assert.AreEqual(original,w.formerClub);
+            Assert.Zero(w.newManagerYear);
+        }
         Assert.AreEqual(failed ? 0 : deal.bonus,w.weeklyBonus);
         Assert.AreEqual(failed,w.Window);
         Assert.AreEqual(0,w.Round);
@@ -498,6 +504,98 @@ public class CareerHonoursTests
         Assert.False(w.Complete(game));
     }
 
+    [Test]
+    public void OldBadgeRequiresAnActualMeetingAndKeepsTheOpponentInTheJournal()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var pool=Array.FindAll(pack.turningPoints,e=>e.id=="oldbadge");
+        Assert.Null(w.Offer(pool));
+        w.formerClub=w.Team(2);
+        Assert.Null(w.Offer(pool));
+        Finish(w,0,0);
+        Assert.AreEqual("oldbadge",w.Offer(pack.turningPoints).id);
+        Assert.True(w.Decide(pool,w.slot,"oldbadge",0));
+        Finish(w,6,0);
+        StringAssert.Contains(w.formerClub,w.LatestChapter.outcome);
+        Assert.Null(w.Offer(pool));
+    }
+
+    [Test]
+    public void ARealChangeOfCoachOpensOneEarlyReview()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var pool=Array.FindAll(pack.turningPoints,e=>e.id=="newboss");
+        Assert.Null(w.Offer(pool));
+        for(int year=0;year<4;year++)
+        {
+            string club=w.Team(0);
+            int tenure=LeagueHistory.CoachSince(club,w.Year);
+            w.played=w.pastGames+w.SeasonGames-1;
+            w.slot=w.played*21+16;
+            var g=w.Kickoff(true);
+            g.finished=true;
+            Assert.True(w.Complete(g));
+            if(LeagueHistory.CoachSince(club,w.Year)==tenure)
+            {
+                Assert.Null(w.Offer(pool));
+                continue;
+            }
+            Assert.AreEqual("newboss",w.Offer(pool).id);
+            w.played+=4;
+            Assert.Null(w.Offer(pool));
+            return;
+        }
+        Assert.Fail("No manager turnover in a full tenure");
+    }
+
+    [Test]
+    public void DressingRoomConflictRequiresAnUnkeptPromiseAndExpires()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var pool=Array.FindAll(pack.turningPoints,e=>e.id=="fracture");
+        Finish(w,2,0);
+        Assert.True(w.AnswerTalk(w.slot,1,2));
+        Assert.Null(w.Offer(pool));
+        Finish(w,0,0);
+        Assert.AreEqual("fracture",w.Offer(pack.turningPoints).id);
+        StringAssert.Contains(w.LastResponse.title,w.MomentContext("fracture"));
+        int balance=w.credits;
+        Assert.True(w.Decide(pool,w.slot,"fracture",-1));
+        Assert.AreEqual(balance,w.credits);
+        Assert.Null(w.Offer(pool));
+        w.played+=2;
+        Assert.Null(w.Offer(pool));
+    }
+
+    [TestCase(0,true)]
+    [TestCase(0,false)]
+    [TestCase(1,true)]
+    public void MalikRemembersTheShirtContestAcrossSeasons(int route,bool delivered)
+    {
+        var pack=Pack();
+        var pool=Array.FindAll(pack.turningPoints,e=>e.id=="grudge" || e.id=="allies");
+        var w=Sign(pack);
+        w.city.TeamConnection("malik",true);
+        Assert.Null(w.Offer(pool));
+        w.seasonsDone=1;
+        Assert.True(w.Decide(pool,w.slot,"grudge",route));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Finish(w,delivered ? 6 : 0,delivered ? 1 : 0);
+        if(!delivered) Finish(w,0,0);
+        bool truce=route==0 && delivered;
+        Assert.AreEqual(!truce,w.city.Find("malik").teamRival);
+        Assert.AreEqual(truce ? 1 : 0,w.city.Find("malik").teamBond);
+        w.played=w.nextOffer;
+        Assert.Null(w.Offer(pool));
+        w.seasonsDone++;
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.AreEqual(truce ? "allies" : "grudge",w.Offer(pool).id);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void FirstPromiseResolvesOnceAfterReloadAndChangesNextInvitation(bool deliver)
@@ -505,7 +603,10 @@ public class CareerHonoursTests
         var pack=Pack();
         var w=Sign(pack);
         var pool=pack.turningPoints;
-        Assert.AreEqual(16,pool.Length);
+        Assert.AreEqual(21,pool.Length);
+        CollectionAssert.AreEquivalent(new[]{"debut","rescue","scout","drought","partner","cap","derby","family",
+            "pressure","move","runin","survival","return","project","legacy","away","oldbadge","newboss",
+            "fracture","grudge","allies"},Array.ConvertAll(pool,e=>e.id));
         Assert.AreEqual("debut",w.Offer(pool).id);
         Assert.False(w.Decide(pool,0,"scout",0));
         Assert.True(w.Decide(pool,0,"debut",0));

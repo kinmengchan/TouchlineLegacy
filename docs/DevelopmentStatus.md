@@ -1,3 +1,58 @@
+# Career turning points across seasons · 28 December 2026
+
+TL010-A · [Playtest](Playtest.md#career-turning-points-across-seasons) · [Editor capture](captures/ShirtContest.png)
+
+Five events add ten choices to the existing 16 turning points. A former-club meeting, change of manager, broken dressing-room promise, ongoing shirt rivalry and a later collaboration use the saved two-appearance commitment system. See [Career events](CareerEvents.md) for eligibility and [Decisions](Decisions.md) for the scope of the truce and club memory. Events can be skipped when other commitments are active. The 48 collectible stories remain unchanged.
+
+Changed data/turningPoints.json and its runtime copy Assets/_Project/Art/Resources/Glasswater/Career.json, Simulation/Career/{CareerHonours,CareerMoments,ClubSelection,WorldFootball}.cs, Presentation/UI/AcademyHub.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, tests/Headless/MomentSweep.cs and docs/{CareerEvents,Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md plus the capture.
+
+Seed 872101. The Malaysia Editor capture uses a controlled second-season rivalry and verifies accepting the truce and reopening the save. EditMode checks include registration failure, actual manager turnover, the timing of a former club meeting, a missed dressing-room promise, an unsuccessful truce, a rematch and collaboration. The catalogue test checks all 21 IDs including the previous 16. Logs/EditMode-1065.xml shows 289 passed, Logs/PlayMode-1654.xml shows nine regular tests passed and five explicit skips. Logs/Capture-1910.xml is the separate portrait case. Compilation and validation passed. Python reference, spec, catalogue checks and headless sweeps passed, including 84 controlled outcomes. macOS .NET emitted CSSM_ModuleLoad warnings and exited successfully.
+
+Android arm64 development build and v2 signature passed. SHA-256 b5411c8d065080bc450bcba1600427f5a0ba76779db16abdcb56e56341301abe. On a disposable API 35 emulator in airplane mode the first launch reached the main menu. The same process continued through three league games with Seraya Park Stars. After a 3–1 win I promised Adi combination play, advanced without optional training and lost 1–2. The next advance preview opened [The empty seat](captures/EmptySeatAndroid.png) with the correct promise and both routes. No filtered Unity or AndroidRuntime errors appeared. One launch does not establish the cause of the previous build’s signal 9. The remaining new events were covered by automated checks. Physical devices, iOS and full multi-season Android play remain unverified.
+
+Commands assume a new APK destination, free emulator port 5580 and a disposable read-only emulator.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/CrossroadsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Crossroads-$mode.log
+tail -1 Logs/Crossroads-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Crossroads-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Crossroads-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/CrossroadsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/CrossroadsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/CrossroadsHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Crossroads-arm64.apk && cmp Touchline.apk Touchline-Legacy-Crossroads-arm64.apk && shasum -a 256 Touchline-Legacy-Crossroads-arm64.apk | tee Touchline-Legacy-Crossroads-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Crossroads-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Crossroads-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-Crossroads-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Play the three matches described above and open the promise follow-up.
+device exec-out screencap -p > Logs/EmptySeatAndroid.png
+device shell cmd connectivity airplane-mode
+device shell pidof com.touchlinelegacy.game
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Weekly club invitations · 28 December 2026
 
 TL010-A · [Playtest](Playtest.md#weekly-club-invitations) · [Editor capture](captures/WeeklyClub.png)

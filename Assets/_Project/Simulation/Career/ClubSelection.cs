@@ -167,6 +167,8 @@ namespace Touchline.Domain
                 continuity.Remember(PartnerAt(Team(0),year),chemistry);
                 continuity.Remember(PairKey(Team(0),year),pairPractice);
                 continuity.Remember(CoachKey(Team(0),year),trust);
+                formerClub=Team(0);
+                newManagerYear=0;
                 movedTo=deal.club;
                 MoveToFirst(index);
                 ResetTable();

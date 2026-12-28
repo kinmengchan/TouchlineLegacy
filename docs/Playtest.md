@@ -1,5 +1,16 @@
 # Touchline Legacy · Glasswater preview
 
+## Career turning points across seasons
+
+Use Today → Turning point for [these events](CareerEvents.md). Each can be declined. Higher priority events, the cooldown and a current promise can postpone or preclude an offer.
+
+1. Miss a first-season dressing-room promise. Check The empty seat for the original title.
+2. Transfer within the division. Look for The other tunnel when your former club is next on the schedule. Check the opponent in Story after settlement.
+3. Stay through a coaching change. In the opening four rounds check The wiped board for the new coach’s preferred drill.
+4. Race Malik for the shirt in the first season. From season two choose a [truce](captures/ShirtContest.png), reload and complete six passes across two league appearances. Look for Two hooks in a later season. Missing the target should leave the rematch available instead.
+
+The Editor capture uses a controlled second-season Malaysia save with offer seed 872101.
+
 ## Weekly club invitations
 
 1. Sign with a club and open Today → No. 9 → Two cones. Return during a free afternoon and choose Partner crossing. Confirm that energy drops once and Story shows the session. Reload and check that the invitation stays closed.

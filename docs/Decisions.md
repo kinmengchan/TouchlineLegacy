@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career turning points across seasons
+
+Reuse the existing two-appearance commitment, reward and journal system. The five new events use the original catalogue format with one optional truce flag on a route. The flag travels with the accepted terms so tuning changes cannot silently turn an unrelated target into reconciliation. Keep a short context string with the commitment and copy it to the outcome. Preserve independent After Hours decisions when ending a shirt contest.
+
+Track only the most recent former club. Registration and returning from a loan change this field. A coach change comes from the tenure transition during a league rollover. A change of club clears the manager invitation. No retroactive club or manager history is guessed for old saves.
+
 ## Weekly club sessions and mentor changes
 
 TL010-A rotates a single optional invitation over four calendar weeks, alternating the current No. 9 and the current head coach. Each answer checks the slot and the contact again. A decline closes only that week. A booking uses the normal afternoon activity, including fatigue, energy, selection, technique practice and outstanding promises. There is no additional relationship currency. The last drill per contact uses a separate invite/ key in the existing career continuity record. A returning contact can remember that session without giving their replacement the same history.

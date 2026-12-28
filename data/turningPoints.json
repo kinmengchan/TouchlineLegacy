@@ -449,5 +449,150 @@
         "renewal": 5
       }
     ]
+  },
+  {
+    "id": "oldbadge",
+    "title": "The other tunnel",
+    "why": "Your former club is next",
+    "story": "You turn towards the old dressing room by mistake. The kit manager grins. “Still know all our signals?” Your new captain waits for an answer.",
+    "priority": 12,
+    "routes": [
+      {
+        "choice": "Keep their calls private",
+        "stat": "passes",
+        "target": 6,
+        "kept": "Your captain trusts you to find a way through without giving up a friend.",
+        "missed": "You kept their confidence but never found a rhythm.",
+        "cost": 0,
+        "chemistry": 4,
+        "trust": 2
+      },
+      {
+        "choice": "Lead the press",
+        "stat": "tackles",
+        "target": 2,
+        "kept": "The captain hands you the next opposition report.",
+        "missed": "They played around the press. Your captain takes back the board.",
+        "cost": 0,
+        "attention": 4,
+        "scout": 1
+      }
+    ]
+  },
+  {
+    "id": "newboss",
+    "title": "The wiped board",
+    "why": "A new manager has taken charge",
+    "story": "The magnets are gone. Your new manager puts a pen in your hand. “Draw the run you want. Then show me why I should let you make it.”",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Study the new shape",
+        "stat": "film",
+        "target": 2,
+        "kept": "The manager circles your run on the team sheet.",
+        "missed": "Two empty seats in the film room. The manager draws the run instead.",
+        "cost": 0,
+        "trust": 4,
+        "renewal": 2
+      },
+      {
+        "choice": "Ask for a licence to attack",
+        "stat": "goals",
+        "target": 1,
+        "kept": "The manager leaves your arrow on the board.",
+        "missed": "The arrow is gone. For now you follow the team pattern.",
+        "cost": 0,
+        "trust": 2,
+        "attention": 5
+      }
+    ]
+  },
+  {
+    "id": "fracture",
+    "title": "The empty seat",
+    "why": "A dressing-room promise fell through",
+    "story": "Someone has moved your boots off the bench. The captain stops the whispers. “Say it here. What are you going to do differently?”",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Stay late together",
+        "stat": "crossing",
+        "target": 2,
+        "kept": "After the last delivery your boots are back beside the others.",
+        "missed": "The boots are still by the door. The captain says nothing.",
+        "cost": 0,
+        "chemistry": 5,
+        "trust": 1
+      },
+      {
+        "choice": "Win the ball back",
+        "stat": "tackles",
+        "target": 2,
+        "kept": "Your teammates call your name when the next loose ball drops.",
+        "missed": "The captain asks who was covering the flank.",
+        "cost": 0,
+        "trust": 3,
+        "attention": 2
+      }
+    ]
+  },
+  {
+    "id": "grudge",
+    "title": "Same shirt, new season",
+    "why": "Malik remembers your race for the shirt",
+    "story": "A photo lands on your phone. Two shirts on one hook. Malik has written underneath it. “Still think you deserve the outside one?”",
+    "priority": 9,
+    "routes": [
+      {
+        "choice": "Offer a truce",
+        "settleShirt": true,
+        "stat": "passes",
+        "target": 6,
+        "kept": "Malik sends a second photo. Two hooks this time. Your contest for the shirt is over.",
+        "missed": "Malik keeps the photo pinned. The contest stays open.",
+        "cost": 0,
+        "chemistry": 4
+      },
+      {
+        "choice": "Keep the race alive",
+        "stat": "goals",
+        "target": 1,
+        "kept": "Malik writes your tally on the back. He wants a rematch next season.",
+        "missed": "Malik takes this round. The contest stays open.",
+        "cost": 0,
+        "attention": 4,
+        "scout": 1
+      }
+    ]
+  },
+  {
+    "id": "allies",
+    "title": "Two hooks",
+    "why": "A season after your truce",
+    "story": "Malik sends a clip of a young winger making the same run you used to fight over. “He needs one of us to explain it. Or maybe both.”",
+    "priority": 8,
+    "routes": [
+      {
+        "choice": "Record a joint lesson",
+        "stat": "film",
+        "target": 1,
+        "kept": "Malik sends back the first clip with both your names in the credits.",
+        "missed": "Malik records the lesson alone.",
+        "cost": 0,
+        "chemistry": 4,
+        "family": 2
+      },
+      {
+        "choice": "Demonstrate the delivery",
+        "stat": "crossing",
+        "target": 2,
+        "kept": "The winger sends you both a clip of his first assist.",
+        "missed": "The training pitch closes before you finish the demonstration.",
+        "cost": 0,
+        "trust": 2,
+        "attention": 3
+      }
+    ]
   }
 ]

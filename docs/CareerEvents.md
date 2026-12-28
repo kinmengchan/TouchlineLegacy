@@ -28,3 +28,12 @@ A trigger makes an invitation eligible. Priority, a seeded tie-break, a break be
 | The last working floodlight | The club has become part of your neighbourhood | Pay for the repair and visit | Run a free clinic |
 | The old number seven | A new generation has taken the field | Watch it with the family | Recreate the passing move |
 | The overnight train | An away victory | Prove it at both ends | Put the win behind you |
+| The other tunnel | Your last club is the next league opponent | Keep their calls private | Lead the press |
+| The wiped board | A new manager takes over at your club | Study the new shape | Ask for a licence to attack |
+| The empty seat | You missed a first-season dressing-room promise | Stay late together | Win the ball back |
+| Same shirt, new season | Your competition with Malik continues after year one | Offer a truce | Keep the race alive |
+| Two hooks | A later season after a successful shirt truce | Record a joint lesson | Demonstrate the delivery |
+
+The former-club fixture triggers the invitation. The commitment still covers two league appearances. The club is recorded at registration or loan return. Negotiation alone does not count. The new manager can approach you during the first four league rounds. The dressing-room reaction has a two-fixture window. The usual cooldown, priority and remaining-season checks apply.
+
+Malik’s shirt contest is separate from challenges chosen in After Hours. Six completed passes on the truce route end the contest and improve the bond. A missed truce or another race leaves the rivalry active. A successful truce opens one later collaboration with Malik. These events add no items to the 48 collectible stories.

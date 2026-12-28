@@ -15,6 +15,7 @@ namespace Touchline.Domain
     public sealed class Commitment
     {
         public string choice,stat,kept,missed;
+        public bool settleShirt;
         public int target,cost,trust,chemistry,attention,credits,family,renewal,scout;
         public string Unit => target==1 ? Singular : stat=="passes" ? "completed passes" : Singular+"s";
         string Singular => stat switch {
@@ -32,6 +33,7 @@ namespace Touchline.Domain
                 void Add(int amount,string name) { if(amount>0) parts.Add("+"+amount+" "+name); }
                 Add(trust,"trust"); Add(chemistry,"chemistry"); Add(attention,"attention");
                 Add(credits,"credits"); Add(family,"family bond"); Add(renewal,"weekly renewal bonus");
+                if(settleShirt) parts.Add("End the shirt contest with Malik");
                 if(scout>0) parts.Add("Scout recommendation for the next transfer window");
                 return string.Join("   ·   ",parts);
             }
@@ -61,12 +63,33 @@ namespace Touchline.Domain
         public int RenewalExtra => renewalWindow==Season ? renewalPremium : 0;
         public CareerChapter LatestChapter => chapters!=null && chapters.Count>0 ? chapters[chapters.Count-1] : null;
 
+        public string formerClub,pledgeContext;
+        public int newManagerYear,truceSeason;
+        TeamTalk BrokenPromise => talks?.FindLast(t=>t.Resolved && !t.kept && t.deadline<=played && played-t.deadline<DeadlineGames);
+        bool RacingMalik => city.Find("malik").teamRival &&
+            Array.IndexOf(city.Find("malik").decisions,Connection.Resolve)<0;
+
+        public string MomentContext(string id) => id switch {
+            "oldbadge"=>(Away ? "Away at " : "Home against ")+formerClub,
+            "newboss"=>"Preferred drill   /   "+Sessions[CoachDrill(Team(0),Year)].name,
+            "fracture"=>"Broken promise   /   "+BrokenPromise?.title,
+            "grudge"=>chapters.Exists(ch=>ch.id=="grudge") ? "Malik   /   Rematch" : "Malik   /   Rival",
+            "allies"=>"Malik   /   Truce in season "+truceSeason,
+            _=>""
+        };
+
         bool Trigger(string id)
         {
             int rank=Array.IndexOf(Standings(),0);
             var recent=LatestChapter;
             bool follow=recent!=null && recent.season==Season && recent.id!="rescue" && recent.id!="scout";
             return id switch {
+                "oldbadge"=>!string.IsNullOrEmpty(formerClub) && Team(Opponent)==formerClub,
+                "newboss"=>newManagerYear==Year && Round<AssessmentGame,
+                "fracture"=>Season==1 && BrokenPromise!=null,
+                "grudge"=>Season>1 && RacingMalik,
+                "allies"=>truceSeason>0 && Season>truceSeason && !RacingMalik &&
+                    !chapters.Exists(ch=>ch.id=="allies" && ch.season>truceSeason),
                 "debut"=>played==0 && generation==1,
                 "legacy"=>played==0 && generation>1,
                 "rescue"=>follow && !recent.kept,
@@ -116,6 +139,7 @@ namespace Touchline.Domain
             var terms=offer.routes[route];
             if(credits<terms.cost) return false;
             credits-=terms.cost;
+            pledgeContext=MomentContext(id);
             pledge=terms; pledgeId=id; pledgeTitle=offer.title;
             progress=0; pledgeStart=played;
             return true;
@@ -142,6 +166,14 @@ namespace Touchline.Domain
             if(!kept && GamesLeft>1) return;
             if(kept)
             {
+                if(pledgeId=="grudge" && pledge.settleShirt)
+                {
+                    // End the shirt contest without rewriting any separate After Hours choices.
+                    city.TeamConnection("malik",false);
+                    city.Find("malik").teamRival=false;
+                    truceSeason=Season;
+                }
+                if(pledgeId=="allies") city.TeamConnection("malik",false);
                 trust+=pledge.trust; chemistry+=pledge.chemistry; attention+=pledge.attention;
                 family+=pledge.family; credits+=pledge.credits;
                 if(pledge.scout>0) scoutWindow=Season+1;
@@ -155,7 +187,9 @@ namespace Touchline.Domain
             chapters??=new List<CareerChapter>();
             chapters.Add(new CareerChapter {id=pledgeId,title=pledgeTitle,choice=pledge.choice,
                 club=Team(0),season=Season,round=Round+1,kept=kept,
-                outcome=kept ? pledge.kept+"   ·   "+pledge.Reward : pledge.missed+"   ·   −1 trust"});
+                outcome=(string.IsNullOrEmpty(pledgeContext) ? "" : pledgeContext+"\n")+
+                    (kept ? pledge.kept+"   ·   "+pledge.Reward : pledge.missed+"   ·   −1 trust")});
+            pledgeContext="";
             // Leave room for routine training, particularly in long divisions.
             nextOffer=played+Math.Max(2,SeasonGames/8);
             nextOffer=Math.Min(nextOffer,played+SeasonGames-Round);
