@@ -47,6 +47,8 @@ namespace Touchline.Domain
         {
             if(lifestyle.version==0) lifestyle=new Lifestyle {version=1};
             if(!lifestyle.Valid) return false;
+            if(agent.version==0) agent=new PersonalAgent {version=1};
+            if(!agent.Valid) return false;
             if(media==null || media.version==0) media=new FootballMedia();
             if(!media.Valid) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};

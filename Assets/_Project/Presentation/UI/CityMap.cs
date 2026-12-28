@@ -151,6 +151,7 @@ namespace Touchline.Presentation
                     Option("MapLocker","Techniques",Locker);
                     break;
                 case District.Market:
+                    if(w.Signed) Option("MapAgent","Visit your agent",AgentDesk);
                     if(w.Signed) Option("MapStyle","Lifestyle   /   Shop the collection",LifestyleHub);
                     if(w.Signed) Option("MapShop","Browse goods and prices",Budget);
                     if(w.Window && !w.OpenTraining) Option("MapAgent","Agent   /   Contract offers",Contracts);

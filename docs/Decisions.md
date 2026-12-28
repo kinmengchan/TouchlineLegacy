@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Personal representation
+
+Mara Vale is a single fictional representative available after club signing. The agent compares the existing projections, using wages to break ties in minutes and minutes to break ties in wages. Reviews are free. One confirmed counter per season and window type raises the weekly offer within the club’s room. The saved quote is keyed to the club and route. It cannot follow a replacement bidder or reduce a subsequent better offer. Pre-contracts still require end-of-season registration.
+
+Agent trust is independent of coach trust. Derive it from completed paid jobs, registered agreements and settled sponsor targets. Older saves retain paid jobs and start the new counters at zero. The agent can propose a higher target for extra credits. Store whichever terms the player signs by value. Weekly bookings, standard deals and direct club signing remain available. No commission or real payments.
+
 ## Exclusive performance contracts
 
 The owner requested sponsorships beyond the compact GDD scope. Retain optional weekly jobs and let a qualified player choose one exclusive brand. Store signed terms by value, keeping prior saves neutral with the default inactive partnership. Resolve only on accepted domestic player appearances, after the match report exists. Use the same personal goals and completed passes as the press system. Remaining appearances survive a club move. Bench and national results bypass the counter.

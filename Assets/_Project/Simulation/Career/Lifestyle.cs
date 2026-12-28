@@ -7,6 +7,7 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class LifestyleRules
     {
+        public AgentRules agent;
         public int[] prices;
         public int drivingAge;
         public Campaign[] campaigns;
@@ -91,12 +92,13 @@ namespace Touchline.Domain
         public bool CanPartner(LifestyleRules rules) => CanManageLife && !CampaignLive && !CampaignPaid &&
             !lifestyle.sponsor.Active && lifestyle.jobs>=rules.partnershipJobs && Reputation>=rules.partnershipRep;
 
-        public bool SignPartner(int expected,int revision,LifestyleRules rules,int brand)
+        public bool SignPartner(int expected,int revision,LifestyleRules rules,int brand,bool stretch=false)
         {
             if(expected!=slot || revision!=lifeRevision || !CanPartner(rules) || brand<0 ||
                 brand>=rules.contracts.Length || !rules.contracts[brand].Valid) return false;
             ref var s=ref lifestyle.sponsor;
-            s.terms=rules.contracts[brand];
+            if(stretch && AgentTrust(rules.agent)<rules.agent.trusted) return false;
+            s.terms=PartnerTerms(rules,brand,stretch);
             s.name=rules.campaigns[brand].name;
             s.limit=rules.repLimit;
             s.rep=Math.Clamp(s.rep,-s.limit,s.limit);
@@ -123,6 +125,8 @@ namespace Touchline.Domain
             s.news=$"{s.name}   /   {s.total} of {s.terms.target} "+(s.terms.goals ? "goals" : "passes")+
                 (met ? $"   ·   +{s.terms.bonus} CR" : "   ·   Target missed")+$"   ·   Sponsor REP {next-s.rep:+0;-0;0}";
             media.Latest.sponsorUpdate=s.news;
+            if(met) agent.hits++;
+            else agent.misses++;
             s.rep=next;
             s.name="";
             s.games=s.total=0;

@@ -162,6 +162,7 @@ namespace Touchline.Domain
             movedTo="";
             dealSeason=season;
             weeklyBonus=deal.bonus;
+            agent.registrations++;
             if(deal.loan) { loanParent=Team(0); homeChemistry=chemistry; homePractice=pairPractice; }
             if(kind!=0)
             {

@@ -1,3 +1,39 @@
+# Personal agent · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#personal-agent) · [Agent](captures/PersonalAgent.png) · [Negotiation](captures/AgentCounter.png)
+
+Mara Vale is the single representative for signed players, reachable from People or the market. Trust starts at 30 plus credit for previous paid jobs. At 36 the maximum weekly counter increases from 2 to 4 CR within the club budget and optional tougher sponsor offers unlock. One confirmed counter per window. Projected minutes remain subject to the coach. This is prototype tuning. No fees, agent switching or freeform negotiation.
+
+Changed Assets/_Project/Simulation/Career/{PersonalAgent,AcademyWeek,CareerHonours,ClubSelection,Lifestyle}.cs, Presentation/UI/{AgentScreen,AcademyHub,CareerPhone,CityMap,LifestyleScreen}.cs, new script metadata, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, Art/Resources/Glasswater/Career.json, data/lifestyle.json, scripts/career_data.py, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and captures.
+
+Replay seed 872101, Malaysia first offer, coach score 70 at midseason. Unity 6000.7.1f1 compilation and 317 EditMode tests passed. Python reference, specification and catalogue checks and .NET regression sweeps passed. Shot results matched the baseline. PlayMode passed 9 with 5 explicit skips. CaptureMenu passed separately including counter cancellation, confirmation, reload and choosing a competing offer. Validation and Android ARM64 build passed. APK checksum and v2 signature verified. [Android 15 emulator](captures/AgentAndroid.png) opened Mara from People offline after a fresh club signing. No Unity or AndroidRuntime errors in filtered logcat. Midseason negotiation was tested in Unity. Physical devices, iOS and long-term economy balance remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/AgentRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Agent-$mode.log
+tail -1 Logs/Agent-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Agent-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Agent-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/AgentHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/AgentHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/AgentHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Agent-arm64.apk && cmp Touchline.apk Touchline-Legacy-Agent-arm64.apk && shasum -a 256 Touchline-Legacy-Agent-arm64.apk | tee Touchline-Legacy-Agent-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Agent-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Exclusive sponsor contracts · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#sponsor-contracts) · [Offers](captures/SponsorOffers.png)

@@ -259,6 +259,7 @@ namespace Touchline.Presentation
                 }
                 else if(app=="People")
                 {
+                    Card("Agent",catalogue.lifestyle.agent.name+"   /   My agent",()=>Go(AgentDesk,"PlayerTab"));
                     Card("Family","Family   /   Bond "+w.family,()=>Go(Family,"PlayerTab"));
                     if(w.city.stories.Length==0) Note("People you meet will appear here.");
                     foreach(var story in w.city.stories)

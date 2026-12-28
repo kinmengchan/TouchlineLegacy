@@ -2696,6 +2696,25 @@
     "goalPenalty": 2
   },
   "lifestyle": {
+    "agent": {
+      "name": "Mara Vale",
+      "startingTrust": 30,
+      "jobTrust": 3,
+      "clubTrust": 4,
+      "hitTrust": 8,
+      "missTrust": 5,
+      "trusted": 36,
+      "raise": 2,
+      "trustedRaise": 4,
+      "extraTargets": [
+        3,
+        1
+      ],
+      "extraBonus": [
+        75,
+        180
+      ]
+    },
     "prices": [
       90,
       750,

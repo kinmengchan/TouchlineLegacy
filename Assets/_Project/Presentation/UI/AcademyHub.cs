@@ -608,6 +608,7 @@ namespace Touchline.Presentation
                 "Stay on base pay or sign now. The coach reviews minutes after four games. Fitness limits still apply.","city-beat");
             if(w.ScoutBacked) Text(w.division>0 ? "Scout backing opens a transfer one tier up." : "Scout backing adds 5 weekly credits to the D1 transfer offer.","city-tag");
             if(w.RenewalExtra>0) Text($"Kept promises   ·   +{w.RenewalExtra} weekly credits on renewal","city-tag");
+            Option("OfferAgent",w.CounterUsed ? "Negotiated   /   "+w.agent.club : "Ask your agent for advice",AgentDesk);
             var choices=w.Choices();
             for(int i=0;i<choices.Length;i++)
             {
@@ -627,6 +628,7 @@ namespace Touchline.Presentation
                     Text(d.reps>0 ? $"Keep {d.reps} rehearsals with the same striker." : "Build a partnership with your number nine.");
                     if(w.Midseason) Text("You stay here until the final whistle. A failed registration reopens your options.","city-beat");
                     Text(d.loan ? "Return to "+w.Team(0)+" at season end." : "This closes the current offer window.");
+                    Negotiate(w,d,choice);
                     Option("AcceptDeal","Sign agreement",()=>{
                         if(!w.AcceptDeal(season,choice)) return;
                         save.Store(); Draw();

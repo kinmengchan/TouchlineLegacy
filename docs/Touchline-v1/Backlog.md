@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Personal agent · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personal-agent). Agent advice, one club counter per window, persistent professional trust and optional higher sponsor targets. The wider ticket and long-term tuning remain open.
+
 **Sponsor contracts · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#sponsor-contracts). Optional exclusive deals with cumulative club targets, one-time payout, reputation effects and phone coverage. Requested expansion beyond GDD compact scope. Full ticket acceptance and economy balance remain open.
 
 **Lifestyle · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#lifestyle-and-endorsements). Two weekly sponsor offers, optional community sharing, travel purchases, room upgrades and cosmetic equipment. Upcoming work includes long-term sponsor relationships and balance testing.

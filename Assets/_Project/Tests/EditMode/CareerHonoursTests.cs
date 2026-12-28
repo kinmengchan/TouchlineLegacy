@@ -13,6 +13,79 @@ public class CareerHonoursTests
         Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
         return w;
     }
+    [Test]
+    public void AgentCounterSurvivesReloadAndCannotExceedTheClubBudget()
+    {
+        var pack=Pack();
+        var a=pack.lifestyle.agent;
+        var w=Sign(pack);
+        w.agent=default;
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(a.startingTrust,w.AgentTrust(a));
+        w.played=w.SeasonGames/2;
+        w.slot=w.played*21;
+        w.coachScore=70;
+        var choices=w.Choices();
+        Assert.AreEqual(0,w.AgentRaise(choices[1],a));
+        var d=choices[0];
+        int quote=d.bonus+a.raise,rev=w.lifeRevision;
+        Assert.False(w.CounterOffer(w.slot,rev,0,d.club,quote+1,a));
+        Assert.False(w.CounterOffer(w.slot,rev-1,0,d.club,quote,a));
+        Assert.False(w.CounterOffer(w.slot,rev,0,"Wrong club",quote,a));
+        Assert.True(w.CounterOffer(w.slot,rev,0,d.club,quote,a));
+        Assert.False(w.CounterOffer(w.slot,w.lifeRevision,2,choices[2].club,choices[2].bonus+a.raise,a));
+        Assert.False(w.Reserved);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(quote,w.Choices()[0].bonus);
+        Assert.AreEqual(choices[2].bonus,w.Choices()[2].bonus);
+        Assert.True(w.AcceptDeal(w.Season,0));
+        Assert.AreEqual(quote,w.pendingDeal.bonus);
+        Assert.Zero(w.agent.registrations);
+    }
+
+    [Test]
+    public void AgentRecommendsDifferentClubsForMinutesAndWages()
+    {
+        var pay=new AcademyWeek.Deal {minutes=30,bonus=10};
+        var play=new AcademyWeek.Deal {minutes=90,bonus=5};
+        var deals=new[]{pay,play};
+        Assert.AreSame(pay,AcademyWeek.RecommendDeal(deals,true));
+        Assert.AreSame(play,AcademyWeek.RecommendDeal(deals,false));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AgentSponsorNegotiationIsOptionalAndChangesTrust(bool met)
+    {
+        var pack=Pack();
+        var r=pack.lifestyle;
+        var w=Sign(pack);
+        w.trust=20;
+        w.lifestyle.jobs=r.partnershipJobs;
+        w.agent.misses=1;
+        Assert.False(w.SignPartner(0,w.lifeRevision,r,0,true));
+        w.agent.misses=0;
+        var before=w.AgentTrust(r.agent);
+        var standard=r.contracts[0];
+        Assert.True(w.SignPartner(0,w.lifeRevision,r,0,true));
+        var terms=w.lifestyle.sponsor.terms;
+        Assert.AreEqual(standard.target+r.agent.extraTargets[0],terms.target);
+        Assert.AreEqual(standard.bonus+r.agent.extraBonus[0],terms.bonus);
+        Assert.AreEqual(standard.target,r.contracts[0].target);
+        int balance=w.credits;
+        for(int i=0;i<terms.games;i++)
+        {
+            w.slot=i*21+16;
+            var game=w.Kickoff(true);
+            game.finished=true;
+            game.userPasses=game.completed=i==0 ? (met ? terms.target : standard.target) : 0;
+            Assert.True(w.Complete(game,pack.nations));
+        }
+        Assert.AreEqual(before+(met ? r.agent.hitTrust : -r.agent.missTrust),w.AgentTrust(r.agent));
+        Assert.AreEqual(balance+(met ? terms.bonus : 0),w.credits);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void SponsorIgnoresInternationalAppearancesAndUnusedSubstitutes(bool international)

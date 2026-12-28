@@ -110,19 +110,28 @@ namespace Touchline.Presentation
                     Banner(title,d.goals ? "FINISHER" : "PLAYMAKER",lifestyleTile:6+i);
                     Text(target,"city-name");
                     Text(payout,"city-meta");
-                    Option("ReviewPartner"+i,"Review terms",()=>{
+                    void Review(bool stretch)
+                    {
+                        var terms=AcademyWeek.PartnerTerms(rules,index,stretch);
                         Detail("EXCLUSIVE CONTRACT");
                         Banner(title,"PERFORMANCE BONUS",lifestyleTile:6+index);
-                        Text(target,"city-name");
-                        Text(payout,"city-tag");
+                        Text($"{terms.target} {Metric(terms)} over {terms.games} club appearances","city-name");
+                        Text($"Hit   +{terms.bonus} CR   /   +{terms.reward} REP       Miss   −{terms.penalty} REP","city-tag");
+                        var a=rules.agent;
+                        Text($"Agent trust   /   Hit +{a.hitTrust}    Miss −{a.missTrust}");
+                        if(w.AgentTrust(a)>=a.trusted)
+                            Option("StretchTerms",stretch ? "Return to standard terms" :
+                                $"{a.name}   /   +{a.extraTargets[index]} {Metric(d)} for +{a.extraBonus[index]} CR",()=>Review(!stretch));
                         Text($"Only this brand’s weekly jobs are available until the final appearance. The bonus pays then. Sponsor REP is capped at ±{rules.repLimit}.");
                         Text("Played and simulated club appearances count. National matches and unused bench games pause the contract.");
                         Option("ConfirmPartner","Sign exclusive contract",()=>{
-                            if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.SignPartner(slot,revision,rules,index)) return;
+                            if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.SignPartner(slot,revision,rules,index,stretch)) return;
                             save.Store(); Partners();
                         },true);
                         Option("DeclinePartner","Back to offers",Partners);
-                    }).SetEnabled(w.CanPartner(rules) && string.IsNullOrEmpty(save.fixture));
+                    }
+                    Option("ReviewPartner"+i,"Review terms",()=>Review(false))
+                        .SetEnabled(w.CanPartner(rules) && string.IsNullOrEmpty(save.fixture));
                 }
             }
             Option("PartnersBack","Back to collection",LifestyleHub);

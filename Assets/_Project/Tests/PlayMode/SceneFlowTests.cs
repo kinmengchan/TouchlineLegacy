@@ -470,7 +470,7 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/SponsorOffers.png",pixels.EncodeToPNG());
-            Submit("ReviewPartner0"); Submit("DeclinePartner"); Submit("ReviewPartner1"); Submit("ConfirmPartner");
+            Submit("ReviewPartner0"); Submit("StretchTerms"); Submit("StretchTerms"); Submit("DeclinePartner"); Submit("ReviewPartner1"); Submit("ConfirmPartner");
             Submit("ExitAcademy"); Submit("Academy"); Submit("OpenPhone"); Submit("PhoneWallet"); Submit("PhoneContract");
             Submit("PartnerJobs");
             Assert.Null(doc.rootVisualElement.Q<Button>("SignSponsor0"));
@@ -779,6 +779,19 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/TransferWindow.png",pixels.EncodeToPNG());
             Submit("PhoneRumour1");
+            Submit("WeekBack"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneAgent");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/PersonalAgent.png",pixels.EncodeToPNG());
+            Submit("AgentDeals"); Submit("Contract0"); Submit("AskAgent"); Submit("CancelCounter");
+            Submit("Contract0"); Submit("AskAgent");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/AgentCounter.png",pixels.EncodeToPNG());
+            Submit("SendCounter"); Submit("ExitAcademy"); Submit("Academy"); Submit("Contracts");
+            Submit("Contract0");
+            Assert.Null(doc.rootVisualElement.Q<Button>("AskAgent"));
+            Submit("CompareDeals");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("Contract1"));
             Submit("WeekBack"); Submit("Contracts");
             for(int frame=0;frame<10;frame++) yield return null;

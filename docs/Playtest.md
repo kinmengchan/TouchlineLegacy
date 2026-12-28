@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Personal agent
+
+After signing, use **Phone → People → Mara Vale** or the market. Check the transfer brief at midseason. Compare projected minutes and salary. Review an offer with budget left, ask Mara for a raise and cancel. Retry and confirm. Reload before signing. Check that the revised pay remains, the other two offers are available and a second counter is blocked. Signing a pre-contract does not add trust until registration succeeds.
+
+Two paid jobs raise starting trust from 30 to 36. With 12 REP and a free booking week, review an exclusive offer. Switch between standard and tougher targets before signing. Check the extra bonus, then inspect agent trust after the last club appearance. Hit adds 8 and miss subtracts 5.
+
+CaptureMenu uses seed 872101, Malaysia first club, midseason and coach score 70. It counters on renewal before selecting the original transfer route. A separate two-job fixture exercises the sponsor terms switch.
+
 ## Sponsor contracts
 
 Finish two weekly appearances, reach 12 reputation and return in a free week without a booking. Open **Phone → Wallet → Lifestyle and endorsements → Compare exclusive contracts**. Compare the playmaker and finisher offers. Review and back out freely. Signing locks out the other brand until the final qualifying appearance.

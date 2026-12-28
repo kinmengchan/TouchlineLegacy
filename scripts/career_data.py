@@ -23,6 +23,14 @@ def positive(record, key):
 
 if not all(positive(style, key) for key in ("partnershipJobs", "partnershipRep", "repLimit")) or len(style["contracts"]) != 2:
     raise SystemExit("Invalid partnership rules")
+agent = style["agent"]
+if not agent["name"] or not all(positive(agent, key) for key in (
+    "startingTrust", "jobTrust", "clubTrust", "hitTrust", "missTrust", "trusted", "raise", "trustedRaise"
+)) or not agent["startingTrust"] < agent["trusted"] <= 100 or agent["raise"] >= agent["trustedRaise"]:
+    raise SystemExit("Invalid agent terms")
+for key in ("extraTargets", "extraBonus"):
+    if len(agent[key]) != len(style["contracts"]) or any(type(n) is not int or n <= 0 for n in agent[key]):
+        raise SystemExit("Invalid agent performance terms")
 for contract in style["contracts"]:
     if type(contract.get("goals")) is not bool or not all(positive(contract, key) for key in ("games", "target", "bonus", "reward", "penalty")):
         raise SystemExit("Invalid sponsor contract")
