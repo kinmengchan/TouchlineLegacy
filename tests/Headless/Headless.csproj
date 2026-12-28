@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Domain/Touchline.Domain.csproj" />
+    <None Include="../../Assets/_Project/Art/Resources/Glasswater/AfterHours.json" Link="AfterHours.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../data/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

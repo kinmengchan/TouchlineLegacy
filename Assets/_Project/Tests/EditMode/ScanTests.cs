@@ -4,6 +4,43 @@ using Touchline.Domain;
 public class ScanTests
 {
     [Test]
+    public void ShoulderPassUsesObservedRunAndExpiresAtNinetyTicks()
+    {
+        var game=FullMatch.Start(872101,Situation.Escape);
+        var scan=new ScanMemory();
+        for(int i=0;i<22;i++) if(i!=6 && i!=7) game.cards[i]=2;
+        game.squad[7].x=1000; game.squad[7].y=35000; game.squad[7].vx=50;
+        scan.ObserveSquad(game,7,true);
+        Assert.True(scan.Visible);
+        game.squad[7].x=-4000;
+        game.squad[7].vx=-100;
+        game.tick=90;
+        scan.ObserveSquad(game,7,false);
+        Assert.False(game.PassFromScan(7,scan,75));
+        game.tick=89;
+        Assert.True(game.PassFromScan(7,scan,75));
+        Assert.AreEqual(1600,game.targetX);
+        Assert.AreEqual(35000,game.targetY);
+    }
+
+    [Test]
+    public void OccludedAndReplacedRunnersCannotBeAutoSelected()
+    {
+        var game=FullMatch.Start(872101,Situation.Escape);
+        var scan=new ScanMemory();
+        game.squad[7].x=game.x-6000; game.squad[7].y=game.y;
+        game.squad[14].x=game.x-3000; game.squad[14].y=game.y;
+        scan.ObserveSquad(game,7,true);
+        Assert.False(scan.Visible);
+        Assert.False(game.PassFromScan(7,scan,75));
+        game.cards[14]=2;
+        scan.ObserveSquad(game,7,true);
+        Assert.True(scan.Visible);
+        game.squad[7].id=23;
+        Assert.False(game.PassFromScan(7,scan,75));
+    }
+
+    [Test]
     public void HiddenMotionCannotUpdateLastPosition()
     {
         var scan = new ScanMemory();

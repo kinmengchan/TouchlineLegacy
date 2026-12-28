@@ -74,4 +74,115 @@ public class CityTests
         }
         Assert.AreEqual(10,count);
     }
+
+    [Test]
+    public void GoalCreatesOneOfferAndDeclineKeepsEveningFree()
+    {
+        var w=new AcademyWeek {slot=17,played=1,lastScored=1,lastResult=1};
+        var offer=new CityEvening(pack,w.city,w);
+        Assert.AreEqual("mei",offer.person.id);
+        Assert.False(w.Attend(pack,17,"amara",0,Cooperate));
+        Assert.False(w.Attend(pack,17,"mei",0,Date));
+        Assert.True(offer.Decline());
+        Assert.False(offer.Decline());
+        Assert.False(w.Attend(pack,17,"mei",0,Cooperate));
+        Assert.AreEqual(17,w.slot);
+        Assert.AreEqual(150,w.credits);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.IsNull(new CityEvening(pack,w.city,w).person);
+        Assert.True(w.Book(17,0));
+    }
+
+    [Test]
+    public void TeenFriendCanDateLaterButCannotBypassCalendar()
+    {
+        pack.people=System.Array.FindAll(pack.people,x=>x.id=="mei");
+        var w=new AcademyWeek {slot=17,played=1,lastScored=1};
+        void Attend(int day,Connection action)
+        {
+            w.slot=day*3+2;
+            int revision=w.city.revision;
+            Assert.True(w.Attend(pack,w.slot,"mei",revision,action),day.ToString());
+            Assert.False(w.Attend(pack,day*3+2,"mei",revision,action));
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        }
+        Attend(5,Cooperate);
+        w.slot=6*3+2;
+        Assert.IsNull(new CityEvening(pack,w.city,w).person);
+        Attend(13,Friends);
+        Attend(20,Cooperate);
+        Attend(34,Friends);
+        w.slot=90*3+2;
+        Assert.False(w.Attend(pack,w.slot,"mei",w.city.revision,Date));
+        Assert.True(w.city.Single);
+        w.slot=202*3+2;
+        Assert.False(w.Attend(pack,w.slot,"mei",w.city.revision,Date));
+        Attend(202,Cooperate);
+        Attend(223,Date);
+        Assert.False(w.city.Single);
+        Attend(230,Cooperate);
+        w.slot=237*3+2;
+        Assert.False(w.Attend(pack,w.slot,"mei",w.city.revision,Couple));
+        Attend(251,Couple);
+        Attend(265,Meet);
+        w.slot=286*3+2;
+        Assert.False(w.Attend(pack,w.slot,"mei",w.city.revision,Marry));
+        Attend(307,Marry);
+        Assert.True(w.city.Find("mei").Married);
+        Attend(335,Meet);
+        Assert.True(w.city.Find("mei").Married);
+    }
+
+    [Test]
+    public void AllResidentsCanAppearWithoutSelectingAPerson()
+    {
+        var seen=new HashSet<string>();
+        for(int week=0;week<80;week++)
+        for(int day=0;day<7;day++)
+        {
+            var w=new AcademyWeek {slot=week*21+day*3+2,played=week+1,chemistry=2,trained=true,
+                cupNight=week%4==0 ? week*7+3 : 0,lastTrip=week%2==0,lastResult=week%3-1,lastScored=week%5==1 ? 1 : 0,
+                repeated=1<<2,recovered=true,attention=1};
+            w.national=new NationalCareer {country="MAS",caps=1};
+            var e=new CityEvening(pack,w.city,w);
+            if(e.person==null) continue;
+            Assert.AreEqual(e.person.id,new CityEvening(pack,w.city,w).person.id);
+            Assert.IsFalse(e.Allows(Date));
+            Assert.IsNotEmpty(e.person.reunion);
+            Assert.IsNotEmpty(e.person.tradition);
+            seen.Add(e.person.id);
+        }
+        foreach(var p in pack.people) Assert.True(seen.Contains(p.id),p.id);
+    }
+
+    [Test]
+    public void DecliningADatePreservesFriendshipAndDoesNotRepeatTheQuestion()
+    {
+        foreach(var p in pack.people)
+        {
+            if(!p.romance) continue;
+            Assert.IsNotEmpty(p.invitation);
+            Assert.IsNotEmpty(p.dilemma);
+            Assert.IsNotEmpty(p.memory);
+            var one=new CityPack {people=new[]{p},rules=pack.rules};
+            var session=new CitySession {previewDay=35+p.freeDay};
+            foreach(var choice in new[]{Cooperate,Friends,Meet,Friends})
+                Assert.True(session.Commit(p,25,session.revision,choice));
+            var catchup=new CityEvening(one,session);
+            Assert.AreEqual(CityBeat.Reunion,catchup.beat);
+            Assert.True(catchup.Answer(p.id,session.revision,Cooperate));
+            session.previewDay+=20;
+            var invitation=new CityEvening(one,session);
+            Assert.AreEqual(CityBeat.Invite,invitation.beat);
+            Assert.True(invitation.Answer(p.id,session.revision,Friends));
+            Assert.True(session.Single);
+            session.previewDay+=34;
+            Assert.IsNull(new CityEvening(one,session).person);
+            session.previewDay+=77;
+            var later=new CityEvening(one,session);
+            Assert.AreEqual(CityBeat.Reunion,later.beat);
+            Assert.False(later.Allows(Date));
+            Assert.AreEqual("Friend",session.Find(p.id).Relationship(pack.rules));
+        }
+    }
 }

@@ -347,6 +347,8 @@ public class FixtureTests
             Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
             yield return null; yield return null;
             for(int i=0;i<181;i++) host.MatchTick();
+            Assert.False(root.Q("DecisionClock").ClassListContains("urgent"));
+            for(int i=0;i<420;i++) host.MatchTick();
             Assert.True(root.Q("DecisionClock").ClassListContains("urgent"));
             Charge(54);
             yield return Frame("Countdown");
@@ -522,6 +524,255 @@ public class FixtureTests
             Assert.IsTrue(root.Q("Check3").ClassListContains("flagged"));
             Tap("Check3"); Tap("Repeat");
             Assert.IsNotNull(root.Q("Shoot"));
+            yield return null; yield return null;
+            Pointer("Pass",EventType.MouseDown,Vector2.zero);
+            Pointer("Pass",EventType.MouseUp,Vector2.zero);
+            Assert.IsNull(root.Q("Pass"),"A touch pass must commit immediately");
+            Assert.IsNull(root.Q("Strike"),"Quick pass should not require a second press");
+            Tap("Repeat");
+            yield return null; yield return null;
+            Pointer("Pass",EventType.MouseDown,Vector2.zero);
+            Pointer("Pass",EventType.MouseDrag,new Vector2(-30,-30));
+            for(int i=0;i<30;i++) host.MatchTick();
+            StringAssert.Contains("50%",root.Q<Button>("Pass").text);
+            yield return Frame("PassGesture");
+            Pointer("Pass",EventType.MouseUp,new Vector2(-130,0));
+            Assert.AreEqual("PASS",root.Q<Button>("Pass").text);
+            Pointer("Shield",EventType.MouseDown,Vector2.zero);
+            for(int i=0;i<8;i++) host.MatchTick();
+            Assert.AreEqual("HOLD",root.Q<Button>("Shield").text);
+            Pointer("Shield",EventType.MouseUp,Vector2.zero);
+            host.MatchTick();
+            Assert.IsNotNull(root.Q("Carry"));
+            yield return null; yield return null;
+            Assert.Greater(root.Q("Carry").worldBound.width,0);
+            Pointer("Carry",EventType.MouseDown,Vector2.zero);
+            Pointer("Carry",EventType.MouseUp,Vector2.zero);
+            for(int i=0;i<15;i++) host.MatchTick();
+            Assert.IsNotNull(root.Q("Carry"),"Neutral touch settles in 15 ticks");
+            var approach=FullMatch.Start(872101);
+            approach.hold=0; approach.restart=Restart.None;
+            approach.owner=-1; approach.lastKicker=7; approach.receiver=FullMatch.User;
+            approach.duration=75; approach.originX=approach.x=0;
+            approach.targetX=approach.squad[FullMatch.User].x=21000;
+            approach.originY=approach.y=approach.targetY=approach.squad[FullMatch.User].y=9000;
+            for(int i=0;i<22;i++) if(i!=FullMatch.User) approach.recovery[i]=90;
+            host.LoadControlSample(approach);
+            host.MatchTick();
+            Assert.AreEqual(3,approach.flight,"Fast forward stops at the reading window");
+            host.MatchTick();
+            Assert.AreEqual(4,approach.flight);
+            yield return Frame("IncomingPass");
+            Pointer("ScanLeft",EventType.MouseDown,Vector2.zero);
+            host.MatchTick();
+            Assert.True(approach.readIncoming);
+            Pointer("ScanLeft",EventType.MouseUp,Vector2.zero);
+            for(int i=0;i<75 && !approach.pending;i++) host.MatchTick();
+            Assert.True(approach.pending);
+            Assert.AreEqual(FullMatch.User,approach.owner);
+            approach.squad[1].x=29000; approach.squad[1].y=40500;
+            approach.squad[FullMatch.User].y=approach.y=36000;
+            approach.recovery[1]=0;
+            Assert.True(approach.Deliver(1,MatchAction.Pass,75));
+            host.LoadControlSample(approach);
+            host.MatchTick();
+            Assert.True(approach.ChoosingRun);
+            yield return Frame("OutsideRun");
+            var read=FullMatch.Start(872101,Situation.Escape);
+            for(int i=0;i<22;i++) if(i!=6 && i!=7 && i!=14 && i!=11) read.cards[i]=2;
+            read.squad[7].x=read.x-10500; read.squad[7].y=read.y+1700;
+            read.squad[7].vx=-30; read.squad[7].vy=50;
+            read.squad[14].x=read.x-4200; read.squad[14].y=read.y+2700;
+            read.squad[14].vx=83;
+            host.LoadControlSample(read);
+            yield return null; yield return null;
+            Pointer("ScanLeft",EventType.MouseDown,Vector2.zero);
+            for(int i=0;i<9;i++) host.MatchTick();
+            yield return Frame("ShoulderRead");
+            Assert.AreEqual(DisplayStyle.Flex,root.Q("ScanRunner").style.display.value);
+            Assert.AreEqual(DisplayStyle.Flex,root.Q("ScanPressure").style.display.value);
+            Assert.Greater(read.decisionElapsed,.14);
+            Pointer("ScanLeft",EventType.MouseUp,Vector2.zero);
+            read.squad[7].x+=3000;
+            host.MatchTick();
+            Assert.AreEqual(DisplayStyle.None,root.Q("ScanRunner").style.display.value);
+            StringAssert.Contains("#8",root.Q<Button>("Pass").text);
+            Pointer("Pass",EventType.MouseDown,Vector2.zero);
+            Pointer("Pass",EventType.MouseUp,Vector2.zero);
+            Assert.AreEqual(7,read.receiver);
+            Assert.AreEqual(read.originX-10500-30*PassDrill.Reaction,read.targetX);
+            foreach(var move in new[]{MatchAction.Shield,MatchAction.Carry,MatchAction.Tackle})
+            {
+                bool tackle=move==MatchAction.Tackle;
+                var duel=FullMatch.Start(872101,tackle ? Situation.Press : Situation.Escape);
+                if(tackle)
+                {
+                    Assert.True(duel.Choose(MatchAction.Contain));
+                    for(int j=0;j<30;j++) duel.Step();
+                }
+                Assert.True(duel.Choose(move,0,1000));
+                if(move==MatchAction.Shield) duel.steerX=-1000;
+                for(int j=0;j<(tackle ? 6 : move==MatchAction.Carry ? 5 : 12);j++) duel.Step();
+                host.LoadControlSample(duel);
+                host.MatchTick();
+                if(tackle) Assert.True(duel.poked);
+                else Assert.True(duel.ControllingTouch);
+                yield return Frame("Duel"+move);
+                Assert.AreEqual(DisplayStyle.None,root.Q<Button>("Signal").style.display.value);
+            }
+            foreach(var skill in new[]{DribbleMove.BodyFeint,DribbleMove.Stepover,DribbleMove.Cut,DribbleMove.StopGo})
+            {
+                var sample=FullMatch.Start(872101,Situation.Escape);
+                host.LoadControlSample(sample);
+                yield return null;
+                var tab=new Vector2(skill==DribbleMove.Cut ? -74 : skill==DribbleMove.StopGo ? 74 : 0,-57);
+                if(skill==DribbleMove.BodyFeint)
+                {
+                    Pointer("Feint",EventType.MouseDown,Vector2.zero);
+                    Pointer("Feint",EventType.MouseDrag,tab);
+                    Pointer("Feint",EventType.MouseUp,Vector2.zero);
+                    Assert.True(sample.pending);
+                    tab=Vector2.zero;
+                }
+                Pointer("Feint",EventType.MouseDown,Vector2.zero);
+                Pointer("Feint",EventType.MouseDrag,tab);
+                if(skill==DribbleMove.Stepover) yield return Frame("TechniqueSelector");
+                Pointer("Feint",EventType.MouseUp,tab);
+                Assert.AreEqual(skill,sample.dribbleMove);
+                Assert.AreEqual(1,sample.decisions);
+                for(int j=0;j<sample.feintUntil/2;j++) host.MatchTick();
+                Assert.True(sample.ShowingFeint);
+                yield return Frame("Technique"+skill);
+            }
+            foreach(var response in new[]{MarkerRead.Shift,MarkerRead.Hold,MarkerRead.Step})
+            {
+                var feint=FullMatch.Start(872101,Situation.Escape);
+                if(response==MarkerRead.Step) feint.squad[14].x=feint.x;
+                Assert.True(feint.Choose(MatchAction.Feint,response==MarkerRead.Hold ? -900 : 900,600));
+                for(int j=0;j<9;j++) feint.Step();
+                host.LoadControlSample(feint);
+                host.MatchTick();
+                Assert.True(feint.ShowingFeint && feint.MarkerCommitted);
+                Assert.AreEqual(response,feint.feintRead);
+                yield return Frame("Read"+response);
+            }
+            foreach(bool contact in new[]{true,false})
+            {
+                var turn=FullMatch.Start(872101,Situation.Escape);
+                turn.tick=turn.age=1;
+                Assert.True(turn.Choose(MatchAction.Carry,contact ? 0 : 1000,contact ? 1000 : 0));
+                turn.squad[FullMatch.User].vy=contact ? 76 : 0;
+                turn.squad[FullMatch.User].vx=contact ? 40 : 100;
+                if(contact)
+                {
+                    turn.squad[14].x=turn.x+530; turn.squad[14].y=turn.y;
+                    turn.squad[14].vx=-40; turn.squad[14].vy=76;
+                }
+                turn.Step();
+                host.LoadControlSample(turn);
+                host.MatchTick();
+                Assert.True(turn.ControllingTouch);
+                yield return Frame(contact ? "ShoulderDuel" : "CarryTurn");
+                if(!contact) continue;
+                var cue=root.Q("DuelBall");
+                Assert.AreEqual(DisplayStyle.Flex,cue.style.display.value);
+                var visibleBall=GameObject.Find("Ball(Clone)").transform;
+                var screenPoint=Camera.main.WorldToViewportPoint(visibleBall.position);
+                Assert.That(screenPoint.y,Is.InRange(.28f,.78f));
+                Assert.That(screenPoint.x,Is.InRange(.1f,.9f));
+                var centre=cue.worldBound.center;
+                var bounds=cue.parent.worldBound;
+                Assert.That(centre.x,Is.EqualTo(bounds.x+screenPoint.x*bounds.width).Within(2));
+                Assert.That(centre.y,Is.EqualTo(bounds.y+(1-screenPoint.y)*bounds.height).Within(2));
+                float SoleHeight(Transform boot) => Mathf.Min(
+                    boot.TransformPoint(new Vector3(0,-.099f,-.072f)).y,
+                    boot.TransformPoint(new Vector3(0,-.099f,.2f)).y);
+                float lowest=float.MaxValue;
+                foreach(var joint in actor.GetComponentsInChildren<Transform>())
+                    if(joint.name=="Boot") lowest=Mathf.Min(lowest,SoleHeight(joint));
+                Assert.That(lowest-actor.position.y,Is.InRange(-.01f,.045f));
+                float high=Camera.main.transform.position.y;
+                var defender=GameObject.Find("Footballer 1/Spine").transform;
+                float brace=defender.localPosition.y;
+                var state=JsonUtility.ToJson(turn);
+                host.RenderMotionSample(turn);
+                Assert.AreEqual(state,JsonUtility.ToJson(turn));
+                host.RenderMotionSample(turn,reduced:true);
+                var fixedView=Camera.main.transform.position;
+                Assert.Less(fixedView.y,high-1);
+                Assert.AreEqual(DisplayStyle.Flex,cue.style.display.value);
+                turn.squad[14].x+=6000;
+                host.RenderMotionSample(turn,reduced:true);
+                Assert.AreEqual(fixedView,Camera.main.transform.position);
+                host.RenderMotionSample(turn);
+                Assert.Less(Camera.main.transform.position.y,high-1);
+                Assert.Greater(defender.localPosition.y,brace+.03f);
+                yield return Frame("DuelClear");
+                Assert.AreEqual(DisplayStyle.None,cue.style.display.value);
+            }
+            foreach(bool keeper in new[]{true,false})
+            {
+                var strike=FullMatch.Start(872101);
+                strike.hold=0; strike.restart=Restart.None;
+                strike.owner=strike.receiver=-1; strike.team=0; strike.tick=100;
+                strike.lastKicker=FullMatch.User; strike.lastMove=MatchAction.Shoot; strike.shot=true;
+                strike.originY=37711; strike.targetY=52111; strike.y=49231;
+                strike.duration=30; strike.flight=24; strike.rise=keeper ? 1300 : 200;
+                strike.squad[6].y=strike.originY; strike.squad[6].x=0;
+                strike.squad[11].x=keeper ? -980 : 1800;
+                strike.squad[11].y=49711;
+                if(!keeper) { strike.squad[14].x=-320; strike.squad[14].y=49711; }
+                host.LoadControlSample(strike);
+                host.MatchTick();
+                Assert.True(strike.FollowingShot);
+                Assert.AreEqual(!keeper,strike.LiveBlock);
+                yield return Frame(keeper ? "GloveContact" : "ShotBlock");
+                for(int j=0;j<14;j++) host.MatchTick();
+                if(!keeper)
+                {
+                    Assert.True(host.ShowingSetback);
+                    int wonTick=strike.tick;
+                    for(int j=0;j<18;j++) host.MatchTick();
+                    Assert.AreEqual(wonTick,strike.tick);
+                }
+                yield return Frame(keeper ? "KeeperLanding" : "BlockRace");
+            }
+            foreach(string kind in new[]{"Tackled","MissedTackle","Intercepted","Saved","Wide"})
+            {
+                var sample=FullMatch.Start(872101,kind=="MissedTackle" ? Situation.Press :
+                    kind=="Saved" || kind=="Wide" ? Situation.Penalty : Situation.Escape);
+                if(kind=="Tackled" || kind=="Intercepted")
+                {
+                    sample.squad[14].x=sample.x;
+                    sample.squad[14].y=sample.y+220;
+                    sample.age=28;
+                }
+                host.LoadControlSample(sample);
+                yield return null; yield return null;
+                if(kind=="MissedTackle") Tap("Tackle");
+                else if(kind=="Tackled") {
+                    Pointer("Carry",EventType.MouseDown,Vector2.zero);
+                    Pointer("Carry",EventType.MouseUp,Vector2.zero);
+                }
+                else if(kind=="Intercepted") {
+                    Pointer("Pass",EventType.MouseDown,Vector2.zero);
+                    Pointer("Pass",EventType.MouseUp,Vector2.zero);
+                }
+                else {
+                    Tap("Shoot"); yield return null; yield return null;
+                    Charge(45); Fire();
+                    if(kind=="Wide") sample.targetX=4600;
+                }
+                for(int i=0;i<200 && !host.ShowingSetback;i++) host.MatchTick();
+                Assert.True(host.ShowingSetback,kind);
+                int frozen=sample.tick;
+                for(int i=0;i<24;i++) host.MatchTick();
+                Assert.AreEqual(frozen,sample.tick);
+                Assert.AreEqual(DisplayStyle.None,root.Q("MatchPad").style.display.value);
+                yield return Frame("After"+kind);
+                for(int i=0;i<45;i++) host.MatchTick();
+                Assert.False(host.ShowingSetback);
+            }
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return SceneManager.LoadSceneAsync("InteractiveMoment3D");
             host=Object.FindAnyObjectByType<FoundationScreen>();

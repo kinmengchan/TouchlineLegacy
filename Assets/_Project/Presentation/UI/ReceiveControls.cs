@@ -11,7 +11,13 @@ namespace Touchline.Presentation
         readonly Label status,cancelShot;
         readonly VisualElement sight,reticle;
         readonly VisualElement finish=new VisualElement { name="Finish",pickingMode=PickingMode.Ignore };
-        readonly Button[] methods=new Button[4];
+        readonly Button[] methods=new Button[6];
+        readonly VisualElement stick,knob;
+        readonly Label shoot;
+        int stickId=-1;
+        Vector2 steering,dragDelta;
+        bool shotReady;
+        double held;
         readonly Label strengthLabel=new Label { name="StrengthLabel" };
         ShotMethod method;
         int strengthPercent=75;
@@ -76,13 +82,35 @@ namespace Touchline.Presentation
                 boots[(int)boot]=b;
                 feet.Add(b);
             }
+            stick=new VisualElement { name="ReceiveStick" };
+            knob=new VisualElement { name="ReceiveKnob",pickingMode=PickingMode.Ignore };
+            panel.Add(stick); stick.Add(knob);
+            void Steer(Vector2 pos)
+            {
+                var raw=(pos-stick.worldBound.center)/WingerGestures.Radius;
+                var v=Vector2.ClampMagnitude(raw,1);
+                steering=new Vector2(v.x,-v.y);
+                knob.style.translate=new Translate(v.x*37,v.y*37);
+                aim=WingerGestures.Aim(new Vector2(raw.x,-raw.y));
+                PlaceAim(aim);
+                if(pointer>=0) Preview(dragDelta);
+            }
+            stick.RegisterCallback<PointerDownEvent>(e=>{
+                if(stickId>=0) return;
+                stickId=e.pointerId; stick.CapturePointer(stickId);
+                Steer(e.position); e.StopPropagation();
+            });
+            stick.RegisterCallback<PointerMoveEvent>(e=>{ if(stickId==e.pointerId) Steer(e.position); });
+            stick.RegisterCallback<PointerUpEvent>(e=>ReleaseStick(e.pointerId));
+            stick.RegisterCallback<PointerCancelEvent>(e=>ReleaseStick(e.pointerId));
+            stick.RegisterCallback<PointerCaptureOutEvent>(e=>ReleaseStick(e.pointerId));
             var pad=Bind(FirstAction.Touch,"TouchPad","TOUCH");
             thumb=new VisualElement { name="TouchThumb",pickingMode=PickingMode.Ignore };
             pad.Add(thumb);
             panel.Add(new Label("FIRST TIME") { name="FirstTime",pickingMode=PickingMode.Ignore });
             Bind(FirstAction.Pass,"FirstPass","PASS");
-            Bind(FirstAction.Shoot,"FirstShoot","SHOOT");
-            Bind(FirstAction.Dribble,"Dribble","DRIBBLE");
+            shoot=Bind(FirstAction.Shoot,"FirstShoot","SHOOT");
+            Bind(FirstAction.Dribble,"Dribble","TOUCH");
             Bind(FirstAction.Shield,"Shield","SHIELD");
             Hide();
         }
@@ -98,7 +126,7 @@ namespace Touchline.Presentation
                     if (pointer>=0) return;
                     method=kind;
                     RefreshFinish();
-                }) { name="Method"+kind, text=kind.ToString().ToUpperInvariant() };
+                }) { name="Method"+kind, text=kind==ShotMethod.LowDriven ? "LOW" : kind.ToString().ToUpperInvariant() };
                 methods[i]=button;
                 row.Add(button);
             }
@@ -133,6 +161,7 @@ namespace Touchline.Presentation
                 var delta=pos-sight.worldBound.center;
                 aim=new Point(Mathf.RoundToInt(850*Mathf.Clamp(delta.x/87,-1,1)),
                     Mathf.RoundToInt(1000*Mathf.Clamp(-delta.y/24,-1,1)));
+                shotReady=true;
                 PlaceAim(aim);
                 status.text="Target set   /   Tap Shoot to strike";
             }
@@ -178,13 +207,66 @@ namespace Touchline.Presentation
             for(int i=0;i<3;i++) boots[i].EnableInClassList("selected",contact.Selected==(Boot)i);
         }
 
-        VisualElement Bind(FirstAction kind,string id,string text)
+        void ShowAim()
+        {
+            panel.EnableInClassList("shot-ready",shotReady);
+            finish.style.display=shotReady ? DisplayStyle.Flex : DisplayStyle.None;
+            sight.style.display=shotReady ? DisplayStyle.Flex : DisplayStyle.None;
+            PlaceAim(aim);
+        }
+
+        void ReleaseStick(int id)
+        {
+            if(id<0 || stickId!=id) return;
+            stickId=-1;
+            if(stick.HasPointerCapture(id)) stick.ReleasePointer(id);
+        }
+
+        public void Advance(float dt)
+        {
+            if(pointer<0 || contact==null || !contact.Active) return;
+            held+=dt;
+            if(action==FirstAction.Pass && held>=WingerGestures.HoldSeconds)
+                status.text=$"Pass   {WingerGestures.PassPower(held)}%   /   Release";
+            if(action!=FirstAction.Shoot || !shotReady || held<WingerGestures.HoldSeconds) return;
+            strengthPercent=WingerGestures.Charge(held);
+            RefreshFinish();
+            shoot.text=strengthPercent+"%";
+            if(held>1.000001) FinishGesture(dragDelta,true);
+        }
+
+        void FinishGesture(Vector2 delta,bool over=false)
+        {
+            if(action==FirstAction.Shoot && !shotReady && delta.magnitude<WingerGestures.Tap && wasChoosing)
+            {
+                Cancel();
+                shotReady=true;
+                ShowAim();
+                status.text="Aim left stick   /   Hold Shoot to charge";
+                return;
+            }
+            var v=Value(delta);
+            bool abort=!over && Abort(delta);
+            int power=action==FirstAction.Pass ? WingerGestures.PassPower(held) : over ? 101 : strengthPercent;
+            bool accepted=!abort && contact.Release(pointer,v.X,v.Y,state.ClockTicks,method,power,delta.magnitude>WingerGestures.Push);
+            Cancel();
+            if(accepted)
+            {
+                if(action==FirstAction.Shoot) status.text=over ? "OVERHIT" : "SHOT QUEUED";
+                commit();
+            }
+            else status.text=abort ? "Cancelled" : "Look at No. 8 or drag Pass";
+        }
+
+        Label Bind(FirstAction kind,string id,string text)
         {
             var pad=new Label(text) { name=id };
             pad.AddToClassList("action-pad");
             panel.Add(pad);
             pad.RegisterCallback<PointerDownEvent>(e=>{
                 if (pointer>=0 || aiming>=0 || e.button!=0 || contact==null) return;
+                if(shotReady && kind!=FirstAction.Shoot) return;
+                held=0; dragDelta=default;
                 var f=camera.transform.forward;
                 var unit=new Vector2(f.x,f.z).normalized;
                 var basis=new Point(Mathf.RoundToInt(unit.x*1000),Mathf.RoundToInt(unit.y*1000));
@@ -195,25 +277,22 @@ namespace Touchline.Presentation
                 action=kind;
                 pad.CapturePointer(pointer);
                 pad.AddToClassList("pressed");
+                if(kind==FirstAction.Shield)
+                {
+                    contact.Release(pointer,0,0,state.ClockTicks);
+                    contact.HoldShield=true;
+                    commit();
+                }
                 Preview(Vector2.zero);
                 e.StopPropagation();
             });
             pad.RegisterCallback<PointerMoveEvent>(e=>{
-                if (owner==pad && e.pointerId==pointer) Preview((Vector2)e.position-start);
+                if (owner==pad && e.pointerId==pointer) Preview(dragDelta=(Vector2)e.position-start);
             });
             pad.RegisterCallback<PointerUpEvent>(e=>{
                 if (owner!=pad || pointer!=e.pointerId) return;
-                var delta=(Vector2)e.position-start;
-                var v=Value(delta);
-                bool abort=Abort(delta);
-                bool accepted=!abort && contact.Release(pointer,v.X,v.Y,state.ClockTicks,method,strengthPercent);
-                Cancel();
-                if (accepted)
-                {
-                    if (kind==FirstAction.Shoot) status.text="SHOT QUEUED";
-                    commit();
-                }
-                else status.text=abort ? "Cancelled" : "Look at No. 8 or drag Pass";
+                if(kind==FirstAction.Shield) { Cancel(); return; }
+                FinishGesture((Vector2)e.position-start);
             });
             pad.RegisterCallback<PointerCancelEvent>(e=>{ if(owner==pad && pointer==e.pointerId) Cancel(); });
             pad.RegisterCallback<PointerCaptureOutEvent>(e=>{ if(owner==pad && pointer==e.pointerId) Cancel(); });
@@ -221,12 +300,18 @@ namespace Touchline.Presentation
         }
 
         bool Abort(Vector2 delta) => action==FirstAction.Shoot ?
-            cancelShot.worldBound.Contains(start+delta) : delta.magnitude>=125;
+            !shotReady && cancelShot.worldBound.Contains(start+delta) : delta.magnitude>WingerGestures.Cancel;
 
         Point Value(Vector2 delta)
         {
             // Aim and effort are independent. A tap keeps the target selected on the goal.
             if (action==FirstAction.Shield) return default;
+            if(!TapMode && (action==FirstAction.Touch || action==FirstAction.Dribble || action==FirstAction.Pass))
+            {
+                var vector=WingerGestures.Touch(new Vector2(delta.x,-delta.y),steering);
+                return new Point(Mathf.RoundToInt(vector.x*1000),Mathf.RoundToInt(vector.y*1000));
+            }
+            if(action==FirstAction.Shoot && shotReady && (held>=WingerGestures.HoldSeconds || delta.magnitude<WingerGestures.Tap)) return aim;
             if (action==FirstAction.Dribble) return Input(delta);
             if (action==FirstAction.Shoot && (wasChoosing || !TapMode || delta.magnitude>=7))
             {
@@ -256,7 +341,7 @@ namespace Touchline.Presentation
             cancelling=Abort(delta);
             if (action==FirstAction.Shoot)
             {
-                cancelShot.style.display=DisplayStyle.Flex;
+                cancelShot.style.display=shotReady ? DisplayStyle.None : DisplayStyle.Flex;
                 sight.style.display=DisplayStyle.Flex;
                 cancelShot.EnableInClassList("selected",cancelling);
             }
@@ -273,7 +358,7 @@ namespace Touchline.Presentation
                 thumb.style.translate=new Translate(shift.x,shift.y);
                 preview=contact.Offset(v.X,v.Y);
                 int distance=Meeting.Distance(default,preview);
-                status.text=distance==0 ? "Cushion" : $"{(distance<1500 ? "Set up" : "Push")}   {distance/1000f:0.0} m";
+                status.text=distance==0 ? "Cushion" : $"{(delta.magnitude>WingerGestures.Push ? "Push" : "Set up")}   {distance/1000f:0.0} m";
                 PlaceMarker();
             }
             else if (action==FirstAction.Dribble) status.text=delta.magnitude<7 ? "Carry upfield" : "Release to carry in this direction";
@@ -328,6 +413,13 @@ namespace Touchline.Presentation
 
         public void Cancel()
         {
+            ReleaseStick(stickId);
+            steering=Vector2.zero;
+            knob.style.translate=new Translate(0,0);
+            shotReady=false;
+            ShowAim();
+            shoot.text="SHOOT";
+            if(contact!=null) contact.HoldShield=false;
             ReleaseAim();
             int old=pointer;
             pointer=-1;
@@ -384,6 +476,7 @@ namespace Touchline.Presentation
             }
             if (!contact.Active)
             {
+                if(contact.HoldShield && pointer>=0) return;
                 if (panel.style.display.value!=DisplayStyle.None) Cancel();
                 panel.style.display=DisplayStyle.None;
                 return;
@@ -392,14 +485,9 @@ namespace Touchline.Presentation
             if (wasChoosing && !choosing && pointer<0 && contact.Action==FirstAction.None)
                 status.text="Tap to cushion   /   Drag to push";
             if (choosing && pointer<0 && contact.Action==FirstAction.None && !wasChoosing)
-                status.text=contact.FollowUp ? "Drag Dribble to steer   /   Tap Shield to protect" :
-                    "Tap the net to aim   /   Tap Shoot to strike";
-            finish.style.display=choosing ? DisplayStyle.Flex : DisplayStyle.None;
-            if (pointer<0)
-            {
-                sight.style.display=choosing ? DisplayStyle.Flex : DisplayStyle.None;
-                PlaceAim(aim);
-            }
+                status.text=contact.FollowUp ? "Drag Touch to carry   /   Hold Shield to protect" :
+                    "Tap Shoot to aim   /   Drag Touch to move";
+            if(pointer<0) ShowAim();
             wasChoosing=choosing;
             presets.style.display=TapMode && !contact.FollowUp ? DisplayStyle.Flex : DisplayStyle.None;
             if (!cancelling && pointer>=0 && action==FirstAction.Touch) PlaceMarker();

@@ -11,13 +11,14 @@ namespace Touchline.Presentation
         readonly Camera camera;
         readonly VisualElement field;
         readonly Image image=new Image { name="Eye", scaleMode=ScaleMode.StretchToFill };
+        readonly VisualElement ballCue=new VisualElement { name="DuelBall", pickingMode=PickingMode.Ignore };
         readonly Label bearing=new Label();
         readonly Label memory=new Label("LAST SEEN   /   08") { pickingMode=PickingMode.Ignore };
         ScanMemory scan;
         public Point? ReturnTarget(int now) => scan.Remaining(now)>0 ? Meeting.At(scan.Last,PassDrill.Reaction) : (Point?)null;
         public bool Assisted { get; set; }
         int shoulder;
-        public void Reset() { scan=default; shoulder=0; Hide(); }
+        public void Reset() { scan=default; shoulder=0; ForgetRunner(); ClearTags(); Hide(); }
         readonly Dictionary<Color,Material> materials=new();
         readonly Transform[] players=new Transform[22];
         public bool Chase { get; set; }
@@ -29,12 +30,14 @@ namespace Touchline.Presentation
             camera.WorldToViewportPoint(new Vector3(direction*side*.004f,
                 FullMatch.GoalHeight(level,style)*.001f,direction*52.111f));
 
-        public void FrameGoal(FullMatch match)
+        public void FrameGoal(FullMatch match,bool follow=false)
         {
+            ballCue.style.display=DisplayStyle.None;
             // Line up the optical axis with the goal, even after a swipe or end change.
             int direction=match.Direction(0);
             var goal=new Vector3(0,1.22f,52.111f*direction);
             var origin=match.pending ? new Vector3(match.x,0,match.y)*.001f :
+                match.FollowingShot ? new Vector3(match.strikeX,0,match.strikeY)*.001f :
                 new Vector3(match.originX,0,match.originY)*.001f;
             var restart=match.pending ? match.restart : match.launchRestart;
             float behind=restart==Restart.Penalty || restart==Restart.FreeKick ? 2.6f : 1f;
@@ -43,7 +46,16 @@ namespace Touchline.Presentation
             if(line.sqrMagnitude<1) line=Vector3.forward*direction;
             // Pull back on long free kicks so the near foot clears the thumb controls.
             var from=origin-line.normalized*Mathf.Max(4.8f,line.magnitude*.49f)+Vector3.up*2.2f;
-            from+=Vector3.Cross(Vector3.up,line.normalized)*.42f;
+            var right=Vector3.Cross(Vector3.up,line.normalized);
+            from+=right*.42f;
+            if(follow)
+            {
+                // Keep the contact visible past the shooter. Never move during aim or run-up.
+                int ticks=match.FollowingShot ? match.contactFlight+match.tick-
+                    (match.LiveBlock ? match.blockTick : match.saveTick) : match.flight;
+                float lift=Mathf.SmoothStep(0,1,ticks/18f);
+                from+=(right*1.55f+Vector3.up*1.25f)*lift;
+            }
             float distance=Vector3.Distance(from,goal);
             camera.fieldOfView=Mathf.Clamp(2*Mathf.Atan(5.6f/(distance*camera.aspect))*Mathf.Rad2Deg,18,76);
             camera.transform.SetPositionAndRotation(from,Quaternion.LookRotation(goal-from)*Quaternion.Euler(9*camera.fieldOfView/60,0,0));
@@ -83,8 +95,11 @@ namespace Touchline.Presentation
             field.Add(image);
             bearing.AddToClassList("bearing");
             image.Add(bearing);
+            ballCue.AddToClassList("duel-ball");
+            image.Add(ballCue);
             memory.AddToClassList("sighting");
             image.Add(memory);
+            SetupScan();
             strip=new VisualElement { name="LookStrip" };
             strip.Add(new Label("‹     DRAG TO LOOK     ›") { name="LookPrompt" });
             image.Add(strip);
@@ -371,6 +386,7 @@ namespace Touchline.Presentation
 
         public void Show(BreakState state,int glance=0,bool guiding=false,bool choosing=false)
         {
+            ballCue.style.display=DisplayStyle.None;
             if (!Active)
             {
                 if (!ball) Build();
@@ -434,6 +450,8 @@ namespace Touchline.Presentation
             var seen=camera.WorldToViewportPoint(players[0].position+Vector3.up);
             scan.Observe(state.ClockTicks,w,state.Carrier,seen.z>0 && seen.x>=0 && seen.x<=1 &&
                 seen.y>=0 && seen.y<=1,state.Defender,state.Keeper);
+            ClearTags();
+            if(glance!=0 && !Replay) ReadDrill(state);
             int remaining=scan.Remaining(state.ClockTicks);
             var last=camera.WorldToViewportPoint(new Vector3(scan.Last.x*.001f,1,scan.Last.y*.001f));
             bool show=Assisted && !scan.Visible && remaining>0 && last.z>0 && last.x>0 && last.x<1;
@@ -458,7 +476,34 @@ namespace Touchline.Presentation
         static readonly int[] Order={7,14,11,6,0,1,2,3,4,5,8,9,10,12,13,15,16,17,18,19,20,21};
         internal static int StarterId(int slot) => Order[slot]+1;
 
-        public void ShowFixture(FullMatch match,bool broadcast,float windup=0,ShotMethod style=ShotMethod.Normal,int power=75,float goalSeconds=0,int move=0,bool reduced=false,float leadTicks=0)
+        // Approximate each body by a vertical cylinder along the camera-to-ball sightline.
+        void MarkScreenedBall(FullMatch match)
+        {
+            var point=camera.WorldToViewportPoint(ball.position);
+            if(point.z<=0 || point.x<0 || point.x>1 || point.y<0 || point.y>1) return;
+            Vector3 line=camera.transform.position-ball.position;
+            float length2=line.x*line.x+line.z*line.z;
+            if(length2<.001f) return;
+            for(int j=0;j<Order.Length;j++)
+            {
+                if(match.cards[Order[j]]>=2) continue;
+                Vector3 offset=players[j].position-ball.position;
+                float t=(offset.x*line.x+offset.z*line.z)/length2;
+                if(t<0 || t>1 || ball.position.y+t*line.y>1.9f) continue;
+                float dx=offset.x-t*line.x,dz=offset.z-t*line.z;
+                // Allow the ball to peek out beside the carrier’s forward boot.
+                float width=Order[j]==FullMatch.User ? .21f : .36f;
+                if(dx*dx+dz*dz>width*width) continue;
+                float radius=Mathf.Clamp(field.contentRect.height*.15f/(point.z*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f)*2),10,24);
+                ballCue.style.width=ballCue.style.height=radius*2;
+                ballCue.style.left=point.x*field.contentRect.width-radius;
+                ballCue.style.top=(1-point.y)*field.contentRect.height-radius;
+                ballCue.style.display=DisplayStyle.Flex;
+                break;
+            }
+        }
+
+        public void ShowFixture(FullMatch match,bool broadcast,float windup=0,ShotMethod style=ShotMethod.Normal,int power=75,float goalSeconds=0,int move=0,bool reduced=false,float leadTicks=0,int recoveryTicks=0)
         {
             var team=match.squad;
             Chase=true;
@@ -484,8 +529,9 @@ namespace Touchline.Presentation
                 players[slot].gameObject.SetActive(match.cards[i]<2);
                 if (slot>=4) Pose(slot,team[i],match.tick);
                 float speed=Mathf.Sqrt((float)team[i].vx*team[i].vx+(float)team[i].vy*team[i].vy);
-                if(speed>22 && i%11!=0 && !(match.pending && i==match.owner) && !match.celebrate)
-                    RunCycle(slot,speed,match.tick);
+                if(speed>5 && i%11!=0 && !(match.pending && i==match.owner) && !match.celebrate)
+                    RunCycle(slot,speed,match.tick,match.stridePhase!=null && i<match.stridePhase.Length
+                        ? match.stridePhase[i]/(float)FullMatch.StrideUnits : -1);
                 if(match.owner<0 && match.lastKicker==i && !match.celebrate && !match.loose)
                 {
                     int foot=team[i].foot=="R" ? 1 : 0;
@@ -520,7 +566,7 @@ namespace Touchline.Presentation
                     AnimateFace((match.tick+goalTick)/(float)FullMatch.Hz,Expression.Smile,1,slot);
                 }
             }
-            ChallengePose(match);
+            ChallengePose(match,recoveryTicks);
             if(match.feintUntil>match.tick && match.owner==FullMatch.User)
                 rigs[3].torso.localRotation=Quaternion.Euler(12,0,-match.shownLean*match.Direction(0)*22);
             if(match.owner>=0)
@@ -536,7 +582,14 @@ namespace Touchline.Presentation
                 if(match.pending && match.owner==FullMatch.User && !match.inAir && windup>0)
                     StrikePose(slot,foot,-15+windup,true,style,power,match.restart==Restart.Penalty);
                 var offset=pivot.rotation*new Vector3((2*foot-1)*.15f,0,.47f);
-                if (match.restart!=Restart.None || match.pending) pivot.position-=offset;
+                if(match.ControllingTouch)
+                {
+                    var contact=match.TouchPoint;
+                    ball.position=new Vector3(contact.X*.001f,.11f,contact.Y*.001f);
+                    ControlPose(match,slot,foot);
+                    DuelFootwork(match,slot,foot);
+                }
+                else if (match.restart!=Restart.None || match.pending) pivot.position-=offset;
                 else ball.position+=offset;
                 if(match.pending && match.owner==FullMatch.User && !match.inAir)
                 {
@@ -553,12 +606,31 @@ namespace Touchline.Presentation
                 float yaw=Mathf.Clamp(Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg,-45,45);
                 rigs[slot].head.localRotation=Quaternion.Euler(-6,yaw,0);
             }
-            ball.localRotation=Quaternion.Euler(match.tick*17,match.tick*7,0);
+            ball.localRotation=match.ControllingTouch
+                ? Quaternion.Euler((match.tick-match.controlStart)*(match.shield ? 4 : match.lastMove==MatchAction.Cushion ? 1 : 18),0,0)
+                : Quaternion.Euler(match.tick*17,match.tick*7,0);
             if(match.shot || match.parries>0 && match.tick-match.saveTick<54 &&
                 match.recovery[match.keeperIndex]>match.tick)
             {
                 int keeper=match.shot ? (match.team==0 ? 2 : 4) : (match.keeperIndex==11 ? 2 : 4);
                 KeeperReach(keeper,match);
+            }
+            if(match.owner==match.keeperIndex && match.keeperOutcome==KeeperOutcome.Caught &&
+                match.restart==Restart.None && match.age<180)
+            {
+                int keeper=match.keeperIndex==11 ? 2 : 4;
+                var root=players[keeper];
+                float held=1-Mathf.SmoothStep(0,1,(match.age-144)/36f);
+                Vector3 chest=rigs[keeper].torso.position+Vector3.up*.22f+root.forward*.32f;
+                ball.position=Vector3.Lerp(ball.position,chest,held);
+                for(int j=0;j<2;j++)
+                    Glove(keeper,j,ball.position+root.right*((2*j-1)*.11f),held);
+            }
+            if(match.blockTick>0 && match.tick-match.blockTick<18 && !match.celebrate)
+            {
+                int slot=System.Array.IndexOf(Order,match.blocker);
+                BraceBlock(slot,match,match.blockSide,match.blockHeight,
+                    1-Mathf.SmoothStep(0,1,(match.tick-match.blockTick)/18f));
             }
             bearing.style.display=DisplayStyle.None;
             int d=match.Direction(0);
@@ -568,9 +640,9 @@ namespace Touchline.Presentation
                 GoalCamera(scorer.position,-match.Direction(match.team),move);
                 return;
             }
-            if(!broadcast && match.shot && match.lastKicker==FullMatch.User && match.lastMove!=MatchAction.Head)
+            if(!broadcast && (match.FollowingShot || match.shot && match.lastKicker==FullMatch.User && match.lastMove!=MatchAction.Head))
             {
-                FrameGoal(match);
+                FrameGoal(match,!reduced);
                 return;
             }
             Vector3 focus=players[3].position;
@@ -601,13 +673,28 @@ namespace Touchline.Presentation
                 var goal=new Vector3(0,0,52*d);
                 bool wide=Mathf.Abs(focus.x)>22;
                 if(wide) goal.z=42*d;
-                float angle=Mathf.Atan2(goal.x-focus.x,goal.z-focus.z)*Mathf.Rad2Deg+(Shoulder==0 ? manualYaw : Shoulder*74);
+                float angle=Mathf.Atan2(goal.x-focus.x,goal.z-focus.z)*Mathf.Rad2Deg+(Shoulder==0 ? manualYaw : Shoulder*ScanAngle);
                 var forward=Quaternion.Euler(0,angle,0);
                 camera.fieldOfView=wide ? 68 : 62;
                 var position=focus+Vector3.up*(wide ? 3.25f : 2.6f)-forward*new Vector3(-.62f,0,wide ? 5.2f : 4.65f);
+                bool duel=Shoulder==0 && match.owner==FullMatch.User && match.restart==Restart.None &&
+                    (match.ControllingTouch || match.pending && !match.inAir && windup<=0);
+                float lift=0;
+                if(duel && !reduced)
+                {
+                    float nearest=2.6f;
+                    for(int j=0;j<Order.Length;j++)
+                        if(Order[j]>=11 && match.cards[Order[j]]<2)
+                            nearest=Mathf.Min(nearest,Vector3.Distance(focus,players[j].position));
+                    lift=Mathf.SmoothStep(0,1,(2.6f-nearest)/1.85f);
+                    position+=Vector3.up*(1.25f*lift)+forward*Vector3.right*(1.35f*lift);
+                    angle-=15*lift;
+                    position+=Vector3.ClampMagnitude(ball.position-focus,1.4f)*(.24f*lift);
+                }
                 position.x=Mathf.Clamp(position.x,-37.7f,37.7f);
                 position.z=Mathf.Clamp(position.z,-54.6f,54.6f);
-                camera.transform.SetPositionAndRotation(position,Quaternion.Euler(wide ? 21 : 20,angle,0));
+                camera.transform.SetPositionAndRotation(position,Quaternion.Euler((wide ? 21 : 20)+8*lift,angle,0));
+                if(duel && recoveryTicks==0) MarkScreenedBall(match);
             }
         }
 
@@ -653,7 +740,8 @@ namespace Touchline.Presentation
             backdrop.gameObject.SetActive(true);
             stadium.SetActive(true);
             image.style.display=DisplayStyle.Flex;
-            bearing.style.display=memory.style.display=strip.style.display=DisplayStyle.None;
+            ClearTags();
+            ballCue.style.display=bearing.style.display=memory.style.display=strip.style.display=DisplayStyle.None;
             BindTexture();
             for(int i=0;i<players.Length;i++) if(players[i]) players[i].gameObject.SetActive(i==slot);
             Pose(slot,new BreakActor { faceY=1, vy=running ? 84 : 0 },(int)(seconds*60),true);

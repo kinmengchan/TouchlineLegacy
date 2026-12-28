@@ -1,5 +1,119 @@
 # Foundation decisions
 
+## Career technique progression
+
+Keep a versioned technique book on each AcademyWeek. The existing story reward strings remain separate. An older career without a book starts with empty slots and keeps its stories and ratings. A new generation starts fresh. Old matches already underway keep their previous controls until the next kickoff.
+
+Successful live bookings count towards discovery. Body feint requires two shoulder checks, Step-over three shield and pivot sessions, Curled finish two finishing sessions and Chip three. For the two extra dribble variants use two receive-across-body sessions for Cut and two shield and pivot sessions for Stop and go as provisional tuning. Simulated sessions preserve normal gains. A booking charges once up front and saves the active attempt. Resolve one result for the matching slot, session, technique, attempt and seed. Free practice has no progression path.
+
+Each trial uses the existing 3D match controls. Two of three successful attempts teach the move. Measure separation along the actual dribble exit. A shot must score using the selected method. Snapshot up to three learned moves at kickoff. Finesse and Chip are the two shooting specialists. Ordinary shots, passes, carries and shielding remain available. A fixture credits each equipped move once on accepted completion. Three successful fixture slots earn Reliable. Six and a mirrored trial earn Mastered. Career slot numbers are unique within a player's calendar.
+
+These six skills use a training route. The other catalogue entries, mentor shortcuts, family clips and separate accessible coach assessments remain open.
+
+## Dribble training preset
+
+Offer three moves on the existing Feint control during playable ground possession in training. Tapping still triggers the body feint. Sliding through a fixed tab selects a move, the stick supplies the exit, and returning to centre cancels. The timer keeps running. Training uses a temporary preset because the GDD reserves career techniques for earned loadout slots.
+
+Use twice the current dribbling rating plus agility and balance, divided by four. This changes setup time, first-stride acceleration and ball separation. Cuts favour lateral movement, stepovers delay a diagonal release and stop-and-go has no false lean. The same marker read, tackle and recovery logic applies. No extra random roll or permanent unlock. Prototype tuning needs comparison on a phone.
+
+## Reading a body feint
+
+At 60 Hz the carrier shows a lean for 12 ticks. The nearest eligible outfield marker on the goal side reads the lean once after six ticks. Inside 2.75 m the marker steps towards an exposed ball within 970 mm, follows the lean when already travelling across towards it, or holds a goal-side lane. Use current body geometry, velocity and ball position. Never inspect queued exit or steer input. Store the marker slot, response and target until recovery. A change of nearest defender does not transfer commitment. Existing possession and foul rules still apply.
+
+Neutral taps sell inside and leave outside unless within 2.5 m of that touchline. Explicit lateral input selects the exit. The lean keeps the ball close until the exit. These thresholds are prototype tuning. The additive fixture fields default to no commitment on legacy snapshots. There is no change to the career save envelope or random sequence for the read itself.
+
+## Close duel visibility
+
+Use distance to the nearest active opponent for a smooth camera lift during ground possession in the attacking view. Lift starts inside 2.6 m and peaks at 1.25 m above the normal camera with a 1.35 m lateral offset and 15° of compensation towards the carrier. Preserve the shoulder scan, broadcast, goal aiming, defensive camera and reduced-motion framing. Draw a passive ring at the projected ball when the sightline passes close to a player's body. A cylinder is a cheap approximation and can flag an open gap between legs.
+
+During controlled touches use the boot sole’s heel and toe to correct the support leg vertically. Nearby defenders crouch and move a boot towards a reachable ball in front. This visual cue cannot win possession. The original simulation decides outcomes. No change to the save schema.
+
+## Turning and shoulder contact
+
+Drive the carrier’s facing from the existing accelerated velocity during manual close control. Cap rotation at roughly 7° per tick when running or 14° when planting. Use the preferred foot to break ties on an exact reversal. Looking around remains independent. The touch point follows this body direction, so the ball cannot instantly switch sides on a reversal.
+
+Use an initial 540 mm separation target against opponents during active touches. Limit positional correction to 100 mm per pair per tick. Remove closing speed along the line between the players while keeping tangential speed. Split correction evenly unless shielding, when the carrier takes one third. Resolve in slot order without new random draws or save fields. These are tuning assumptions. This is a local duel rule and does not handle team-wide collisions.
+
+## Footwork and manual possession
+
+Keep the possession anchor for passes, shots and restarts. During manual close control, derive a separate point in millimetres from body facing, preferred foot, touch duration and stick weight. Use that point for defender reach and the 3D ball. A shield shortens reach only when the carrier stands between the marker and ball. This keeps a face-on challenge possible. The 320–1450 mm leads and 1550–2750 mm push distances are prototype tuning.
+
+Store stride phase per player and lock the tackling leg and target at commitment. Unity blends poses from this state without feeding frame timing back into possession. Old snapshots can begin a new stride. Lane-only push commands retain their previous distances.
+
+## Keeper movement and defensive contact
+
+Read the travelled shot after 12 simulation ticks. During league play a set keeper has 650 mm of collision reach. Extension grows to 1260 mm over ten ticks, reduced for high contacts. Predict up to nine ticks of lateral movement and keep the staged drill horizon at six. Preserve contact height and lateral offset while the ball rebounds. The animation uses these readings to drive torso, hip, leg and glove placement. Each glove uses the rig’s two arm segments. A catch stays at chest height before distribution.
+
+In league play an outfield block at 350 mm per tick or faster spills back into play. Lateral offset sets the deflection direction and the blocker needs 18 ticks to recover. Softer blocks stay controlled. Preserve offside eligibility and the original attacking team until the next touch. Reuse the loose-ball race and second-chance rules. Shot origin and contact time keep the camera behind the shooter until the rebound is claimed. The camera lift is disabled for reduced motion. If a defender collects a rebound from the player’s shot, the game shows the collection using a contact snapshot before returning overhead. Playback does not advance the simulation or grant time for another input. Added fields store contact observations, with no change to the GDD or player controls. Old saves lack the original contact geometry for a rebound already in progress.
+
+## Finishing in traffic
+
+In league open play, AI attackers sample three lines across goal. Active outfield defenders can close them. Keep the keeper in the save calculation and the nearest-player pressure check. Compare angle and room at the moment of release. Require at least two open lanes to shoot. A ball below 1.5 m can be settled or passed rather than forcing a header. When a shot is poor, check a nearby onside teammate with a clear route and better lanes or a more central position. Recheck the goal after controlling the ball. A blocked attack can recycle to trailing support.
+
+This replaces the random open-play attempt gate. The seeded strike, save, manual shot selection and staged drills retain their separate rules. The optional FinishRead event records released AI decisions without adding serialized state. Position checks use the simulation snapshot. Full perception, individual decision tendencies and rehearsed movement are still separate work.
+
+## Defending central space during delivery
+
+Open-play coverage now uses the flank at release through the flight of a wide ball. Centre backs shade the near striker and far runner. Fullbacks follow inside runs and the holding midfielder stays with the late runner. Press and cover still take priority.
+
+After 18 observed ticks, one available outfielder can break towards a reachable point on the projected path of a wide ground delivery or a forward ground pass into the central attacking area. Use the travelled line and a 30-tick horizon. Allow six ticks to turn when moving away. Normal movement, recovery, dismissals and swept ball contact determine the outcome. Keep the manual winger under player control. This planning adds no saved state, forced turnover or scoring limit. Practice scenarios retain their staged behaviour.
+
+## Wide attacks and the second run
+
+In open league play, the near fullback advances outside when the winger has the ball or is receiving it. The far winger keeps the back-post route. A midfielder trails the attack while the opposing holding midfielder shades the cutback lane. A pass from No. 7 into the outside run gives the player up to 72 ticks of real-time steering with the existing stick. The player can stay wide or cut inside. Without input the winger moves inside. The saved returnRunUntil tick defaults to zero on older saves and the live receiver and team must still match.
+
+AI wide play checks the outside lane, pressure, depth, offside, the trailing lane and space around the striker. It can wait or pass out when there is no delivery. A ground cutback leads the chosen runner by 12 ticks, with a backward distance between 2.5 and 15.5 m. The automatic suggestion rejects screened runners. A player can override it and risk interception. Keep staged practice and dead-ball depth at 6.5 m. This covers the base action. The GDD's unlockable Driven cutback remains separate.
+
+## Winger receptions and pressure
+
+The overhead view stays active for routine league touches. In a full manual fixture, open a choice for pressure within 3.4 m at receipt, aerial balls, a run into the final 19 m, steering, a call, a requested reception, a rebound, a recovered push or a counter. A closing opponent within 1.25 m can turn a quiet touch into a duel. Existing explicit touch follow-ups keep their own timing. Outside the defensive third reduce passive defensive interruptions to goal-side approaches within 1.15 m. Active steering and deep defending retain 1.6 m. Recovering players must reach a shoulder to win a manual carry.
+
+At 12×, the GDD's 1.2 s would otherwise last 100 ms. Stop accelerated stepping at 72 remaining ticks of an eligible targeted pass, keep the ball moving at real time and allow either shoulder to request a decision on contact. The saved readIncoming flag defaults to false for older fixtures. A glance requests control even when no runner is visible. A quick pass still needs a valid observation. Key moments retain their normal eligibility unless the player calls or actively reads a delivery. This first pass uses the assigned receiver and flight time. Prediction of reachable deflections and pre-contact foot selection remain open.
+
+## Far-post movement
+
+In league play the winger opposite a wide attack moves inside towards the back post, holding behind the offside line while the teammate on the ball is out wide. Manual steering remains in control. AI high deliveries can choose the far winger if onside, in position and free by at least a metre more than the striker, or if the striker is unavailable or offside. The actual ball flight and interception tests still apply.
+
+## Defensive shape in league play
+
+The closest outfielder when pressing tracks the carrier from 1.75 m goal-side, shading the inside route. Cover sits 5.2 m deeper and fullbacks track wide runners. Snapshot the incoming stride before moving either team so array order cannot give one side foresight. A short committed press depends on the seed and possession start. Controlled ground challenges require reach and a goal-side position, with at most one attempt per 72 ticks in that possession. The additive nextChallenge field defaults to zero on old saves. Earlier saves can resume but future results can differ after this change.
+
+Closed passing lanes and unrequested immediate returns cost points when choosing an outlet. Under pressure AI carriers move sideways and favour cutbacks. Only the automated league decisions use this tuning. Practice and explicit tackle inputs keep their separate resolution. League defensive prompts require a goal-side approach within 1.6 m. No tackle quota applies. The [2024–25 team tackles won table](https://www.statmuse.com/fc/ask/team-with-most-tackles-won-premier-league-2024-2025) provides a rough scale. Provider definitions and this simulation's direct changes of possession differ.
+
+## Shoulder checks and passing
+
+Use the actual view, an eye-direction check and projected torso occlusion to capture observations. Display pressure and runs only while looking. Do not add success bonuses or reset the decision timer. The number on Pass identifies a selected receiver. A neutral pass within 90 simulation ticks uses the observed position plus the original 12-tick lead. Recheck identity, dismissal, expiry and possession before committing. Explicit directional input overrides the quick return. The drill retains its single observed return target. The full match still supports the existing nearest-player fallback and manual target selection.
+
+## Shared winger inputs and visible outcomes
+
+Use shared panel distances, joystick aim and charge timing for both 3D experiences. Retain the drill’s observed return pass, alternate presets and guided follow-up. Full matches select among eligible runners. Direct taps and holds share the pass pad. Specialist deliveries retain the picker. A long Touch drag explicitly requests a knock-on so full joystick travel still permits a controlled dribble.
+
+Capture a presentation frame before a restart or change of owner can replace the play. Stop the presentation clock from advancing the match during the reaction. Display the committed result without replaying physics or drawing random numbers. The save records the real match state and omits the temporary reaction. Rebounds remain live. Tests compare the resulting state against a second run with no observer.
+
+## Career level and match pace
+
+Owner-requested extension to GDD §12. Award XP once at the accepted result boundary for competitive club and international games, including simulation. Progress is individual, with no retroactive backfill. A new generation starts fresh. Existing saves default to level one with zero XP through additive fields. The first result awards a one-off 100 XP bonus. League appearance, win and 7.0+ rating pools are 420, 140 and 140 per full season, distributed with integer remainders. International games pay 20 plus five each for a win and a 7.0+ rating. Each level grants one permanent outfield point. Thresholds rise from 100 by ten per level to 200. Preserve earned practice, require explicit confirmation and block spending from 80 onward pending mastery.
+
+For live runs, resolve pace by actor ID including substitutes. Academy uses the career player's own attributes with squad templates for the other runners. Exhibition uses its saved roster. Old fixtures without pace data use neutral ratings until the next kickoff. The reference top speed of 145 mm per tick at 60 Hz is 8.7 m/s. Compare the [laser sprint study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4327365/) for a scale check. Acceleration, distance fatigue and the 93% full carry ceiling are playtest tuning. The same acceleration budget pays for turning. A push locks the kicker out of contact during ball flight while preserving stride. Tactical formation movement and delegated play retain their own positional speeds.
+
+## Turning points · TL010-A
+
+Choose one eligible story from the saved career, with a seeded draw for ties. Store accepted terms on the week so content edits cannot change an outstanding promise. Only committed bookings and league results advance objectives. Settle before the coach review and season rollover so the next window can honour scout and renewal rewards. Save version 3 accepts versions 1 and 2 without inventing a history. Keep the original reference events and evening encounters separate.
+
+## After Hours · event-led relationships
+
+Keep the existing ordered friendship decisions, add personal chapters and calendar dates, and leave the preview save independent. The same resolver chooses and revalidates an evening offer. It uses story history, calendar, football context, cooldowns and a seeded tie draw independent of fixture randomness. A declined evening leaves the slot free. Choosing a platonic relationship prevents new dating offers from that person. The character record is read-only. A fresh protagonist inherits no relationships. See [Glasswater](Glasswater.md).
+
+
+## Career load and match pacing · 27 December 2026
+
+Preserve the GDD costs of booked sessions. Scale domestic match practice by 14 divided by the current season length, carrying fractional half-points per skill within the league year. This prevents extra league fixtures from multiplying the reward for a recurring action. Extra training weeks still provide more opportunities. Keep international rewards separate. Version 2 accepts version 1 careers as healthy, using the same storage keys.
+
+A single Sunday assessment after four club appearances introduces the two-day scripted knock. Reduced setbacks suppresses that assessment. Training and match minutes remain separate. One point of extra load per 15 seconds of player-controlled sprinting is provisional. Match selection limits are enforced at the playing clock boundary. For this prototype a substitution happens immediately, including during live play.
+
+The shared pressure clock gets one second to read the field plus 2.5 times the earlier pressure duration. Aim and power do not reset it. Match practice and the career use the same inputs. The career dock separates daily decisions, table, international football, story and long-term player progression. A saved fixture resumes through Today.
+
+
 ## Full league calendars · 27 December 2026
 
 The owner requested a complete home and away calendar for each division. This extends the eight-club GDD §7 prototype for new signings. Store division sizes with the roster, keep lifetime games separate from completed seasons, and use one rotating fixture list for local and remote clubs. Reverse venues for the second leg. Preserve legacy tournament dates by translating the stored week to the active season. Use rates for domestic award contributions to compare unequal schedules. See [league references and exceptions](WorldFootball.md#full-league-seasons).

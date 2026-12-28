@@ -18,17 +18,18 @@ namespace Touchline.Presentation
 
         // A support interval followed by heel recovery, knee drive and extension.
         // The ground foot travels backward at the footballer's forward speed.
-        void RunCycle(int slot,float speed,int tick)
+        void RunCycle(int slot,float speed,int tick,float phase=-1)
         {
             var rig=rigs[slot];
             float pace=Mathf.Clamp01(speed/128);
-            float cycle=Mathf.Repeat(tick/Mathf.Lerp(37,26,pace)+slot*.317f,1);
+            float blend=Mathf.SmoothStep(0,1,(speed-5)/42);
+            float cycle=Mathf.Repeat((phase<0 ? tick/Mathf.Lerp(37,26,pace) : phase)+slot*.317f,1);
             float lean=Mathf.Lerp(8,18,pace);
             float hip=.835f-.029f*Mathf.Sin(4*Mathf.PI*cycle-.6f);
             float sway=Mathf.Cos(cycle*2*Mathf.PI);
-            rig.torso.localPosition=new Vector3(.018f*sway,hip+.064f,0);
-            rig.torso.localRotation=Quaternion.Euler(lean,-13*sway,3*sway);
-            rig.head.localRotation=Quaternion.Euler(-lean*.68f,9*sway,-2*sway);
+            rig.torso.localPosition=Vector3.Lerp(rig.torso.localPosition,new Vector3(.018f*sway,hip+.064f,0),blend);
+            rig.torso.localRotation=Quaternion.Slerp(rig.torso.localRotation,Quaternion.Euler(lean,-13*sway,3*sway),blend);
+            rig.head.localRotation=Quaternion.Slerp(rig.head.localRotation,Quaternion.Euler(-lean*.68f,9*sway,-2*sway),blend);
             for(int j=0;j<2;j++)
             {
                 int k=2*slot+j,side=2*j-1;
@@ -42,12 +43,12 @@ namespace Touchline.Presentation
                 float z=t<support ? reach-speed*.001f*span*t :
                     Mathf.Lerp(-reach,reach,Mathf.SmoothStep(0,1,u))-.26f*pace*Mathf.Sin(2*Mathf.PI*u);
                 var angles=LegAngles(z,hip-.113f-lift*.09f-recover*.29f*pace);
-                legs[k].localPosition=new Vector3(side*.101f,hip,0);
-                legs[k].localRotation=Quaternion.Euler(angles.x,0,side*2);
-                knees[k].localRotation=Quaternion.Euler(angles.y,0,0);
-                rig.boots[j].localRotation=Quaternion.Euler(Mathf.Clamp(56*recover-angles.x-angles.y,-50,32),0,0);
-                arms[k].localRotation=Quaternion.Euler(9-side*sway*(25+23*pace),side*8,side*13);
-                rig.forearms[j].localRotation=Quaternion.Euler(-68-19*pace+side*12*sway,0,0);
+                legs[k].localPosition=Vector3.Lerp(legs[k].localPosition,new Vector3(side*.101f,hip,0),blend);
+                legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(angles.x,0,side*2),blend);
+                knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(angles.y,0,0),blend);
+                rig.boots[j].localRotation=Quaternion.Slerp(rig.boots[j].localRotation,Quaternion.Euler(Mathf.Clamp(56*recover-angles.x-angles.y,-50,32),0,0),blend);
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(9-side*sway*(25+23*pace),side*8,side*13),blend);
+                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,Quaternion.Euler(-68-19*pace+side*12*sway,0,0),blend);
             }
         }
 
@@ -204,37 +205,83 @@ namespace Touchline.Presentation
 
         }
 
+        // Two bone reach. Keep the sleeve and forearm lengths fixed as the gloves converge.
+        void Glove(int slot,int j,Vector3 point,float weight)
+        {
+            var arm=arms[slot*2+j];
+            var elbow=rigs[slot].forearms[j];
+            const float upper=.29f, lower=.33f;
+            var line=point-arm.position;
+            float span=Mathf.Clamp(line.magnitude,.08f,upper+lower-.001f);
+            if(line.sqrMagnitude<.0001f || weight<=0) return;
+            var axis=line.normalized;
+            var bend=Vector3.ProjectOnPlane(Vector3.down+players[slot].right*(j==0 ? -.45f : .45f),axis).normalized;
+            float along=(span*span+upper*upper-lower*lower)/(2*span);
+            var joint=axis*along+bend*Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along));
+            arm.rotation=Quaternion.Slerp(arm.rotation,Quaternion.FromToRotation(-arm.up,joint)*arm.rotation,weight);
+            elbow.rotation=Quaternion.Slerp(elbow.rotation,
+                Quaternion.FromToRotation(-elbow.up,axis*span-joint)*elbow.rotation,weight);
+        }
+
         void KeeperReach(int slot,FullMatch match)
         {
             var root=players[slot];
             var rig=rigs[slot];
-            int facing=match.Direction(Order[slot]/11);
+            int index=Order[slot],facing=match.Direction(index/11);
             root.rotation=Quaternion.Euler(0,facing>0 ? 0 : 180,0);
             var local=root.InverseTransformPoint(ball.position);
-            bool recovering=!match.shot;
-            float ready=Mathf.SmoothStep(0,1,(match.flight-PassDrill.Reaction)/8f);
-            float reach=recovering ? Mathf.SmoothStep(0,1,(match.recovery[match.keeperIndex]-match.tick)/25f) :
-                ready*Mathf.SmoothStep(0,1,(6-Mathf.Abs(local.z))/5);
-            float lateral=recovering ? match.keeperSide*facing : Mathf.Clamp(local.x,-1,1);
-            float high=recovering ? 0 : Mathf.Clamp01((local.y-.8f)/1.4f);
-            float dive=reach*Mathf.Abs(lateral);
-            float sink=.09f+(.22f-.32f*high)*dive;
-            float offset=lateral*.18f*reach;
-            rig.torso.localPosition=new Vector3(offset,.951f-sink,0);
-            rig.torso.localRotation=Quaternion.Euler(16-18*reach,0,-lateral*reach*52);
-            rig.head.localRotation=Quaternion.Euler(-8-high*14,12*lateral,18*reach*lateral);
+            bool down=match.saveTick>0 && index==match.keeperIndex && match.recovery[index]>match.tick;
+            float age=match.tick-match.saveTick;
+            float ready=Mathf.SmoothStep(0,1,(match.flight-PassDrill.Reaction)/10f);
+            float reach=down ? Mathf.SmoothStep(0,1,(match.recovery[index]-match.tick)/21f) :
+                ready*Mathf.SmoothStep(0,1,(8-Mathf.Abs(local.z))/6.7f);
+            float lateral=down ? match.saveOffset*.001f*facing : local.x;
+            float high=Mathf.InverseLerp(.35f,2.1f,down ? match.saveHeight*.001f : local.y);
+            float landing=down ? Mathf.SmoothStep(0,1,age/16f) : 0;
+            float dive=reach*Mathf.SmoothStep(0,1,(Mathf.Abs(lateral)-.28f)/.76f);
+            float side=Mathf.Sign(lateral);
+            float lean=side*dive*Mathf.Lerp(72-38*high,83,landing);
+            float hip=Mathf.Lerp(.8f,Mathf.Lerp(.43f+.69f*high,.215f,landing),dive);
+            hip+=reach*(1-dive)*(.24f*high-.14f)*(1-landing);
+            var pelvis=new Vector3(side*dive*.34f,hip,.08f*reach);
+            var tilt=Quaternion.Euler(12-9*reach,0,-lean);
+            rig.torso.localPosition=pelvis+tilt*Vector3.up*.06f;
+            rig.torso.localRotation=tilt;
+            rig.head.localRotation=Quaternion.Euler(-8-high*reach*14,12*reach*Mathf.Clamp(lateral,-1,1),lean*.35f);
             for(int j=0;j<2;j++)
             {
-                int side=j*2-1,k=slot*2+j;
-                float leading=Mathf.Clamp01(side*lateral);
-                float spread=34+reach*(35+high*67+leading*18);
-                arms[k].localRotation=Quaternion.Euler(-29-reach*24,0,side*spread);
-                rig.forearms[j].localRotation=Quaternion.Euler(-42+38*reach,0,0);
-                legs[k].localPosition=new Vector3(side*.104f+offset,.89f-sink,0);
-                var angles=LegAngles(-.04f,.75f-sink);
-                legs[k].localRotation=Quaternion.Euler(angles.x,0,side*(15+13*dive));
-                knees[k].localRotation=Quaternion.Euler(angles.y,0,0);
-                rig.boots[j].localRotation=Quaternion.Euler(-angles.x-angles.y,0,0);
+                int sign=j*2-1,k=slot*2+j;
+                arms[k].localRotation=Quaternion.Euler(-27,0,sign*(32+reach*26));
+                rig.forearms[j].localRotation=Quaternion.Euler(-38,0,0);
+                var hand=new Vector3(lateral+sign*.105f,down ? match.saveHeight*.001f : local.y,.42f);
+                if(down) hand=Vector3.Lerp(hand,new Vector3(side*1.19f,.28f,.23f+sign*.19f),landing*dive);
+                Glove(slot,j,root.TransformPoint(hand),reach);
+                legs[k].localPosition=pelvis+tilt*Vector3.right*(sign*.104f);
+                var angles=LegAngles(-.04f,Mathf.Clamp(hip-.11f,.35f,.78f));
+                float trail=side*dive*(84+(sign==side ? 8 : -9));
+                legs[k].localRotation=Quaternion.Euler(Mathf.Lerp(angles.x,-12,dive),0,sign*13*(1-dive)-trail);
+                knees[k].localRotation=Quaternion.Euler(Mathf.Lerp(angles.y,24,dive),0,0);
+                rig.boots[j].localRotation=Quaternion.Euler((-angles.x-angles.y)*(1-dive),0,0);
+            }
+        }
+
+        void BraceBlock(int slot,FullMatch match,int side,int height,float weight)
+        {
+            var root=players[slot];
+            var rig=rigs[slot];
+            int d=match.Direction(Order[slot]/11);
+            root.rotation=Quaternion.Slerp(root.rotation,Quaternion.Euler(0,d>0 ? 0 : 180,0),weight);
+            int foot=side*d>=0 ? 1 : 0;
+            float low=1-Mathf.InverseLerp(450,1050,height);
+            rig.torso.localRotation*=Quaternion.Euler(weight*(9-20*(1-low)),side*d*weight*24,side*d*weight*9);
+            for(int j=0;j<2;j++)
+            {
+                int k=slot*2+j;
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(22,0,(j*2-1)*8),weight);
+                if(j!=foot) continue;
+                legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,
+                    Quaternion.Euler(-15-40*low,0,(2*j-1)*(10+21*low)),weight);
+                knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(20,0,0),weight);
             }
         }
 
@@ -257,19 +304,342 @@ namespace Touchline.Presentation
             }
         }
 
-        void ChallengePose(FullMatch match)
+        Vector3 contactCamera;
+        Quaternion contactRotation;
+        float contactFov;
+        public void RememberCamera()
         {
-            int tick=match.tick-match.challengeStart;
+            contactCamera=camera.transform.position;
+            contactRotation=camera.transform.rotation;
+            contactFov=camera.fieldOfView;
+        }
+
+        public void ShowDrillOutcome(BreakState state,PlayResult result,float elapsed,bool reduced)
+        {
+            Show(state);
+            bool shot=Contact?.Shot==ShotStage.Struck;
+            bool stolen=result==PlayResult.Tackled || result==PlayResult.Intercepted;
+            bearing.text=result switch {
+                PlayResult.Saved=>"SAVED",
+                PlayResult.Tackled=>"TACKLED",
+                PlayResult.Intercepted=>shot ? "SHOT BLOCKED" : "PASS INTERCEPTED",
+                _=>shot ? "OFF TARGET" : "OUT OF REACH"
+            };
+            if(Chase) Reaction(elapsed,stolen,1,shot);
+            float ease=Mathf.SmoothStep(0,1,elapsed/.6f);
+            if(stolen)
+            {
+                var winner=players[1];
+                winner.position+=winner.forward*elapsed;
+                RunCycle(1,63,state.ClockTicks+Mathf.RoundToInt(elapsed*18));
+                ball.position=Vector3.Lerp(ball.position,winner.position+winner.forward*.48f+Vector3.up*.11f,ease);
+            }
+            if(result==PlayResult.Saved)
+            {
+                ball.position=Vector3.Lerp(ball.position,rigs[2].torso.position+players[2].forward*.32f,ease);
+                for(int j=0;j<2;j++)
+                    arms[4+j].localRotation=Quaternion.Slerp(arms[4+j].localRotation,Quaternion.Euler(-61,0,(2*j-1)*25),ease);
+            }
+            var line=ball.position+Vector3.up*.45f-contactCamera;
+            if(!reduced && line.sqrMagnitude>.01f)
+                camera.transform.rotation=Quaternion.Slerp(contactRotation,Quaternion.LookRotation(line),ease);
+        }
+
+        public void ShowSetback(FullMatch frame,Setback kind,int rival,float elapsed,bool reduced)
+        {
+            float t=reduced ? .34f : Mathf.Clamp01(elapsed);
+            ShowFixture(frame,false,recoveryTicks:Mathf.RoundToInt(t*FullMatch.Hz));
+            ballCue.style.display=UnityEngine.UIElements.DisplayStyle.None;
+            float ease=Mathf.SmoothStep(0,1,t/.64f);
+            float reach=Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.72f));
+            float settle=1-Mathf.SmoothStep(0,1,(t-.55f)/.45f);
+            int slot=rival<0 ? -1 : System.Array.IndexOf(Order,rival);
+            var origin=ball.position;
+            var user=players[3];
+            bool slipped=kind==Setback.MissedTackle || kind==Setback.Dispossessed || kind==Setback.HeavyTouch;
+            bool missed=kind==Setback.Wide || kind==Setback.Over || kind==Setback.PassOut;
+            bool save=kind==Setback.Save;
+            bool clearance=kind==Setback.ReboundCleared;
+            float side=slot<0 || user.InverseTransformPoint(players[slot].position).x>=0 ? 1 : -1;
+
+            // Resolve the contact first, then let the player recover their balance.
+            if(slot>=0 && kind!=Setback.Offside)
+            {
+                var opponent=players[slot];
+                if(save)
+                {
+                    var chest=rigs[slot].torso.position+Vector3.up*.22f+opponent.forward*.28f;
+                    ball.position=Vector3.Lerp(origin,chest,Mathf.SmoothStep(0,1,t/.42f));
+                    for(int j=0;j<2;j++)
+                    {
+                        Glove(slot,j,ball.position+opponent.right*((2*j-1)*.11f),1);
+                    }
+                }
+                else if(kind==Setback.Block)
+                {
+                    BraceBlock(slot,frame,origin.x>=opponent.position.x ? 1 : -1,frame.height,1-ease);
+                    ball.position=Vector3.Lerp(origin,opponent.position+opponent.forward*.38f+Vector3.up*.11f,ease);
+                }
+                else
+                {
+                    bool beaten=kind==Setback.MissedTackle;
+                    var a=frame.squad[rival];
+                    var travel=new Vector3(a.vx,0,a.vy);
+                    if(travel.sqrMagnitude<100) travel=opponent.forward*45;
+                    if(!beaten)
+                        travel=Vector3.Lerp(travel,(opponent.position-user.position).normalized*85,.7f);
+                    var forward=travel.normalized;
+                    if(beaten)
+                    {
+                        // Step across the trailing leg rather than running through the tackler.
+                        float lane=Vector3.Dot(opponent.position-user.position,user.right)>=0 ? 1 : -1;
+                        forward=(forward+user.right*lane*.82f).normalized;
+                    }
+                    // Let the defender secure the second ball before the camera returns overhead.
+                    float stride=clearance ? Mathf.Max(0,t-.18f)*1.3f : t*(1.9f-.52f*t);
+                    opponent.position+=forward*stride;
+                    if(forward.sqrMagnitude>.1f)
+                        opponent.rotation=Quaternion.Slerp(opponent.rotation,Quaternion.LookRotation(forward),ease);
+                    RunCycle(slot,80,frame.tick+Mathf.RoundToInt(stride*12));
+                    int foot=opponent.InverseTransformPoint(origin).x>0 ? 1 : 0;
+                    int k=2*slot+foot;
+                    if(!beaten)
+                    {
+                        legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(-37,0,(foot*2-1)*14),reach);
+                        knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(19,0,0),reach);
+                    }
+                    var control=opponent.position+forward*.56f+Vector3.up*.11f;
+                    control+=opponent.right*(foot==0 ? -.21f : .21f);
+                    ball.position=Vector3.Lerp(origin,control,Mathf.SmoothStep(0,1,t/.31f))+
+                        Vector3.up*.08f*Mathf.Abs(Mathf.Sin(t*8));
+                }
+            }
+            else if(missed)
+            {
+                var line=new Vector3(frame.x-frame.originX,0,frame.y-frame.originY).normalized;
+                ball.position+=line*(t*(3.8f-t));
+                var p=ball.position;
+                p.y=Mathf.Max(.11f,p.y-2.4f*t*t);
+                ball.position=p;
+            }
+            ball.localRotation*=Quaternion.Euler(370*t,0,0);
+            Reaction(t,slipped,side,frame.shot);
+            var focus=ball.position+Vector3.up*.55f;
+            if(slipped) focus=Vector3.Lerp(focus,user.position+Vector3.up*.87f,.45f);
+            float follow=reduced ? 0 : Mathf.SmoothStep(0,1,t/.46f);
+            var from=contactCamera;
+            if(save)
+            {
+                // See past the shooter's shoulders, even on a straight penalty.
+                from+=(contactRotation*Vector3.right*2.2f+Vector3.up*.85f)*follow;
+                focus=ball.position;
+            }
+            var direction=focus-from;
+            camera.fieldOfView=contactFov*(1-(save || clearance ? .25f : .09f)*follow*settle);
+            camera.transform.SetPositionAndRotation(from,direction.sqrMagnitude<.01f ? contactRotation :
+                Quaternion.Slerp(contactRotation,Quaternion.LookRotation(direction),follow));
+        }
+
+        void Reaction(float t,bool stumble,float side,bool shot)
+        {
+            float hit=Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.84f));
+            float drop=Mathf.SmoothStep(0,1,t/.55f);
+            var rig=rigs[3];
+            rig.torso.localRotation*=Quaternion.Euler((stumble ? 18 : 6)*hit,side*18*hit,side*(stumble ? 17 : 5)*hit);
+            rig.torso.localPosition-=Vector3.up*(stumble ? .12f : .025f)*hit;
+            rig.head.localRotation*=Quaternion.Euler(18*drop,-side*22*hit,0);
+            for(int j=0;j<2;j++)
+            {
+                int k=6+j;
+                float hand=2*j-1;
+                var raise=Quaternion.Euler(shot ? -117 : stumble ? hand*side*36 : -32,0,hand*(stumble ? 72 : 42));
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,raise,hit);
+                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,
+                    Quaternion.Euler(shot ? -95 : -48,0,-hand*12),hit);
+                if(stumble && hand==side)
+                {
+                    legs[k].localRotation*=Quaternion.Euler(-26*hit,0,hand*12*hit);
+                    knees[k].localRotation*=Quaternion.Euler(35*hit,0,0);
+                }
+            }
+            AnimateFace(t,Expression.Frustration,drop);
+        }
+
+        // Correct the lower sole after the contact pose. Leave the swing leg free.
+        void PlantSupport(int slot,int support)
+        {
+            var boot=rigs[slot].boots[support];
+            float heel=boot.TransformPoint(new Vector3(0,-.099f,-.072f)).y;
+            float toe=boot.TransformPoint(new Vector3(0,-.099f,.2f)).y;
+            float shift=players[slot].position.y+.018f-Mathf.Min(heel,toe);
+            legs[slot*2+support].localPosition+=Vector3.up*Mathf.Clamp(shift,-.105f,.08f);
+        }
+
+        void DuelFootwork(FullMatch match,int slot,int foot)
+        {
+            var runner=players[slot];
+            var boots=rigs[slot].boots;
+            int support=boots[0].position.y<boots[1].position.y ? 0 : 1;
+            if(match.lastMove==MatchAction.Cushion) support=1-foot;
+            PlantSupport(slot,support);
+            for(int j=0;j<Order.Length;j++)
+            {
+                int index=Order[j];
+                if(index<=11 || match.cards[index]>=2 || match.recovery[index]>match.tick) continue;
+                var marker=players[j];
+                var gap=runner.position-marker.position;
+                if(match.MarkerCommitted && match.feintMarker==index)
+                {
+                    float response=Mathf.SmoothStep(0,1,(match.tick-match.controlStart-5)/5f)*
+                        (1-Mathf.SmoothStep(0,1,(match.tick-match.feintUntil-5)/7f));
+                    var body=rigs[j].torso;
+                    float shift=match.feintRead==MarkerRead.Shift ?
+                        marker.InverseTransformDirection(Vector3.right*match.shownLean).x*response : 0;
+                    float step=match.feintRead==MarkerRead.Step ? response : 0;
+                    body.localPosition+=new Vector3(.082f*shift,-.045f*response,.07f*step);
+                    body.localRotation*=Quaternion.Euler(15*step,10*shift,-16*shift);
+                    for(int leg=0;leg<2;leg++)
+                    {
+                        int k=2*j+leg;
+                        float limbSide=leg*2-1;
+                        arms[k].localRotation*=Quaternion.Euler(-14*step,0,limbSide*16*response-14*shift);
+                        legs[k].localRotation*=Quaternion.Euler(-8*response,0,limbSide*5*response+7*shift);
+                        knees[k].localRotation*=Quaternion.Euler(15*response,0,0);
+                    }
+                }
+                if(gap.sqrMagnitude>2.1f*2.1f) continue;
+                float weight=Mathf.SmoothStep(0,1,(2.1f-gap.magnitude)/1.45f);
+                var line=marker.InverseTransformDirection(ball.position-marker.position);
+                float reach=weight*Mathf.InverseLerp(1.18f,.58f,line.magnitude)*Mathf.InverseLerp(-.1f,.28f,line.z);
+                int side=line.x>=0 ? 1 : -1;
+                int lead=side>0 ? 1 : 0;
+                var rig=rigs[j];
+                rig.torso.localPosition-=Vector3.up*(.058f*weight);
+                rig.torso.localRotation*=Quaternion.Euler(7*weight,side*15*reach,side*8*reach);
+                for(int k=0;k<2;k++)
+                {
+                    int limb=j*2+k;
+                    float poke=k==lead ? reach : 0;
+                    legs[limb].localRotation*=Quaternion.Euler(-12*weight-21*poke,0,(2*k-1)*8*weight);
+                    knees[limb].localRotation*=Quaternion.Euler(23*(weight-poke),0,0);
+                    arms[limb].localRotation*=Quaternion.Euler(0,0,(2*k-1)*18*weight);
+                }
+                int plant=rig.boots[0].position.y<rig.boots[1].position.y ? 0 : 1;
+                PlantSupport(j,reach>.35f ? 1-lead : plant);
+            }
+        }
+
+        void TechniquePose(FullMatch match,int slot,int foot)
+        {
+            float phase=Mathf.Clamp01((match.tick-match.controlStart)/(float)Mathf.Max(1,match.feintUntil-match.controlStart));
+            bool step=match.dribbleMove==DribbleMove.Stepover;
+            bool stop=match.dribbleMove==DribbleMove.StopGo;
+            float lift=Mathf.Sin(phase*Mathf.PI);
+            float weight=stop ? Mathf.SmoothStep(0,1,phase*4)*(1-Mathf.SmoothStep(0,1,(phase-.72f)*4)) : lift;
+            int side=2*foot-1;
+            int k=slot*2+foot;
+            var rig=rigs[slot];
+            float sweep=step ? -Mathf.Cos(phase*Mathf.PI)*side : 0;
+            float reach=step ? .38f : stop ? .21f : .27f;
+            var angles=LegAngles(reach,.73f-(step ? .26f : stop ? .22f : .09f)*weight);
+            legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,
+                Quaternion.Euler(angles.x,0,22*sweep),weight);
+            knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(angles.y,0,0),weight);
+            rig.boots[foot].localRotation=Quaternion.Slerp(rig.boots[foot].localRotation,
+                Quaternion.Euler(-angles.x-angles.y,step ? 24*sweep : stop ? 0 : side*48,0),weight);
+            rig.torso.localPosition+=new Vector3(-side*.065f,-.055f,0)*weight;
+            rig.torso.localRotation*=Quaternion.Euler((stop ? -12 : 8)*weight,sweep*18*weight,0);
+            arms[2*slot+1-foot].localRotation*=Quaternion.Euler(0,0,-side*30*weight);
+        }
+
+        void ControlPose(FullMatch match,int slot,int foot)
+        {
+            int age=match.tick-match.controlStart;
+            var rig=rigs[slot];
+            var runner=match.squad[FullMatch.User];
+            var root=players[slot];
+            var travel=root.InverseTransformDirection(new Vector3(runner.vx,0,runner.vy));
+            float lean=Mathf.Clamp(travel.x/90f,-1,1);
+            rig.torso.localRotation*=Quaternion.Euler(0,lean*16,-lean*13);
+            rig.head.localRotation*=Quaternion.Euler(0,lean*10,0);
+            for(int j=0;j<Order.Length;j++)
+            {
+                if(Order[j]<11 || match.cards[Order[j]]>=2) continue;
+                var delta=players[j].position-root.position;
+                if(delta.sqrMagnitude>.85f*.85f) continue;
+                float contact=Mathf.InverseLerp(.85f,.54f,delta.magnitude);
+                float side=Mathf.Clamp(root.InverseTransformDirection(delta).x/.4f,-1,1);
+                rig.torso.localRotation*=Quaternion.Euler(contact*6,0,-side*contact*10);
+                var local=players[j].InverseTransformDirection(-delta.normalized);
+                rigs[j].torso.localRotation*=Quaternion.Euler(local.z*contact*9,0,-local.x*contact*10);
+                int arm=side>0 ? 1 : 0;
+                arms[2*slot+arm].localRotation*=Quaternion.Euler(18*contact,0,-side*12*contact);
+            }
+            if(match.ShowingFeint && match.dribbleMove!=DribbleMove.BodyFeint)
+            {
+                TechniquePose(match,slot,foot);
+                return;
+            }
+            if(match.shield)
+            {
+                float brace=Mathf.SmoothStep(0,1,age/7f);
+                int marker=-1;
+                float distance=2.4f;
+                for(int j=0;j<Order.Length;j++)
+                {
+                    if(Order[j]<11 || match.cards[Order[j]]>=2) continue;
+                    float gap=Vector3.Distance(players[j].position,players[slot].position);
+                    if(gap<distance) { distance=gap; marker=j; }
+                }
+                float pressure=brace*Mathf.InverseLerp(2.4f,.65f,distance);
+                int arm=marker>=0 && players[slot].InverseTransformPoint(players[marker].position).x>0 ? 1 : 0;
+                int side=2*arm-1;
+                rig.torso.localRotation*=Quaternion.Euler(9*brace,side*28*pressure,-side*10*pressure);
+                rig.torso.localPosition-=Vector3.up*.055f*brace;
+                arms[2*slot+arm].localRotation*=Quaternion.Euler(27*pressure,0,side*49*pressure);
+                rig.forearms[arm].localRotation*=Quaternion.Euler(-24*pressure,0,0);
+                for(int j=0;j<2;j++)
+                {
+                    int limb=slot*2+j;
+                    legs[limb].localRotation*=Quaternion.Euler(-11*brace,0,(2*j-1)*9*brace);
+                    knees[limb].localRotation*=Quaternion.Euler(21*brace,0,0);
+                }
+                if(marker>=0) rigs[marker].torso.localRotation*=Quaternion.Euler(12*pressure,0,side*6*pressure);
+                return;
+            }
+            bool trap=match.lastMove==MatchAction.Cushion;
+            if(!trap && match.lastMove!=MatchAction.Carry) return;
+            float weight=trap ? Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/15f))
+                : Mathf.SmoothStep(0,1,1-Mathf.Min(age%20,20-age%20)/5f);
+            int k=2*slot+foot;
+            legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(-32,0,0),weight);
+            knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(trap ? 38 : 16,0,0),weight);
+            rig.boots[foot].localRotation=Quaternion.Slerp(rig.boots[foot].localRotation,
+                Quaternion.Euler(trap ? -12 : 16,(2*foot-1)*(trap ? 38 : 9),0),weight);
+        }
+
+        void ChallengePose(FullMatch match,int recoveryTicks)
+        {
+            int tick=match.tick-match.challengeStart+recoveryTicks;
             if(match.lastMove!=MatchAction.Tackle || tick<0 || tick>=32 || !match.OnPitch) return;
             float reach=Mathf.SmoothStep(0,1,(tick+1)/7f)*(1-Mathf.SmoothStep(0,1,(tick-8)/23f));
-            int foot=players[3].InverseTransformPoint(ball.position).x>=0 ? 1 : 0;
+            int foot=match.challengeFoot;
             int side=2*foot-1;
             int k=6+foot;
             legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(-46,0,side*15),reach);
             knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(8,0,0),reach);
             rigs[3].torso.localRotation*=Quaternion.Euler(19*reach,side*15*reach,side*9*reach);
             rigs[3].torso.localPosition-=Vector3.up*.09f*reach;
-            arms[7-foot].localRotation*=Quaternion.Euler(0,0,-side*49*reach);
+            arms[7-foot].localRotation*=Quaternion.Euler(-18*reach,0,-side*49*reach);
+            rigs[3].torso.localPosition-=Vector3.right*(side*.068f*reach);
+            legs[7-foot].localRotation=Quaternion.Slerp(legs[7-foot].localRotation,Quaternion.Euler(-31,0,-side*8),reach);
+            knees[7-foot].localRotation=Quaternion.Slerp(knees[7-foot].localRotation,Quaternion.Euler(59,0,0),reach);
+            int victim=System.Array.IndexOf(Order,match.challengeVictim);
+            if(victim<0 || !match.poked || match.recovery[match.challengeVictim]<=match.tick) return;
+            float stumble=reach*Mathf.SmoothStep(0,1,tick/10f);
+            rigs[victim].torso.localRotation*=Quaternion.Euler(23*stumble,0,side*14*stumble);
+            arms[2*victim].localRotation*=Quaternion.Euler(0,0,-43*stumble);
+            arms[2*victim+1].localRotation*=Quaternion.Euler(0,0,54*stumble);
         }
 
         internal static readonly string[] Celebrations={

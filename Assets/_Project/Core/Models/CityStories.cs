@@ -8,6 +8,8 @@ namespace Touchline.Domain
         public string id, name, job, place, atlas;
         public int tile, age;
         public bool romance;
+        public string trigger,headline,invitation,dilemma,memory,reunion,tradition;
+        public int freeDay;
         public string opening, first, second, one, two, outing, plan, promise, alternative,
             kept, changed, future, ending;
     }
@@ -15,6 +17,7 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class CityRules
     {
+        public int followUpDays,planDays,callbackDays,invitationDays,datingDays,commitmentDays,checkInDays,quietDays,repeatDays;
         public int startBond, startTrust, startChemistry, friendAt, rivalAt, bondStep,
             trustStep, chemistryStep, challenge;
     }
@@ -35,16 +38,22 @@ namespace Touchline.Domain
     {
         public string person;
         public Connection[] decisions = Array.Empty<Connection>();
+        // Extra chapters keep the initial friendship and legacy saves intact.
+        public int lastNight,adultConnectionNight,datingNight,partnerNight,partnerYear,visits,reunions;
+        public Connection[] personal=Array.Empty<Connection>();
+        public int Chapters => personal?.Length ?? 0;
         public int Stage => decisions.Length;
-        public bool Dating => Stage >= 2 && decisions[1] == Connection.Date;
-        public bool Together => Dating && (Stage < 4 || decisions[3] == Connection.Couple);
-        public bool Married => Stage >= 5 && decisions[4] == Connection.Marry;
-        public bool Complete => Stage >= 4 && (!Together || Stage >= 5);
+        public bool Dating => Chapters>0 ? personal[0]==Connection.Date : Stage >= 2 && decisions[1] == Connection.Date;
+        public bool Together => Dating && (Chapters>0 ? Array.IndexOf(personal,Connection.Part)<0 :
+            Stage < 4 || decisions[3] == Connection.Couple);
+        public bool Committed => Together && (Chapters>0 ? Array.IndexOf(personal,Connection.Couple)>=0 : Stage>=4);
+        public bool Married => Chapters>0 ? Array.IndexOf(personal,Connection.Marry)>=0 : Stage >= 5 && decisions[4] == Connection.Marry;
+        public bool Complete => Stage >= 4 && (Chapters>0 || !Together || Stage >= 5);
 
         public string Relationship(CityRules rules)
         {
             if (Married) return "Wife";
-            if (Together) return Stage >= 4 ? "Girlfriend" : "Dating";
+            if (Together) return Committed ? "Girlfriend" : "Dating";
             bool friend = Bond(rules) >= rules.friendAt;
             bool rival = Rivalry(rules) >= rules.rivalAt;
             if (rival) return friend ? "Friendly rival" : "Rival";
@@ -83,7 +92,8 @@ namespace Touchline.Domain
     public sealed class CitySession
     {
         public int version = 1;
-        public int revision;
+        public int revision,previewDay,declinedNight,lastReunionNight;
+        public string lastScene;
         public CityStory[] stories = Array.Empty<CityStory>();
 
         public CityStory Find(string person) =>

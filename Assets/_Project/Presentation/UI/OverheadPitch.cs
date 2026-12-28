@@ -16,6 +16,8 @@ namespace Touchline.Presentation
         readonly Button viewToggle,replayShot,stopReplay;
         readonly System.Collections.Generic.List<BreakState> frames=new(240);
         double replayTick;
+        float reactionLeft;
+        readonly bool reducedMotion=PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0;
         bool previousView;
 
         void SwitchView()
@@ -252,6 +254,7 @@ On loss, get goal-side unless covered.","brief-body");
         void Select(int index, bool mirror)
         {
             EndReplay();
+            reactionLeft=0;
             frames.Clear();
             viewToggle.style.display=replayShot.style.display=DisplayStyle.None;
             lastTenths=-1;
@@ -304,7 +307,16 @@ On loss, get goal-side unless covered.","brief-body");
                 else eye.Show(frames[Math.Min((int)replayTick,frames.Count-1)]);
                 return;
             }
-            if (run.Paused || run.Play.Result != PlayResult.Live) return;
+            if(run.Paused) return;
+            if(reactionLeft>0)
+            {
+                reactionLeft-=delta;
+                if(reactionLeft>0)
+                    eye.ShowDrillOutcome(state,run.Play.Result,reducedMotion ? .35f : .85f-reactionLeft,reducedMotion);
+                else FinishBreak();
+                return;
+            }
+            if(run.Play.Result!=PlayResult.Live) return;
             if (!run.Started) { if (glance!=0) eye.Show(state,glance,run.Guiding,timing.Choosing); return; }
             if (brief.style.display.value != DisplayStyle.None)
             {
@@ -312,6 +324,7 @@ On loss, get goal-side unless covered.","brief-body");
                 scanRow.style.display=DisplayStyle.Flex;
             }
             controls.Refresh();
+            receiveHud.Advance(delta);
             double remaining=delta;
             run.Play.GuidedFollowUp=modeTiming==ReceiveTiming.Guided;
             while (!run.Play.AwaitingFollowUp && timing.Next(ref remaining))
@@ -359,6 +372,21 @@ On loss, get goal-side unless covered.","brief-body");
                 }
                 return;
             }
+            if(eye.Active && run.Play.Result is PlayResult.Tackled or PlayResult.Saved or PlayResult.Intercepted or PlayResult.Missed)
+            {
+                reactionLeft=reducedMotion ? .55f : .85f;
+                viewToggle.style.display=scanRow.style.display=DisplayStyle.None;
+                receiveHud.Hide();
+                controls.Cancel();
+                eye.RememberCamera();
+                eye.ShowDrillOutcome(state,run.Play.Result,0,reducedMotion);
+                return;
+            }
+            FinishBreak();
+        }
+
+        void FinishBreak()
+        {
             viewToggle.style.display=DisplayStyle.None;
             if (eye.Active) { receiveHud.Hide(); eye.Hide(); Layout(); }
             PositionWinger();

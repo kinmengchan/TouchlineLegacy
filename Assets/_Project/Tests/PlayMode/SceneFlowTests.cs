@@ -18,6 +18,61 @@ public class SceneFlowTests
         yield return null;
     }
 
+#if UNITY_EDITOR
+    [UnityTest]
+    public IEnumerator BookedTrainingResumesAndReturnsToTheAcademy()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        VisualElement Root() => Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        void Tap(string id)
+        {
+            var b=Root().Q<Button>(id);
+            Assert.IsNotNull(b,id);
+            Assert.True(b.enabledSelf,id);
+            using var e=NavigationSubmitEvent.GetPooled();
+            e.target=b; b.SendEvent(e);
+        }
+        try
+        {
+            PlayerPrefs.DeleteKey(key);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            foreach(var id in new[]{"Academy","StartAsia","StartMAS","Offer0","SignClub","Session1","Book","Session9","LiveTraining"})
+                Tap(id);
+            yield return WaitForScene("InteractiveMoment3D");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Tap("ContinueTrial");
+            yield return WaitForScene("InteractiveMoment3D");
+            var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            for(int attempt=0;attempt<3;attempt++)
+            {
+                yield return null;
+                var pad=Root().Q<Button>("Shield");
+                Assert.IsNotNull(pad);
+                var input=new Event {type=EventType.MouseDown,button=0,mousePosition=pad.worldBound.center};
+                using(var down=PointerDownEvent.GetPooled(input)) { down.target=pad; pad.SendEvent(down); }
+                for(int tick=0;tick<16;tick++) host.MatchTick();
+                input.type=EventType.MouseUp;
+                using(var up=PointerUpEvent.GetPooled(input)) { up.target=pad; pad.SendEvent(up); }
+                for(int tick=0;tick<4;tick++) host.MatchTick();
+                Tap("NextAttempt");
+            }
+            yield return WaitForScene("MainMenu");
+            Assert.IsNull(Root().Q("ContinueTrial"));
+            Tap("Techniques");
+            Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains("3/3") && l.text.Contains("Shield and pivot")));
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+#endif
+
     [UnityTest]
     public IEnumerator AcademyToFixtureAndBack()
     {
@@ -44,17 +99,25 @@ public class SceneFlowTests
             Tap("ExitAcademy"); Tap("Academy");
             Assert.AreEqual(offer,Root().Q<Button>("Offer1").text);
             Tap("Offer1"); Tap("Compare"); Tap("Offer1"); Tap("SignClub");
+            Tap("TurningPoint"); Tap("Pledge0");
+            Assert.IsNull(Root().Q("TurningPoint"));
+            Tap("Journal");
+            Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains("completed passes")));
+            Tap("WeekBack");
             Tap("WorldFootball"); Tap("RegionEurope"); Tap("NationENG"); Tap("Tier2");
             Tap("BackWorld"); Tap("RegionAsia"); Tap("NationMAS");
             Assert.IsNull(Root().Q("Tier1"));
             Assert.IsNull(Root().Q("RepresentMAS"));
             Tap("BackWorld"); Tap("Bracket"); Tap("WeekBack");
-            Tap("Honours"); Tap("WeekBack");
+            Tap("Techniques");
+            Assert.IsNull(Root().Q("Equip0"));
+            Tap("WeekBack");
+            Tap("PlayerTab"); Tap("Honours"); Tap("WeekBack");
             Tap("Table"); Tap("WeekBack"); Tap("Journal"); Tap("WeekBack");
             for(int i=0;i<16;i++)
             {
                 if(i==1) { Tap("Storyshirt0"); Tap("Visit"); continue; }
-                if(i==2) { Tap("CareerCity"); Tap("Meet-mei"); Tap("Cooperate"); continue; }
+                if(i==2) { Tap("CareerCity"); Assert.IsNull(Root().Q("Meet-mei")); Tap("FollowEvent"); Tap("Cooperate"); continue; }
                 Tap(i%3==1 ? "Session2" : "Session1"); Tap("Book");
             }
             Tap("ExitAcademy"); Tap("Academy");
@@ -67,7 +130,7 @@ public class SceneFlowTests
             PlayerPrefs.DeleteKey(key);
             Tap("Academy");
             Tap("StartEurope"); Tap("StartENG"); Tap("Offer0"); Tap("SignClub");
-            Tap("Family"); Tap("WeekBack");
+            Tap("PlayerTab"); Tap("Family"); Tap("WeekBack");
             Tap("FastWeek"); Tap("AdvanceWeek");
             Tap("CareerSim");
             yield return WaitForScene("InteractiveMoment3D");
@@ -167,11 +230,13 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","TurningPoint","Pledge0","Techniques","PlayerTab","Growth","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();
                 click.target=b; b.SendEvent(click);
+                // A slow import frame can consume the whole wall-clock wait before text renders.
+                for(int frame=0;frame<8;frame++) yield return null;
                 yield return new WaitForSecondsRealtime(.5f);
                 RenderTexture.active=target;
                 pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);

@@ -38,6 +38,7 @@ namespace Touchline.Domain
         public Boot Used { get; private set; }
         public FirstAction Action { get; private set; }
         public bool FollowUp { get; }
+        public bool HoldShield { get; set; }
         public bool Carrying => Action==FirstAction.Dribble || Action==FirstAction.Shield;
         public bool Active { get; private set; }
         public bool Struck { get; private set; }
@@ -109,7 +110,7 @@ namespace Touchline.Domain
                 (int)((long)(basis.Y*y-basis.X*x)*weight/(1000L*magnitude)));
         }
 
-        public bool Release(int id,int x,int y,int tick=0,ShotMethod method=ShotMethod.Normal,int power=75)
+        public bool Release(int id,int x,int y,int tick=0,ShotMethod method=ShotMethod.Normal,int power=75,bool push=false)
         {
             if (!Active || pointer!=id || !Dragging) return false;
             var kind=drag;
@@ -122,11 +123,13 @@ namespace Touchline.Domain
                 Shot=ShotStage.Queued;
                 ShotTick=tick;
                 Method=method;
-                Power=Math.Clamp(power,25,100);
-                AimHeight=1220+Math.Clamp(y,-1000,1000)*1070/1000;
-                AimX=Math.Clamp(x,-1000,1000)*4;
+                Power=Math.Clamp(power,1,100);
+                AimHeight=FullMatch.GoalHeight(Math.Clamp(y,-1000,1200),method);
+                AimX=power>100 ? (x<0 ? -4400 : 4400) : Math.Clamp(x,-1000,1000)*4;
             }
-            Action=kind;
+            if(kind==FirstAction.Pass) Power=Math.Clamp(power,1,100);
+            // A full knock-on after settling uses the same loose-ball race as first contact.
+            Action=kind==FirstAction.Dribble && push ? FirstAction.Touch : kind;
             Weight=magnitude==0 ? settings.cushion : magnitude;
             Target=kind==FirstAction.Shoot ? new Point(AimX,52000) :
                 kind==FirstAction.Pass && magnitude==0 ? observed.Value : offset;
@@ -170,6 +173,7 @@ namespace Touchline.Domain
                 speed=settings.pass/2+settings.pass*Weight/settings.push;
             }
             else { end=Target; speed=Action==FirstAction.Pass ? settings.pass : settings.shot; }
+            if(Action==FirstAction.Pass) speed=speed*(50+Power)/125;
             length=Distance(from,end);
             if (Action==FirstAction.Shoot)
             {
@@ -219,6 +223,7 @@ namespace Touchline.Domain
             { s.BallOwner=s.Keeper.id; return PlayResult.Saved; }
             if (Distance(s.Ball,feet)>rules.contact)
             { s.BallOwner=0; return PlayResult.Missed; }
+            if(shield && HoldShield && flight<PassDrill.Hz) return PlayResult.Live;
             return flight>=settings.approachTicks ? PlayResult.Received : PlayResult.Live;
         }
 
@@ -233,6 +238,7 @@ namespace Touchline.Domain
             double fraction=t/duration;
             double arc=t*(duration-t);
             double offset=4*Bend*fraction*(1-fraction);
+            if(Method==ShotMethod.Chip) arc+=4800*fraction*(1-fraction);
 
             s.Ball=new Point(
                 from.X+(int)Math.Round((end.X-from.X)*fraction+offset),

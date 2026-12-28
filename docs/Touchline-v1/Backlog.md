@@ -1,6 +1,40 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Career techniques · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#build-a-career-kit). Six training routes, live trials, three shared slots and distinct-fixture mastery. Confirm phone usability, remaining discovery routes and the wider catalogue separately. See [evidence](../DevelopmentStatus.md#career-techniques--28-december-2026).
+
+**Dribble training preset · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#try-the-dribble-preset). Review tab reach, setup time, close challenges and skill differences on hardware. Career unlocks, the shared loadout and accessible select-then-tap controls remain open.
+
+**Reading a body feint · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#read-the-fullback). Review how clearly players can read the stance, use the stick on exit and recognise the risk of a second defender. Technique unlocks and equipment are outside this pass.
+
+**Close duel visibility · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#read-the-ball-in-a-duel). Check camera transitions, reduced motion, crowded ball tracking and planted boots on a phone.
+
+**Turning and shoulder contact · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#cut-back-under-pressure). Check tight turns, parallel runs, shielding, crowding and touchline contact on a phone. Scope is close control against opponents.
+
+**Movement and close control · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#turn-away-from-pressure). Review acceleration, touch weight, protection on each side and tackle recovery on a phone. Check leg placement at low speed and when two players overlap.
+
+**Keeper reactions and blocks · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#follow-a-save-or-block). Follow the observed shot, distinguish catches and parries, animate landing and race for hard blocks. Balance rebound recovery and review camera framing on a phone. This covers passive blocks. The separate timed-block technique remains open.
+
+**Finishing decisions · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#finish-or-square-the-ball). Open-play AI compares shot lanes, pressure, contact height and square options. Partial AI13 coverage. Review repeated square passes, match tempo and the availability of headed chances on a phone.
+
+**Box coverage · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#beat-the-box-defence). Track runs through delivery and intercept reachable ground passes. Both 20-fixture groups passed. Review aggressive manual shooting volume and reduced direct tackle counts on a phone.
+
+**Wide play · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#combine-on-the-wing). Outside runs, follow-up steering, late support, cutback screening and delivery choice are implemented for open league play. Check high cutback retention, shot volume and crowding near the box on device. Driven cutback progression remains separate.
+
+**Winger involvement · VERIFY · 27 December 2026.** [Playtest steps](../Playtest.md#read-a-winger-pass). Routine receptions, shoulder requests, a real-time approach window, recovery from behind, far-post runs and high cross selection are implemented. Verify device pacing and attacking involvement. Reach prediction and pre-contact foot choice remain open.
+
+**League defensive shape · VERIFY · 27 December 2026.** [Playtest guide](../Playtest.md#check-defensive-shape). Added containment, inside cover, wide marking, outlet checks and a 20-fixture regression. Device review of manual pressure, booking frequency and winger involvement remains open.
+
+**Controls, outcomes and shoulder checks · 27 December 2026.** [Playtest guide](../Playtest.md#scan-before-you-receive). Partial work on passing, vision and live decisions. Free grass targeting, mirrored controls, comprehensive passing telemetry and device tests remain open.
+
+**Career levels and running pace · 27 December 2026.** Owner-requested additions to progression and live duels. [Playtest steps](../Playtest.md#earn-and-allocate-a-point). Training retains its practice track. Mastery above 80 and physical-device balance checks remain open.
+
+**TL010-A partial · 27 December 2026.** [Turning points](../CareerEvents.md) add 16 contextual stories, two responses apiece, follow-ups, saved outcomes and contract effects. Keep open for the remaining narrative scope and replay clips.
+
 25 December 2026 · 94 records · GDD §§01–22 · Android first, iOS verification
+
+**After Hours events · 27 December 2026.** [Encounter design](../Glasswater.md) and [verification](../DevelopmentStatus.md). Replaced resident selection with contextual evenings in career and preview. Partial calendar and relationship work. Scheduled travel, independent resident routines and full persistence gates remain open.
+
+**Match experience and seasonal balance · 27 December 2026.** [Screen tour](../GameExperience.md) and [verification](../DevelopmentStatus.md). Owner-requested navigation, controls, longer pressure-based decisions and partial TL007-A. Recovery, managed returns and the Friday forecasts are covered. Mastery and full device verification remain open.
 
 **Full league calendars · 27 December 2026.** [Division directory](../WorldFootball.md#full-league-seasons) and [verification](../DevelopmentStatus.md). New careers use one home and one away fixture per opponent. Real calendar breaks and country-specific playoff structures remain outside this prototype.
 
@@ -189,7 +223,7 @@ Use dependencies to select work. Within each milestone the table is already orde
 | [TL006-B](tickets/TL006-B.md) | OPEN | Event scheduler and journal | TL006-A |
 | [TL007-A](tickets/TL007-A.md) | OPEN | Training, readiness and recovery | TL006-A |
 | [TL006-S1](tickets/TL006-S1.md) | OPEN | Technique discovery | TL006-B, TL007-A |
-| [TL007-S1](tickets/TL007-S1.md) | OPEN | Trials, equipped skills and mastery | TL006-S1, TL004-F, TL003-E7 |
+| [TL007-S1](tickets/TL007-S1.md) | VERIFY | Trials, equipped skills and mastery | TL006-S1, TL004-F, TL003-E7 |
 | [TL007-B](tickets/TL007-B.md) | OPEN | Technique catalogue completion | TL007-S1, TL012-D |
 | [TL008-S1](tickets/TL008-S1.md) | OPEN | Family technique teaching | TL008-D, TL007-S1 |
 | [TL009-A](tickets/TL009-A.md) | OPEN | Compact league and cup | TL006-A, TL012-F |

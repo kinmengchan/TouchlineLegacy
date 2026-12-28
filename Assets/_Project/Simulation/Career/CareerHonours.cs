@@ -104,13 +104,13 @@ namespace Touchline.Domain
         {
             if(!Window) return Array.Empty<Deal>();
             uint state=WorldDraw.Hash(Team(0))+(uint)Season;
-            int moveTier=coachScore>=65 && division>0 ? division-1 : division;
+            int moveTier=(coachScore>=65 || ScoutBacked) && division>0 ? division-1 : division;
             int loanTier=Math.Min(division+1,(Variable ? sizes.Length : roster.Length/8)-1);
             int index=1+WorldDraw.Roll(ref state,Count(moveTier)-1);
             int extra=Math.Clamp(coachScore/10,0,10);
             return new[] {
-                new Deal {title="Renew",club=Team(0),tier=division,bonus=extra,minutes=Recommended},
-                new Deal {title="Transfer",club=roster[Offset(moveTier)+index],tier=moveTier,bonus=extra+5,
+                new Deal {title="Renew",club=Team(0),tier=division,bonus=extra+RenewalExtra,minutes=Recommended},
+                new Deal {title="Transfer",club=roster[Offset(moveTier)+index],tier=moveTier,bonus=extra+5+ScoutPremium,
                     minutes=Math.Min(Recommended,moveTier<division ? 30 : 60)},
                 new Deal {title="Loan",club=roster[Offset(loanTier)+1+index%(Count(loanTier)-1)],tier=loanTier,loan=true,
                     bonus=extra,minutes=Recommended}
@@ -122,11 +122,13 @@ namespace Touchline.Domain
             var choices=Choices();
             if(Season!=expectedSeason || index<0 || index>=choices.Length) return false;
             var deal=choices[index];
+            movedTo="";
             dealSeason=Season;
             weeklyBonus=deal.bonus;
             if(deal.loan) { loanParent=Team(0); homeChemistry=chemistry; }
             if(index!=0)
             {
+                movedTo=deal.club;
                 MoveToFirst(Array.IndexOf(roster,deal.club));
                 ResetTable();
                 chemistry=0;
@@ -156,7 +158,20 @@ namespace Touchline.Domain
         {
             if(ratings[i]>=99) return;
             practice[i]+=units;
-            if(practice[i]>=20 && ratings[i]<80) { ratings[i]++; practice[i]-=20; }
+            if(practice[i]>=20 && ratings[i]<MasteryThreshold) { ratings[i]++; practice[i]-=20; }
+        }
+
+        // A skill demonstrated every Saturday earns the same 14 points in each division.
+        // Keep fractional half-points separate per skill. Cup matches retain full credit.
+        public int[] leagueRemainder;
+        int MatchUnits(int skill,bool international)
+        {
+            if(international || !Variable) return 2;
+            if(leagueRemainder==null || leagueRemainder.Length!=ratings.Length)
+                leagueRemainder=new int[ratings.Length];
+            int total=leagueRemainder[skill]+28;
+            leagueRemainder[skill]=total%SeasonGames;
+            return total/SeasonGames;
         }
 
         void Performance(FullMatch game,bool international)
@@ -172,8 +187,10 @@ namespace Touchline.Domain
             {
                 if(earned>=2 || ratings[skill]>=99) return;
                 int old=ratings[skill];
-                PracticePoints(skill,2);
-                matchGrowth+=(earned++==0 ? "" : "    ·    ")+name+(old==ratings[skill] ? " +1 practice" : " +1 rating");
+                int units=MatchUnits(skill,international);
+                PracticePoints(skill,units);
+                matchGrowth+=(earned++==0 ? "" : "    ·    ")+name+(old!=ratings[skill] ? " +1 rating" :
+                    units==0 ? " · progress banked" : units==1 ? " +0.5 practice" : " +1 practice");
             }
             if(game.scored>0) Credit(4,"Finishing");
             if(game.completed>0) Credit(1,"Short pass");
@@ -207,6 +224,7 @@ namespace Touchline.Domain
             campaign.Vote(this,nations);
             honours??=new List<SeasonRecord>();
             honours.Add(campaign);
+            leagueRemainder=null;
             campaign=new SeasonRecord();
         }
     }

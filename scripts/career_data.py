@@ -10,14 +10,26 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations")
+    for name in ("events", "clubs", "nations", "turningPoints")
 }
 for nation in catalogue["nations"]:
     sizes = nation["sizes"]
     if len(sizes) != len(nation["leagues"]) or any(type(n) is not int or not 8 <= n <= 30 for n in sizes):
         raise SystemExit(f"Invalid division sizes for {nation['code']}")
+moments = catalogue["turningPoints"]
+if not moments or len({event["id"] for event in moments}) != len(moments):
+    raise SystemExit("Missing or duplicate career event")
+objectives = {"passes", "goals", "wins", "points", "tackles", "film", "finishing", "crossing", "recovery", "dinner"}
+for event in moments:
+    if len(event["routes"]) != 2 or not all(event[key] for key in ("story", "title", "why")):
+        raise SystemExit(f"Incomplete event {event['id']}")
+    for route in event["routes"]:
+        if route["stat"] not in objectives or route["target"] <= 0 or route["cost"] < 0:
+            raise SystemExit(f"Invalid objective in {event['id']}")
+        if not all(route[key] for key in ("choice", "kept", "missed")):
+            raise SystemExit(f"Missing outcome in {event['id']}")
 if args.write:
     target.write_text(json.dumps(catalogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 if json.loads(target.read_text(encoding="utf-8")) != catalogue:
     raise SystemExit("Career data out of sync. Run python scripts/career_data.py --write")
-print("PASS: career catalogue matches the event, club and nation fixtures")
+print("PASS: career catalogue matches the event, club, nation and commitment fixtures")

@@ -16,6 +16,18 @@ namespace Touchline.Domain
 
         public bool sprinting;
         int deliveryPower;
+        Point? observedDelivery;
+        public bool PassFromScan(int slot,ScanMemory sight,int power)
+        {
+            if(slot<0 || slot>=11 || slot==User || !pending || owner!=User || defending ||
+                cards[slot]>=2 || sight.Tick>tick || sight.Remaining(tick)==0 ||
+                sight.Last.id!=squad[slot].id || shotSelected || restart!=Restart.None) return false;
+            observedDelivery=Meeting.At(sight.Last,PassDrill.Reaction);
+            targetSlot=slot; passWeight=2; deliveryPower=Math.Clamp(power,1,100);
+            bool accepted=Choose(MatchAction.Pass,0,0,deliveryPower);
+            targetSlot=-1; deliveryPower=0; observedDelivery=null;
+            return accepted;
+        }
 
         public static int GoalHeight(int level,ShotMethod style) =>
             style==ShotMethod.LowDriven ? 260+level*140/1000 : 1220+level*1070/1000;
@@ -55,14 +67,15 @@ namespace Touchline.Domain
             else
             {
                 int length=Math.Max(1,Distance(new Point(0,0),new Point(side,level)));
-                targetX=x+d*side*2750/length; targetY=y+d*level*2750/length;
+                int distance=PushMin+(PushMax-PushMin)*Math.Min(1000,length)/1000;
+                targetX=x+d*side*distance/length; targetY=y+d*level*distance/length;
             }
             loose=touchRace=true;
             receiver=lastKicker=owner; owner=-1;
             height=launchHeight=flight=offside=bend=carryUntil=0;
             duration=13; rise=80;
             inAir=shield=shot=false;
-            recovery[User]=tick+5;
+            // Contact is locked briefly in ResolveFlight, but the runner keeps moving.
             Log("Touch into space");
         }
 

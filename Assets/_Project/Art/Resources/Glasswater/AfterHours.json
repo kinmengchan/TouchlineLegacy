@@ -22,7 +22,15 @@
       "changed": "Your toast makes the front row laugh. Mei calls from the empty gallery and asks for yours alone.",
       "future": "Mei wants a studio with a kitchen above it, and Sundays when nobody has to smile for a camera.",
       "ending": "The photograph above the kitchen table is wildly out of focus. Neither of you will replace it.",
-      "romance": true
+      "romance": true,
+      "trigger": "goal",
+      "headline": "One last frame",
+      "invitation": "Mei has saved two seats at an outdoor screening of her first film.",
+      "dilemma": "A publisher wants to crop your teammate out of the photograph that started it all. Mei slides two proofs across the table.",
+      "memory": "You find an envelope of contact sheets marked Sundays. None of them are match pictures.",
+      "freeDay": 6,
+      "reunion": "Mei is printing the season’s outtakes. Yours is the one that makes her laugh.",
+      "tradition": "Mei turns up with a disposable camera. One rule for the walk tonight. No photographs of football."
     },
     {
       "id": "amara",
@@ -45,7 +53,15 @@
       "changed": "The producer accepts the boundary. Amara puts her recorder away for the first time in months.",
       "future": "Amara wants a home where the red recording light stays off. She asks if that sounds like a future you want too.",
       "ending": "At breakfast you invent commentaries for the pigeons on the windowsill. The audience stays at two.",
-      "romance": true
+      "romance": true,
+      "trigger": "win",
+      "headline": "Dead air",
+      "invitation": "Amara has a spare ticket to the last live show at the old radio theatre.",
+      "dilemma": "The station wants a recording of your private voice notes. Amara has left the recorder switched off.",
+      "memory": "You take turns inventing endings for the unfinished recordings in her archive.",
+      "freeDay": 4,
+      "reunion": "Amara needs a sound for the last stop on her audio walk. The empty ground echoes beautifully.",
+      "tradition": "Amara has a new game. Close your eyes on the tram and guess the stop by sound alone."
     },
     {
       "id": "ines",
@@ -68,7 +84,15 @@
       "changed": "She keeps every crooked drawing of the river. One comes back with a little house pencilled in.",
       "future": "Inês has drawn two worktables beside one window. She wants to know whether to build them.",
       "ending": "Every anniversary you add a tiny pencil mark to the drawing of your first home.",
-      "romance": true
+      "romance": true,
+      "trigger": "awaySoon",
+      "headline": "A different way home",
+      "invitation": "Inês wants to show you the first lights coming on under the new footbridge.",
+      "dilemma": "Inês has been offered a project overseas. She brings a rail timetable and a pencil to dinner.",
+      "memory": "The bridge opens at dawn. You are the first two people across it.",
+      "freeDay": 3,
+      "reunion": "The new path is open. Inês has brought chalk so the kids can mark out a pitch.",
+      "tradition": "Inês has drawn a map of the long way home. The last stop is a stall that sells your favourite noodles."
     },
     {
       "id": "hana",
@@ -91,7 +115,15 @@
       "changed": "Commuters queue before dawn. The station stall pays for a new oven.",
       "future": "Hana offers you the first loaf from the new oven. She wants a life together with room for two demanding careers.",
       "ending": "The first loaf of every new season goes to the people who kept the shutters open.",
-      "romance": true
+      "romance": true,
+      "trigger": "cup",
+      "headline": "A cold oven",
+      "invitation": "Hana is testing a dessert that needs two spoons and a completely honest verdict.",
+      "dilemma": "The original bakery is up for sale. Hana wants to talk it through before the morning rush.",
+      "memory": "You spend a quiet morning shaping rolls for the first customers.",
+      "freeDay": 6,
+      "reunion": "Hana has saved the first batch of her new matchday buns for a blind tasting.",
+      "tradition": "Hana hands you the keys to the shutters. Closing the shop together means first pick of the leftovers."
     },
     {
       "id": "freya",
@@ -114,7 +146,15 @@
       "changed": "A retired postman recognises the handwriting on the last box. A family gets its letters back.",
       "future": "Freya asks what you would put in a box marked Open in thirty years. Her first item is a pair of library cards.",
       "ending": "A new box sits on the highest shelf. Every winter you slip one more letter inside.",
-      "romance": true
+      "romance": true,
+      "trigger": "history",
+      "headline": "A page torn out",
+      "invitation": "Freya found two tickets inside a returned book. The old cinema is still showing the same film.",
+      "dilemma": "Freya can save one more box before the archive moves. She asks you to help her decide what matters.",
+      "memory": "You find a handwritten dedication in a book you thought you had lost.",
+      "freeDay": 2,
+      "reunion": "Freya recognises a face in the back of an old team photograph. Can you help put a name to it?",
+      "tradition": "Freya has a projector, a blank wall and a reel of old home movies from your street."
     },
     {
       "id": "leela",
@@ -137,7 +177,15 @@
       "changed": "Leela turns your train doors and hotel kettles into a tiny song.",
       "future": "Leela wants a place to come back to between tours. She asks if you can build it together.",
       "ending": "The drum by the front door has two sets of initials inside its rim.",
-      "romance": true
+      "romance": true,
+      "trigger": "court",
+      "headline": "Under the floodlights",
+      "invitation": "Leela has booked a table where the band plays without microphones.",
+      "dilemma": "Her first solo performance clashes with training. Leela asks what you can really promise.",
+      "memory": "You learn the rhythm that made her want to play in the first place.",
+      "freeDay": 2,
+      "reunion": "Leela’s youngest drummer is nervous. The old hand signal might still work.",
+      "tradition": "Leela knocks out the old rhythm on the table. You remember exactly where to come in."
     },
     {
       "id": "rina",
@@ -160,7 +208,15 @@
       "changed": "The gallery hangs seven dawns in a row. The last swallow is barely visible.",
       "future": "Rina has a vacant workshop and two keys. She asks if your next chapter could start there.",
       "ending": "A pair of swallows appears above the workshop door, repainted in a different colour every spring.",
-      "romance": true
+      "romance": true,
+      "trigger": "shirt",
+      "headline": "Fresh paint",
+      "invitation": "Rina wants to walk the mural trail with you before the crowds arrive.",
+      "dilemma": "A sponsor wants your face painted over the volunteers. Rina has kept the original sketch.",
+      "memory": "You spend the evening touching up a little corner that only the two of you notice.",
+      "freeDay": 1,
+      "reunion": "The paint is dry. Rina wants everyone who helped to sign the wall.",
+      "tradition": "Rina has hidden a tiny number seven in her latest painting. She says nobody has spotted it yet."
     },
     {
       "id": "zara",
@@ -183,7 +239,15 @@
       "changed": "You spend an entire rainy day building a model ferry on the kitchen floor.",
       "future": "Zara wants to keep sailing and have a home port together. She waits for your answer.",
       "ending": "A brass ferry bell calls you both to dinner. It is much too loud for the kitchen.",
-      "romance": true
+      "romance": true,
+      "trigger": "away",
+      "headline": "Fog on the pier",
+      "invitation": "Zara invites you aboard the last harbour crossing before the winter timetable.",
+      "dilemma": "A longer route would take Zara away for weeks at a time. She asks how you would keep in touch.",
+      "memory": "You share breakfast watching the first ferry pull away.",
+      "freeDay": 4,
+      "reunion": "Zara has organised a dockside screening for supporters who missed the ferry.",
+      "tradition": "Zara knows a spot on the seawall where you can watch all the ferries light up at once."
     },
     {
       "id": "sofia",
@@ -206,7 +270,15 @@
       "changed": "The new beds take root. The rooftop becomes a nursery for the next batch.",
       "future": "Sofía plants two apple trees. She asks whether you would like to be here for their first harvest.",
       "ending": "The first apple is sour enough to make you both cry laughing. The second goes into a pie.",
-      "romance": true
+      "romance": true,
+      "trigger": "rest",
+      "headline": "The garden above the pitch",
+      "invitation": "Sofía sends a photograph of a flower that opens once a year. She hopes you can be there.",
+      "dilemma": "The garden is losing its lease. Sofía brings seed trays to your door and asks where to start again.",
+      "memory": "A plant grown from the first cutting finally flowers on the windowsill.",
+      "freeDay": 0,
+      "reunion": "The garden’s first tomatoes are ripe. Sofía is making enough soup for the whole squad.",
+      "tradition": "Sofía needs a hand hanging lanterns. The neighbours are coming up to the roof for supper."
     },
     {
       "id": "elena",
@@ -229,7 +301,15 @@
       "changed": "You rehearse the hardest play until closing time. She sends a photo of the scoreboard after dinner.",
       "future": "Elena has two fixture lists spread over the table. She circles a date when neither of you has to be anywhere.",
       "ending": "The framed fixture lists outlast both seasons. The circled day is still your favourite.",
-      "romance": true
+      "romance": true,
+      "trigger": "training",
+      "headline": "Two teams, one court",
+      "invitation": "Elena asks you to join her for dinner after the arena closes.",
+      "dilemma": "Elena wants to chair the players’ committee. She asks what you think she should say at the first meeting.",
+      "memory": "You spend Sunday repainting the faded lines on the community court.",
+      "freeDay": 3,
+      "reunion": "Elena has an empty seat on the bench for tonight’s wheelchair basketball final.",
+      "tradition": "Elena sets out two battered board games. Tonight you get to pick which one she beats you at."
     },
     {
       "id": "owen",
@@ -250,7 +330,12 @@
       "changed": "He blocks it twice in the derby. On the third try you spot a different route.",
       "atlas": "Staff",
       "tile": 0,
-      "romance": false
+      "romance": false,
+      "trigger": "review",
+      "headline": "The empty spot",
+      "freeDay": 1,
+      "reunion": "Owen has found a notebook from his playing days. The last page is a formation nobody uses now.",
+      "tradition": "Owen wants to take the long walk past the old training ground. The floodlights still buzz."
     },
     {
       "id": "asha",
@@ -271,7 +356,12 @@
       "changed": "The dog runs across the line before the ball does. You both demand a rematch.",
       "atlas": "Staff",
       "tile": 1,
-      "romance": false
+      "romance": false,
+      "trigger": "finishing",
+      "headline": "Read the run-up",
+      "freeDay": 4,
+      "reunion": "Asha’s dog recognises your boots before it recognises you. The park is still open.",
+      "tradition": "Asha has brought a tennis ball to the park. Her dog is an even better keeper than she is."
     },
     {
       "id": "marcel",
@@ -292,7 +382,12 @@
       "changed": "The disagreement lasts an hour. He gives you a seat at the next meeting anyway.",
       "atlas": "Staff",
       "tile": 2,
-      "romance": false
+      "romance": false,
+      "trigger": "home",
+      "headline": "Ten minutes left",
+      "freeDay": 6,
+      "reunion": "Marcel wants a second opinion on his first batch of homemade jam.",
+      "tradition": "Marcel has picked out a new recipe. He insists that learning to cook is mostly about timing your runs."
     },
     {
       "id": "lucia",
@@ -313,7 +408,12 @@
       "changed": "The audience spots a third escape before either of you does.",
       "atlas": "Staff",
       "tile": 3,
-      "romance": false
+      "romance": false,
+      "trigger": "away",
+      "headline": "The other dugout",
+      "freeDay": 2,
+      "reunion": "Lucía has brought a chessboard. The spare queen looks suspiciously like a bottle cap.",
+      "tradition": "Lucía sends a photograph of a chess position on a café table. It is your move."
     },
     {
       "id": "adi",
@@ -334,7 +434,12 @@
       "changed": "The scores stay tied until the groundskeeper turns off the lights.",
       "atlas": "Squad",
       "tile": 0,
-      "romance": false
+      "romance": false,
+      "trigger": "passing",
+      "headline": "The missed square ball",
+      "freeDay": 4,
+      "reunion": "Adi has a spare ticket for the street final. His father is playing in the veterans’ match.",
+      "tradition": "Adi knows a court where the kids still play until the lights go out. There is room for two more."
     },
     {
       "id": "malik",
@@ -355,7 +460,12 @@
       "changed": "Malik wins the opening sprint. You have the next four rounds.",
       "atlas": "Squad",
       "tile": 1,
-      "romance": false
+      "romance": false,
+      "trigger": "competition",
+      "headline": "One place left",
+      "freeDay": 1,
+      "reunion": "Malik’s sister has her first recital tonight. He’s more nervous than she is.",
+      "tradition": "Malik has saved seats at the neighbourhood piano bar. His sister gets to pick the last song."
     },
     {
       "id": "theo",
@@ -376,7 +486,12 @@
       "changed": "The score ends level. Both captains claim the nicer half of the trophy.",
       "atlas": "Squad",
       "tile": 2,
-      "romance": false
+      "romance": false,
+      "trigger": "loss",
+      "headline": "The long journey back",
+      "freeDay": 6,
+      "reunion": "Theo has found the next issue of that comic. There’s only one copy again.",
+      "tradition": "Theo is already in the queue outside the second-hand bookshop. He has brought two folding chairs."
     },
     {
       "id": "niko",
@@ -397,7 +512,12 @@
       "changed": "Your street loses on penalties and Niko paints the score on his new workbench.",
       "atlas": "Squad",
       "tile": 3,
-      "romance": false
+      "romance": false,
+      "trigger": "neighbourhood",
+      "headline": "The last street final",
+      "freeDay": 0,
+      "reunion": "Niko has fixed two bikes and drawn a route along the canal.",
+      "tradition": "Niko has a new route for the evening ride. You recognise the first turn from the walk to school."
     }
   ],
   "rules": {
@@ -409,6 +529,15 @@
     "bondStep": 12,
     "trustStep": 8,
     "chemistryStep": 6,
-    "challenge": 35
+    "challenge": 35,
+    "followUpDays": 4,
+    "planDays": 7,
+    "callbackDays": 14,
+    "invitationDays": 21,
+    "datingDays": 28,
+    "commitmentDays": 56,
+    "checkInDays": 28,
+    "quietDays": 4,
+    "repeatDays": 112
   }
 }

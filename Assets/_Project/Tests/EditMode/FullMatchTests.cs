@@ -4,6 +4,503 @@ using UnityEngine;
 
 public class FullMatchTests
 {
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,1)]
+    public void FarWingerAttacksInsideAndNearWingerStaysWide(int half,int side)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half;
+        g.hold=0; g.restart=Restart.None; g.delegated=true;
+        int d=g.Direction(side),baseSlot=11*side;
+        g.team=side; g.owner=baseSlot+7;
+        g.squad[g.owner].x=g.x=-21000*d;
+        g.squad[g.owner].y=g.y=25000*d;
+        for(int i=(1-side)*11;i<(2-side)*11;i++) g.squad[i].y=39000*d;
+        int far=baseSlot+6,near=baseSlot+10;
+        g.squad[far].x=22000*d; g.squad[near].x=-22000*d;
+        g.squad[far].y=g.squad[near].y=27000*d;
+        g.Step();
+        Assert.Less(g.squad[far].vx*d,0);
+        Assert.Greater(g.squad[far].vy*d,0);
+        Assert.Less(g.squad[near].vx*d,0);
+        Assert.Zero(g.OffsideMask(side)&(1<<far));
+    }
+
+    static FullMatch IncomingStrike(int half,int speed,bool keeper,int offset)
+    {
+        var g=FullMatch.Start(872101);
+        g.hold=0; g.restart=Restart.None; g.period=half;
+        int d=g.Direction(0);
+        g.team=0; g.owner=g.receiver=-1;
+        g.lastKicker=FullMatch.User; g.lastMove=MatchAction.Shoot; g.shot=true;
+        g.tick=100; g.duration=30; g.flight=24;
+        g.targetY=52111*d; g.originY=g.targetY-speed*g.duration*d;
+        g.y=g.originY+speed*g.flight*d;
+        for(int i=0;i<22;i++) g.squad[i].x=g.squad[i].y=0;
+        int slot=keeper ? 11 : 14;
+        g.squad[slot].x=-offset*d;
+        g.squad[slot].y=g.y+speed*d;
+        return g;
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void HardBlockSpillsIntoAMirroredLiveRace(int half)
+    {
+        var g=IncomingStrike(half,480,false,320);
+        int d=g.Direction(0);
+        g.Step();
+        Assert.True(g.LiveBlock && g.FollowingShot);
+        Assert.AreEqual(14,g.blocker);
+        Assert.AreEqual(-1,g.owner);
+        Assert.Greater(g.targetX*d,0);
+        Assert.Less((g.targetY-g.y)*d,0);
+        Assert.Greater(g.recovery[14],g.tick);
+        var copy=Restore(g);
+        for(int i=0;i<26;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [Test]
+    public void DefensiveReboundShowsPossessionWithoutChangingTheRace()
+    {
+        var g=IncomingStrike(1,480,false,320);
+        g.Step();
+        g.squad[15].x=g.x;
+        g.squad[15].y=g.y;
+        var control=Restore(g);
+        int shown=0;
+        g.SetbackShown+=(frame,kind,slot)=>{
+            Assert.AreEqual(Setback.ReboundCleared,kind);
+            Assert.AreEqual(15,slot);
+            Assert.True(frame.LiveBlock);
+            shown++;
+        };
+        g.Step(); control.Step();
+        Assert.AreEqual(1,shown);
+        Assert.AreEqual(15,g.owner);
+        Assert.AreEqual(JsonUtility.ToJson(control),JsonUtility.ToJson(g));
+    }
+
+    [Test]
+    public void SlowerBlockIsControlledAndShownOnce()
+    {
+        var g=IncomingStrike(1,275,false,200);
+        int shown=0;
+        g.SetbackShown+=(sample,kind,slot)=>{
+            Assert.AreEqual(Setback.Block,kind);
+            Assert.AreEqual(14,slot);
+            shown++;
+        };
+        g.Step();
+        Assert.AreEqual(1,shown);
+        Assert.AreEqual(14,g.owner);
+        Assert.False(g.loose);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void StretchedParryKeepsItsContactForRecovery(int half)
+    {
+        var g=IncomingStrike(half,480,true,980);
+        g.rise=1300;
+        g.Step();
+        Assert.AreEqual(KeeperOutcome.Parried,g.keeperOutcome);
+        Assert.AreEqual(980*g.Direction(0),g.saveOffset);
+        Assert.AreEqual(g.height,g.saveHeight);
+        Assert.True(g.FollowingShot);
+        Assert.False(g.LiveBlock);
+        var copy=Restore(g);
+        for(int i=0;i<12;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [TestCase(0,true)]
+    [TestCase(980,false)]
+    public void CloseStrikeCanHitBodyBeforeKeeperExtends(int offset,bool caught)
+    {
+        var g=IncomingStrike(1,300,true,offset);
+        g.duration=10; g.flight=4;
+        g.originY=g.y-1200;
+        g.Step();
+        Assert.AreEqual(caught,g.keeperOutcome==KeeperOutcome.Caught);
+        Assert.AreEqual(!caught,g.shot);
+    }
+
+    static FullMatch FinishingChance(int period,int team,bool blocked)
+    {
+        var g=FullMatch.Start(872101);
+        g.delegated=true; g.period=period; g.team=team; g.owner=team*11+8;
+        g.hold=0; g.restart=Restart.None; g.tick=g.age=59;
+        int d=g.Direction(team),opponents=(1-team)*11;
+        for(int i=0;i<22;i++) g.squad[i].x=g.squad[i].y=0;
+        g.x=0; g.y=g.squad[g.owner].y=43000*d;
+        g.squad[opponents].y=50000*d;
+        g.squad[opponents+3].y=45000*d;
+        g.squad[opponents+3].x=blocked ? 0 : -9000*d;
+        g.squad[team*11+7].x=5000*d;
+        g.squad[team*11+7].y=43000*d;
+        return g;
+    }
+
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,1)]
+    public void CoverChangesAnOpenShotToASquarePassAcrossSave(int half,int side)
+    {
+        var open=FinishingChance(half,side,false);
+        open.Step();
+        Assert.AreEqual(MatchAction.Shoot,open.lastMove);
+        Assert.True(open.shot);
+        var closed=FinishingChance(half,side,true);
+        var copy=Restore(closed);
+        int observed=-1;
+        closed.FinishRead+=(lanes,room,depth,height,action)=>observed=lanes;
+        closed.Step(); copy.Step();
+        Assert.AreEqual(0,observed);
+        Assert.AreEqual(MatchAction.Pass,closed.lastMove);
+        Assert.AreEqual(side*11+7,closed.receiver);
+        Assert.AreEqual(closed.receiver,copy.receiver);
+        Assert.AreEqual(closed.random,copy.random);
+        Assert.AreEqual(closed.targetY,copy.targetY);
+    }
+
+    [TestCase(1499,false)]
+    [TestCase(1500,true)]
+    public void LowContactIsControlledInsteadOfHeading(int height,bool head)
+    {
+        var g=FinishingChance(1,0,false);
+        g.inAir=true; g.height=height; g.age=0;
+        g.Step();
+        Assert.AreEqual(head,g.shot);
+        if(head) Assert.AreEqual(MatchAction.Head,g.lastMove);
+        else Assert.AreEqual(8,g.owner);
+    }
+
+    [Test]
+    public void BlockedStrikerIgnoresOffsideRunnerAndRechecksTheOpening()
+    {
+        var g=FinishingChance(1,0,true);
+        g.squad[7].y=48000;
+        g.Step();
+        Assert.AreEqual(8,g.owner);
+        Assert.False(g.shot);
+        g.squad[14].x=-9000;
+        g.tick=g.age=119;
+        g.Step();
+        Assert.True(g.shot);
+    }
+
+    static FullMatch CutbackFlight(int half,int side)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half; g.hold=0; g.restart=g.launchRestart=Restart.None;
+        g.team=side; g.owner=-1; g.lastMove=MatchAction.Cutback;
+        g.lastKicker=side*11+6; g.receiver=side*11+9;
+        int d=g.Direction(side);
+        g.tick=119; g.duration=80; g.flight=18;
+        g.originX=22000*d; g.originY=43000*d;
+        g.x=17500*d; g.y=40750*d;
+        g.targetX=2000*d; g.targetY=33000*d;
+        for(int i=0;i<22;i++) { g.squad[i].x=0; g.squad[i].y=0; }
+        g.squad[g.receiver].x=g.targetX; g.squad[g.receiver].y=g.targetY;
+        int marker=(1-side)*11+3;
+        g.squad[marker].x=14500*d; g.squad[marker].y=g.y;
+        return g;
+    }
+
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,1)]
+    public void ReachableCutbackRequiresPhysicalContactAcrossSave(int half,int side)
+    {
+        var g=CutbackFlight(half,side);
+        int marker=(1-side)*11+3;
+        g.Step();
+        Assert.AreEqual(-1,g.owner);
+        Assert.Less(g.squad[marker].vy*g.Direction(side),0);
+        var saved=Restore(g);
+        for(int i=0;i<18 && g.owner<0;i++) { g.Step(); saved.Step(); }
+        Assert.AreEqual(marker,g.owner);
+        Assert.AreEqual(g.owner,saved.owner);
+        Assert.AreEqual(g.flight,saved.flight);
+        Assert.AreEqual(g.random,saved.random);
+    }
+
+    [Test]
+    public void RecoveringMarkerLeavesCutbackOpen()
+    {
+        var g=CutbackFlight(1,0);
+        g.recovery[14]=g.tick+90;
+        for(int i=0;i<65 && g.owner<0;i++) g.Step();
+        Assert.AreEqual(9,g.owner);
+    }
+
+    [Test]
+    public void GroundReadWaitsForObservedFlightAndExcludesLofts()
+    {
+        var early=CutbackFlight(1,0);
+        early.flight=12;
+        early.originX=20500; early.originY=42250;
+        early.duration=74;
+        var high=CutbackFlight(1,0);
+        high.rise=3300; high.lastMove=MatchAction.Loft;
+        early.Step(); high.Step();
+        Assert.Zero(early.squad[14].vy);
+        Assert.Zero(high.squad[14].vy);
+    }
+
+    static FullMatch WideBall(int half,int side,int wing)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half; g.hold=0; g.restart=Restart.None;
+        g.team=side; g.owner=side*11+wing;
+        int d=g.Direction(side),flank=wing==6 ? d : -d;
+        for(int i=0;i<22;i++)
+        {
+            g.squad[i].x=0;
+            g.squad[i].y=i/11==side ? 0 : 46000*d;
+        }
+        g.x=g.squad[g.owner].x=21000*flank;
+        g.y=g.squad[g.owner].y=39000*d;
+        int back=side*11+(wing==6 ? 1 : 2);
+        g.squad[back].x=29000*flank;
+        g.squad[back].y=42000*d;
+        g.tick=47; g.age=47;
+        return g;
+    }
+
+    [TestCase(1,0,6)]
+    [TestCase(2,0,10)]
+    [TestCase(1,1,10)]
+    [TestCase(2,1,6)]
+    public void WideCarrierReleasesAnOnsideOverlappingBack(int half,int side,int wing)
+    {
+        var g=WideBall(half,side,wing);
+        g.delegated=true;
+        g.Step();
+        Assert.AreEqual(MatchAction.Pass,g.lastMove);
+        Assert.AreEqual(side*11+(wing==6 ? 1 : 2),g.receiver);
+        Assert.False(g.ChoosingRun);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void OffsideOverlapLeavesTheDelayedCutbackAvailable(int half)
+    {
+        var g=WideBall(half,0,6);
+        int d=g.Direction(0);
+        g.squad[1].y=48000*d;
+        g.squad[7].x=5000*d;
+        g.squad[7].y=29000*d;
+        g.squad[7].vy=50*d;
+        g.squad[14].x=g.x;
+        g.squad[14].y=g.y+2200*d;
+        Assert.AreEqual(7,g.CutbackRunner());
+        g.delegated=true;
+        g.Step();
+        Assert.AreEqual(MatchAction.Cutback,g.lastMove);
+        Assert.AreEqual(7,g.receiver);
+        // The release lands on a six-tick planning boundary. Use the replanned stride.
+        var runner=g.squad[7];
+        Assert.AreNotEqual(50*d,runner.vy);
+        Assert.AreEqual(runner.y+12*runner.vy,g.targetY);
+        Assert.AreEqual(runner.x+12*runner.vx,g.targetX);
+        Assert.AreEqual(28441*d,g.targetY);
+        Assert.Zero(g.rise);
+    }
+
+    [Test]
+    public void ManualOverlapLeavesSteeringLiveAcrossSaveAndEndsOnInterception()
+    {
+        var g=WideBall(1,0,6);
+        g.pending=true;
+        Assert.True(g.Deliver(1,MatchAction.Pass,75));
+        Assert.True(g.ChoosingRun);
+        g=Restore(g);
+        Assert.True(g.ChoosingRun);
+        g.squad[14].x=g.x;
+        g.squad[14].y=g.y;
+        g.Step();
+        Assert.AreEqual(14,g.owner);
+        Assert.False(g.ChoosingRun);
+    }
+
+    [Test]
+    public void ScreenedLateRunnerDoesNotOverrideExplicitDirection()
+    {
+        var g=WideBall(1,0,6);
+        g.squad[7].x=5000; g.squad[7].y=29000;
+        g.squad[14].x=13000; g.squad[14].y=34000;
+        Assert.AreEqual(-1,g.CutbackRunner());
+        g.pending=true;
+        Assert.True(g.Deliver(7,MatchAction.Cutback,75));
+        Assert.AreEqual(29000,g.targetY);
+        Assert.AreEqual(5000,g.targetX);
+    }
+
+    static FullMatch OpenDelivery()
+    {
+        var g=FullMatch.Start(872101);
+        g.hold=0; g.restart=Restart.None; g.owner=-1; g.team=0;
+        g.lastKicker=7; g.receiver=FullMatch.User;
+        g.x=g.originX=10000; g.targetX=g.squad[FullMatch.User].x=20000;
+        g.y=g.originY=g.targetY=g.squad[FullMatch.User].y=0;
+        g.duration=40;
+        for(int i=0;i<22;i++) if(i!=FullMatch.User) g.squad[i].y=-20000;
+        return g;
+    }
+
+    [Test]
+    public void QuietReceiptPlaysThroughUntilTheMarkerArrives()
+    {
+        var g=OpenDelivery();
+        for(int i=0;i<44;i++) g.Step();
+        Assert.AreEqual(FullMatch.User,g.owner);
+        Assert.False(g.pending);
+        g.squad[14].x=g.x;
+        g.squad[14].y=g.y+1100;
+        g.Step();
+        Assert.True(g.pending);
+        Assert.True(g.Choose(MatchAction.Cushion));
+        g.Step();
+        Assert.False(g.pending);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ScanRequestsOnlyTheCurrentPassAcrossSave(bool intercepted)
+    {
+        var g=OpenDelivery();
+        Assert.True(g.ReadingWindow);
+        g.RequestReception();
+        g=Restore(g);
+        Assert.True(g.readIncoming);
+        if(intercepted) { g.squad[14].x=g.x; g.squad[14].y=g.y; }
+        for(int i=0;i<42 && g.owner<0;i++) g.Step();
+        Assert.AreEqual(intercepted ? 14 : FullMatch.User,g.owner);
+        g.Step();
+        Assert.False(g.readIncoming);
+        Assert.AreEqual(!intercepted,g.pending);
+    }
+
+    [Test]
+    public void ReadingWindowHonoursTheClockModeAndPlayerCall()
+    {
+        var g=OpenDelivery();
+        g.duration=73;
+        Assert.False(g.ReadingWindow);
+        g.flight++;
+        Assert.True(g.ReadingWindow);
+        g.keyMoments=true;
+        Assert.False(g.ReadingWindow);
+        g.Call();
+        Assert.True(g.ReadingWindow);
+        g.delegated=true;
+        Assert.False(g.ReadingWindow);
+    }
+
+    [Test]
+    public void RearChallengeCannotStealDuringDirectedCarry()
+    {
+        var g=OpenDelivery();
+        for(int i=0;i<44;i++) g.Step();
+        g.age=32;
+        g.squad[14].x=g.x;
+        g.squad[14].y=g.y-450;
+        g.Step();
+        Assert.True(g.Choose(MatchAction.Carry,0,1000));
+        g.Step();
+        Assert.AreEqual(FullMatch.User,g.owner);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void MarkerHoldsGoalSideAndCoverMovesInside(int half)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half;
+        g.delegated=true;
+        g.hold=0; g.restart=Restart.None;
+        g.owner=7; g.team=0; g.tick=5;
+        int d=g.Direction(0);
+        for(int i=11;i<22;i++) g.squad[i].y=-30000*d;
+        g.squad[7].x=g.x=18000;
+        g.squad[7].y=g.y=0;
+        g.squad[14].x=17350; g.squad[14].y=1750*d;
+        g.squad[15].x=18000; g.squad[15].y=3200*d;
+        g.Step();
+        Assert.AreEqual(7,g.owner);
+        Assert.Zero(g.squad[14].vy);
+        Assert.Less(g.squad[14].faceY*d,0);
+        Assert.Less(g.squad[15].vx,0);
+        Assert.Greater(g.squad[15].vy*d,0);
+    }
+
+    [Test]
+    public void RearMarkerCannotStealAndFrontChallengeLockSurvivesSave()
+    {
+        var g=FullMatch.Start(872101);
+        g.delegated=true;
+        g.hold=0; g.restart=Restart.None;
+        g.owner=7; g.team=0; g.tick=31; g.age=30;
+        g.squad[7].x=g.x=g.squad[14].x=10000;
+        g.squad[7].y=g.y=0;
+        g.squad[14].y=-500;
+        g.Step();
+        Assert.AreEqual(7,g.owner);
+        Assert.Zero(g.nextChallenge);
+        g.squad[14].y=400;
+        g.nextChallenge=g.tick+30;
+        var copy=Restore(g);
+        Assert.AreEqual(g.nextChallenge,copy.nextChallenge);
+        int random=copy.random;
+        copy.Step();
+        Assert.AreEqual(7,copy.owner);
+        Assert.AreEqual(random,copy.random);
+    }
+
+    [TestCase(Setback.Dispossessed)]
+    [TestCase(Setback.Interception)]
+    [TestCase(Setback.MissedTackle)]
+    [TestCase(Setback.Save)]
+    [TestCase(Setback.Wide)]
+    public void SetbackFramePreservesContactAndCannotChangeTheResult(Setback expected)
+    {
+        var g=FullMatch.Start(872101,expected==Setback.MissedTackle ? Situation.Press :
+            expected==Setback.Save || expected==Setback.Wide ? Situation.Penalty : Situation.Escape);
+        if(expected==Setback.MissedTackle) Assert.True(g.Choose(MatchAction.Tackle));
+        else if(expected==Setback.Dispossessed || expected==Setback.Interception)
+        {
+            g.squad[14].x=g.x;
+            g.squad[14].y=g.y+220;
+            g.age=28;
+            Assert.True(g.Choose(expected==Setback.Dispossessed ? MatchAction.Carry : MatchAction.Pass));
+        }
+        else
+        {
+            Assert.True(g.Choose(MatchAction.Shoot,0));
+            if(expected==Setback.Wide) g.targetX=4600;
+        }
+        var control=Restore(g);
+        FullMatch frame=null;
+        g.SetbackShown+=(sample,kind,opponent)=>{
+            Assert.AreEqual(expected,kind);
+            Assert.IsNull(frame);
+            frame=sample;
+            Assert.AreNotSame(g.squad,sample.squad);
+            if(expected!=Setback.Wide) Assert.GreaterOrEqual(opponent,11);
+        };
+        for(int i=0;i<160 && frame==null;i++) { g.Step(); control.Step(); }
+        Assert.IsNotNull(frame);
+        if(expected==Setback.Wide) Assert.Greater(frame.y,52110);
+        Assert.AreEqual(JsonUtility.ToJson(control),JsonUtility.ToJson(g));
+    }
+
     [Test]
     public void ExcessPowerMissesOnEitherSideEvenAfterRestore()
     {
@@ -42,18 +539,60 @@ public class FullMatchTests
         var game=FullMatch.Start(872101,Situation.Finish);
         for(int i=11;i<22;i++) game.squad[i].y=0;
         game.squad[1]=game.squad[FullMatch.User];
-        Assert.AreEqual(4,game.DecisionSeconds);
+        Assert.AreEqual(4,game.PressureSeconds);
+        Assert.AreEqual(11,game.DecisionSeconds);
         game.squad[11]=game.squad[FullMatch.User];
-        Assert.AreEqual(1.6,game.DecisionSeconds);
+        Assert.AreEqual(1.6,game.PressureSeconds);
+        Assert.AreEqual(5,game.DecisionSeconds);
         game.squad[11].x+=5500;
-        Assert.AreEqual(2.8,game.DecisionSeconds);
+        Assert.AreEqual(2.8,game.PressureSeconds);
+        Assert.AreEqual(8,game.DecisionSeconds);
         game.cards[11]=2;
-        Assert.AreEqual(4,game.DecisionSeconds);
+        Assert.AreEqual(4,game.PressureSeconds);
+        Assert.AreEqual(11,game.DecisionSeconds);
         game.shotSelected=true;
         game=Restore(game);
         Assert.False(game.Choose(MatchAction.Pass));
         Assert.True(game.Timeout());
         Assert.True(game.overhit);
+    }
+
+    [Test]
+    public void TouchWeightChangesReachAndStrideSurvivesResume()
+    {
+        FullMatch Sample(MatchAction move,int amount)
+        {
+            var g=FullMatch.Start(872101,Situation.Escape);
+            Assert.True(g.Choose(move,0,amount));
+            for(int i=0;i<6;i++) g.Step();
+            return g;
+        }
+        var close=Sample(MatchAction.Carry,250);
+        var longTouch=Sample(MatchAction.Carry,1000);
+        Assert.True(longTouch.ControllingTouch);
+        Assert.Greater(longTouch.TouchPoint.Y-longTouch.y,close.TouchPoint.Y-close.y);
+        Assert.Greater(longTouch.stridePhase[FullMatch.User],0);
+        var saved=Restore(longTouch);
+        for(int i=0;i<19;i++) { saved.Step(); longTouch.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(longTouch),JsonUtility.ToJson(saved));
+        var shortPush=Sample(MatchAction.Push,200);
+        var longPush=Sample(MatchAction.Push,1000);
+        Assert.Greater(longPush.targetY,shortPush.targetY);
+    }
+
+    [TestCase(1,false)]
+    [TestCase(-1,true)]
+    public void ShieldProtectsOnlyTheSideAwayFromTheMarker(int facing,bool retained)
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.age=29;
+        g.squad[14].x=g.x+850; g.squad[14].y=g.y;
+        g.squad[FullMatch.User].faceX=facing*100;
+        g.squad[FullMatch.User].faceY=0;
+        Assert.True(g.Choose(MatchAction.Shield));
+        g.steerX=facing*1000;
+        g.Step();
+        Assert.AreEqual(retained,g.owner==FullMatch.User);
     }
 
     static FullMatch Restore(FullMatch game) => JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
@@ -383,6 +922,119 @@ public class FullMatchTests
         Assert.Zero(g.tackles);
     }
 
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void ShoulderContactKeepsForwardTravelAndSeparatesBodies(int side)
+    {
+        var g=Chase(70,70);
+        g.tick=g.age=1;
+        ref var a=ref g.squad[FullMatch.User];
+        ref var b=ref g.squad[14];
+        b.x=a.x+side*530; b.y=a.y;
+        a.vy=b.vy=76; a.vx=side*40; b.vx=-side*40;
+        g.Step();
+        Assert.AreEqual(540,side*(b.x-a.x));
+        Assert.AreEqual(0,a.vx-b.vx);
+        Assert.AreEqual(76,a.vy);
+        Assert.AreEqual(76,b.vy);
+        var copy=Restore(g);
+        for(int i=0;i<15;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [Test]
+    public void ReversalPlantsBeforeTheHipsTurnThroughHalfACircle()
+    {
+        var g=Chase(70,70);
+        g.tick=g.age=1;
+        ref var a=ref g.squad[FullMatch.User];
+        a.faceX=0; a.faceY=100; a.vy=-80;
+        g.steerY=-1000;
+        g.squad[14].x+=10000;
+        g.Step();
+        Assert.Positive(a.faceY);
+        Assert.AreNotEqual(0,a.faceX);
+        for(int i=0;i<28;i++) g.Step();
+        Assert.Negative(a.faceY);
+        Assert.Less(g.TouchPoint.Y,g.y);
+    }
+
+    static FullMatch Chase(int attacker,int defender,int pull=1000)
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.SetRunner(7,attacker,attacker);
+        g.SetRunner(15,defender,defender);
+        g.squad[14].x=g.x; g.squad[14].y=g.y-1700;
+        Assert.True(g.Choose(MatchAction.Carry,0,pull));
+        return g;
+    }
+
+    [TestCase(85,55)]
+    [TestCase(70,70)]
+    [TestCase(55,85)]
+    public void ChaseUsesBothRunners(int attacker,int defender)
+    {
+        var g=Chase(attacker,defender);
+        for(int i=0;i<40;i++) g.Step();
+        int gap=g.squad[6].y-g.squad[14].y;
+        Debug.Log($"Chase {attacker}/{defender} gap {gap} mm");
+        if(attacker>defender) Assert.Greater(gap,1700);
+        else if(attacker==defender) Assert.That(gap,Is.InRange(1400,1700));
+        else Assert.Less(gap,1400);
+    }
+
+    [Test]
+    public void FullPullKeepsMomentumAndCloseControlIsSlower()
+    {
+        var full=Chase(80,60);
+        var close=Chase(80,60,300);
+        for(int i=0;i<18;i++) { full.Step(); close.Step(); }
+        var restored=Restore(full);
+        for(int i=0;i<22;i++) { full.Step(); restored.Step(); close.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(full),JsonUtility.ToJson(restored));
+        Assert.Greater(full.y,close.y);
+        int speed=full.squad[6].vy;
+        Assert.True(full.Choose(MatchAction.Push,0,1000));
+        full.Step();
+        Assert.GreaterOrEqual(full.squad[6].vy,speed);
+        Assert.AreEqual(-1,full.owner);
+    }
+
+    [TestCase(85,55)]
+    [TestCase(70,70)]
+    [TestCase(55,85)]
+    public void SpeedSeparatesRunnersAfterTheFirstSteps(int attacker,int defender)
+    {
+        var g=Chase(70,70);
+        g.SetRunner(7,70,attacker);
+        g.SetRunner(15,70,defender);
+        g.squad[6].y=g.y=-15000;
+        g.squad[14].y=g.y-4500;
+        for(int i=0;i<120;i++)
+        {
+            if(g.pending) Assert.True(g.Choose(MatchAction.Carry,0,1000));
+            g.Step();
+        }
+        Assert.AreEqual(FullMatch.User,g.owner);
+        int gap=g.squad[6].y-g.squad[14].y;
+        Debug.Log($"Two seconds {attacker}/{defender} gap {gap} mm, strides {g.squad[6].vy}/{g.squad[14].vy}");
+        if(attacker>defender) Assert.Greater(gap,4500);
+        else if(attacker==defender) Assert.That(gap,Is.InRange(3500,4499));
+        else Assert.Less(gap,3500);
+    }
+
+    [Test]
+    public void SprintLoadCountsActualTicksAndTurningTakesTime()
+    {
+        var g=Chase(80,60);
+        g.sprinting=true; g.steerY=1000;
+        for(int i=0;i<24;i++) g.Step();
+        Assert.AreEqual(24,g.sprintTicks);
+        g.steerY=-1000;
+        for(int i=0;i<6;i++) g.Step();
+        Assert.Positive(g.squad[6].vy);
+    }
+
     [TestCase(-850,6)]
     [TestCase(850,14)]
     public void ExitLaneDeterminesRace(int lane,int first)
@@ -483,6 +1135,140 @@ public class FullMatchTests
     {
         var g=FullMatch.Start(872101,situation);
         for(int i=11;i<22;i++) Assert.GreaterOrEqual(g.GapTo(i),distance);
+    }
+
+    [TestCase(1600,1500,1,MarkerRead.Shift)]
+    [TestCase(-1600,1500,-1,MarkerRead.Shift)]
+    [TestCase(1600,1500,-1,MarkerRead.Hold)]
+    [TestCase(0,1500,1,MarkerRead.Step)]
+    [TestCase(0,4800,1,MarkerRead.None)]
+    public void FeintReactionUsesVisibleLeanAfterDelay(int dx,int dy,int lane,MarkerRead expected)
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.squad[14].x=g.x+dx; g.squad[14].y=g.y+dy;
+        Assert.True(g.Choose(MatchAction.Feint,lane*900,600));
+        var other=Restore(g);
+        other.exitLane=-lane; other.carryX=-g.carryX; other.steerX=-lane*1000;
+        for(int i=0;i<5;i++)
+        {
+            g.Step(); other.Step();
+            Assert.AreEqual(MarkerRead.None,g.feintRead);
+        }
+        g.Step(); other.Step();
+        Assert.AreEqual(expected,g.feintRead);
+        Assert.AreEqual(g.feintRead,other.feintRead);
+        Assert.AreEqual(g.readX,other.readX);
+        Assert.AreEqual(g.readY,other.readY);
+        Assert.AreEqual(g.x,other.x);
+        var saved=Restore(g);
+        for(int i=0;i<34;i++) { g.Step(); saved.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(saved));
+        Assert.False(g.MarkerCommitted);
+    }
+
+    [Test]
+    public void NeutralFeintSellsInsideAndDoesNotSendTheCoverPlayer()
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        Assert.True(g.Choose(MatchAction.Feint));
+        Assert.AreEqual(-1,g.shownLean);
+        for(int i=0;i<6;i++) g.Step();
+        Assert.AreEqual(MarkerRead.Shift,g.feintRead);
+        g.squad[15].x=g.x; g.squad[15].y=g.y+850;
+        g.squad[15].vx=g.squad[15].vy=0;
+        for(int i=0;i<6;i++) g.Step();
+        Assert.AreEqual(14,g.feintMarker);
+        Assert.Less(g.squad[14].vx,0);
+        Assert.AreEqual(0,g.squad[15].vx);
+    }
+
+    [Test]
+    public void MovingCoverKeepsMomentumWhenTheFirstDefenderBites()
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        Assert.True(g.Choose(MatchAction.Feint,900,600));
+        for(int i=0;i<6;i++) g.Step();
+        Assert.AreEqual(MarkerRead.Shift,g.feintRead);
+        g.squad[15].x=g.x-450; g.squad[15].y=g.y+850;
+        g.squad[15].vx=90; g.squad[15].vy=0;
+        for(int i=0;i<6;i++) g.Step();
+        Assert.AreEqual(14,g.feintMarker);
+        Assert.Less(g.squad[14].vx,0);
+        Assert.Greater(g.squad[15].vx,0);
+    }
+
+    [Test]
+    public void EarlyStepCanDispossessBeforeTheExit()
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.age=23;
+        g.squad[14].x=g.x; g.squad[14].y=g.y+1500;
+        Assert.True(g.Choose(MatchAction.Feint,900,600));
+        for(int i=0;i<10 && g.owner==FullMatch.User;i++) g.Step();
+        Assert.AreEqual(MarkerRead.Step,g.feintRead);
+        Assert.AreEqual(14,g.owner);
+        Assert.Less(g.tick,12);
+    }
+
+    static FullMatch Technique(DribbleMove move,int skill,int side=0)
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.squad[14].x+=10000;
+        g.dribbling=g.agility=g.balance=skill;
+        Assert.True(g.ChooseDribble(move,side,1000));
+        return g;
+    }
+
+    [TestCase(DribbleMove.Cut)]
+    [TestCase(DribbleMove.Stepover)]
+    [TestCase(DribbleMove.StopGo)]
+    public void TechniqueSkillAffectsSetupAndControlWithoutChangingTheSeed(DribbleMove move)
+    {
+        var learner=Technique(move,42);
+        var expert=Technique(move,94);
+        Assert.Less(expert.feintUntil,learner.feintUntil);
+        foreach(var g in new[]{learner,expert})
+        {
+            int x=g.x,y=g.y;
+            for(int i=0;i<g.feintUntil-1;i++) g.Step();
+            Assert.AreEqual(x,g.x); Assert.AreEqual(y,g.y);
+            var saved=Restore(g);
+            for(int i=0;i<7;i++) { g.Step(); saved.Step(); }
+            Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(saved));
+        }
+        Assert.Less(expert.TouchPoint.SquaredDistance(expert.Ball),learner.TouchPoint.SquaredDistance(learner.Ball));
+        Assert.AreEqual(expert.random,learner.random);
+    }
+
+    [Test]
+    public void CutsMirrorAndStopGoBurstsForward()
+    {
+        var left=Technique(DribbleMove.Cut,80,-900);
+        var right=Technique(DribbleMove.Cut,80,900);
+        var burst=Technique(DribbleMove.StopGo,80);
+        int start=left.x;
+        foreach(var g in new[]{left,right,burst})
+            for(int i=0;i<g.feintUntil+12;i++) g.Step();
+        Assert.Less(left.x,start);
+        Assert.AreEqual(start-left.x,right.x-start);
+        Assert.AreEqual(start,burst.x);
+        Assert.Greater(burst.y,right.y);
+        Assert.Zero(burst.shownLean);
+    }
+
+    [Test]
+    public void SpecialistInputsCannotBypassPracticeOrCommitTwice()
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.scenario=Situation.League;
+        Assert.False(g.ChooseDribble(DribbleMove.Stepover,0,1000));
+        g.scenario=Situation.Escape;
+        g.inAir=true;
+        Assert.False(g.ChooseDribble(DribbleMove.Cut,0,1000));
+        g.inAir=false;
+        Assert.True(g.ChooseDribble(DribbleMove.StopGo,0,1000));
+        Assert.False(g.ChooseDribble(DribbleMove.Stepover,0,1000));
+        Assert.AreEqual(1,g.decisions);
     }
 
     [Test]

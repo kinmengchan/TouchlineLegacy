@@ -2,7 +2,7 @@
 
 Open **Academy Career**, pick a region and choose a nation. Review three distinct clubs drawn from the lowest division. Malaysia starts in D1 Liga Mahkota, Japan in D2 Harbour Eleven and England in D3 Shire Alliance. Review an offer and confirm **Sign for**. Until you sign, you can change nation. Reopening the game or returning to a country keeps its draw. Signing fixes your nation for this player. National selection still depends on performance.
 
-**League table** shows your club’s results and fixtures. **World football / National team** shows your division, the other divisions and international selection. If you already have a Glasswater career, use **Continue Glasswater save** to open it separately. The original career retains its optional country registration.
+**League** shows your club’s results and fixtures. **World** shows your division, the other divisions and international selection. If you already have a Glasswater career, use **Continue Glasswater save** to open it separately. The original career retains its optional country registration.
 
 ## Selection and competition
 

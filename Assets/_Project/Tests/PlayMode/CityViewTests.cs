@@ -18,6 +18,10 @@ public class CityViewTests
         var active = RenderTexture.active;
         var target = new RenderTexture(780,1688,24);
         var pixels = new Texture2D(780,1688,TextureFormat.RGB24,false);
+        const string key="Touchline.AfterHours.Preview.v1";
+        string prior=PlayerPrefs.GetString(key);
+        PlayerPrefs.DeleteKey(key);
+        int step=0;
         try
         {
             target.Create();
@@ -26,8 +30,10 @@ public class CityViewTests
             var doc = Object.FindAnyObjectByType<UIDocument>();
             var root = doc.rootVisualElement;
             for (int i=0;i<10;i++) yield return null;
-            foreach (string name in new[]{"CityStories","Meet-mei","Directory","Football","Meet-owen","ExitCity","Settings"})
+            foreach (string name in new[]{"CityStories","FollowEvent","Directory","NextNight","FollowEvent","ExitCity","Settings"})
             {
+                Assert.IsNull(root.Q<Button>("Meet-mei"));
+                Assert.IsNull(root.Q<Button>("Football"));
                 var button = root.Q<Button>(name);
                 Assert.NotNull(button,name);
                 using (var submit = NavigationSubmitEvent.GetPooled())
@@ -39,9 +45,9 @@ public class CityViewTests
                 RenderTexture.active = target;
                 pixels.ReadPixels(new Rect(0,0,780,1688),0,0);
                 pixels.Apply();
-                File.WriteAllBytes("Logs/City-"+name+".png",pixels.EncodeToPNG());
+                File.WriteAllBytes("Logs/City-"+(++step)+"-"+name+".png",pixels.EncodeToPNG());
                 RenderTexture.active = active;
-                if (name == "CityStories" || name == "Football")
+                if (name == "CityStories" || name == "NextNight")
                 {
                     Rect title = root.Q<Label>(className:"city-title").worldBound;
                     float scale = target.width / root.worldBound.width;
@@ -57,11 +63,13 @@ public class CityViewTests
             }
             Assert.NotNull(root.Q<Button>("Effects"));
             Assert.NotNull(root.Q<Button>("Music"));
-            foreach (var key in new[]{"Tap","Open","Call","Glasswater"})
-                Assert.Greater(Resources.Load<AudioClip>("Audio/"+key).length,0);
+            foreach (var clip in new[]{"Tap","Open","Call","Glasswater"})
+                Assert.Greater(Resources.Load<AudioClip>("Audio/"+clip).length,0);
         }
         finally
         {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
             panel.targetTexture = before;
             RenderTexture.active = active;
             target.Release();

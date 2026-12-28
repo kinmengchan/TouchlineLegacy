@@ -95,7 +95,204 @@ public class AcademyTests
         }
     }
 
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    [TestCase(5)]
+    public void BookedTrialRequiresRealOutcomesAndSurvivesReload(int index)
+    {
+        var w=New(); w.slot=1;
+        System.Array.Fill(w.ratings,64);
+        int session=TechniqueBook.Session[index];
+        Assert.IsNull(w.BookLesson(1,session,index));
+        Assert.AreEqual(1,w.slot);
+        w.skillBook.sessions[session]=TechniqueBook.Required[index];
+        var game=w.BookLesson(1,session,index);
+        Assert.NotNull(game);
+        Assert.IsNull(w.BookLesson(2,session,index));
+        for(int i=0;i<3;i++)
+        {
+            int side=i==1 ? -1 : 1;
+            if(index==0) Assert.True(game.Choose(MatchAction.Feint,side*900,600));
+            else if(index<4) Assert.True(game.ChooseDribble((DribbleMove)index,(index==3 ? -1 : 1)*side*900,600));
+            else Assert.True(game.Choose(MatchAction.Shoot,-730*side,580,66,index==5 ? ShotMethod.Chip : ShotMethod.Finesse));
+            game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+            for(int tick=0;tick<400 && !game.finished;tick++) game.Step();
+            Assert.True(game.finished);
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(w.Upgrade());
+            Assert.True(w.ResolveLesson(game,out var next));
+            Assert.False(w.ResolveLesson(game,out _));
+            game=next;
+        }
+        Assert.IsNull(game);
+        Assert.AreEqual("Learned",w.skillBook.Rank((Technique)index),w.last);
+        Assert.AreEqual(2,w.slot);
+        Assert.AreEqual(80-AcademyWeek.Sessions[session].cost,w.energy);
+        Assert.Zero(w.skillBook.Slots);
+    }
+
+    [Test]
+    public void LiveRondosOpenTrialButRehearsalsAndBookingsAloneDoNot()
+    {
+        var w=New(); w.slot=1;
+        System.Array.Fill(w.ratings,64);
+        Assert.NotNull(w.Preview(5));
+        Assert.True(w.Book(1,5));
+        Assert.Zero(w.skillBook.sessions[5]);
+        Assert.False(w.ResolveLesson(FullMatch.Start(872101,Situation.Escape),out _));
+        for(int round=0;round<2;round++)
+        {
+            w.slot=4+3*round;
+            var g=w.BookLesson(w.slot,5);
+            for(int i=0;i<3;i++)
+            {
+                g.lessonScanned=i!=2;
+                g.targetSlot=7;
+                Assert.True(g.Choose(MatchAction.Pass));
+                for(int j=0;j<400 && !g.finished;j++) g.Step();
+                Assert.True(w.ResolveLesson(g,out var next));
+                g=next;
+            }
+        }
+        Assert.True(w.skillBook.Ready(Technique.Feint));
+        Assert.False(w.skillBook.Has(Technique.Feint));
+    }
+
+    [Test]
+    public void KitIsSharedLockedAtKickoffAndCreditsOnlyDistinctCompetitiveFixtures()
+    {
+        var w=New(); w.slot=16;
+        var b=w.skillBook;
+        Assert.False(b.Toggle(Technique.Curl));
+        b.learned=63;
+        Assert.True(b.Toggle(Technique.Stepover));
+        Assert.True(b.Toggle(Technique.Curl));
+        Assert.True(b.Toggle(Technique.Chip));
+        Assert.False(b.Toggle(Technique.Cut));
+        var g=w.Kickoff(false);
+        Assert.True(g.AllowsShot(ShotMethod.Finesse));
+        Assert.False(g.Allows(Technique.Feint));
+        g.restart=Restart.None; g.owner=FullMatch.User; g.pending=true;
+        Assert.False(g.Choose(MatchAction.Feint));
+        Assert.False(g.ChooseDribble(DribbleMove.Cut,900,0));
+        Assert.True(g.ChooseDribble(DribbleMove.Stepover,900,0));
+        g.successfulMoves=63; g.finished=true;
+        Assert.True(w.Complete(g));
+        Assert.False(w.Complete(g));
+        b.Credit(16,63);
+        Assert.AreEqual(1,b.Uses(Technique.Stepover));
+        Assert.Zero(b.Uses(Technique.Cut));
+        for(int n=1;n<6;n++) b.Credit(16+21*n,63);
+        Assert.AreEqual("Reliable",b.Rank(Technique.Stepover));
+        Assert.True(b.MirrorDue(Technique.Stepover));
+        b.mirrored=TechniqueBook.Bit(Technique.Stepover);
+        Assert.AreEqual("Mastered",b.Rank(Technique.Stepover));
+        Assert.True(b.Toggle(Technique.Chip));
+        Assert.True(g.AllowsShot(ShotMethod.Chip));
+        Assert.Zero(New().skillBook.Slots);
+    }
+
+    [Test]
+    public void OldStoryRewardsRemainSeparateFromTechniqueMastery()
+    {
+        var w=JsonUtility.FromJson<AcademyWeek>("{\"version\":3,\"techniques\":[\"Body feint\"]}");
+        Assert.True(w.Upgrade());
+        Assert.AreEqual("Body feint",w.techniques[0]);
+        Assert.Zero(w.skillBook.learned);
+        Assert.AreEqual(-1,w.skillBook.activeSlot);
+        w.skillBook.version=99;
+        Assert.False(w.Upgrade());
+    }
+
+    [TestCase(1,false)]
+    [TestCase(2,true)]
+    public void TrialThresholdRequiresTheNamedMoveAndOnePayment(int passes,bool expected)
+    {
+        var w=New(); w.slot=1;
+        w.skillBook.sessions[9]=3;
+        var g=w.BookLesson(1,9,(int)Technique.Stepover);
+        for(int j=0;j<3;j++)
+        {
+            g.finished=true;
+            g.successfulMoves=TechniqueBook.Bit(j<passes ? Technique.Stepover : Technique.Feint);
+            Assert.True(w.ResolveLesson(g,out var next));
+            g=next;
+        }
+        Assert.AreEqual(expected,w.skillBook.Has(Technique.Stepover));
+        Assert.AreEqual(16,80-w.energy);
+        Assert.AreEqual(10,w.fatigue);
+        Assert.True(w.skillBook.Ready(Technique.Stepover));
+        Assert.IsNotEmpty(w.skillBook.feedback);
+    }
+
+    [Test]
+    public void MirroredPressureRequiresSixFixturesAndAnotherDemonstration()
+    {
+        var w=New(); w.slot=1;
+        System.Array.Fill(w.ratings,64);
+        var book=w.skillBook;
+        book.learned=1; book.sessions[5]=2;
+        Assert.True(book.Toggle(Technique.Feint));
+        for(int n=0;n<3;n++) book.Credit(16+21*n,1);
+        Assert.AreEqual("Reliable",book.Rank(Technique.Feint));
+        Assert.IsNull(w.BookLesson(1,5,0));
+        for(int n=3;n<6;n++) book.Credit(16+21*n,1);
+        var g=w.BookLesson(1,5,0);
+        Assert.Less(g.x,0);
+        for(int i=0;i<3;i++)
+        {
+            Assert.True(g.Choose(MatchAction.Feint,i==1 ? 900 : -900,600));
+            for(int j=0;j<100 && !g.finished;j++) g.Step();
+            Assert.True(w.ResolveLesson(g,out var next));
+            g=next;
+        }
+        var loaded=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(loaded.Upgrade());
+        Assert.AreEqual("Mastered",loaded.skillBook.Rank(Technique.Feint));
+        Assert.True(loaded.skillBook.Equipped(Technique.Feint));
+    }
+
     static AcademyWeek New() => new AcademyWeek { ratings=new int[24] };
+
+    [Test]
+    public void LegacyLoadAndFatigueThresholds()
+    {
+        var w=JsonUtility.FromJson<AcademyWeek>("{\"version\":1,\"slot\":16,\"energy\":35,\"fatigue\":69}");
+        w.ratings=new int[24];
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(3,w.version);
+        Assert.False(w.Resting || w.ReturnDue || w.managedReturn);
+        var g=w.Kickoff(false);
+        Assert.False(g.lowEnergy || g.heavyLegs);
+        w.energy=34; w.fatigue=70;
+        g=w.Kickoff(false);
+        Assert.True(g.lowEnergy && g.heavyLegs);
+        Assert.AreEqual(145,g.SprintSpeed);
+        g.sprintTicks=15*FullMatch.Hz;
+        Assert.AreEqual(130,g.SprintSpeed);
+        g.sprintTicks*=20;
+        Assert.AreEqual(10,g.SprintLoad);
+        w.version=99;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void SixtyMinuteRecommendationIsEnforced()
+    {
+        var w=New(); w.energy=56; w.fatigue=48; w.sharpness=80; w.slot=14;
+        Assert.AreEqual(64,w.Preview(2).Readiness);
+        Assert.True(w.Book(14,2));
+        w.slot=16; // Start a fixture with the forecast state.
+        var game=w.Kickoff(true);
+        Assert.AreEqual(60,game.minuteLimit);
+        game.period=2; game.periodTick=15*60*FullMatch.Hz-1;
+        game.Step();
+        Assert.AreEqual(60,game.offMinute);
+        Assert.False(game.OnPitch);
+    }
 
     [Test]
     public void FridayForecastDoesNotBookUntilConfirmed()
@@ -123,6 +320,56 @@ public class AcademyTests
         w.slot=7; w.fatigue=70;
         Assert.False(w.Book(7,2));
         Assert.True(w.Book(7,0));
+    }
+
+    [Test]
+    public void FirstAppearanceAndSpendingSurviveReload()
+    {
+        var w=New();
+        w.slot=16; w.ratings[9]=73; w.practice[9]=15;
+        var g=w.Kickoff(true);
+        Assert.False(w.Complete(g));
+        Assert.Zero(w.statPoints);
+        g.finished=true;
+        Assert.True(w.Complete(g));
+        Assert.AreEqual(130,w.lastXp);
+        Assert.AreEqual(30,w.xp);
+        Assert.AreEqual(2,w.Level);
+        Assert.True(w.lastLevelUp);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.False(w.Complete(g));
+        Assert.AreEqual(1,w.statPoints);
+        Assert.False(w.Allocate(9,72,1));
+        Assert.False(w.Allocate(9,73,2));
+        Assert.False(w.Allocate(-1,0,1));
+        Assert.False(w.Allocate(20,0,1));
+        w.ratings[10]=81;
+        Assert.False(w.Allocate(10,81,1));
+        Assert.True(w.Allocate(9,73,1));
+        Assert.False(w.Allocate(9,73,1));
+        Assert.Zero(w.statPoints);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.AreEqual(74,w.ratings[9]);
+        Assert.AreEqual(15,w.practice[9]);
+        w.slot+=20;
+        Assert.AreEqual(74,w.Kickoff(false).burst[6]);
+    }
+
+    [Test]
+    public void WinAndStrongPerformanceCarryExcessXpToNextLevel()
+    {
+        var w=New();
+        w.slot=16; w.levelsEarned=1; w.xp=105;
+        var g=w.Kickoff(false);
+        g.goals[0]=1; g.scored=1; g.completed=3; g.finished=true;
+        Assert.True(w.Complete(g));
+        Assert.AreEqual(50,w.lastXp);
+        Assert.AreEqual(45,w.xp);
+        Assert.AreEqual(3,w.Level);
+        Assert.AreEqual(1,w.statPoints);
+        w.ratings[4]=79;
+        Assert.True(w.Allocate(4,79,1));
+        Assert.AreEqual(80,w.ratings[4]);
     }
 
     [Test]

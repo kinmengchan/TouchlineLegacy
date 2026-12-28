@@ -16,7 +16,7 @@ namespace Touchline.Presentation
         readonly Action exit;
         readonly ScrollView scroll = new(ScrollViewMode.Vertical);
         readonly VisualElement content = new();
-        bool club;
+        CityEvening evening;
 
         internal static CitySession ReadSession() => PlayerPrefs.HasKey(SaveKey)
             ? JsonUtility.FromJson<CitySession>(PlayerPrefs.GetString(SaveKey)) : new CitySession();
@@ -75,137 +75,130 @@ namespace Touchline.Presentation
             scroll.scrollOffset = Vector2.zero;
         }
 
+        void Save()
+        {
+            if(career!=null) { career.Store(); return; }
+            PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(session));
+            PlayerPrefs.Save();
+        }
+
+        void Close() { page.RemoveFromHierarchy(); exit(); }
+
         void Browse()
         {
             Clear();
-            var hero = new Image { image = Resources.Load<Texture2D>("Glasswater/City"), scaleMode = ScaleMode.ScaleAndCrop };
-            hero.AddToClassList("city-hero");
-            content.Add(hero);
-            Text(content,career==null ? "GLASSWATER    /    STORY PREVIEW    •    AGE 25" : $"ONE EVENING    /    AGE {PlayerAge}","city-meta");
+            evening=new CityEvening(pack,session,career?.week);
+            var hero=new Image { image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop };
+            hero.AddToClassList("city-hero"); content.Add(hero);
+            Text(content,career==null ? $"GLASSWATER    /    PREVIEW NIGHT {evening.Night:00}" :
+                $"GLASSWATER    /    WEEK {career.week.Week}    ·    EVENING","city-meta");
             Text(content,"AFTER HOURS","city-title");
-            var tabs = new VisualElement();
-            tabs.AddToClassList("city-tabs");
-            content.Add(tabs);
-            Button(tabs,"People","Around town",() => { club=false; Browse(); }).EnableInClassList("active",!club);
-            Button(tabs,"Football","Football circle",() => { club=true; Browse(); }).EnableInClassList("active",club);
-            foreach (var p in pack.people)
+            var person=evening.person;
+            if(person!=null)
             {
-                bool football = p.atlas == "Squad" || p.atlas == "Staff";
-                if (football != club) continue;
-                var s = session.Find(p.id);
-                var row = Button(content,"Meet-"+p.id,"",() => Story(p));
-                row.AddToClassList("city-row");
-                row.Add(Portrait(p));
-                var details = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.Add(details);
-                Text(details,p.name+"   /   "+p.age,"city-name");
-                Text(details,p.job+"   ·   "+p.place,"city-job");
-                Text(details,s.Relationship(pack.rules).ToUpperInvariant(),"city-tag");
+                Text(content,person.place.ToUpperInvariant(),"city-tag");
+                Text(content,evening.Title,"city-name");
+                Text(content,evening.beat==CityBeat.Opening ? person.opening :
+                    person.name+" has a little time tonight. Are you free?","city-beat");
+                Button(content,"FollowEvent","See what happens   ›",Story).AddToClassList("active");
+                Button(content,"DeclineEvent","Not tonight",()=>{
+                    if(!evening.Decline()) return;
+                    Save();
+                    if(career!=null) Close(); else Browse();
+                });
             }
+            else Text(content,"A quiet evening in Glasswater. Take the night for yourself.","city-beat");
+            if(career==null)
+                Button(content,"NextNight","Next evening   ›",()=>{
+                    session.previewDay++; session.revision++; Save(); Browse();
+                });
+            if(!string.IsNullOrEmpty(session.lastScene)) Text(content,session.lastScene,"city-job");
         }
 
-        void Story(CityPerson p)
+        void Story()
         {
             Clear();
-            var s = session.Find(p.id);
-            int revision = session.revision;
+            var eventAtOpen=evening;
+            var p=eventAtOpen.person;
+            var s=eventAtOpen.Story;
             int slot=career?.week.slot ?? -1;
-            var rules = pack.rules;
-            Button(content,"Directory","<   Glasswater",Browse).AddToClassList("city-back");
-            var photo = Portrait(p);
-            photo.AddToClassList("city-photo");
-            content.Add(photo);
-            Text(content,p.place.ToUpperInvariant()+"    /    "+p.job+" · "+p.age,"city-meta");
+            Button(content,"Directory","‹    Tonight",Browse).AddToClassList("city-back");
+            var photo=Portrait(p); photo.AddToClassList("city-photo"); content.Add(photo);
+            Text(content,p.place.ToUpperInvariant()+"    /    "+p.job,"city-meta");
             Text(content,p.name,"city-title");
-            Text(content,s.Relationship(rules)+"    ·    Bond "+s.Bond(rules)+"    ·    Rivalry "+s.Rivalry(rules),"city-tag");
-            if (club) Text(content,"Trust "+s.Trust(rules)+"    /    Chemistry "+s.Chemistry(rules),"city-job");
-
-            void Option(string title, Connection choice)
+            Text(content,eventAtOpen.Title,"city-tag");
+            void Option(string title,Connection choice)
             {
-                if (!s.CanChoose(p,PlayerAge,session.Single,choice)) return;
-                Button(content,choice.ToString(),title,() =>
-                {
-                    if(career!=null)
-                    {
-                        if(!career.week.Meet(slot,p,revision,choice)) return;
-                        career.Store();
-                        page.RemoveFromHierarchy(); exit();
-                        return;
-                    }
-                    if (!session.Commit(p,PlayerAge,revision,choice)) return;
-                    PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(session));
-                    PlayerPrefs.Save();
-                    Story(p);
+                if(!eventAtOpen.Allows(choice)) return;
+                Button(content,choice.ToString(),title,()=>{
+                    bool accepted=career!=null ?
+                        career.week.Attend(pack,slot,p.id,eventAtOpen.revision,choice) :
+                        eventAtOpen.Answer(p.id,eventAtOpen.revision,choice);
+                    if(!accepted) return;
+                    Save();
+                    if(career!=null) Close(); else Browse();
                 }).AddToClassList("city-choice");
             }
-            void Beat(string text) => Text(content,text,"city-beat");
-            string first = p.name.Split(' ')[0];
-            if (s.Complete)
+            void Beat(string text)=>Text(content,text,"city-beat");
+            string first=p.name.Split(' ')[0];
+            switch(eventAtOpen.beat)
             {
-                if (s.Married) Beat("You both say yes. A year after the wedding, "+first+" is still the first person you look for after the whistle.\n\n"+p.ending);
-                else if (s.Together) Beat("You agree to keep dating at your own pace. "+first+" pins your next free weekend to the calendar.");
-                else if (s.decisions[3] == Connection.Part) Beat("You agree to stay friends. The next time you meet, neither of you has to pretend.");
-                else if (s.Rivalry(rules)>0) Beat(first+" has circled the next rematch on the calendar. The loser buys dinner.");
-                else Beat(first+" saves a seat for you next Saturday. The two of you have a new tradition.");
-                Text(content,"END OF THIS STORY","city-meta");
-                Button(content,"ContinueCity","Meet someone else",Browse);
-                if(career!=null) return;
-                Button(content,"ReplayCity","Replay this story",() =>
-                {
-                    Button(content,"ConfirmReplay","Reset only this preview relationship?",() =>
-                    {
-                        session.stories = Array.FindAll(session.stories,a => a.person != p.id);
-                        session.revision++;
-                        PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(session));
-                        PlayerPrefs.Save();
-                        Story(p);
-                    });
-                    scroll.schedule.Execute(() => scroll.ScrollTo(content.Q<Button>("ConfirmReplay"))).StartingIn(50);
-                });
-                return;
-            }
-            switch (s.Stage)
-            {
-                case 0:
+                case CityBeat.Opening:
                     Beat(p.opening);
                     Option(p.first,Connection.Cooperate);
                     Option(p.second,Connection.Meet);
                     break;
-                case 1:
-                    Beat((s.decisions[0] == Connection.Cooperate ? p.one : p.two)+"\n\n"+p.outing);
-                    if (p.romance && session.Single && PlayerAge>=18 && p.age>=18)
-                    {
-                        Beat("“I'd like this to be a date, if you would too.”");
-                        Option("Yes, let's make it a date",Connection.Date);
-                    }
-                    Option("Spend time as friends",Connection.Friends);
-                    Option("Make it a friendly competition",Connection.Challenge);
+                case CityBeat.Outing:
+                    Beat((s.decisions[0]==Connection.Cooperate ? p.one : p.two)+"\n\n"+p.outing);
+                    Option("Stay a little longer and hear the rest",Connection.Friends);
+                    Option("Make a friendly bet about the next match",Connection.Challenge);
                     break;
-                case 2:
-                    Beat(career==null ? "Three months later\n\n"+p.plan : p.plan);
+                case CityBeat.Plan:
+                    Beat(p.plan);
                     Option(p.promise,Connection.Cooperate);
                     Option(p.alternative,Connection.Meet);
                     break;
-                case 3:
-                    Beat(s.decisions[2] == Connection.Cooperate ? p.kept : p.changed);
-                    if (s.Dating)
-                    {
-                        Beat("After months of dates, "+first+" asks, “Can we call this a relationship?”");
-                        Option("Yes, let's be a couple",Connection.Couple);
-                        Option("I'd rather stay friends",Connection.Part);
-                    }
-                    else
-                    {
-                        if (s.Rivalry(rules)>0) Beat(first+" offers a truce before the next challenge.");
-                        Option("Call a truce",Connection.Resolve);
-                        Option("Keep the rivalry going",Connection.Challenge);
-                        Option("Meet again as friends",Connection.Friends);
-                    }
+                case CityBeat.Callback:
+                    Beat(s.decisions[2]==Connection.Cooperate ? p.kept : p.changed);
+                    if(s.Dating) goto case CityBeat.Couple;
+                    Option("Call a truce over dinner",Connection.Resolve);
+                    Option("Challenge "+first+" to a rematch",Connection.Challenge);
+                    Option("Keep this as our weekly tradition",Connection.Friends);
                     break;
-                case 4:
-                    Beat((career==null ? "Two seasons later\n\n" : "")+p.future+"\n\n“You know, I'd love to marry you. How do you feel?”");
-                    Option("Plan our wedding together",Connection.Marry);
-                    Option("Stay together without marrying",Connection.Wait);
+                case CityBeat.Invite:
+                    Beat(p.invitation+"\n\n“I was hoping we could make it a date. Would you like that?”");
+                    Option("I was hoping you’d ask",Connection.Date);
+                    Option("I’d like to keep this a friendship",Connection.Friends);
+                    break;
+                case CityBeat.Dilemma:
+                    Beat(p.dilemma);
+                    Option("Put the phone away and listen",Connection.Cooperate);
+                    Option("Talk it through on a long walk",Connection.Meet);
+                    break;
+                case CityBeat.Couple:
+                    if(s.Chapters>1) Beat(s.personal[1]==Connection.Cooperate ?
+                        "“You stayed and listened when I needed it.”" : "“I keep thinking about our walk.”");
+                    Beat("“I’d like to call this a relationship. How do you feel?”");
+                    Option("I want that too",Connection.Couple);
+                    Option("I care about you as a friend",Connection.Part);
+                    break;
+                case CityBeat.Home:
+                    Beat(p.memory);
+                    Option("Make a day of it together",Connection.Cooperate);
+                    Option("Invite the family over",Connection.Meet);
+                    break;
+                case CityBeat.Proposal:
+                    Beat(p.future+"\n\n“Have you ever thought about getting married? I’d love that, if you would too.”");
+                    Option("Let’s plan our wedding together",Connection.Marry);
+                    Option("I’m happy together as we are",Connection.Wait);
+                    break;
+                case CityBeat.Reunion:
+                    Beat(s.reunions>0 && s.reunions%2==1 ? p.tradition :
+                        s.Married ? p.ending : s.Together ? p.memory :
+                        s.Rivalry(pack.rules)>0 ? first+" wants another challenge. This time the loser buys dinner." :
+                        p.reunion);
+                    Option("Spend the evening together",Connection.Cooperate);
+                    Option("Bring the others along",Connection.Meet);
                     break;
             }
         }

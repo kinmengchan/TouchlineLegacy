@@ -2,6 +2,270 @@ using System.Text.Json;
 using Touchline.Domain;
 using Touchline.Gameplay;
 
+// Reserve a disjoint group of fixtures for checking tuning across fresh match sequences.
+int firstFixtureSeed=args.Contains("--holdout") ? 910201 : 872101;
+
+if(args.Contains("--winger-sweep"))
+{
+    bool attackingRun=args.Contains("--attack");
+    var feeds=new Dictionary<string,int>();
+    int squares=0,recycled=0;
+    int aerialShots=0,groundShots=0,setShots=0,wideHeaders=0;
+    int prompts=0,receipts=0,duels=0,crosses=0,finishes=0;
+    Console.WriteLine("seed onBall defend tight open chances touches passes shots goals");
+    for(int seed=firstFixtureSeed;seed<firstFixtureSeed+20;seed++)
+    {
+        var g=FullMatch.Start(seed,awayFixture:seed%2==0);
+        g.FinishRead+=(lanes,room,depth,height,choice)=>{
+            if(choice==MatchAction.Pass) squares++;
+            if(choice==MatchAction.Cutback) recycled++;
+            if(args.Contains("--trace-finishes"))
+                Console.Error.WriteLine($"{seed} tick={g.tick} lanes={lanes} room={room} depth={depth} height={height} x={g.x} choice={choice}");
+        };
+        int onBall=0,defend=0,tight=0,open=0,chances=0,touches=0;
+        while(!g.finished && g.tick<410000)
+        {
+            if(g.interval) g.NextHalf();
+            if(g.pending)
+            {
+                if(g.defending) defend++;
+                else
+                {
+                    onBall++;
+                    int gap=g.GapTo(g.Nearest(1,g.Ball));
+                    if(gap<3000) tight++;
+                    if(gap>=6000) open++;
+                    if(g.y*g.Direction(0)>35000) chances++;
+                }
+                var move=g.defending ? MatchAction.Contain :
+                    g.restart==Restart.Penalty ? MatchAction.Shoot : MatchAction.Pass;
+                if(attackingRun && !g.defending && g.restart==Restart.None && g.y*g.Direction(0)>33000)
+                {
+                    if(Math.Abs(g.x)>14000) { move=MatchAction.Loft; crosses++; }
+                    else
+                    {
+                        string feed=(g.age>0 ? "Carry" : g.lastMove.ToString())+(g.lastKicker>=11 ? " turnover" : "");
+                        feeds[feed]=feeds.GetValueOrDefault(feed)+1;
+                        move=MatchAction.Shoot; finishes++;
+                    }
+                }
+                Check(g.Choose(move),"Winger choice");
+            }
+            int prior=g.owner;
+            var phase=g.restart;
+            g.Step();
+            if(prior>=0 && g.shot && g.owner<0)
+            {
+                if(phase!=Restart.None) setShots++;
+                else if(g.lastMove==MatchAction.Head)
+                {
+                    aerialShots++;
+                    if(Math.Abs(g.originX)>6000) wideHeaders++;
+                }
+                else groundShots++;
+            }
+            if(prior!=FullMatch.User && g.owner==FullMatch.User) touches++;
+        }
+        Check(g.finished && onBall>0 && defend>0,"Winger full time and both phases");
+        prompts+=onBall; receipts+=touches; duels+=defend;
+        Console.WriteLine($"{seed} {onBall} {defend} {tight} {open} {chances} {touches} {g.passes.Sum()} {g.shots.Sum()} {g.goals.Sum()}");
+    }
+    Check(prompts*4<receipts*3 && prompts*4>receipts,"Quiet touches and player choices both present");
+    Check(duels<20*60,"Excess defensive interruptions");
+    Console.Error.WriteLine($"AI combinations: {squares} square passes, {recycled} cutbacks");
+    Console.Error.WriteLine($"AI shots: {aerialShots} headers ({wideHeaders} wide), {groundShots} feet, {setShots} restarts");
+    if(attackingRun) Console.Error.WriteLine(string.Join(", ",feeds));
+    if(attackingRun) Check(squares>0 && aerialShots>0 && groundShots>0,"AI finishing variety");
+    if(attackingRun) Check(aerialShots<20*12,"Excess automatic headers");
+    if(attackingRun) Check(crosses>0 && finishes>=10,"Wide supply and inside shooting opportunities");
+    if(attackingRun)
+        Console.Error.WriteLine($"Open play across 20 fixtures: {crosses} crosses, {finishes} shots");
+    return;
+}
+
+if(args.Contains("--defence-sweep"))
+{
+    int wins=0,repeats=0,attempts=0;
+    int held=0,parried=0,spills=0,regains=0,cleared=0;
+    int low=0,loft=0,backs=0,overlaps=0,other=0,found=0;
+    Console.WriteLine("seed tackles winger instant shots goals passes cards losses flightTurnovers restarts closeTicks headers pens");
+    for(int seed=firstFixtureSeed;seed<firstFixtureSeed+20;seed++)
+    {
+        var fixture=FullMatch.Start(seed,awayFixture:seed%2==0);
+        fixture.delegated=true;
+        int tackles=0,instant=0,last=-1000,intercepts=0,stops=0,near=0,headers=0,pens=0;
+        while(!fixture.finished && fixture.tick<410000)
+        {
+            if(fixture.interval) fixture.NextHalf();
+            int old=fixture.owner,side=fixture.team;
+            if(old>=0 && fixture.age>27 && fixture.GapTo(fixture.Nearest(1-side,fixture.Ball))<=720) near++;
+            var prior=fixture.restart;
+            bool saveRace=fixture.loose && !fixture.touchRace && !fixture.poked && fixture.reboundShooter>=0;
+            fixture.Step();
+            if(fixture.LiveBlock && fixture.blockTick==fixture.tick) spills++;
+            if(saveRace && fixture.owner>=0 && fixture.restart==Restart.None)
+            {
+                if(fixture.team==side) regains++; else cleared++;
+            }
+            if(old>=0 && prior==Restart.None && fixture.owner<0 && fixture.flight==0 &&
+                fixture.originY*fixture.Direction(side)>33700 && Math.Abs(fixture.originX)>16200)
+            {
+                switch(fixture.lastMove)
+                {
+                    case MatchAction.Low: low++; break;
+                    case MatchAction.Loft: loft++; break;
+                    case MatchAction.Cutback: backs++; break;
+                    default:
+                        int slot=fixture.receiver%11;
+                        if((old%11==6 && slot==1 || old%11==10 && slot==2) &&
+                            (fixture.targetY-fixture.originY)*fixture.Direction(side)>0 &&
+                            Math.Abs(fixture.targetX)>Math.Abs(fixture.originX)) overlaps++;
+                        else other++;
+                        break;
+                }
+            }
+            if(old<0 && fixture.owner>=0 && fixture.restart==Restart.None && fixture.team==side &&
+                fixture.lastMove==MatchAction.Cutback && fixture.originY*fixture.Direction(side)>33700 &&
+                Math.Abs(fixture.originX)>16200 && prior==Restart.None && fixture.launchRestart==Restart.None)
+                found++;
+            if(old>=0 && fixture.shot)
+            {
+                if(fixture.lastMove==MatchAction.Head) headers++;
+                if(prior==Restart.Penalty) pens++;
+            }
+            if(fixture.restart!=Restart.None && prior==Restart.None) stops++;
+            if(old<0 && fixture.owner>=0 && fixture.restart==Restart.None && fixture.team!=side) intercepts++;
+            if(old<0 || fixture.owner<0 || fixture.owner/11==old/11 || fixture.news!="Tackle") continue;
+            tackles++;
+            if(fixture.tick-last<=FullMatch.Hz*2) instant++;
+            last=fixture.tick;
+        }
+        if(!fixture.finished) throw new InvalidOperationException($"Stalled fixture {seed}");
+        held+=fixture.catches; parried+=fixture.parries;
+        wins+=tackles;
+        repeats+=instant;
+        attempts+=fixture.shots.Sum();
+        Check(fixture.tackles<8,$"Winger tackle regression {seed}");
+        Console.WriteLine($"{seed} {tackles} {fixture.tackles} {instant} {fixture.shots.Sum()} {fixture.goals.Sum()} {fixture.passes.Sum()} {fixture.cards.Sum()} {fixture.losses} {intercepts} {stops} {near} {headers} {pens}");
+    }
+    // Broad sample checks only. Individual fixtures can be outliers.
+    Console.Error.WriteLine($"Wide open play: {low} low, {loft} loft, {backs} cutbacks ({found} retained), {overlaps} overlaps, {other} other");
+    Console.Error.WriteLine($"Held {held}, parried {parried}, deflected {spills}, rebound to attack {regains}, defence {cleared}");
+    Check(held>0 && parried>0 && spills>0 && regains>0 && cleared>0,"Live saves and rebound outcomes");
+    Check(low>0 && loft>0 && backs>0 && found>0 && overlaps>0 && other>0,"Wide attack options");
+    Check(backs>=100 && found*10>backs*3 && found*10<backs*9,"Cutbacks need open and contested outcomes");
+    Check(attempts<=35*20,"Box coverage shot volume");
+    Check(wins>=10*20 && wins<=40*20 && repeats<20,"Challenge frequency or immediate turnover regression");
+    Check(attempts>=12*20 && attempts<=45*20,"Shot volume regression");
+    return;
+}
+
+if(args.Contains("--moments"))
+{
+    MomentSweep.Run();
+    return;
+}
+
+// Play through real calendar slots. Fixture scores are controlled to exercise different openings.
+if(args.Contains("--city-sweep"))
+{
+    var options=new JsonSerializerOptions {IncludeFields=true};
+    var residents=JsonSerializer.Deserialize<CityPack>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"AfterHours.json")),options)!;
+    var nations=JsonSerializer.Deserialize<Nation[]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")),options)!;
+    for(int citySeed=872101;citySeed<=872120;citySeed++)
+    foreach(var route in residents.people.Where(x=>x.romance))
+    {
+        var career=new AcademyWeek {offerSeed=citySeed,ratings=Enumerable.Repeat(83,24).ToArray()};
+        career.Shortlist(nations.Single(n=>n.code=="MAS"));
+        if(!career.Sign(nations,"MAS",career.offers[0])) throw new InvalidOperationException();
+        int evenings=0,invited=0;
+        while(career.Season<=6)
+        {
+            if(career.Matchday)
+            {
+                var match=career.Kickoff(true);
+                match.finished=true;
+                bool win=match.knockout || career.played%3!=2;
+                match.goals[win ? 0 : 1]=1;
+                if(win && career.played%4==0) match.scored=1;
+                if(!career.Complete(match)) throw new InvalidOperationException("Rejected fixture");
+                continue;
+            }
+            if(career.Period==2)
+            {
+                var e=new CityEvening(residents,career.city,career);
+                if(e.person!=null)
+                {
+                    var action=e.beat switch {
+                        CityBeat.Invite when e.person.id==route.id=>Connection.Date,
+                        CityBeat.Invite or CityBeat.Callback or CityBeat.Outing=>Connection.Friends,
+                        CityBeat.Couple=>Connection.Couple,
+                        CityBeat.Proposal=>Connection.Marry,
+                        _=>Connection.Cooperate
+                    };
+                    if(action==Connection.Date) invited=career.Age;
+                    if(!career.Attend(residents,career.slot,e.person.id,e.revision,action))
+                        throw new InvalidOperationException("Rejected event "+e.beat);
+                    evenings++;
+                    continue;
+                }
+            }
+            if(career.slot==1) career.journal.Add("shirt0");
+            int id=career.Resting ? 0 : career.Day==4 && career.Period==1 && career.Available(2) ? 2 :
+                career.Period==0 && career.Available(career.Duty) ? career.Duty : 1;
+            if(!career.Book(career.slot,id)) throw new InvalidOperationException("Blocked activity");
+        }
+        var arc=career.city.Find(route.id);
+        Console.WriteLine($"{citySeed} {route.id} · {evenings} scenes, {career.city.stories.Length} residents, first date age {invited}, {arc.Relationship(residents.rules)}");
+        if(invited<18 || !arc.Married || career.city.stories.Length!=18 || career.city.stories.Count(s=>s.Together)!=1)
+            throw new InvalidOperationException("Unreachable or overlapping relationship "+route.id);
+    }
+    return;
+}
+
+// Controlled performances isolate calendar effects from differences in match AI.
+if(args.Contains("--season-sweep"))
+{
+    var world=JsonSerializer.Deserialize<Nation[]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")),
+        new JsonSerializerOptions { IncludeFields=true })!;
+    foreach(string code in new[]{"SGP","MAS","FRA","ENG","USA"})
+    foreach(bool intensive in new[]{false,true})
+    {
+        var career=new AcademyWeek {offerSeed=872101,ratings=Enumerable.Repeat(60,24).ToArray()};
+        career.Shortlist(world.Single(n=>n.code==code));
+        if(!career.Sign(world,code,career.offers[0])) throw new InvalidOperationException(code);
+        int limited=0, returns=0,minutes=0;
+        while(career.Season<=3)
+        {
+            if(career.slot>21*180) throw new InvalidOperationException("Calendar stalled");
+            if(!career.Matchday)
+            {
+                int id=career.Resting ? 0 : intensive && career.Period==1 && career.Available(8) ? 8 :
+                    career.Period==0 && career.Available(career.Duty) ? career.Duty : intensive && career.Available(11) ? 11 : 1;
+                if(career.ReturnDue) returns++;
+                if(!career.Book(career.slot,id)) throw new InvalidOperationException($"Blocked {code} {career.slot} {id}");
+                continue;
+            }
+            var game=career.Kickoff(true);
+            game.finished=true;
+            game.goals[0]=1;
+            if(!game.knockout) game.scored=1;
+            if(game.minuteLimit<90) { limited++; game.offMinute=game.minuteLimit; }
+            minutes+=game.minuteLimit;
+            if(!career.Complete(game,world)) throw new InvalidOperationException("Fixture rejected");
+        }
+        // All controlled league results are wins with a rating of 6.9. Caps are 6.0 wins.
+        int earned=career.xp+Enumerable.Range(0,career.Level-1).Sum(i=>Math.Min(200,100+10*i));
+        if(earned!=100+3*560+25*career.national.caps || career.statPoints!=career.Level-1)
+            throw new InvalidOperationException($"Unexpected progression for {code} {earned} XP");
+        int finishing=(career.ratings[4]-60)*20+career.practice[4];
+        if(finishing!=84 || returns!=1 || career.honours.Count!=3 || career.Age!=19)
+            throw new InvalidOperationException($"Unexpected season totals for {code} {finishing} {returns}");
+        Console.WriteLine($"{code} {(intensive ? "intensive" : "recovery")} games {career.played} caps {career.national.caps} minutes {minutes} limited {limited} finishing {finishing/2} points acceleration {career.ratings[9]}");
+    }
+    return;
+}
+
 // Compare repeatable season profiles against all simulated top-flight standouts.
 if (args.Contains("--award-sweep"))
 {

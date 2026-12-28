@@ -1938,5 +1938,458 @@
         8
       ]
     }
+  ],
+  "turningPoints": [
+    {
+      "id": "debut",
+      "title": "The spare shirt",
+      "why": "Your first senior games",
+      "story": "The kit manager has stitched your number on by hand. The captain asks what the team can count on from you.",
+      "priority": 10,
+      "routes": [
+        {
+          "choice": "Feed the forwards",
+          "stat": "passes",
+          "target": 6,
+          "kept": "The captain leaves a seat beside him on the bus.",
+          "missed": "The striker draws the runs you missed on a paper napkin.",
+          "cost": 0,
+          "chemistry": 5,
+          "trust": 2
+        },
+        {
+          "choice": "Take responsibility in the box",
+          "stat": "goals",
+          "target": 1,
+          "kept": "Your shirt sells out at the little shop by the ground.",
+          "missed": "The kit manager puts the shirt back on your hook. Another chance tomorrow.",
+          "cost": 0,
+          "attention": 5,
+          "trust": 3
+        }
+      ]
+    },
+    {
+      "id": "rescue",
+      "title": "One more chance",
+      "why": "A missed commitment",
+      "story": "There is a folded note in your locker. The coach has left the analysis room open after training.",
+      "priority": 9,
+      "routes": [
+        {
+          "choice": "Review the mistakes",
+          "stat": "film",
+          "target": 2,
+          "kept": "You catch a detail even the coaches missed.",
+          "missed": "Your notes are unfinished. The coach keeps the door open.",
+          "cost": 0,
+          "trust": 4
+        },
+        {
+          "choice": "Win it back on the pitch",
+          "stat": "tackles",
+          "target": 2,
+          "kept": "The coach clips your recovery run for the squad meeting.",
+          "missed": "You arrived a step late. A place in the next drill is still yours.",
+          "cost": 0,
+          "trust": 3,
+          "chemistry": 3
+        }
+      ]
+    },
+    {
+      "id": "scout",
+      "title": "A stranger in row six",
+      "why": "You delivered on a promise",
+      "story": "A visiting scout asks for two more games of evidence. Your agent thinks your movement could travel. Your club wants you to stay.",
+      "priority": 8,
+      "routes": [
+        {
+          "choice": "Make a case for a move",
+          "stat": "passes",
+          "target": 10,
+          "kept": "The scout calls your agent. A transfer recommendation is filed.",
+          "missed": "The scout wants more evidence. Your normal transfer route stays open.",
+          "cost": 0,
+          "scout": 1,
+          "attention": 3
+        },
+        {
+          "choice": "Give the club a reason to renew",
+          "stat": "wins",
+          "target": 1,
+          "kept": "The board puts a loyalty premium in your next renewal.",
+          "missed": "Talks go quiet. The standard deal is still on the table.",
+          "cost": 0,
+          "renewal": 6,
+          "trust": 2
+        }
+      ]
+    },
+    {
+      "id": "drought",
+      "title": "An empty net at dusk",
+      "why": "Three scoreless league games",
+      "story": "The keeper rolls out a bag of balls. The striker suggests working on the pass before the shot instead.",
+      "priority": 7,
+      "routes": [
+        {
+          "choice": "Stay for finishing practice",
+          "stat": "finishing",
+          "target": 2,
+          "kept": "The keeper has to find a fresh pair of gloves.",
+          "missed": "The groundskeeper switches off the lights. The invitation still means something.",
+          "cost": 0,
+          "trust": 3,
+          "attention": 2
+        },
+        {
+          "choice": "Work the overlap",
+          "stat": "crossing",
+          "target": 2,
+          "kept": "The striker starts the run before you even look up.",
+          "missed": "You kept missing each other at training.",
+          "cost": 0,
+          "chemistry": 6
+        }
+      ]
+    },
+    {
+      "id": "partner",
+      "title": "The blind side",
+      "why": "You know Adi from the kit room",
+      "story": "Adi has circled the same defender on three match sheets. He thinks the two of you can split the line.",
+      "priority": 7,
+      "routes": [
+        {
+          "choice": "Rehearse the switch",
+          "stat": "crossing",
+          "target": 2,
+          "kept": "Adi draws your initials beside his on the tactics board.",
+          "missed": "Adi practises with the reserves instead.",
+          "cost": 0,
+          "chemistry": 7
+        },
+        {
+          "choice": "Back the run in a game",
+          "stat": "passes",
+          "target": 12,
+          "kept": "Adi hands you his spare pair of boots.",
+          "missed": "The two of you agree to practise the timing again.",
+          "cost": 0,
+          "chemistry": 4,
+          "trust": 4
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "title": "The first call home",
+      "why": "You have represented your country",
+      "story": "Your family watched from a café at dawn. The local station wants the story before breakfast.",
+      "priority": 7,
+      "routes": [
+        {
+          "choice": "Keep the memory in the family",
+          "stat": "dinner",
+          "target": 1,
+          "kept": "Someone frames the team sheet beside your school photo.",
+          "missed": "The frame stays empty for now.",
+          "cost": 0,
+          "family": 6
+        },
+        {
+          "choice": "Share the spotlight with the academy",
+          "stat": "passes",
+          "target": 8,
+          "kept": "The academy gets its first live broadcast.",
+          "missed": "The producer cuts the segment to a few seconds.",
+          "cost": 0,
+          "attention": 6,
+          "credits": 35
+        }
+      ]
+    },
+    {
+      "id": "derby",
+      "title": "A message from the other end",
+      "why": "A rivalry is still alive",
+      "story": "A rival posts an old clip of you losing the ball. A reporter wants a reply.",
+      "priority": 6,
+      "routes": [
+        {
+          "choice": "Let the result answer",
+          "stat": "wins",
+          "target": 1,
+          "kept": "The reporter publishes the score instead.",
+          "missed": "The clip goes around once more. Your coach backs your silence.",
+          "cost": 0,
+          "trust": 3,
+          "attention": 2
+        },
+        {
+          "choice": "Invite both youth sides to a session",
+          "stat": "crossing",
+          "target": 1,
+          "kept": "The kids swap shirts before the coaches can stop them.",
+          "missed": "The booking goes unused. The deposit is gone.",
+          "cost": 20,
+          "chemistry": 5,
+          "attention": 4
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "title": "An empty chair",
+      "why": "Your family has made time for you",
+      "story": "Your family asks for one evening together. The club has also asked you to study the opposition.",
+      "priority": 6,
+      "routes": [
+        {
+          "choice": "Protect the evening",
+          "stat": "dinner",
+          "target": 1,
+          "kept": "For once dinner is still warm when you arrive.",
+          "missed": "Someone leaves a covered plate in the fridge.",
+          "cost": 0,
+          "family": 5
+        },
+        {
+          "choice": "Bring home the match footage",
+          "stat": "film",
+          "target": 2,
+          "kept": "Your family spots a pattern in the fullback’s runs.",
+          "missed": "The laptop stays closed beside the sofa.",
+          "cost": 0,
+          "family": 2,
+          "trust": 2
+        }
+      ]
+    },
+    {
+      "id": "pressure",
+      "title": "The back page",
+      "why": "The press knows your name",
+      "story": "A reporter offers a feature. Your former coach would rather see you spend that time helping a younger winger.",
+      "priority": 5,
+      "routes": [
+        {
+          "choice": "Accept the feature",
+          "stat": "goals",
+          "target": 1,
+          "kept": "The magazine sends your first appearance fee.",
+          "missed": "The story runs with another player on the cover.",
+          "cost": 0,
+          "credits": 55,
+          "attention": 4
+        },
+        {
+          "choice": "Mentor the winger",
+          "stat": "crossing",
+          "target": 2,
+          "kept": "The youngster’s first clean cross lands at your feet.",
+          "missed": "The winger still waits for a free afternoon.",
+          "cost": 0,
+          "chemistry": 5,
+          "trust": 2
+        }
+      ]
+    },
+    {
+      "id": "move",
+      "title": "The wrong bus",
+      "why": "A move or loan changed your dressing room",
+      "story": "You wait outside the old stadium by mistake. The new squad has its own rituals.",
+      "priority": 8,
+      "routes": [
+        {
+          "choice": "Host a team breakfast",
+          "stat": "passes",
+          "target": 7,
+          "kept": "The squad starts saving you the window seat.",
+          "missed": "You paid for breakfast but the conversation never left the table.",
+          "cost": 25,
+          "chemistry": 7
+        },
+        {
+          "choice": "Learn the manager’s patterns",
+          "stat": "film",
+          "target": 2,
+          "kept": "Your notes make the bench briefing.",
+          "missed": "You are still learning the new calls.",
+          "cost": 0,
+          "trust": 4
+        }
+      ]
+    },
+    {
+      "id": "runin",
+      "title": "The town turns up",
+      "why": "In the top two late in the season",
+      "story": "Supporters camp outside the ticket office. A win could change the history of the club.",
+      "priority": 10,
+      "routes": [
+        {
+          "choice": "Lead from the front",
+          "stat": "goals",
+          "target": 1,
+          "kept": "A banner with your number stretches across the stand.",
+          "missed": "The banner stays folded in the supporters’ bus.",
+          "cost": 0,
+          "attention": 6,
+          "renewal": 4
+        },
+        {
+          "choice": "Protect the team shape",
+          "stat": "tackles",
+          "target": 2,
+          "kept": "The coach asks you to lead the next team talk.",
+          "missed": "The coach replays the gaps behind you.",
+          "cost": 0,
+          "trust": 5,
+          "chemistry": 3
+        }
+      ]
+    },
+    {
+      "id": "survival",
+      "title": "No room to hide",
+      "why": "Bottom two late in the season",
+      "story": "The manager closes the dressing room door. Everyone gets one minute to say what they can give.",
+      "priority": 10,
+      "routes": [
+        {
+          "choice": "Fight for every point",
+          "stat": "points",
+          "target": 3,
+          "kept": "The room erupts when the league table comes up.",
+          "missed": "The manager keeps working through the remaining fixtures.",
+          "cost": 0,
+          "trust": 5,
+          "renewal": 5
+        },
+        {
+          "choice": "Keep the ball moving",
+          "stat": "passes",
+          "target": 8,
+          "kept": "A nervous squad starts asking for the ball again.",
+          "missed": "The captain calls for a simpler plan.",
+          "cost": 0,
+          "chemistry": 6
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "title": "The physio’s notebook",
+      "why": "A managed return to play",
+      "story": "The physio offers to lend you the analysis tablet. The captain asks if you want company on the way back.",
+      "priority": 10,
+      "routes": [
+        {
+          "choice": "Keep recovery in the diary",
+          "stat": "recovery",
+          "target": 7,
+          "kept": "The physio shows the academy how you managed your load.",
+          "missed": "The plan needs another week. Your medical limits stay in place.",
+          "cost": 0,
+          "trust": 4
+        },
+        {
+          "choice": "Study a teammate’s role",
+          "stat": "film",
+          "target": 1,
+          "kept": "The captain invites you to the next tactical meeting.",
+          "missed": "The captain sends you a shorter clip.",
+          "cost": 0,
+          "chemistry": 4
+        }
+      ]
+    },
+    {
+      "id": "project",
+      "title": "The last working floodlight",
+      "why": "The club has become part of your neighbourhood",
+      "story": "A street tournament needs new lights. You could fund the repairs or give the organisers a coaching session.",
+      "priority": 4,
+      "routes": [
+        {
+          "choice": "Pay for the repair and visit",
+          "stat": "dinner",
+          "target": 1,
+          "kept": "Your family switches on the lights before the final.",
+          "missed": "The lights work, but your family watches the final without you.",
+          "cost": 45,
+          "family": 6,
+          "attention": 4
+        },
+        {
+          "choice": "Run a free clinic",
+          "stat": "finishing",
+          "target": 2,
+          "kept": "The children copy your run-up all the way home.",
+          "missed": "The organiser borrows an academy coach instead.",
+          "cost": 0,
+          "trust": 2,
+          "attention": 3
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "title": "The old number seven",
+      "why": "A new generation has taken the field",
+      "story": "The archive has a tape of your parent’s last home game. The groundskeeper offers you the key.",
+      "priority": 9,
+      "routes": [
+        {
+          "choice": "Watch it with the family",
+          "stat": "dinner",
+          "target": 1,
+          "kept": "You finally learn why that celebration mattered.",
+          "missed": "The tape waits in its sleeve.",
+          "cost": 0,
+          "family": 7
+        },
+        {
+          "choice": "Recreate the passing move",
+          "stat": "passes",
+          "target": 9,
+          "kept": "The old stand recognises the move before the commentator does.",
+          "missed": "The timing belonged to another era. You start working on your own version.",
+          "cost": 0,
+          "attention": 5,
+          "chemistry": 3
+        }
+      ]
+    },
+    {
+      "id": "away",
+      "title": "The overnight train",
+      "why": "An away victory",
+      "story": "The team bus gets a police escort home. A scout asks whether you can reproduce the performance without the noise.",
+      "priority": 5,
+      "routes": [
+        {
+          "choice": "Prove it at both ends",
+          "stat": "tackles",
+          "target": 3,
+          "kept": "A second club asks your agent about the next window.",
+          "missed": "The scout waits for another road trip.",
+          "cost": 0,
+          "scout": 1
+        },
+        {
+          "choice": "Put the win behind you",
+          "stat": "points",
+          "target": 4,
+          "kept": "Your club offers a consistency premium on renewal.",
+          "missed": "The board sticks to its usual terms.",
+          "cost": 0,
+          "renewal": 5
+        }
+      ]
+    }
   ]
 }

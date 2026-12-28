@@ -5,6 +5,116 @@ using Touchline.Domain;
 
 public class CareerHonoursTests
 {
+    static AcademyCatalogue Pack() => JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+    static AcademyWeek Sign(AcademyCatalogue pack)
+    {
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        w.Shortlist(Array.Find(pack.nations,n=>n.code=="ENG"));
+        Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
+        return w;
+    }
+    static void Finish(AcademyWeek w,int passes,int goals)
+    {
+        Assert.True(w.FastForward(w.slot));
+        var game=w.Kickoff(true);
+        game.finished=true; game.completed=passes; game.scored=game.goals[0]=goals;
+        Assert.True(w.Complete(game));
+        Assert.False(w.Complete(game));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FirstPromiseResolvesOnceAfterReloadAndChangesNextInvitation(bool deliver)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var pool=pack.turningPoints;
+        Assert.AreEqual(16,pool.Length);
+        Assert.AreEqual("debut",w.Offer(pool).id);
+        Assert.False(w.Decide(pool,0,"scout",0));
+        Assert.True(w.Decide(pool,0,"debut",0));
+        Assert.False(w.Decide(pool,0,"debut",1));
+        Finish(w,3,0);
+        Assert.AreEqual(3,w.progress);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.AreEqual(1,w.GamesLeft);
+        Finish(w,deliver ? 3 : 2,0);
+        Assert.AreEqual(deliver ? 2 : -1,w.trust);
+        Assert.AreEqual(1,w.chapters.Count);
+        Assert.AreEqual(deliver,w.LatestChapter.kept);
+        Assert.False(w.HasPledge);
+        for(int i=0;i<6 && w.Offer(pool)==null;i++) Finish(w,0,1);
+        Assert.AreEqual(deliver ? "scout" : "rescue",w.Offer(pool).id);
+    }
+
+    [Test]
+    public void PledgesIgnoreCapsAndPreviewsAndNeverChargeOnDecline()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        Assert.True(w.Decide(pack.turningPoints,0,"debut",-1));
+        Assert.AreEqual(150,w.credits);
+        Assert.Zero(w.slot);
+        Assert.IsNull(w.Offer(pack.turningPoints));
+        w.drought=w.played=3; w.slot=64;
+        Assert.True(w.Decide(pack.turningPoints,w.slot,"drought",0));
+        Assert.AreEqual(1,w.Preview(2).progress);
+        Assert.Zero(w.progress);
+        Assert.True(w.Book(64,2));
+        Assert.False(w.Book(64,2));
+        w.national.selected=true;
+        w.slot=w.national.nextSlot;
+        var cap=w.Kickoff(true);
+        cap.finished=true; cap.goals[0]=1;
+        Assert.True(w.Complete(cap));
+        Assert.AreEqual(1,w.progress);
+        Assert.AreEqual(2,w.GamesLeft);
+        Assert.True(w.Book(w.slot,1));
+        Assert.True(w.Book(w.slot,1));
+        Assert.True(w.Book(w.slot,2));
+        Finish(w,0,0);
+        Assert.True(w.LatestChapter.kept);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void WindowHonoursThePromiseOnTheLastDayOnlyOnce(int route)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.played=w.SeasonGames-2; w.slot=w.played*21;
+        w.chapters.Add(new CareerChapter {season=1,id="debut",kept=true});
+        var pool=Array.FindAll(pack.turningPoints,e=>e.id=="scout");
+        Assert.True(w.Decide(pool,w.slot,"scout",route));
+        Finish(w,5,0);
+        Finish(w,5,1);
+        Assert.AreEqual(2,w.Season);
+        w.coachScore=0;
+        var deals=w.Choices();
+        Assert.AreEqual(route==0 ? w.division-1 : w.division,deals[1].tier);
+        Assert.AreEqual(route==1 ? 6 : 0,deals[0].bonus);
+        Assert.True(w.AcceptDeal(2,route==1 ? 0 : 1));
+        Assert.AreEqual(route==1 ? 6 : 5,w.weeklyBonus);
+        Assert.False(w.AcceptDeal(2,0));
+    }
+
+    [Test]
+    public void DepositCannotOverdrawAndOfferCannotBeReplayed()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.played=20; w.slot=20*21;
+        var pool=Array.FindAll(pack.turningPoints,e=>e.id=="project");
+        w.credits=44;
+        Assert.False(w.Decide(pool,w.slot,"project",0));
+        Assert.AreEqual(44,w.credits);
+        w.credits=45;
+        Assert.True(w.Decide(pool,w.slot,"project",0));
+        Assert.Zero(w.credits);
+        Assert.False(w.Decide(pool,w.slot,"project",0));
+        Assert.Zero(w.credits);
+    }
+
     [Test]
     public void FullSeasonRunsFromSavedOfferToNextContract()
     {

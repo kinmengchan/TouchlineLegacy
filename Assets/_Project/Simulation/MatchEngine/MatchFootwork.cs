@@ -1,0 +1,197 @@
+using System;
+using static Touchline.Domain.Meeting;
+
+namespace Touchline.Domain
+{
+    public enum DribbleMove { BodyFeint, Stepover, Cut, StopGo }
+    public enum MarkerRead { None, Hold, Shift, Step }
+
+    public sealed partial class FullMatch
+    {
+        // A cycle is two footfalls. Integrate the cadence so changing speed never
+        // reinterprets all the ticks that came before the change.
+        public const int StrideUnits=65536;
+        public int[] stridePhase=new int[22];
+        public int controlStart,challengeFoot,challengeVictim=-1;
+        public MarkerRead feintRead;
+        public int feintMarker=-1,readX,readY;
+        const int ReadDelay=6,LeanTicks=12,CommitTicks=12;
+        const int ReadRange=2750,StepRange=970,GuardDepth=1160,ShiftWidth=1350;
+        public bool ShowingFeint => ControllingTouch && lastMove==MatchAction.Feint && tick<feintUntil;
+        public bool MarkerCommitted => ControllingTouch && lastMove==MatchAction.Feint &&
+            feintRead!=MarkerRead.None && feintMarker>=12 && feintMarker<22 && tick<feintUntil+CommitTicks;
+
+        public DribbleMove dribbleMove;
+        public int dribbling=65,agility=65;
+        public int TechniqueSkill => Math.Clamp((2*dribbling+agility+balance)/4,1,100);
+        public bool CanUseDribble => (Practice || careerLoadout) && HasVariants && pending && !inAir && !defending && !shotSelected &&
+            owner==User && restart==Restart.None && !finished && !interval && Manual && !delegated;
+        public bool ChooseDribble(DribbleMove move,int side,int level)
+        {
+            if(!CanUseDribble || move<DribbleMove.Stepover || move>DribbleMove.StopGo) return false;
+            side=Math.Clamp(side,-1000,1000);
+            level=Math.Clamp(level,-1000,1000);
+            if(!Allows((Technique)move) || !ChooseCore(MatchAction.Feint,side,level,75,ShotMethod.Normal,move)) return false;
+            dribbleMove=move;
+            int delay=(100-TechniqueSkill)/12;
+            int setup=move==DribbleMove.Cut ? 7 : move==DribbleMove.Stepover ? 16 : 20;
+            feintUntil=tick+setup+delay;
+            carryUntil=feintUntil+28;
+            if(move==DribbleMove.StopGo) shownLean=0;
+            news=move==DribbleMove.Cut ? "Cut" : move==DribbleMove.Stepover ? "Stepover" : "Stop and go";
+            return true;
+        }
+
+        void BeginFeint(int side)
+        {
+            duelRival=Nearest(1-team,Ball);
+            duelStartX=x; duelStartY=y;
+            if(duelRival<12 || !GoalSide(duelRival) || GapTo(duelRival)>ReadRange) duelRival=-1;
+            dribbleMove=DribbleMove.BodyFeint;
+            // A neutral tap sells the inside lane, then breaks towards the touchline.
+            exitLane=Math.Abs(side)<100 ? (x*Direction(team)<0 ? -1 : 1) : Math.Sign(side);
+            if(Math.Abs(x)>31500 && Math.Sign(x)==exitLane*Direction(team) && Math.Abs(side)<100)
+                exitLane=-exitLane;
+            shownLean=-exitLane*Direction(team);
+            feintUntil=tick+LeanTicks;
+            feintRead=MarkerRead.None;
+            feintMarker=-1;
+        }
+
+        void ReadBody()
+        {
+            // Lock one response to the visible pose. Never consult the queued exit or future steering.
+            int i=Nearest(1-team,Ball);
+            if(i<12 || cards[i]>=2 || recovery[i]>tick || !GoalSide(i)) return;
+            var marker=squad[i];
+            int distance=Distance(At(marker),Ball);
+            if(distance>ReadRange) return;
+            feintMarker=i;
+            var contact=TouchPoint;
+            if(Distance(At(marker),contact)<=StepRange && !BodyBetween(i,contact))
+            {
+                feintRead=MarkerRead.Step;
+                readX=contact.X; readY=contact.Y;
+            }
+            else if(shownLean!=0 && (marker.x-x)*shownLean<250 && marker.vx*shownLean>16)
+            {
+                feintRead=MarkerRead.Shift;
+                readX=x+shownLean*ShiftWidth;
+                readY=y+Direction(team)*GuardDepth;
+            }
+            else
+            {
+                feintRead=MarkerRead.Hold;
+                readX=x+Math.Clamp(marker.x-x,-480,480);
+                readY=y+Direction(team)*GuardDepth;
+            }
+        }
+
+        const int CloseLead=500,FullLead=1450,ShieldLead=380,TrappedLead=320;
+        const int PushMin=1550,PushMax=2750;
+
+        void AdvanceStride(int i,int dx,int dy)
+        {
+            int stride=Math.Max(Math.Abs(dx),Math.Abs(dy))+Math.Min(Math.Abs(dx),Math.Abs(dy))*3/8;
+            if(stride<5) return;
+            stridePhase??=new int[22];
+            int ticks=37-11*Math.Min(128,stride)/128;
+            stridePhase[i]=(stridePhase[i]+StrideUnits*Math.Min(32,stride)/(32*ticks))%StrideUnits;
+        }
+
+        public bool ControllingTouch => owner==User && !pending && carryUntil>tick &&
+            Manual && !delegated && restart==Restart.None;
+
+        // Ball remains the possession anchor. Use the same offset for footwork and challenges.
+        public Point TouchPoint
+        {
+            get
+            {
+                if(!ControllingTouch) return Ball;
+                var actor=squad[User];
+                int ax=actor.faceX,ay=actor.faceY;
+                if(ax==0 && ay==0) ay=Direction(0);
+                int elapsed=Math.Max(0,tick-controlStart);
+                int lead=TrappedLead;
+                if(lastMove==MatchAction.Carry || lastMove==MatchAction.Feint && tick>=feintUntil)
+                {
+                    var input=steerX!=0 || steerY!=0 ? new Point(steerX,steerY) : new Point(carryX,carryY);
+                    int pull=Math.Min(1000,Distance(default,input));
+                    if(lastMove==MatchAction.Feint && pull==0) pull=1000;
+                    int peak=CloseLead+(FullLead-CloseLead)*pull/1000;
+                    if(lastMove==MatchAction.Feint && dribbleMove!=DribbleMove.BodyFeint)
+                    {
+                        // Lower control leaves the ball farther from the foot on the first stride.
+                        int bias=dribbleMove==DribbleMove.Cut ? -280 : dribbleMove==DribbleMove.StopGo ? 140 : -80;
+                        peak=Math.Max(CloseLead,peak+bias+(75-TechniqueSkill)*5);
+                    }
+                    int phase=(lastMove==MatchAction.Feint ? tick-feintUntil : elapsed)%20;
+                    int weight=phase<6 ? phase*1000/6 : (20-phase)*1000/14;
+                    lead=CloseLead+(peak-CloseLead)*weight/1000;
+                }
+                else if(shield) lead=ShieldLead;
+                int length=Math.Max(1,Distance(default,new Point(ax,ay)));
+                int foot=actor.foot=="L" ? -1 : 1;
+                return new Point(Math.Clamp(actor.x+(ax*lead+ay*foot*130)/length,-34000,34000),
+                    Math.Clamp(actor.y+(ay*lead-ax*foot*130)/length,-52000,52000));
+            }
+        }
+
+        const int ShoulderWidth=540,MaxSeparationStep=100;
+        const int RunningTurn=125,PlantTurn=245; // tangent of the per-tick angle, scaled by 1000
+
+        void TurnIntoStride()
+        {
+            ref var a=ref squad[User];
+            int speed=Distance(default,new Point(a.vx,a.vy));
+            if(speed==0) return;
+            int length=Distance(default,new Point(a.faceX,a.faceY));
+            int fx=length==0 ? 0 : a.faceX*1000/length;
+            int fy=length==0 ? Direction(0)*1000 : a.faceY*1000/length;
+            int dot=fx*a.vx+fy*a.vy,cross=fy*a.vx-fx*a.vy;
+            int turn=speed>70 ? RunningTurn : PlantTurn;
+            if(dot>0 && Math.Abs(cross)*1000<=turn*dot)
+            { a.faceX=a.vx; a.faceY=a.vy; return; }
+            int side=cross==0 ? (a.foot=="L" ? -1 : 1) : Math.Sign(cross);
+            a.faceX=fx+side*fy*turn/1000;
+            a.faceY=fy-side*fx*turn/1000;
+        }
+
+        // Resolve the closing component only. Fixed slot order keeps crowded duels replayable.
+        void ResolveShoulders()
+        {
+            ref var a=ref squad[User];
+            for(int i=11;i<22;i++)
+            {
+                if(cards[i]>=2 || recovery[i]>tick) continue;
+                ref var b=ref squad[i];
+                int dx=b.x-a.x,dy=b.y-a.y;
+                if(Math.Abs(dx)>=ShoulderWidth || Math.Abs(dy)>=ShoulderWidth) continue;
+                int gap=Distance(default,new Point(dx,dy));
+                if(gap>=ShoulderWidth) continue;
+                int overlap=Math.Min(MaxSeparationStep,ShoulderWidth-gap);
+                if(gap==0) { dx=a.vx-b.vx; dy=a.vy-b.vy; gap=Distance(default,new Point(dx,dy)); }
+                if(gap==0) { dx=Direction(0); gap=1; }
+                int nx=dx*1000/gap,ny=dy*1000/gap;
+                int share=shield ? 3 : 2;
+                int move=overlap/share;
+                a.x=Math.Clamp(a.x-nx*move/1000,-34000,34000);
+                a.y=Math.Clamp(a.y-ny*move/1000,-52000,52000);
+                b.x=Math.Clamp(b.x+nx*(overlap-move)/1000,-34000,34000);
+                b.y=Math.Clamp(b.y+ny*(overlap-move)/1000,-52000,52000);
+                int closing=((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)/1000;
+                if(closing<=0) continue;
+                int brake=closing/share;
+                a.vx-=nx*brake/1000; a.vy-=ny*brake/1000;
+                b.vx+=nx*(closing-brake)/1000; b.vy+=ny*(closing-brake)/1000;
+            }
+        }
+
+        bool BodyBetween(int rival,Point ball)
+        {
+            var body=squad[User];
+            var marker=squad[rival];
+            return (marker.x-body.x)*(ball.X-body.x)+(marker.y-body.y)*(ball.Y-body.y)<0;
+        }
+    }
+}

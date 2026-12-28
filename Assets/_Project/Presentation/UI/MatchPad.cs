@@ -14,14 +14,102 @@ namespace Touchline.Presentation
         double charging;
         bool ChargingShot => chargeId>=0 && aiming && intent==MatchAction.Shoot;
         Vector2 direction;
+        int steerSide=1;
         Label charge;
         int displayPower;
         VisualElement thumb,leftLook,rightLook;
+
+        static void PitchDiagram(MeshGenerationContext ctx,VisualElement tile,int index)
+        {
+            var p=ctx.painter2D;
+            float w=tile.layout.width-6;
+            void Line(float x,float y,float u,float v)
+            {
+                p.BeginPath(); p.MoveTo(new Vector2(x,y)); p.LineTo(new Vector2(u,v)); p.Stroke();
+            }
+            p.strokeColor=new Color32(121,233,233,88); p.lineWidth=1.5f;
+            Line(0,8,w,8); Line(w*.25f,8,w*.25f,35); Line(w*.75f,8,w*.75f,35);
+            Line(w*.25f,35,w*.75f,35); Line(w*.4f,8,w*.4f,18); Line(w*.6f,8,w*.6f,18); Line(w*.4f,18,w*.6f,18);
+            bool defence=index==6 || index==14 || index==15;
+            bool wing=index==4 || index==9 || index==10;
+            float start=index switch {
+                1=>.55f, 2=>.25f, 3=>.7f, 4=>.91f, 5=>.38f, 6=>.32f, 7=>.5f,
+                8=>.34f, 9=>.94f, 10=>.05f, 11=>.5f, 12=>.5f, 13=>.58f,
+                14=>.7f, 15=>.66f, 16=>.4f, 17=>.26f, _=>.8f
+            };
+            float end=index switch {
+                2=>.73f, 4=>.4f, 6=>.56f, 7=>.58f, 9=>.55f, 10=>.28f, 11=>.76f,
+                14=>.64f, 15=>.38f, 16=>.61f, 17=>.83f, _=>.44f
+            };
+            float sy=wing ? 18 : index==7 || index==12 ? 34 : 56;
+            float ey=wing || defence || index==17 || index==16 ? 31 : 12;
+            p.lineWidth=2;
+            p.strokeColor=new Color32(231,255,63,255);
+            Line(start*w,sy,end*w,ey);
+            var aim=new Vector2((end-start)*w,ey-sy).normalized;
+            var normal=new Vector2(-aim.y,aim.x);
+            foreach(int side in new[]{-1,1})
+            {
+                var tip=new Vector2(end*w,ey)-aim*7+normal*4*side;
+                Line(end*w,ey,tip.x,tip.y);
+            }
+            void Dot(float x,float y,Color color)
+            {
+                p.fillColor=color; p.BeginPath(); p.Arc(new Vector2(x*w,y),4,0,360); p.Fill();
+            }
+            Dot(start,sy,new Color32(231,255,63,255));
+            Dot(.2f,42,Color.cyan); Dot(.77f,48,Color.cyan);
+            Dot(.35f,27,new Color32(255,95,82,255)); Dot(.63f,24,new Color32(255,95,82,255));
+        }
+
+        static void ActionSymbol(MeshGenerationContext ctx,VisualElement button,string name)
+        {
+            var p=ctx.painter2D;
+            float size=button.layout.width;
+            var center=new Vector2(size*.5f-1,size*.34f-1);
+            float scale=size>80 ? 1.45f : .88f;
+            Vector2 At(float x,float y) => center+new Vector2(x,y)*scale;
+            void Line(float x,float y,float u,float v)
+            {
+                p.BeginPath(); p.MoveTo(At(x,y)); p.LineTo(At(u,v)); p.Stroke();
+            }
+            p.lineWidth=size>80 ? 3 : 2;
+            p.strokeColor=size>80 ? new Color32(10,39,53,255) : Color.white;
+            if(name=="Shoot" || name=="Tackle")
+            {
+                p.BeginPath(); p.Arc(center,7*scale,0,360); p.Stroke();
+                Line(-11,0,-4,0); Line(11,0,4,0); Line(0,-11,0,-4); Line(0,11,0,4);
+            }
+            else if(name=="Shield" || name=="Contain" || name=="Screen")
+            {
+                Line(-8,-7,8,-7); Line(-8,-7,-6,4); Line(8,-7,6,4);
+                Line(-6,4,0,9); Line(6,4,0,9);
+            }
+            else if(name=="Carry" || name=="Head")
+            {
+                p.BeginPath(); p.Arc(center,9*scale,0,360); p.Stroke();
+                for(int i=0;i<5;i++)
+                {
+                    float angle=i*2*Mathf.PI/5;
+                    Line(Mathf.Sin(angle)*4,-Mathf.Cos(angle)*4,Mathf.Sin(angle)*9,-Mathf.Cos(angle)*9);
+                }
+                p.fillColor=p.strokeColor; p.BeginPath(); p.Arc(center,4*scale,0,360); p.Fill();
+            }
+            else
+            {
+                if(name=="Feint") { Line(-8,7,0,1); Line(0,1,-5,-3); Line(-5,-3,9,-7); }
+                else { Line(-10,6,9,-7); Line(-10,0,-3,-5); }
+                Line(9,-7,1,-8); Line(9,-7,7,1);
+            }
+        }
 
         Button ActionPad(string name,string title,int right,int bottom,int size,Action press)
         {
             var b=Button(hud,name,title,press,"disc");
             b.style.width=b.style.height=size;
+            b.text=title.ToUpperInvariant();
+            b.AddToClassList(size>80 ? "hero-action" : "quick-action");
+            b.generateVisualContent+=ctx=>ActionSymbol(ctx,b,name);
             b.style.right=right; b.style.bottom=bottom;
             return b;
         }
@@ -55,11 +143,24 @@ namespace Touchline.Presentation
         {
             var pad=Box(hud,"stick");
             pad.name="Stick";
+            steerSide=1;
+            pad.generateVisualContent+=ctx=>{
+                var pen=ctx.painter2D;
+                pen.lineWidth=2;
+                for(int i=0;i<24;i++)
+                {
+                    float a=i*Mathf.PI/12;
+                    var v=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                    pen.strokeColor=i%6==0 ? Color.white : new Color32(153,246,249,130);
+                    pen.BeginPath(); pen.MoveTo(new Vector2(56,56)+v*(i%6==0 ? 40 : 47));
+                    pen.LineTo(new Vector2(56,56)+v*51); pen.Stroke();
+                }
+            };
             thumb=Box(pad,"knob");
             thumb.pickingMode=PickingMode.Ignore;
             void Move(Vector2 position)
             {
-                Vector2 raw=(position-pad.worldBound.center)/44;
+                Vector2 raw=(position-pad.worldBound.center)/WingerGestures.Radius;
                 var v=Vector2.ClampMagnitude(raw,1);
                 thumb.style.left=38+44*v.x; thumb.style.top=38+44*v.y;
                 direction=new Vector2(v.x,-v.y);
@@ -67,31 +168,22 @@ namespace Touchline.Presentation
                 {
                     // Independent axes. A diagonal no longer saturates both coordinates at the rim.
                     // Aim can travel past the frame, even after the visual knob stops.
-                    var aim=raw*.94f;
-                    shotX=Mathf.Clamp(Mathf.RoundToInt(850*aim.x),-1000,1000);
-                    shotY=Mathf.Clamp(Mathf.RoundToInt(-1000*aim.y),-1000,1200);
+                    var aim=WingerGestures.Aim(new Vector2(raw.x,-raw.y));
+                    shotX=aim.X; shotY=aim.Y;
                 }
                 else if(picking && v.sqrMagnitude>.04f)
                 {
-                    float best=float.NegativeInfinity;
-                    for(int i=0;i<11;i++)
-                    {
-                        if(!game.CanTarget(i)) continue;
-                        var a=game.squad[i];
-                        var line=new Vector2(a.x-game.x,a.y-game.y)*game.Direction(0);
-                        float score=Vector2.Dot(line.normalized,direction.normalized)
-                            -.14f*Mathf.Abs(v.magnitude-Mathf.Clamp01(line.magnitude/35000));
-                        if(score>best) { best=score; selected=i; }
-                    }
+                    SelectRunner(direction);
                 }
                 else if(!game.pending)
                 {
-                    int d=eye.Active ? game.Direction(0) : 1;
+                    int d=steerSide;
                     game.steerX=(int)(direction.x*d*1000); game.steerY=(int)(direction.y*d*1000);
                 }
             }
             pad.RegisterCallback<PointerDownEvent>(e=>{
                 if(steer>=0 || !game.Manual || game.delegated) return;
+                steerSide=eye.Active && eye.Shoulder==0 ? game.Direction(0) : 1;
                 steer=e.pointerId; pad.CapturePointer(steer); Move(e.position);
             });
             pad.RegisterCallback<PointerMoveEvent>(e=>{ if(steer==e.pointerId) Move(e.position); });
@@ -107,13 +199,29 @@ namespace Touchline.Presentation
             pad.RegisterCallback<PointerCaptureOutEvent>(e=>Release(e.pointerId));
         }
 
+        void SelectRunner(Vector2 direction)
+        {
+            float best=float.NegativeInfinity;
+            for(int i=0;i<11;i++)
+            {
+                if(!game.CanTarget(i)) continue;
+                var a=game.squad[i];
+                var line=new Vector2(a.x-game.x,a.y-game.y)*game.Direction(0);
+                float score=Vector2.Dot(line.normalized,direction.normalized)
+                    -.14f*Mathf.Abs(direction.magnitude-Mathf.Clamp01(line.magnitude/35000));
+                if(score>best) { best=score; selected=i; }
+            }
+        }
+
         void Prepare(MatchAction action)
         {
+            if(!game.pending || passFinger>=0) return;
             intent=action;
             if(action==MatchAction.Shoot) { game.shotSelected=true; Save(); }
             aiming=action==MatchAction.Shoot || action==MatchAction.Head;
             picking=!aiming;
-            selected=action==MatchAction.Cutback ? 9 : 8;
+            selected=action==MatchAction.Cutback ? game.CutbackRunner() : 8;
+            if(selected<0) selected=9;
             if(picking && !game.CanTarget(selected))
                 for(int i=0;i<11;i++) if(game.CanTarget(i)) { selected=i; break; }
             effort=75; shotX=shotY=0; method=ShotMethod.Normal;
@@ -168,12 +276,13 @@ namespace Touchline.Presentation
                 string[] names={"Normal","Power","Finesse","Trivela","Chip","Low drive"};
                 for(int i=0;i<names.Length;i++)
                 {
+                    if(!game.AllowsShot((ShotMethod)i)) continue;
                     int index=i;
                     var choice=Chip("Method"+i,names[i],8+(2-i%3)*68,161-i/3*41,()=>{
                         if(chargeId>=0) return;
                         method=(ShotMethod)index;
                         for(int j=0;j<names.Length;j++)
-                            hud.Q<Button>("Method"+j).EnableInClassList("equipped",j==index);
+                            hud.Q<Button>("Method"+j)?.EnableInClassList("equipped",j==index);
                         Render();
                     });
                     choice.EnableInClassList("equipped",(int)method==i);
@@ -197,7 +306,8 @@ namespace Touchline.Presentation
 
         void ExitTouch(MatchAction action,Vector2 v)
         {
-            if(v.sqrMagnitude<.01f) v=Vector2.up;
+            if(!game.pending || passFinger>=0) return;
+            if(v.sqrMagnitude<.01f && action!=MatchAction.Push) v=Vector2.up;
             int level=Mathf.RoundToInt(v.y*1000);
             // Zero level is reserved for legacy lane-only push commands.
             if(action==MatchAction.Push && level==0) level=1;
@@ -208,43 +318,203 @@ namespace Touchline.Presentation
         {
             var pad=Text(hud,"TOUCH","touch-disc");
             pad.name="Carry";
+            pad.AddToClassList("hero-action");
+            pad.generateVisualContent+=ctx=>ActionSymbol(ctx,pad,"Carry");
             int finger=-1;
             Vector2 start=default;
             Vector2 Drag(Vector2 pos) => new Vector2(pos.x-start.x,start.y-pos.y);
             pad.RegisterCallback<PointerDownEvent>(e=>{
-                if(finger>=0) return;
-                finger=e.pointerId; start=e.position; pad.CapturePointer(finger);
+                if(finger>=0 || !game.pending || passFinger>=0) return;
+                pad.AddToClassList("held"); finger=e.pointerId; start=e.position; pad.CapturePointer(finger);
             });
             pad.RegisterCallback<PointerMoveEvent>(e=>{
                 if(finger!=e.pointerId) return;
                 float pull=Drag(e.position).magnitude;
-                pad.text=pull>122 ? "CANCEL" : pull>56 ? "PUSH" : "TOUCH";
+                pad.text=pull>WingerGestures.Cancel ? "CANCEL" : pull>WingerGestures.Push ? "PUSH" :
+                    pull>=WingerGestures.Tap ? "CARRY" : "TOUCH";
             });
             void Cancel(int id)
             {
                 if(finger!=id) return;
-                finger=-1; pad.text="TOUCH";
+                pad.RemoveFromClassList("held"); finger=-1; pad.text="TOUCH";
                 if(pad.HasPointerCapture(id)) pad.ReleasePointer(id);
             }
             pad.RegisterCallback<PointerUpEvent>(e=>{
                 if(finger!=e.pointerId) return;
                 Vector2 drag=Drag(e.position);
                 Cancel(finger);
-                if(drag.magnitude>122) return;
-                var v=drag.magnitude>7 ? drag.normalized : direction;
-                ExitTouch(drag.magnitude>56 ? MatchAction.Push : MatchAction.Carry,v);
+                if(drag.magnitude>WingerGestures.Cancel) return;
+                var v=WingerGestures.Touch(drag,direction);
+                if(v==Vector2.zero) { Resolve(MatchAction.Cushion); return; }
+                bool push=drag.magnitude>WingerGestures.Push;
+                if(push) v*=Mathf.Max(.02f,Mathf.InverseLerp(WingerGestures.Push,WingerGestures.Cancel,drag.magnitude));
+                ExitTouch(push ? MatchAction.Push : MatchAction.Carry,v);
             });
             pad.RegisterCallback<PointerCancelEvent>(e=>Cancel(e.pointerId));
             pad.RegisterCallback<PointerCaptureOutEvent>(e=>Cancel(e.pointerId));
         }
 
+        bool useScan;
+        int passFinger=-1,shieldFinger=-1;
+        double passTime;
+        Button passPad;
+        Vector2 passOrigin,passDrag;
+
+        // Keep keyboard submit on the staged picker. Touch commits on release.
+        void DirectPass(Button button)
+        {
+            passPad=button;
+            button.RegisterCallback<PointerDownEvent>(e=>{
+                e.StopImmediatePropagation();
+                if(passFinger>=0 || shieldFinger>=0 || !game.pending) return;
+                passFinger=e.pointerId; passTime=0; passOrigin=e.position; passDrag=default;
+                button.CapturePointer(passFinger);
+                PreviewPass();
+            },TrickleDown.TrickleDown);
+            void Drag(Vector2 point)
+            {
+                passDrag=new Vector2(point.x-passOrigin.x,passOrigin.y-point.y);
+                PreviewPass();
+            }
+            button.RegisterCallback<PointerMoveEvent>(e=>{
+                if(passFinger==e.pointerId) Drag(e.position);
+            });
+            void End(int id,bool deliver)
+            {
+                if(passFinger!=id) return;
+                passFinger=-1;
+                if(button.HasPointerCapture(id)) button.ReleasePointer(id);
+                button.text="PASS";
+                if(!deliver || !game.pending || passDrag.magnitude>WingerGestures.Cancel || selected<0) return;
+                int power=WingerGestures.PassPower(passTime);
+                if(useScan ? game.PassFromScan(selected,eye.RunnerMemory(selected),power) :
+                    game.Deliver(selected,MatchAction.Pass,power)) Committed();
+            }
+            button.RegisterCallback<PointerUpEvent>(e=>{
+                if(passFinger!=e.pointerId) return;
+                e.StopImmediatePropagation();
+                Drag(e.position); End(e.pointerId,true);
+            },TrickleDown.TrickleDown);
+            button.RegisterCallback<PointerCancelEvent>(e=>End(e.pointerId,false));
+            button.RegisterCallback<PointerCaptureOutEvent>(e=>End(e.pointerId,false));
+        }
+
+        void PreviewPass()
+        {
+            var line=passDrag.magnitude>=WingerGestures.Tap ? Vector2.ClampMagnitude(passDrag/56,1) : direction;
+            selected=eye.ScannedRunner(game);
+            useScan=selected>=0 && line.sqrMagnitude<=.0144f;
+            if(line.sqrMagnitude>.0144f) { selected=-1; SelectRunner(line); }
+            else if(!useScan)
+            {
+                int nearest=int.MaxValue;
+                for(int i=0;i<11;i++)
+                    if(game.CanTarget(i) && game.GapTo(i)<nearest) { selected=i; nearest=game.GapTo(i); }
+            }
+            passPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
+                $"#{selected+1}\n{WingerGestures.PassPower(passTime)}%";
+        }
+
+        void ShieldPad(Button button)
+        {
+            button.RegisterCallback<PointerDownEvent>(e=>{
+                e.StopImmediatePropagation();
+                if(shieldFinger>=0 || passFinger>=0 || !game.Choose(MatchAction.Shield)) return;
+                int d=steerSide;
+                game.steerX=(int)(direction.x*d*1000);
+                game.steerY=(int)(direction.y*d*1000);
+                shieldFinger=e.pointerId;
+                button.CapturePointer(shieldFinger);
+                button.text="HOLD";
+                budget=0;
+                Save();
+            },TrickleDown.TrickleDown);
+            void End(int id)
+            {
+                if(id!=shieldFinger) return;
+                shieldFinger=-1;
+                if(button.HasPointerCapture(id)) button.ReleasePointer(id);
+                if(game.owner!=FullMatch.User || !game.shield) return;
+                game.shield=false;
+                game.carryUntil=game.tick+1;
+                Committed();
+            }
+            button.RegisterCallback<PointerUpEvent>(e=>End(e.pointerId),TrickleDown.TrickleDown);
+            button.RegisterCallback<PointerCancelEvent>(e=>End(e.pointerId));
+            button.RegisterCallback<PointerCaptureOutEvent>(e=>End(e.pointerId));
+        }
+
+        void TechniquePad()
+        {
+            bool basic=game.Allows(Technique.Feint);
+            string title=basic ? "FEINT ↑" : "SKILL ↑";
+            var pad=ActionPad("Feint",title,147,120,54,()=>ExitTouch(basic ? MatchAction.Feint : MatchAction.Carry,direction));
+            DribbleMove[] moves={DribbleMove.Cut,DribbleMove.Stepover,DribbleMove.StopGo};
+            string[] names={"CUT","STEP OVER","STOP & GO"};
+            var tabs=new Label[3];
+            for(int i=0;i<tabs.Length;i++)
+            {
+                tabs[i]=Text(hud,names[i],"dribble-tab");
+                tabs[i].style.right=139+(1-i)*74;
+                tabs[i].pickingMode=PickingMode.Ignore;
+                Show(tabs[i],false);
+            }
+            int finger=-1,selected=-1;
+            bool dragged=false;
+            Vector2 start=default;
+            void Track(Vector2 position)
+            {
+                var delta=position-start;
+                if(delta.magnitude>18) dragged=true;
+                if(delta.magnitude<22 || delta.y>15 || delta.magnitude>153) selected=-1;
+                else if(delta.y<=-38 && delta.y>=-94 && Mathf.Abs(delta.x)<111)
+                    selected=delta.x< -37 ? 0 : delta.x>37 ? 2 : 1;
+                for(int i=0;i<tabs.Length;i++) tabs[i].EnableInClassList("selected",selected==i);
+                if(selected>=0 && !game.Allows((Technique)moves[selected])) selected=-1;
+                pad.text=dragged && selected<0 ? "CANCEL" : title;
+            }
+            void Reset(int id)
+            {
+                if(id!=finger) return;
+                finger=-1;
+                if(pad.HasPointerCapture(id)) pad.ReleasePointer(id);
+                foreach(var tab in tabs) Show(tab,false);
+                pad.text=title;
+            }
+            pad.RegisterCallback<PointerDownEvent>(e=>{
+                e.StopImmediatePropagation();
+                if(finger>=0 || passFinger>=0 || !game.CanUseDribble) return;
+                finger=e.pointerId; start=e.position; selected=-1; dragged=false;
+                pad.CapturePointer(finger);
+                for(int i=0;i<tabs.Length;i++) Show(tabs[i],game.Allows((Technique)moves[i]));
+                Track(start);
+            },TrickleDown.TrickleDown);
+            pad.RegisterCallback<PointerMoveEvent>(e=>{
+                if(e.pointerId==finger) Track(e.position);
+            });
+            pad.RegisterCallback<PointerUpEvent>(e=>{
+                if(e.pointerId!=finger) return;
+                e.StopImmediatePropagation();
+                Track(e.position);
+                Reset(e.pointerId);
+                if(!game.CanUseDribble || passFinger>=0) return;
+                if(!dragged) { ExitTouch(basic ? MatchAction.Feint : MatchAction.Carry,direction); return; }
+                if(selected<0) return;
+                var move=moves[selected];
+                var v=direction.sqrMagnitude<.01f ? Vector2.up : direction;
+                if(game.ChooseDribble(move,Mathf.RoundToInt(v.x*1000),Mathf.RoundToInt(v.y*1000))) Committed();
+            },TrickleDown.TrickleDown);
+            pad.RegisterCallback<PointerCancelEvent>(e=>Reset(e.pointerId));
+            pad.RegisterCallback<PointerCaptureOutEvent>(e=>Reset(e.pointerId));
+        }
+
         void Decisions()
         {
-            if(aiming || picking || game.defending || game.restart==Restart.None && !game.inAir) Steering();
+            Steering();
             if(aiming || picking) { KickControls(); return; }
             void Action(MatchAction a,string text,int right,int bottom,int size=61)
             {
-                ActionPad(a.ToString(),text,right,bottom,size,()=>{
+                var pad=ActionPad(a.ToString(),text,right,bottom,size,()=>{
                     if(a==MatchAction.Push || a==MatchAction.Feint)
                     {
                         ExitTouch(a,direction);
@@ -263,6 +533,8 @@ namespace Touchline.Presentation
                     else if(a==MatchAction.Shield || a==MatchAction.Cushion) Resolve(a);
                     else Prepare(a);
                 });
+                if(a==MatchAction.Pass) DirectPass(pad);
+                if(a==MatchAction.Shield) ShieldPad(pad);
             }
             if(game.defending)
             {
@@ -274,7 +546,7 @@ namespace Touchline.Presentation
             }
             if(game.restart==Restart.Penalty)
             {
-                Action(MatchAction.Shoot,"SHOOT",12,12,100);
+                Action(MatchAction.Shoot,"SHOOT",10,117);
                 return;
             }
             if(game.inAir)
@@ -290,12 +562,12 @@ namespace Touchline.Presentation
             {
                 TouchPad();
                 Action(MatchAction.Shield,"Shield",115,25);
-                Action(MatchAction.Push,"Push",146,117);
-                Action(MatchAction.Feint,"Feint",214,117);
+                if(game.CanUseDribble) TechniquePad();
+                else if(game.Allows(Technique.Feint)) Action(MatchAction.Feint,"Feint",147,120,54);
             }
-            Action(MatchAction.Pass,"Pass",open ? 78 : 12,open ? 117 : 12,open ? 61 : 94);
+            Action(MatchAction.Pass,"Pass",77,116,62);
             if(game.restart!=Restart.Indirect && game.restart!=Restart.Throw && game.restart!=Restart.Corner)
-                Action(MatchAction.Shoot,"Shoot",open ? 10 : 111,open ? 117 : 26);
+                Action(MatchAction.Shoot,"Shoot",10,117);
             var extras=Box(hud,"extras");
             void Extra(MatchAction a,string title) => Button(extras,a.ToString(),title,()=>Prepare(a),"option");
             Extra(MatchAction.Through,"Through");
@@ -309,12 +581,14 @@ namespace Touchline.Presentation
             Extra(MatchAction.Clear,"Clear");
         }
 
+        Button callPad;
+
         void PlayControls()
         {
             if(game.Manual && !game.delegated)
             {
                 Steering();
-                ActionPad("Signal","CALL",12,12,92,()=>game.Call());
+                callPad=ActionPad("Signal","CALL",12,12,92,()=>game.Call());
                 var sprint=Text(hud,"SPRINT","sprint");
                 Hold(sprint,active=>{ if(game!=null) game.sprinting=active; });
             }
@@ -324,7 +598,7 @@ namespace Touchline.Presentation
             });
             if(game.Practice)
             {
-                if(!reviewing) Chip("ResetPlay","Restart",76,123,()=>Start(FullMatch.Start(game.seed,game.scenario)));
+                if(!reviewing && !game.Lesson) Chip("ResetPlay","Restart",76,123,()=>Start(FullMatch.Start(game.seed,game.scenario)));
             }
             else Chip("Simulate",game.delegated ? "Control" : "Simulate",76,123,()=>{
                 game.delegated=!game.delegated; speed=game.delegated ? 240 : 12; BuildControls();
@@ -335,10 +609,12 @@ namespace Touchline.Presentation
         {
             if(leftLook!=null)
             {
-                bool canLook=eye.Active && !broadcast && !game.DefensiveView && !game.celebrate;
+                bool canLook=!broadcast && !game.DefensiveView && !game.celebrate && game.Manual &&
+                    !game.delegated && game.team==0 && !game.shot && game.restart==Restart.None;
                 Show(leftLook,canLook); Show(rightLook,canLook);
             }
             Show(sight,aiming && !paused && eye.Active);
+            if(shieldFinger>=0) report.text="SHIELD    /    Release to exit";
             if(paused || !game.pending) return;
             if(aiming)
             {
@@ -353,6 +629,16 @@ namespace Touchline.Presentation
                     chargeId>=0 && effort>(game.restart==Restart.Penalty ? 95 : 80) && intent==MatchAction.Shoot ?
                     "High power    /    Less control" : chargeId>=0 ? "Release to strike    /    Power locks on release" :
                     "Aim left stick   /   Hold to charge   /   Release";
+            }
+            if(passFinger<0 && passPad!=null && passPad.parent==hud)
+            {
+                int runner=eye.ScannedRunner(game);
+                passPad.text=runner<0 ? "PASS" : $"PASS #{runner+1}";
+            }
+            if(passFinger>=0)
+            {
+                PreviewPass();
+                report.text="Aim with stick or drag   /   Release to pass";
             }
             if(picking) report.text=$"Aim at #{selected+1}    /    Hold to charge";
             if(aiming || picking)

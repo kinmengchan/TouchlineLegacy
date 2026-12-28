@@ -25,7 +25,8 @@ namespace Touchline.Domain
             new("Keeper distribution",10,4,22,2), new("Film review",4,0,15,1),
             new("Family dinner",0,0), new("Combination play",12,0)
         };
-        public int version=1, slot, energy=80, fatigue, sharpness=70, credits=150;
+        public const int CurrentVersion=3;
+        public int version=CurrentVersion, slot, energy=80, fatigue, sharpness=70, credits=150;
         public int chemistry, family, goals, wins, draws, played, repeated, inactive;
         public bool trained,recovered;
         public int[] ratings, practice=new int[24];
@@ -35,14 +36,32 @@ namespace Touchline.Domain
         public int Period => slot%3;
         public bool Matchday => International || Day==5 && Period==1;
         public int Readiness => (60*energy+25*(100-fatigue)+15*sharpness+50)/100;
-        public int Recommended => Readiness>=75 ? 90 : Readiness>=55 ? 60 : 30;
+        // Sunday assessment after the first four club appearances, once per player.
+        const int AssessmentGame=4, RecoveryDays=2, AcademyEndAge=18;
+        public int returnSlot,focusWeek;
+        public bool managedReturn,reducedSetbacks;
+        public bool Resting => returnSlot>slot;
+        public bool ReturnDue => returnSlot>0 && !Resting;
+        public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
+        public bool Upgrade()
+        {
+            if(version==1 || version==2) version=CurrentVersion;
+            if(skillBook==null || skillBook.version==0) skillBook=new TechniqueBook();
+            if(skillBook.version!=1 || skillBook.sessions?.Length!=14 ||
+                skillBook.best?.Length!=TechniqueBook.Count || skillBook.credits==null) return false;
+            chapters??=new System.Collections.Generic.List<CareerChapter>();
+            return version==CurrentVersion;
+        }
+        public int Recommended => Resting || ReturnDue ? 0 : managedReturn ? 30 : Readiness>=75 ? 90 : Readiness>=55 ? 60 : 30;
         public int Seed => 872101+(startYear-2026)*14+slot/21;
         public int Duty => Day switch { 1=>3, 2=>4, 3=>5, _=>1 };
         public bool Offered(int id)
         {
             if(Choosing || Matchday || id<0 || id>=Sessions.Length) return false;
+            if(ReturnDue) return id==1;
+            if(Resting) return id==0 || id==11 && Period!=0 || id==12 && Period==2;
             if(Period==0 && Day!=6) return id==Duty || id==1;
-            return id<=1 || (Period==2 ? id==11 || id==12 : id!=12);
+            return id<=1 || (Day==4 && Period==2 && id==2) || (Period==2 ? id==11 || id==12 : id!=12);
         }
         public bool Available(int id) => Offered(id) && energy>=Sessions[id].cost &&
             (fatigue<70 || Sessions[id].cost<16);
@@ -58,16 +77,21 @@ namespace Touchline.Domain
         public bool Book(int expected,int id)
         {
             if(slot!=expected || !Available(id)) return false;
+            TrackBooking(id);
             var a=Sessions[id];
             energy=Clamp(energy-a.cost);
             fatigue=Clamp(fatigue+a.load);
             if(id==12) family+=3;
             if(id==3 || id==13) chemistry+=2;
-            if(id==1) recovered=true;
+            bool clearance=ReturnDue;
+            if(clearance) { returnSlot=0; managedReturn=true; }
+            if(id==1 || Resting && id==0) recovered=true;
             if(a.skill>=0 && ratings[a.skill]<99)
             {
                 int i=a.skill;
-                PracticePoints(i,a.points*((repeated&(1<<id))==0 ? 2 : 1));
+                int bonus=FocusAvailable && Period==1 && ratings[i]<80 ? 1 : 0;
+                if(bonus!=0) focusWeek=slot/21+1;
+                PracticePoints(i,(a.points+bonus)*((repeated&(1<<id))==0 ? 2 : 1));
             }
             repeated|=1<<id;
             if(id>=2 && id!=12)
@@ -75,7 +99,7 @@ namespace Touchline.Domain
                 if(Period==0 && Day!=6) sharpness=Clamp(sharpness+4);
                 trained=true;
             }
-            Advance(a.name);
+            Advance(clearance ? "Return session complete   /   30 min next game" : a.name);
             return true;
         }
         void Advance(string title)
@@ -84,6 +108,8 @@ namespace Touchline.Domain
             slot++;
             ReviewSelection();
             if(Period!=0) return;
+            if(Signed && !reducedSetbacks && played==AssessmentGame && Day==6)
+                returnSlot=slot+3*RecoveryDays;
             energy=Clamp(energy+25); fatigue=Clamp(fatigue-15);
             if(trained) inactive=0;
             else if(!recovered && ++inactive>2) sharpness=Clamp(sharpness-3);
@@ -92,7 +118,7 @@ namespace Touchline.Domain
         }
         public FullMatch Kickoff(bool simulate)
         {
-            if(!Matchday) throw new InvalidOperationException("No fixture scheduled");
+            if(!Matchday || Resting || ReturnDue) throw new InvalidOperationException("No fixture scheduled");
             var g=FullMatch.Start(FixtureSeed,awayFixture:Signed && !International && Away);
             if(International)
             {
@@ -101,8 +127,15 @@ namespace Touchline.Domain
             }
             else if(Signed)
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
+            g.SetRunner(FullMatch.User+1,ratings[9],ratings[10]);
+            g.minuteLimit=Recommended;
+            g.lowEnergy=energy<35;
+            g.heavyLegs=fatigue>=70;
             g.keyMoments=true;
             g.delegated=simulate;
+            g.careerLoadout=true;
+            g.equippedMoves=skillBook.equipped&skillBook.learned;
+            g.dribbling=ratings[5]; g.agility=ratings[11];
             g.finishing=ratings[4]; g.balance=ratings[12]; g.composure=ratings[18];
             return g;
         }
@@ -113,20 +146,28 @@ namespace Touchline.Domain
                 International && (g.squad[0].team!=national.country || g.squad[11].team!=national.Rival ||
                     g.goals[0]==g.goals[1] && (!g.penalties || g.penGoals[0]==g.penGoals[1]))) return false;
             if(Signed && !International && (g.squad[0].team!=Team(0) || g.squad[11].team!=Team(Opponent))) return false;
+            if(Signed && !International) ResolvePledge(g);
+            if(g.careerLoadout) skillBook.Credit(slot,g.successfulMoves&g.equippedMoves);
+            AwardExperience(g);
             Performance(g,International);
             int minutes=g.offMinute>0 ? Math.Min(90,g.offMinute) : 90;
             energy=Clamp(energy-(minutes+1)/2);
-            fatigue=Clamp(fatigue+(minutes+2)/3);
+            fatigue=Clamp(fatigue+(minutes+2)/3+g.SprintLoad);
+            managedReturn=false;
             if(minutes>=30) sharpness=Clamp(sharpness+6);
             if(International)
             {
                 int trophies=national.trophies;
+                cupNight=slot/3+1;
                 national.Resolve(g,startYear);
                 if(national.trophies>trophies) campaign.cup=true;
                 trained=true;
                 Advance(national.lastScore);
                 return true;
             }
+            lastTrip=Away;
+            lastResult=Math.Sign(g.goals[0]-g.goals[1]);
+            lastScored=g.scored;
             LeagueRound(g,nations);
             trained=true; played++; goals+=g.scored;
             if(g.goals[0]>g.goals[1]) wins++;

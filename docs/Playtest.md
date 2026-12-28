@@ -1,6 +1,93 @@
 # Touchline Legacy · Glasswater preview
 
+## Build a career kit
+
+In Academy choose Today → Techniques or Player → Techniques. Start on a free afternoon. Check energy and the required session count. Choose the session and Play training. Selecting the regular booking instead gives base training only. The first attempt consumes one calendar slot for the full set of three. Pause and return to the academy to check resume.
+
+For Body feint, complete two Shoulder check bookings. Look over a shoulder, pick an open runner and complete a pass twice per booking. Return to Techniques on a suitable afternoon, open the trial and confirm. Beat the marker while keeping possession on at least two attempts. An unsuccessful trial keeps access. Equip the move before kick-off. Check that a fourth move cannot be added until one is removed.
+
+For the other trials, slide from Feint into a dribble tab or select Finesse or Chip while aiming. Score with the requested finish. Competitive uses only count once per fixture. At six successful fixtures return for the mirrored challenge. Free exhibition drills never unlock or upgrade career techniques.
+
+## Try the dribble preset
+
+Play 11 v 11 → Beat the press. Hold Feint to see three tabs. Slide up-left to Cut, straight up to Step Over or up-right to Stop & Go. Release while the desired tab is highlighted. Use the left stick for exit direction. Return to the centre of Feint before releasing to cancel. A tap keeps the basic body feint.
+
+Compare a quick cut across the defender with a delayed stepover from the same start. Try stop-and-go with room ahead, then with a player in reach. The setup uses live time and does not protect possession. These moves are training-only and do not unlock career skills.
+
+## Read the fullback
+
+Open Play 11 v 11 → Beat the press. Tap Feint without moving the stick, then replay with the stick held left. The initial lean goes opposite the exit. Compare the defender shifting with you and holding the lane. As the lean ends, steer into space or use a shorter stick movement to keep the ball close. In a subsequent decision try the move with a defender already within reach. A step towards the ball can end possession before you get away. The three Editor examples use seed 872101 and stage the close marker in the third example.
+
+## Read the ball in a duel
+
+Open Play 11 v 11 → Beat the press. Carry towards the marker, shield, then cut away. Look for clearance above the shoulders and a small yellow ring when a body screens the ball. Check the ring stays on the ball and clears in open space. Watch the defender bend and reach, and check whether the support boot meets the turf. Repeat with reduced motion to check the view stays level. Check a shoulder scan and shot aim for unwanted rings or jumps.
+
+## Cut back under pressure
+
+Open Play 11 v 11 → Beat the press. Compare a short carry with a full pull. While moving, steer across the defender, then reverse. Watch whether the upper body leads the turn and whether the ball sweeps around with the hips. Repeat on the other side. Run alongside a marker and compare shoulder contact with Shield held. Check for feet sliding, torso clipping and sudden jumps near the touchline. Use the same seed 872101 for the Editor captures.
+
+## Turn away from pressure
+
+Use Play 11 v 11 and scroll down to repeat Beat the press with the same starting position. Hold Shield and steer away from the nearest defender. Repeat while facing them. Watch the ball relative to the defender’s boot and the carrier’s outstretched arm. The exposed side should be easier to challenge.
+
+Compare a short Touch drag with a stronger one in the same direction. Push just past the threshold, then repeat near the cancel boundary. Check the distance you need to run to collect the ball. In Close down, jockey first and tackle when close. Compare the planted leg, opponent reaction and loose ball with a tackle from too far away. Look for sliding feet or a sudden change of leg during recovery.
+
+## Follow a save or block
+
+Try **Match review → 13 Rebound**. Watch the keeper’s hand, the landing and the ball moving away. Chase it with the stick and finish if you win the race. Compare a softer central penalty that the keeper can hold. In **Play 11 v 11 → Full Match**, drive a shot into a crowded area. A hard block can spill back to either team. A controlled block ends the attack. Watch for contact obscured by No. 7 or an abrupt change of view during the rebound. Repeat with reduced motion.
+
+## Finish or square the ball
+
+Use **Play 11 v 11 → Full Match**. Deliver a lofted ball to the striker, then compare with a lower delivery on a later attack. When the central route is blocked, move into an onside pocket beside the striker. Watch for a square pass or a first touch instead of an immediate header. When you receive the ball you still choose the aim, technique and power yourself. The staged Finishing drill retains its existing setup.
+
+## Beat the box defence
+
+In **Play 11 v 11 → Full Match**, look inside before crossing. Try releasing a ground cutback when the holding midfielder is still moving away. On a later attack wait until the defender has recovered and try the same lane. Watch who makes contact, whether the far runner is covered and whether recycling to the fullback would have been safer. Compare an early low ball with a lofted delivery. Use a league or exhibition match because the review drills keep their original staging.
+
+## Combine on the wing
+
+Use **Play 11 v 11 → Full Match**. In the attacking half, look outside for No. 2 to run past No. 7. Send a pass forward and out to him. At **OVERLAP**, steer inside for a return or hold width. The ball stays live. If a defender intercepts, the run cue should disappear.
+
+Near the byline, look back inside. Choose **Cutback** and check which runner is selected. Use the stick to change the target, then charge and release. Compare a deeper runner with a closer one. A defender between you and the target can still intercept. Review drills retain their staged deliveries.
+
+## Read a winger pass
+
+Choose a full manual league match at 12×. When **INCOMING** appears, let a quiet midfield pass arrive. Play should continue overhead unless the situation develops. On another incoming pass, hold **‹‹** or **››**. Look for an inside runner and release the glance. If you receive the ball, you should get a choice. A neutral pass can use a recently seen runner. If someone cuts the pass out, the request should disappear.
+
+Watch an attack on the opposite flank without steering. No. 7 should narrow towards the far post. Look back inside for the striker and decide whether to finish or return the ball.
+
+Try carrying away from a defender, then turning back into the defender’s path. Compare how much space you have before a challenge. Watch for too few chances to cross or shoot. The automated manual test always passes in open play.
+
+## Check defensive shape
+
+Start a fresh full league fixture. Watch the closest defender on the overhead pitch as a teammate carries down the wing. Look for a second defender covering inside and a fullback tracking the wide run. Check the opposite direction after half-time. Compare with **Simulate match** and inspect the winger’s tackles. The scenario drills still use staged contact.
+
+For a repeatable comparison run the defence sweep in DevelopmentStatus. Seed 872101 produced one winger tackle, 25 across both sides and no second tackle within two seconds. Manual choices change that sequence.
+
+## Earn and allocate a point
+
+In **Academy Career**, sign, then use **Advance to next fixture → Confirm → Simulate match** or play key moments. Finish the fixture. Check **Today → Upgrade** or **Player → Stats**. Pick Physical, preview Acceleration, cancel once, then confirm. Reopen the career and verify the rating and remaining points. When Speed starts at 81 it already needs mastery. On Ball and Mental also have upgradeable ratings.
+
+For pace, try **Match review → Beat the press** with seed 872101. Test a slight stick tilt plus Touch against a full tilt plus Touch. Push into the open lane and repeat towards the marker. A player with a better angle can still get there first.
+
+## Try a turning point
+
+Open **Academy Career → Asia → Malaysia**, pick the first offer and sign. Open **Today → Turning Point → The spare shirt**. Pick **Feed the forwards**. Check the counter after a reload. Complete six passes across the next two league games or let the deadline expire. Look in **Story** for the captain’s reaction and check **Today** after the cooldown. A scout or a second chance may follow. Existing careers can continue until eligible. See [all 16 events](CareerEvents.md).
+
 The offline Android playtest includes an 11v11 exhibition, a scenario review, the original guided drill and After Hours stories. The match is a prototype. The career, character editor and family succession are still in development.
+
+## How to play
+
+| What you want | Route | Where you land |
+|---|---|---|
+| Continue your football life | Academy Career → Today | Current time slot, readiness and next fixture |
+| Play the next match | Today → Advance to next fixture → Confirm → Play key moments | Return to the academy after the whistle |
+| Find a call-up | World → National team | Selection, draw and international record |
+| Check the title race | League | Standings and both legs of upcoming games |
+| Revisit choices | Story | Collected events and callbacks |
+| See family or awards | Player → Family or Career honours | Generations, trophies and training progress |
+| Practise without changing your career | Match review → Play all 18 or a drill card | Retry the same play, flag it or advance |
+| Play an exhibition | Play 11 v 11 → Full match | Separate local exhibition |
 
 ## Academy Career
 
@@ -10,13 +97,19 @@ Start on Monday at 16, with 80 energy, 70 sharpness and 150 credits. Tap a booki
 
 - Try Monday recovery, the afternoon shirt invitation and an evening in After Hours. One conversation choice uses the evening. Career relationships are separate from the standalone preview. Dates require both characters to be adults. Check **My story** for visited locations and family collection progress. A completed exclusive choice closes its alternative.
 - **Advance to next fixture** follows club duties and recovery, skipping optional invitations. Pick **Play key moments** or **Simulate match**. Pause a career fixture and return to the academy to resume later. A completed result updates the league and sends you to Saturday evening. Check **League table** for the next opponent. Check both home and away against every opponent. Malaysia has 22 fixtures, England starts with 46 and drops to 38 in D1.
-- **Family** shows generation and age. At 18, evening family planning offers adoption and a biological child. On Sunday preview retirement, including an epilogue for a player with no child. Confirming replaces the active career. A local pre-handover checkpoint is written, with no in-game restore screen yet. The independent successor begins at 16 with a fresh balance and ratings. Years between generations are skipped in this preview.
+- **Player → Family** shows generation and age. At 18, evening family planning offers adoption and a biological child. On Sunday preview retirement, including an epilogue for a player with no child. Confirming replaces the active career. A local pre-handover checkpoint is written, with no in-game restore screen yet. The independent successor begins at 16 with a fresh balance and ratings. Years between generations are skipped in this preview.
+
+### Training and setbacks
+
+Before 18, your first eligible afternoon drill of the week below 80 earns an extra practice point. The preview includes this bonus. Try extra finishing on Friday evening and compare with recovery. Your readiness now controls your minutes. A 30 or 60 minute limit brings on a substitute. Sprint time adds fatigue, up to ten points. Heavy legs affect acceleration. Low energy reduces repeat sprint speed.
+
+Expect a knock on Sunday after club appearance four. Rest through Monday, then complete a return session on Tuesday. Film review and social time remain available during recovery. Advancing to the fixture handles the return session for you. The next appearance is capped at 30 minutes, including an international. **Player → Reduced setbacks** skips the scripted knock if enabled before assessment.
 
 ## Season and individual honours
 
 These are part of Academy Career. Match Review cannot earn practice, caps or awards.
 
-- A completed match can award one practice point in each of two distinct skills. Scoring, completing a pass and making a tackle count, in that order. Monitor the academy record. Every four club appearances a coach review weighs role contribution, form, readiness and trust. Story callbacks refer to your previous choices. Read them in **My story**.
+- A completed match credits up to two distinct skills. In a new career, regular league contributions scale to 14 practice points per skill across a full season. Fractions accumulate within the season. International appearances earn full credit. Scoring, completing a pass and making a tackle count, in that order. Monitor the academy record. Every four club appearances a coach review weighs role contribution, form, readiness and trust. Story callbacks refer to your previous choices. Read them in **My story**.
 - **Career honours** tracks your form, goals, team results and competition level. The final league fixture settles the Golden Meridian and records the five finalists. 966 simulated standouts represent the 64 top divisions. Their club totals come from the season tables. Individual performances and remote international records are seeded approximations. This is an annual award with no permanent boost.
 - To enter the world ballot, play at least ten club games with an average match rating of 7.5 or better across club and country. Outside D1 you must also win the World Pinnacle Cup, earn at least four caps that season and average 8.5 or better. A regional cup does not qualify a lower-division player. The separate Rising Star award requires age under 21, ten league appearances and an average of 7.5.
 - Form contributes up to 40 points, calculated from the average rating above 5.0. First scale club wins and goals to a 14-game equivalent, rounding to the nearest whole number. Add international goals at full value. Each goal earns 1.5 points rounded down in aggregate, capped at 18. Team points include up to ten club wins, four caps, five points for a division title and seven for a regional or twelve for a world title. D1 contributes 7, 10 or 13 points by nation strength, D2 three, D3 zero. Equal totals use average rating, international goals and then name. Results live in the honours archive and family summaries.
@@ -24,7 +117,7 @@ These are part of Academy Career. Match Review cannot earn practice, caps or awa
 
 ## Match pressure
 
-In Match Centre and career decisions, the closest active opponent sets the open-play window. At 1 m or closer you get 1.6 seconds. At 5.5 m you get 2.8 seconds. At 10 m or farther you get 4 seconds. Restarts get 4 seconds. The ticker turns red in the final second. Changing technique, camera or target does not renew time. With no choice, the player cushions, recovers defensively, or passes at a restart. A penalty or a selected shot that times out goes wide.
+In Match Centre and career decisions, the closest active opponent sets the open-play window. At 1 m or closer you get 5 seconds. At 5.5 m you get 8 seconds. At 10 m or farther you get 11 seconds. Restarts get 11 seconds. The segmented bar shows the time left. Charging a shot still takes one second. The ticker turns red in the final second. Changing technique, camera or target does not renew time. With no choice, the player cushions, recovers defensively, or passes at a restart. A penalty or a selected shot that times out goes wide.
 
 ## Goal celebrations
 
@@ -61,9 +154,9 @@ Open **Play 11 v 11 → Player Studio**. Select Glasswater 07, 08 or 09, or Kiln
 
 ## Review the match
 
-From the main menu tap **Match review / 18 scenarios** to bypass the academy entirely. Pick any situation by name, or tap **Start all 18** for a fresh pass from situation 1. Use **II → All scenarios** to change drills. Flags and completion marks are on this device, separate from your player’s career. The alternate route below resumes from unfinished situations.
+From the main menu tap **Match review / 18 scenarios** to bypass the academy entirely. Pick any situation by name, or tap **Play all 18** for a fresh pass from situation 1. Use **II → All scenarios** to change drills. Flags and completion marks are on this device, separate from your player’s career. The alternate route below resumes from unfinished situations.
 
-Open **Play 11 v 11 → Review All**. The sequence starts at the first unmarked situation. **Retry** repeats the same setup, **Flag** marks a problem and advances, and **OK** marks the situation reviewed and advances. You can move on without waiting for the whistle. **II → Match centre → Review notes** reopens the list. Tap a row to revisit it. Marks persist on the device. A completed list can be replayed from the start.
+Open **Play 11 v 11 → Review All**. The sequence starts at the first unmarked situation. **Retry** repeats the same setup, **Flag** marks a problem and advances, and **Next** marks the situation reviewed and advances. You can move on without waiting for the whistle. **II → Match centre → Review notes** reopens the list. Tap a row to revisit it. Marks persist on the device. A completed list can be replayed from the start.
 
 | No. | Situation | Try |
 |---|---|---|
@@ -86,14 +179,28 @@ Open **Play 11 v 11 → Review All**. The sequence starts at the first unmarked 
 | 17 | Pick a runner | Choose Through, select No. 8 and hold to 100% before releasing. |
 | 18 | Advantage | Try shooting high left immediately. Replay and take a touch before the whistle. |
 
+### Scan before you receive
+
+In **Match review → Beat the press**, hold the left shoulder arrow. While held, the view sweeps from the near channel towards the flank. Reduced motion uses a fixed glance. Release to face play again. Try the opposite shoulder, then compare the pass target. In live 11v11 play you can also check while a teammate carries the ball. The simulation continues at playing speed. Hold the left stick through the check to keep your original running direction.
+
+- Mint identifies a visible passing option. **SHORT** means the runner is coming towards you. **RUNNING** means they are moving upfield. **SCREENED** warns of a visible opponent near the lane.
+- Red shows the nearest visible marker within 14 metres. **CLOSING** means the gap is shrinking. **TIGHT** means less than two metres.
+- When the Pass pad shows a number, a neutral tap passes to that runner’s last observed position with a short lead. Turn away and their unseen movement cannot update the pass. You have 1.5 simulated seconds of memory. A frozen decision still uses its pressure countdown. Aim manually to override the selection.
+- In **Explore demo**, scan for No. 8 and the defender. Decide whether to return the pass or push into space. The optional Last seen marker belongs to this drill.
+
+### Read the outcome
+
+In **Match review**, try Beat the press, Close down, Finishing and Penalty. Push toward the defender, tackle early, pass into traffic or overcharge a shot. Watch the ball and the players for the next second. The result caption explains the turnover or miss. Live parries stay playable. Reduced motion shortens the reaction. The next decision clock starts after the reaction.
+
 ### Dual-thumb controls
 
-Full 90 min, Key moments and all 18 scenarios use the same pad. The game waits at each decision. No time limit applies while choosing, aiming or charging.
+Full 90 min, Key moments and all 18 scenarios use the same pad. The pressure clock continues during selection, aim and charging. Guided drill decisions can be taken at your own pace.
 
 - **Run.** Use the left stick while play is live. Hold Sprint to accelerate and tap Call to ask for the ball. In the attacking 3D view, swipe the pitch to look or hold a shoulder arrow to glance.
-- **Receive.** Use the stick to choose an exit and tap Touch, or drag Touch directly. A longer drag selects Push. Drag beyond the cancel threshold to abandon it. Push starts a race for the ball. Feint sells the opposite lane. Shield protects the ball for one beat.
+- **Receive.** Use the stick to choose an exit and tap Touch, or drag Touch directly. A longer drag selects Push. Drag beyond the cancel threshold to abandon it. Push starts a race for the ball. Feint sells the opposite lane. Hold Shield to protect the ball for up to one second. Release early to exit. A neutral Touch tap settles the ball.
 - **Shoot.** Tap Shoot. Move the left stick and release it to lock the gold ring on the goal. Move each axis independently. A short diagonal aims inside the frame. Continue pulling to reach a corner. Red warns that the requested target is wide or above the bar. Choose Normal, Power, Finesse, Trivela, Chip or Low drive. Low drive limits the target height. Hold the large Shoot pad until the gauge reaches the desired percentage, then release. Selecting Shoot commits the action. Sliding off or pausing while charging releases at the current strength. The ring warns at 85%. Hold past 100% and the strike goes wide automatically. The starting 75% is a preview. A new hold charges from minimum to full in one second.
-- **Deliver.** Pass, Through, Low, Loft, Cutback and Clear use the same hold and release. Aim the stick towards a teammate or tap their number. The selected marker turns mint. Prev and Next include offscreen teammates. Through leads the receiver by 5.2 m. A tap selects the target without committing the kick.
+- **Pass.** Tap for a quick pass to the highlighted runner or, without one, the nearest eligible teammate. Hold to set power and aim with the stick or drag from Pass. Release to deliver, or drag beyond the cancel radius to abandon the pass. The pad shows the target number and power.
+- **Deliver.** Through, Low, Loft, Cutback and Clear use a target picker. Aim the stick towards a teammate or tap their number. The selected marker turns mint. Prev and Next include offscreen teammates. Through leads the receiver by 5.2 m. A tap selects the target without committing the kick.
 - **Aerial and defensive actions.** Header uses the same aim and charge gesture. Control cushions the ball. Jockey, Tackle, Screen and Recover start defensive actions. Steer during the challenge.
 
 **Check shooting.** In Finishing, compare 75% and 100% at the same corner. Repeat in Free kick and from a wide angle in Cross. Above 80%, open-play shot error increases. Pressure, movement, technique, range and player ratings also matter. The gold ring marks your request. Look for the support foot to stay planted while the striking leg swings through. After release the decision is final, including during the short wind-up. Aiming near both edges leaves less margin. Play again in standalone practice advances the attempt seed within this Match Centre session. Review All → Retry, Restart and saved replay keep their seed. Identical inputs there reproduce the same strike.
@@ -136,7 +243,7 @@ In Pause, tap **Timing** to cycle through Guided, Standard and Untimed. Standard
 
 - **Touch** on the right cushions the ball. Drag from the pad to choose an exit and release to commit. A longer drag pushes it farther. The gold ring shows your request, with a relative direction cue if the landing point is offscreen. Looking during a drag preserves the original direction. Drag well beyond the pad to cancel.
 - **L / Auto / R** chooses the receiving foot. Auto favours the near side. A late switch may leave too little time. Lift your thumb from the movement pad to let Receive Assist help you follow the touch.
-- **Pass** taps a return to the last observed position of No. 8 with a small lead. Look at him first. Drag from Pass to choose a ground direction and weight. Try waiting for him to move into space.
+- **Pass** taps a return to the last observed position of No. 8 with a small lead. Look at him first. Hold to set power. Use the stick or drag from Pass for a directional ball. Try waiting for him to move into space.
 - Tap **Behind** in the upper right during the receive window to see No. 7 from behind. Tap **1st person** to switch back.
 - Drag from **Shoot** in two dimensions. Up aims high, down aims low. Drag diagonally for a corner. Release over **Cancel shot** to abandon the gesture.
 - **Shot queued** confirms the request. A defender can still cut out the incoming pass. **Shot / In flight** confirms contact. A shot or pass can replace a queued touch.
@@ -145,18 +252,18 @@ In Pause, tap **Timing** to cycle through Guided, Standard and Untimed. Standard
 
 ## On Ball
 
-Try **Close → Touch → Shoot**, then retry with a different choice. [View the four controls](captures/OnBall.png).
+Try **Close → Touch → Shoot**, then retry with a different choice. [View the four controls](captures/Shared-OnBall.png).
 
-- Tap **Dribble** to carry upfield or drag from it for a short move relative to the current view.
-- Tap **Shield** to turn away from No. 4 and move the ball to the far side. A defender who gets to the ball first can still take it.
+- Use the left stick with **Touch** to carry, or drag Touch directly. A long drag pushes into space.
+- Hold **Shield** to turn away from No. 4 and move the ball to the far side. A defender who gets to the ball first can still take it.
 - Tap **Pass** to return to the last observed No. 8 or drag for a directional pass.
 - Tap or drag **Shoot** to finish after controlling the ball. **Watch shot** includes the setup touch.
 
-The drill ends after this move. Dribble and Shield each run for up to 36 ticks (0.6 seconds). Continuous steering, held shielding, further combinations and open-field target selection remain pending. Standard and Untimed still end at the first action.
+The drill ends after this move. A short carry lasts up to 36 ticks (0.6 seconds). Holding Shield can extend the protection attempt to one second. Continuous steering beyond the drill, further combinations and open-field target selection remain pending. Standard and Untimed still end at the first action.
 
 ## Visit Glasswater
 
-**After Hours** has 18 residents, including the football circle. Pick a person and make two choices to see the consequences. Friendship and rivalry can coexist. Ten adult characters have optional relationship paths. This profile saves locally and is separate from a career.
+Open **After Hours** for a separate adult preview. Follow tonight’s situation or move to the next evening. In **Academy Career**, try the Monday shirt invitation, then check Today in the evening. Pick a response and see who appears under **Story**. For a match-related introduction, score in a Saturday fixture and look for the North Stand. See [Glasswater](Glasswater.md) for triggers and later relationships.
 
 ## Sound
 
@@ -173,10 +280,10 @@ The drill ends after this move. Dribble and Shield each run for up to 36 ticks (
 
 In Guided, try a first-time strike at **2 / Choose**, then retry after **Touch** at **3 / On Ball**.
 
-1. Tap or slide on the small goal grid. The gold ring marks your target. Pick either upper corner to aim just below the bar.
+1. Tap **Shoot**. Aim with the left stick or tap or slide on the small goal grid. The gold ring marks your target. Pick either upper corner to aim just below the bar.
 2. Choose **Normal** for a straight finish, **Power** for a faster drive, **Finesse** for inside-foot bend or **Trivela** for outside-foot bend. Changing feet reverses the curve.
 3. Adjust **− / +** from 25% to 100% in five-point steps. The starting value is 75%. The Power technique and this strength setting are independent.
-4. Tap **Shoot** to use the selected target. Dragging from Shoot overrides that target. A tap with no selection aims at mid-height in the centre.
+4. Hold **Shoot** to charge and release to strike. Holding past 100% sends the shot wide. For guided practice you can also tap again to use the preset or drag directly to aim.
 5. Use **Watch shot** to compare the flight. Try Finesse and Trivela from the same wing at the same strength and aim.
 
 These are practice controls. They do not grant any career unlocks. Standard and Untimed retain the quicker Shoot gesture.

@@ -273,7 +273,7 @@
 .on-ball #ReceiveControls .action-pad.pressed { opacity: .65; }
 
 #ShotSight .net-line { position: absolute; background-color: rgba(255,255,255,.24); }
-#Finish { position: absolute; top: 176px; left: 3%; right: 3%; align-items: center; }
+.break-screen #Finish { position: absolute; top: 176px; left: 3%; right: 3%; align-items: center; }
 #Methods, #Strength { flex-direction: row; background-color: rgba(3,21,42,.94); border-radius: 21px; height: 42px; align-items: center; justify-content: space-around; }
 #Methods { width: 100%; }
 #Strength { position: absolute; top: -124px; width: 46%; }
@@ -391,3 +391,173 @@
 .academy .week-strip Label { width: 13%; height: 32px; border-radius: 5px; background-color: #10304b; -unity-text-align: middle-center; color: #9ccae5; -unity-font-style: bold; }
 .academy .week-strip Label.today { background-color: #00ebd9; color: #03152a; }
 .academy .city-job { margin: 5px 0; }
+
+/* Matchday colour and interaction language */
+.fixture .match-banner { background-color: #04152b; height: 54px; }
+.fixture .match-banner Button { border-radius: 23px; height: 42px; width: 42px; font-size: 12px; border-width: 1px; border-color: #45889b; }
+.fixture .match-banner .scoreline {
+    background-color: #103553; border-left-width: 5px; border-right-width: 5px;
+    border-left-color: #22ebde; border-right-color: #ff6758;
+    -unity-font-style: bold-and-italic; font-size: 21px; border-radius: 6px;
+    height: 36px; width: 63%;
+}
+.fixture .ticker { height: 32px; padding-bottom: 5px; font-size: 14px; letter-spacing: .5px; -unity-font-style: bold-and-italic; }
+.fixture .news { font-size: 14px; color: #e5ff46; -unity-font-style: bold-and-italic; height: 33px; }
+.fixture .review-bar { padding: 0 8px 7px; }
+.fixture .review-bar Button { height: 42px; border-radius: 4px; -unity-font-style: bold-and-italic; letter-spacing: 1px; }
+.fixture .review-bar #Next { background-color: #eaff33; }
+.fixture .quick-action { padding-top: 22px; background-color: rgba(3,24,48,.91); font-size: 11px; border-color: #a4d7e1; }
+.fixture #Shoot { background-color: #c54035; border-color: #ffd1af; }
+.fixture #Pass { background-color: #006a79; border-color: #74fff1; }
+.fixture .hero-action { padding-top: 33px; background-color: #e5ff36; color: #05203a; border-width: 3px; border-color: #fffddd; font-size: 18px; }
+.fixture .hero-action.held, .fixture .hero-action:active, .fixture .quick-action:active { scale: .93 .93; background-color: #03e7d3; }
+.fixture .knob { background-color: #dffff7; border-color: #14ddce; border-width: 3px; }
+.fixture .stick { background-color: rgba(4,25,49,.58); border-color: #96ece6; }
+.fixture .option, .fixture .chip {
+    border-radius: 5px; border-width: 0; border-bottom-width: 3px; border-bottom-color: #33e9df;
+    -unity-font-style: bold-and-italic; background-color: rgba(5,25,48,.89);
+}
+.fixture .chip.equipped { background-color: #e6ff36; color: #042038; border-bottom-color: white; }
+.fixture .charge { border-color: #e6ff36; background-color: #092845; }
+.fixture .challenge-hub .mast, .fixture .sheet .mast { color: #efff36; font-size: 29px; -unity-font-style: bold-and-italic; }
+.fixture .challenge-hub Button, .fixture .sheet Button { border-radius: 5px; -unity-font-style: bold-and-italic; }
+.fixture .challenge-hub .primary, .fixture .sheet .primary { font-size: 19px; }
+.fixture .challenge-grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.fixture .challenge-grid Button.challenge {
+    width: 48.5%; height: 112px; border-radius: 8px; background-color: #103a4a;
+    border-left-width: 3px; border-left-color: #13e7cd; overflow: hidden;
+    flex-direction: column; justify-content: flex-end; align-items: stretch;
+}
+.fixture .challenge-grid Button.flagged { border-left-color: #ff7953; background-color: #4c3144; }
+.fixture .challenge .challenge-index { color: #45efe0; font-size: 11px; height: 18px; background-color: #092842; }
+.fixture .challenge .challenge-title { background-color: #092842; font-size: 14px; height: 26px; -unity-font-style: bold-and-italic; }
+.fixture .challenge-grid Button:active { scale: .97 .97; background-color: #176d77; }
+.fixture .sheet { border-top-width: 3px; border-top-color: #22eece; background-color: #061d34; }
+.fixture .sheet .role { color: #46f6e4; font-size: 17px; }
+
+/* Career navigation stays reachable below the scroll viewport. */
+.academy Button { border-radius: 5px; -unity-font-style: bold-and-italic; }
+.academy Button.academy-exit { min-height: 36px; margin: 0; padding: 0 16px; -unity-text-align: middle-left; background-color: #03152a; font-size: 12px; color: #81dfef; }
+.academy .career-dock { flex-direction: row; flex-shrink: 0; height: 58px; background-color: #08243f; }
+.academy .career-dock Button { font-size: 12px; width: 20%; padding: 0; margin: 0; border-radius: 0; background-color: transparent; color: #a7c7d8; }
+.academy .career-dock Button.current { border-top-width: 4px; border-top-color: #ebff38; color: #ebff38; background-color: #113550; }
+.academy .career-banner { height: 144px; flex-shrink: 0; overflow: hidden; border-radius: 8px; justify-content: flex-end; align-items: flex-start; }
+.academy .career-banner .career-badge { background-color: #eaff32; color: #051e32; font-size: 12px; padding: 4px 10px; -unity-font-style: bold-and-italic; }
+.academy .career-banner .career-headline { margin: 0; width: 100%; font-size: 24px; color: white; background-color: rgba(3,20,41,.92); padding: 5px 10px; }
+.academy .meter-row { flex-direction: row; justify-content: space-between; margin: 8px 0; }
+.academy .meter { width: 31%; }
+.academy .meter Label { font-size: 11px; color: #c8e6ef; -unity-font-style: bold; }
+.academy .track { height: 6px; background-color: #17405a; border-radius: 4px; margin-top: 4px; }
+.academy .track VisualElement { height: 6px; border-radius: 4px; }
+.academy .energy { background-color: #adff42; }
+.academy .fatigue { background-color: #ff7954; }
+.academy .sharpness { background-color: #19e9db; }
+.academy .next-fixture { margin-top: 9px; font-size: 13px; color: #fff; padding: 10px; background-color: #10415c; border-left-width: 4px; border-left-color: #18e7dd; }
+.academy .story-choice, .academy .offer-choice { -unity-text-align: middle-left; border-left-width: 4px; border-left-color: #f9cb52; padding-left: 16px; }
+.academy .offer-choice { min-height: 63px; font-size: 18px; border-left-color: #21dfdb; }
+.academy .training-choice { -unity-text-align: middle-left; padding-left: 15px; }
+.academy Button:active { background-color: #16edd9; color: #03152a; }
+
+.club-crest { width: 50px; height: 50px; flex-shrink: 0; align-self: center; }
+.fixture-pair { flex-direction: row; justify-content: space-around; align-items: center; padding: 10px 4px;
+    background-color: #093452; border-radius: 6px; margin-top: 8px; border-top-width: 2px; border-top-color: #12cbd1; }
+.pair-club { width: 40%; align-items: center; }
+.fixture-pair .pair-name { margin-top: 4px; color: white; font-size: 13px; white-space: normal; -unity-text-align: middle-center; -unity-font-style: bold; }
+.fixture-pair .pair-mid { color: #e6ff3d; font-size: 18px; -unity-text-align: middle-center; -unity-font-style: bold-and-italic; }
+.academy Button.offer-choice { padding-left: 70px; }
+.academy .offer-choice .club-crest { position: absolute; left: 10px; top: 7px; width: 45px; height: 45px; }
+.academy .region-grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.academy .region-grid Button { width: 48.5%; height: 82px; padding: 0 0 20px; font-size: 15px; border-bottom-width: 3px; border-bottom-color: #11d6c5; }
+.academy .region-grid .region-count { position: absolute; bottom: 10px; font-size: 12px; color: #64efea; align-self: center; }
+
+.academy Button.turning-point {
+    background-color: #473045; color: #ffe390; border-left-width: 5px;
+    border-left-color: #ffb742; -unity-text-align: middle-left; padding-left: 14px;
+}
+.academy Button.turning-point:active { background-color: #704448; }
+
+.academy .growth-tabs { flex-direction: row; justify-content: space-between; margin-top: 8px; }
+.academy .growth-tabs Button { width: 32%; font-size: 13px; padding: 0; }
+.academy Button.stat-row { -unity-text-align: middle-left; padding-left: 18px; border-left-width: 4px; border-left-color: #13e3ce; min-height: 48px; }
+.academy Button.stat-row:disabled { opacity: 0.9; color: #b8d0df; border-left-color: #476679; }
+
+/* Receiving and on-ball phases share the match thumb zones. */
+#ReceiveStick { position: absolute; left: 12px; bottom: 14px; width: 112px; height: 112px; border-radius: 56px; background-color: rgba(4,25,49,.58); border-color: #96ece6; border-width: 2px; justify-content: center; align-items: center; }
+#ReceiveKnob { width: 36px; height: 36px; border-radius: 18px; background-color: #dcf6f1; }
+.receiving #Steer, .receiving #FirstTime { display: none; }
+.receiving #ReceiveControls #FirstPass, .receiving #ReceiveControls #FirstShoot,
+.receiving #ReceiveControls #Shield { width: 64px; height: 64px; border-radius: 32px; bottom: 118px; left: auto; font-size: 12px; color: white; background-color: rgba(4,22,43,.92); }
+.receiving #ReceiveControls #FirstPass { right: 80px; }
+.receiving #ReceiveControls #FirstShoot { right: 10px; }
+.receiving #ReceiveControls #Shield { right: 119px; bottom: 27px; }
+.receiving #ReceiveControls #TouchPad, .receiving #ReceiveControls #Dribble { width: 100px; height: 100px; border-radius: 50px; right: 12px; bottom: 12px; font-size: 16px; }
+.receiving #Feet { left: 10px; right: auto; bottom: 138px; }
+.receiving #TapOptions { bottom: 218px; }
+.receiving #Methods Button { width: 16%; font-size: 10px; }
+
+.receiving #ReceiveControls #FirstShoot { background-color: #c54035; border-color: #ffd1af; }
+.receiving #ReceiveControls #FirstPass { background-color: #006a79; border-color: #74fff1; }
+.receiving #ReceiveControls #TouchPad, .receiving #ReceiveControls #Dribble { background-color: #e5ff36; color: #05203a; }
+.receiving #ReceiveControls #TouchThumb { background-color: #05203a; }
+.receiving #ReceiveControls.shot-ready #TouchPad, .receiving #ReceiveControls.shot-ready #Dribble,
+.receiving #ReceiveControls.shot-ready #Shield, .receiving #ReceiveControls.shot-ready #FirstPass { display: none; }
+.receiving #ReceiveControls.shot-ready #FirstShoot { right: 12px; bottom: 9px; width: 110px; height: 110px; border-radius: 55px; font-size: 18px; background-color: #05203a; border-color: #ffca43; border-width: 3px; }
+
+#Eye .scan-tag { position: absolute; width: 108px; height: 26px; font-size: 11px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; border-radius: 6px; border-bottom-width: 3px; }
+#Eye #ScanRunner { background-color: #052639; color: #57fbe0; border-bottom-color: #13dfcc; }
+#Eye #ScanPressure { background-color: #481623; color: #fff1ce; border-bottom-color: #ff6642; }
+
+.duel-ball {
+    position: absolute;
+    display: none;
+    border-radius: 32px;
+    border-width: 2px;
+    border-color: #f4ff52;
+    background-color: rgba(16, 44, 62, 0.12);
+}
+
+.fixture .dribble-tab {
+    position: absolute;
+    bottom: 188px;
+    width: 70px;
+    height: 32px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: #47ecdb;
+    background-color: #082638;
+    color: white;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    font-size: 11px;
+}
+.fixture .dribble-tab.selected {
+    background-color: #e5ff36;
+    border-color: #fffddd;
+    color: #062334;
+}
+
+.academy .kit-row {
+    flex-direction: row;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+.academy .kit-row > Label {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-left: 2px;
+    margin-right: 2px;
+    height: 44px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #33616f;
+    color: #8ec2cc;
+    background-color: #0a2638;
+}
+.academy .kit-row > Label.kit-filled {
+    background-color: #e5ff36;
+    color: #072338;
+}

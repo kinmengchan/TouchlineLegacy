@@ -134,6 +134,9 @@ public class EyeTests
             Assert.Greater(Camera.main.transform.position.y,2f);
             Capture("Behind");
             Capture("GuidedChoice");
+            Tap("FirstShoot");
+            for(int i=0;i<4;i++) yield return null;
+            Assert.AreEqual(DisplayStyle.Flex,root.Q("ShotSight").resolvedStyle.display);
             Submit("MethodFinesse");
             Submit("MorePower");
             Submit("MorePower");
@@ -191,6 +194,26 @@ public class EyeTests
                 up.target=action;
                 action.SendEvent(up);
             }
+            // Charge using the same second hold and left stick as the full match.
+            host.PlaybackTick(true);
+            for(int i=0;i<480;i++) host.PlaybackTick(false);
+            yield return null; yield return null;
+            Tap("FirstShoot");
+            yield return null; yield return null;
+            Tap("ReceiveStick",-30,-34);
+            var strike=root.Q("FirstShoot");
+            var pos=strike.worldBound.center;
+            using(var press=PointerDownEvent.GetPooled(new Event {type=EventType.MouseDown,button=0,mousePosition=pos}))
+            { press.target=strike; strike.SendEvent(press); }
+            for(int i=0;i<45;i++) host.PlaybackTick(false);
+            Assert.AreEqual("75%",root.Q<Label>("FirstShoot").text);
+            for(int i=0;i<3;i++) yield return null;
+            Capture("DrillCharge");
+            using(var lift=PointerUpEvent.GetPooled(new Event {type=EventType.MouseUp,button=0,mousePosition=pos}))
+            { lift.target=strike; strike.SendEvent(lift); }
+            for(int i=0;i<300 && !Camera.main.orthographic;i++) host.PlaybackTick(false);
+            StringAssert.Contains("High Left",root.Q<Label>(className:"brief-body").text);
+            Submit("Ready");
             foreach(var follow in new[]{"Dribble","Shield","FirstShoot","FirstPass",null})
             {
                 string id=follow==null ? "FirstPass" : "TouchPad";
@@ -215,6 +238,8 @@ public class EyeTests
                     if (follow=="Dribble") Capture("OnBall");
                     if (follow=="FirstShoot")
                     {
+                        Tap("FirstShoot");
+                        for(int i=0;i<4;i++) yield return null;
                         Tap("ShotSight",-88,-26);
                         Submit("MethodTrivela");
                         Submit("LessPower");

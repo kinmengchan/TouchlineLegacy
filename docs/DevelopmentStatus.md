@@ -1,3 +1,716 @@
+# Career techniques · 28 December 2026
+
+Local feature/career-techniques includes earlier uncommitted work. [Playtest](Playtest.md#build-a-career-kit) · [Decision](Decisions.md#career-technique-progression) · [Locker](captures/CareerTechniques.png)
+
+Changed Assets/_Project/Simulation/Career/{AcademyWeek,CareerTechniques}.cs, Simulation/MatchEngine/{FullMatch,MatchFootwork,MatchTechniques}.cs and the two new technique script metadata files, Presentation/UI/{AcademyHub,MatchScreen,MatchPad}.cs, Tests/{EditMode/AcademyTests,PlayMode/SceneFlowTests}.cs and Presentation/UI/Foundation.uss under Assets/_Project. Updated docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Booked trial replay seed 872104 at calendar slot 1 with ratings 64. The first probe showed that measuring only forward progress rejected lateral exits. The tests now check real trial outcomes using the exit direction. The new versioned book keeps historical story rewards separate. New career fixtures enforce equipped specialists. Existing in-progress fixture snapshots keep prior controls for that match.
+
+All 249 EditMode tests and seven regular PlayMode tests passed, including pause and resume across scenes and the mirrored mastery challenge. Five explicit tests were excluded from regular PlayMode. Headless, specification, catalogue and Python regression checks passed. The four comparable sweeps were byte-identical to the previous build.
+
+The six techniques are Body feint, Step-over, Directional cut, Stop and go, Curled finish and Chip. The cut and stop-and-go training routes are provisional. Event and mentor shortcuts, other technique categories, accessible coach trials and family clips remain outside this pass. Physical Android hardware and iOS were not verified.
+
+Unity compilation and validation passed. One Editor Capture run missed the Asia title. A subsequent automated pass had visibly distorted text across menu and match captures. With the emulator closed, both Capture and MatchCapture passed again and the inspected text was readable. The exact cause remains unconfirmed. Check images in addition to the bright-pixel test.
+
+CareerTechniques ARM64 passed SHA-256 and v2 signature verification. On a temporary API 35 emulator in airplane mode the [Asia list](captures/KitAsia.png), locker and [booking preview](captures/KitBook.png) rendered correctly. A Malaysian career reached the [first Shield and pivot attempt](captures/KitAttempt.png). The sampled Unity and AndroidRuntime error log was empty.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/CareerKitRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/CareerKit-$mode.log
+tail -1 Logs/CareerKit-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/CareerKit-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/CareerKit-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/CareerKitHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/CareerKitHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/CareerKitHold-attack.log
+
+for s in shot-sweep defence-sweep winger-sweep attack; do cmp Logs/Skills-$s.log Logs/CareerKit-$s.log; done
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-CareerTechniques-arm64.apk && cmp Touchline.apk Touchline-Legacy-CareerTechniques-arm64.apk && shasum -a 256 Touchline-Legacy-CareerTechniques-arm64.apk | tee Touchline-Legacy-CareerTechniques-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-CareerTechniques-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+# Dribble training preset · 27 December 2026
+
+Local feature/dribble-techniques retains earlier uncommitted work. [Playtest](Playtest.md#try-the-dribble-preset) · [Decision](Decisions.md#dribble-training-preset)
+
+Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchFootwork}.cs, Assets/_Project/Presentation/UI/{MatchMotion,MatchPad,MatchScreen}.cs, Assets/_Project/Presentation/UI/Foundation.uss, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Seed 872101 in Beat the press · [Selection](captures/TechniqueSelector.png) · [Body feint](captures/TechniqueBodyFeint.png) · [Cut](captures/TechniqueCut.png) · [Stepover](captures/TechniqueStepover.png) · [Stop and go](captures/TechniqueStopGo.png). Practice-only preset. Career training, equipment and dedicated accessible select-then-tap mode are still open. These are procedural poses and may clip or look similar from behind. Review execution timing and thumb reach on a phone.
+
+The first build found a duplicate local name for exit depth, corrected before running the final suites. Compilation, validation, 237 EditMode tests, six regular PlayMode tests and separate MatchCapture passed. Five explicit tests were skipped in regular PlayMode. Captures used pointer events for cancellation, base tap and the three gestures. Tests check mirrored cuts, rating-dependent setup and touch distance, mid-move restoration and commitment guards. Reference, specification, catalogue and headless checks passed. The four comparable sweeps matched the previous build byte for byte.
+
+FootSkills ARM64 passed SHA-256 and APK v2 verification. A temporary API 35 emulator in airplane mode reached Beat the press. An upward swipe from Feint [highlighted Step Over](captures/SkillsTab.png). The next sampled frame showed [another decision in possession](captures/SkillsExit.png). The capture missed the intervening animation on Android. Physical Android and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/SkillsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Skills-$mode.log
+tail -1 Logs/Skills-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Skills-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Skills-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/SkillsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/SkillsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/SkillsHold-attack.log
+
+for s in shot-sweep defence-sweep winger-sweep attack; do cmp Logs/Reads-$s.log Logs/Skills-$s.log; done
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FootSkills-arm64.apk && cmp Touchline.apk Touchline-Legacy-FootSkills-arm64.apk && shasum -a 256 Touchline-Legacy-FootSkills-arm64.apk | tee Touchline-Legacy-FootSkills-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FootSkills-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+# Reading a body feint · 27 December 2026
+
+Local feature/duel-reads retains earlier uncommitted work. [Playtest](Playtest.md#read-the-fullback) · [Decision](Decisions.md#reading-a-body-feint)
+
+Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchFootwork}.cs, Assets/_Project/Presentation/UI/{MatchMotion,MatchScreen}.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Seed 872101 in Beat the press · [Shift](captures/ReadShift.png) · [Hold](captures/ReadHold.png) · [Step](captures/ReadStep.png). The third sample puts a defender directly ahead. Some body overlap is visible. The HUD names the reaction during the existing 40-tick control window. Check whether this is legible on a phone. Skill gating and the technique modifier are separate work.
+
+The first compile found a duplicate local name in the pose loop. A stationary-cover fixture initially inherited movement. Renamed the local, set the stationary input explicitly and added a moving-cover case. The final Unity run passed compilation, validation, 232 EditMode tests, six regular PlayMode tests and the separate MatchCapture. Five explicit tests were skipped in regular PlayMode. Tests include mirrored reads, delayed commitment, changing a hidden exit without changing the reaction, early dispossession, and save restoration mid-feint. A prior-version save was not exercised. Reference, spec, catalogue and headless checks passed. The four comparable sweeps matched the preceding build byte for byte.
+
+DuelReads ARM64 passed SHA-256 and v2 signature verification. In airplane mode on a temporary API 35 emulator, Play 11 v 11 → Beat the press → neutral Feint displayed [BITES](captures/ReadsAndroid.png) and returned to [the next decision](captures/ReadsNext.png) in possession. The sampled Unity and AndroidRuntime error log was empty. Physical Android devices and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/ReadsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Reads-$mode.log
+tail -1 Logs/Reads-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Reads-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Reads-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/ReadsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/ReadsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/ReadsHold-attack.log
+
+for s in shot-sweep defence-sweep winger-sweep attack; do cmp Logs/Vision-$s.log Logs/Reads-$s.log; done
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-DuelReads-arm64.apk && cmp Touchline.apk Touchline-Legacy-DuelReads-arm64.apk && shasum -a 256 Touchline-Legacy-DuelReads-arm64.apk | tee Touchline-Legacy-DuelReads-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-DuelReads-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+# Close duel visibility · 27 December 2026
+
+Local feature/duel-camera retains previous uncommitted changes. [Playtest](Playtest.md#read-the-ball-in-a-duel) · [Decision](Decisions.md#close-duel-visibility)
+
+Changed Assets/_Project/Presentation/UI/{EyeView,MatchMotion,MatchScreen,FoundationScreen}.cs, Assets/_Project/Presentation/UI/Foundation.uss, Assets/_Project/Tests/PlayMode/FixtureTests.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and the linked captures. The two screen wrappers only extend the Editor test hook. Simulation, tuning data and saves remain unchanged.
+
+Seed 872101 · [Before](captures/ShoulderDuel.png) · [Pressure](captures/Vision-ShoulderDuel.png) · [Clear](captures/Vision-DuelClear.png) · [Shield](captures/Vision-DuelShield.png)
+
+The first capture failed because the carrier triggered a ring in open space. A narrower sightline check for the carrier removed it. Moving sideways as the camera lifts reveals more of the ball. The projection check is approximate and the ball can still be partially obscured. Boot height correction is vertical and bounded. Sliding during turns and crowding remain for phone review.
+
+Headless suites passed and the four comparable simulation logs matched the previous build byte for byte. Python reference, specification and catalogue checks passed.
+
+Unity compilation and validation passed. All 224 EditMode and six regular PlayMode tests passed. Five explicit tests were excluded from the regular run. MatchCapture passed separately, including projected ring alignment, clearing, reduced-motion stability, boot clearance in the staged contact, defender stance and simulation state preservation.
+
+DuelVision ARM64 passed SHA-256 and APK v2 signature verification. A temporary API 35 emulator in airplane mode reached [Beat the press](captures/VisionDrill.png). The ring can appear around a visible ball between the boots. The sampled Unity and AndroidRuntime error log was empty. This checks offline entry, not touch feel. Physical devices and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/VisionRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Vision-$mode.log
+tail -1 Logs/Vision-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Vision-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Vision-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/VisionHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/VisionHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/VisionHold-attack.log
+
+for s in shot-sweep defence-sweep winger-sweep attack; do cmp Logs/Turns-$s.log Logs/Vision-$s.log; done
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-DuelVision-arm64.apk && cmp Touchline.apk Touchline-Legacy-DuelVision-arm64.apk && shasum -a 256 Touchline-Legacy-DuelVision-arm64.apk | tee Touchline-Legacy-DuelVision-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-DuelVision-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+# Turning and shoulder contact · 27 December 2026
+
+Branch `feature/contact-turns` retains earlier uncommitted work. [Decision](Decisions.md#turning-and-shoulder-contact) · [Playtest](Playtest.md#cut-back-under-pressure)
+
+Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchFootwork}.cs, Assets/_Project/Presentation/UI/MatchMotion.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and the linked captures.
+
+Seed 872101 · [Shoulder contact](captures/ShoulderDuel.png) · [Turn](captures/CarryTurn.png). These Editor samples stage incoming velocities and positions in Beat the press. A nearby marker can still obscure the ball. Check crowded situations and sideline behaviour on hardware. The response applies to opponents during manual close control. It does not simulate collisions for the entire team or guarantee separation in crowds. The GDD sets the intent for turning and shielding. Rotation limits and distances are prototype assumptions.
+
+Unity compilation, 224 EditMode tests, six regular PlayMode tests, separate MatchCapture and validation passed. Five explicit tests were skipped by the regular PlayMode run. Both mirrored tests preserved 76 mm/tick forward travel and stopped lateral closing. Restore remained deterministic. Headless runs passed. Shot, defence, winger and aggressive attack sweep logs matched the prior DuelStep runs byte for byte.
+
+ContactTurns ARM64 passed checksum and v2 signature verification. A temporary Android API 35 emulator in airplane mode reached [Beat the press](captures/TurnsDrill.png). Android's Digital Wellbeing service briefly stopped responding. The sampled Unity and AndroidRuntime error logs were empty. Verified entry and controls only. Physical Android, multi-touch feel and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/TurnsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Turns-$mode.log
+tail -1 Logs/Turns-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Turns-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Turns-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/TurnsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/TurnsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/TurnsHold-attack.log
+
+for s in shot-sweep defence-sweep winger-sweep attack; do cmp Logs/Turns-$s.log Logs/DuelStep-$s.log; done
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ContactTurns-arm64.apk && cmp Touchline.apk Touchline-Legacy-ContactTurns-arm64.apk && shasum -a 256 Touchline-Legacy-ContactTurns-arm64.apk | tee Touchline-Legacy-ContactTurns-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ContactTurns-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+# Movement and close control · 27 December 2026
+
+Local branch `feature/duel-movement` includes earlier uncommitted changes. [Playtest](Playtest.md#turn-away-from-pressure) · [Decision](Decisions.md#footwork-and-manual-possession)
+
+Changed under Assets/_Project, Simulation/MatchEngine/{FullMatch,MatchControl,MatchFootwork}.cs and MatchFootwork.cs.meta, Presentation/UI/{EyeView,MatchMotion,MatchPad,MatchScreen}.cs and Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs. Updated docs/{Decisions,Playtest,DevelopmentStatus,Touchline-v1/Backlog}.md and added the linked captures.
+
+Seed 872101 · [Shield](captures/DuelShield.png) · [Carry](captures/DuelCarry.png) · [Tackle](captures/DuelTackle.png)
+
+Stride phase advances with movement. The tackle locks a leg at commitment and a successful poke shows a stumble. Touch weight affects ball reach and push distance. Facing the marker exposes the ball during a shield. Initial captures revealed a CALL prompt while carrying. Only a teammate in possession can now trigger that prompt.
+
+Passed reference, specifications, catalogue, headless runs and baseline shot comparison. Unity compilation, validation, 221 EditMode tests, six regular PlayMode tests and MatchCapture passed. Five explicit tests were excluded from regular PlayMode. DuelControl ARM64 passed SHA-256 and APK v2 verification and launched offline on a temporary API 35 emulator. [Close down](captures/DuelPress.png) displayed the four defensive actions. No Unity or AndroidRuntime errors appeared in the sampled log. This verifies entry only.
+
+The close-control point is used for challenges and 3D placement. The simulation still launches passes and shots from the possession anchor. These are procedural poses and do not resolve all body intersections. The tests check controlled samples, including save and restore, and cannot judge how continuous movement feels on hardware. Check on a phone before closing VERIFY. No physical Android device or iOS test.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/DuelStepRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/DuelStep-$mode.log
+tail -1 Logs/DuelStep-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/DuelStep-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/DuelStep-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/DuelHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/DuelHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/DuelHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-DuelControl-arm64.apk && cmp Touchline.apk Touchline-Legacy-DuelControl-arm64.apk && shasum -a 256 Touchline-Legacy-DuelControl-arm64.apk | tee Touchline-Legacy-DuelControl-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-DuelControl-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+# Keeper reactions and blocks · 27 December 2026
+
+Local feature/keeper-reactions retains earlier uncommitted work. [Playtest](Playtest.md#follow-a-save-or-block) · [Decision](Decisions.md#keeper-movement-and-defensive-contact).
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/{EyeView,MatchMotion,MatchScreen}.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, Assets/_Project/Tests/PlayMode/FixtureTests.cs, tests/Headless/Program.cs, docs/Decisions.md, docs/Playtest.md, docs/Touchline-v1/Backlog.md, this file and the five listed Editor captures and docs/captures/Keeper-Android.png.
+
+[Glove contact](captures/Keeper-GloveContact.png) · [Landing](captures/Keeper-KeeperLanding.png) · [Catch](captures/Keeper-AfterSaved.png) · [Outfield block](captures/Keeper-ShotBlock.png) · [Recovery](captures/Keeper-BlockRace.png)
+
+The final KeeperRebounds ARM64 development build passed checksum and signature verification. On the temporary read-only API 35 emulator with airplane mode enabled, Play 11 v 11 → Rebound reached the [second-chance decision](captures/Keeper-Android.png). The sampled log contained no Unity or AndroidRuntime error entries.
+
+Compilation and validation passed. All 218 EditMode tests and six regular PlayMode tests passed. Five explicit tests were excluded from the regular run. MatchCapture passed separately. A defender collecting a deflected user shot now stays visible before the game returns overhead. The capture verifies that the simulation tick holds during this reaction.
+
+Two groups of 20 fully simulated matches, alternating home and away. Rebounds include keeper parries and outfield deflections. Count the next controlled contact with no restart. These are game tuning observations.
+
+| Measure | 872101–872120 | 910201–910220 |
+|---|---:|---:|
+| Caught | 24 | 27 |
+| Parried | 22 | 19 |
+| Hard blocks deflected | 89 | 83 |
+| Recovered by attacking side | 71 | 67 |
+| Recovered by defending side | 40 | 35 |
+| Shots per match | 20.60 | 18.15 |
+| Goals per match | 2.45 | 2.05 |
+
+Review attacking recovery frequency and keeper contact on a phone. The separate aggressive shooting script averaged 33.25 and 33.75 shots per match, with 4.10 and 3.90 goals. Pressure and rebound balance remain open. Android hardware and iOS remain unverified. Older mid-rebound saves lack contact pose history.
+
+Seed 872101. The Editor fixture stages a 480 mm per tick shot to test keeper and outfield contact. The first captures showed the shooter's head in front of the contact. The updated camera lifts only after release and retains the original angle with reduced motion. The review harness adds a bottom review bar.
+
+Headless fixture summaries matched byte for byte on repeat for both seed groups in all three modes. Existing isolated shot results were unchanged. Automated checks cover mirrored parries, contact before extension, strong and soft blocks, save restoration, restart rules and a second finish after a live parry.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/LiveRaceRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/LiveRace-$mode.log
+tail -1 Logs/LiveRace-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/LiveRace-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/LiveRace-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/LiveRaceHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/LiveRaceHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/LiveRaceHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-KeeperRebounds-arm64.apk && cmp Touchline.apk Touchline-Legacy-KeeperRebounds-arm64.apk && shasum -a 256 Touchline-Legacy-KeeperRebounds-arm64.apk | tee Touchline-Legacy-KeeperRebounds-arm64.apk.sha256
+```
+
+From the root, verify this build and use the read-only API 35 emulator setup below.
+
+```sh
+(
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-KeeperRebounds-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+)
+device install Builds/Android/Touchline-Legacy-KeeperRebounds-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Select Play 11 v 11 and Rebound
+device exec-out screencap -p > Logs/KRChance.png
+device logcat -d -s Unity:E AndroidRuntime:E
+device emu kill
+```
+
+# Finishing decisions · 27 December 2026
+
+Local feature/finishing-decisions retains prior uncommitted work. [Playtest](Playtest.md#finish-or-square-the-ball) · [Decision](Decisions.md#finishing-in-traffic).
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, tests/Headless/Program.cs, docs/Decisions.md, docs/Playtest.md, docs/Touchline-v1/Backlog.md, docs/captures/FinishDecisionMatch.png and this file. Manual shooting, practice scenarios and the GDD are unchanged.
+
+Seeds 872101–872120 and a second group 910201–910220 were run with three policies. All averages are per match across both sides. The attacking winger script shoots from central positions and lofts every wide chance in its attacking zone. Its previous shot averages were 36.15 and 36.00.
+
+| Policy | Shots | Goals | Second group shots | Second group goals |
+|---|---:|---:|---:|---:|
+| Simulated | 19.80 | 1.80 | 19.45 | 2.25 |
+| Pass first | 17.75 | 1.85 | 17.70 | 1.40 |
+| Aggressive | 31.35 | 3.35 | 30.70 | 3.10 |
+
+The original aggressive group produced 128 AI headers, down from 292. There were 398 square passes from finishing decisions. Check whether attacks recycle too often and whether the 1.5 m threshold misses plausible headers. Simulated teams retained 313 of 472 and 278 of 418 wide cutbacks. Physical Android and iOS still need review.
+
+Unity compilation and validation passed. Six regular PlayMode tests passed, with five explicit cases excluded. MatchCapture ran separately and passed. The older Finishing APK was preserved after the no-overwrite copy stopped. The new FinishingDecisions APK matched the build output and passed checksum and signature verification. The API 35 read-only emulator entered [Full Match offline](captures/FinishDecisionMatch.png) with no Unity or AndroidRuntime errors in the sampled log. The Android check confirms launch and match entry. AI choices were verified in the headless and Unity tests.
+
+An early tuning attempt failed the shot-volume regression. Requiring positive forward movement excluded viable sideways finishes. Removing that condition and checking actual cover, room and angle restored shot volume without changing existing expectations. All 210 EditMode tests passed, including clear and covered approaches in both directions, a low contact, an offside option and a restored fixture. Decision logging reproduced the same match summaries byte for byte.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/FinishingRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Finishing-$mode.log
+tail -1 Logs/Finishing-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Finishing-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Finishing-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/FinishHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/FinishHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/FinishHold-attack.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack --trace-finishes > Logs/FinTrace.log 2> Logs/FinTrace-details.log
+cmp Logs/FinTrace.log Logs/Finishing-attack.log
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Android
+(cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FinishingDecisions-arm64.apk && cmp Touchline.apk Touchline-Legacy-FinishingDecisions-arm64.apk && shasum -a 256 Touchline-Legacy-FinishingDecisions-arm64.apk | tee Touchline-Legacy-FinishingDecisions-arm64.apk.sha256)
+(
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FinishingDecisions-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+)
+```
+
+After the read-only emulator setup below, with airplane mode enabled, use
+
+```sh
+device install Builds/Android/Touchline-Legacy-FinishingDecisions-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Open Play 11 v 11 and Full Match
+device exec-out screencap -p > Logs/FinishDecisionMatch.png
+device logcat -d -s Unity:E AndroidRuntime:E
+device emu kill
+```
+
+# Box coverage · 27 December 2026
+
+Local feature/box-coverage retains earlier uncommitted work. [Decision](Decisions.md#defending-central-space-during-delivery) · [Playtest](Playtest.md#beat-the-box-defence).
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, tests/Headless/Program.cs, docs/Decisions.md, docs/Playtest.md, docs/Touchline-v1/Backlog.md, docs/captures/BoxLive.png and this file.
+
+The development APK passed checksum and APK v2 signature checks. [Live 11 v 11](captures/BoxLive.png) was captured on a temporary API 35 emulator in airplane mode. The sampled log had no Unity or AndroidRuntime errors. The emulator check covers launch and match entry only. All three original sweep logs matched their repeat runs byte for byte. No change to the GDD, save format, practice drills or manual shot controls.
+
+The first 20 matches use seeds 872101–872120. The separate holdout uses 910201–910220. Each alternates home and away. Retention counts a teammate gaining control of a wide open-play cutback. Shot and goal means include both teams. The attack script shoots at every central opportunity in its attacking zone and lofts every wide ball there.
+
+| Metric | Earlier build | Box coverage | Holdout |
+|---|---:|---:|---:|
+| AI cutbacks retained | 439/452 | 272/412 | 263/404 |
+| AI shots per match | 32.25 | 21.70 | 24.05 |
+| AI goals per match | 2.30 | 2.60 | 1.75 |
+| AI direct tackle wins | 25.65 | 13.55 | 12.70 |
+| Aggressive script shots per match | 45.10 | 36.15 | 36.00 |
+| Aggressive script goals per match | 5.35 | 4.10 | 3.65 |
+
+Watch for fewer direct tackles as interceptions increase. The aggressive script still yields many shots while the pass-first script averages 18.10 shots and 0.90 goals in the original group. Human pacing, physical Android and iOS remain unverified. The thresholds in the sweep are regression checks, not calibrated real-world rates.
+
+Unity compiled and validated, 203 EditMode tests and six regular PlayMode tests passed. Five explicit tests were excluded from the regular run. MatchCapture passed separately. The new tests use seed 872101 for mirrored contacts, saved flight, an absent recovering marker, loft exclusion and delayed reaction.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/BoxCoverageRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/BoxCoverage-$mode.log
+tail -1 Logs/BoxCoverage-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/BoxCoverage-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/BoxCoverage-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/BoxHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/BoxHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/BoxHold-attack.log
+
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Android
+(
+cd Builds/Android
+apk=Touchline-Legacy-BoxCoverage-arm64.apk
+cp -n Touchline.apk "$apk" && cmp Touchline.apk "$apk" && shasum -a 256 "$apk" > "$apk.sha256"
+)
+(
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-BoxCoverage-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+)
+```
+
+Use the read-only emulator setup in Winger involvement below with this build. After enabling airplane mode, launch the app and open Full Match.
+
+```sh
+device install Builds/Android/Touchline-Legacy-BoxCoverage-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device exec-out screencap -p > Logs/BoxLive.png
+device logcat -d -s Unity:E AndroidRuntime:E
+device emu kill
+```
+
+# Wide attacks · 27 December 2026
+
+Local feature/wide-attacks retains earlier uncommitted work. [Playtest](Playtest.md#combine-on-the-wing) · [Decision](Decisions.md#wide-attacks-and-the-second-run).
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/{MatchPad,MatchScreen}.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, Assets/_Project/Tests/PlayMode/FixtureTests.cs, tests/Headless/Program.cs, docs/Decisions.md, docs/Playtest.md, docs/Touchline-v1/Backlog.md, docs/captures/{OutsideRun,WideMatch}.png and this file.
+
+Unity compiled, validated and passed MatchCapture. [Staged overlap at seed 872101](captures/OutsideRun.png) includes Editor review controls. The ARM64 APK passed checksum and v2 signature verification. A disposable API 35 emulator in airplane mode reached [live 11 v 11](captures/WideMatch.png) without Unity or AndroidRuntime errors in the sampled log. Brief injected menu taps did not consistently register. A 180 ms press worked. Physical Android, iOS and a live overlap on a phone remain unverified.
+
+The defence sweep tracks releases from open play more than 33.7 m upfield and 16.2 m wide of centre. The totals below cover both sides in 20 delegated matches, seeds 872101–872120. An overlap counts a forward, outside pass from the winger to the same-side fullback. Counts record releases, not completed passes.
+
+| Wide release | Earlier | Current |
+|---|---:|---:|
+| Low cross | 336 | 628 |
+| Lofted cross | 353 | 320 |
+| Cutback | 1251 | 452 |
+| Overlap | 0 | 186 |
+| Other | 0 | 43 |
+
+A teammate controlled 439 of 452 cutbacks. Check the high retention and volume of low crosses. Delegated fixtures averaged 25.65 tackles won, 32.25 shots and 2.30 goals. The manual attack stress test deliberately shoots from central positions and lofts every wide ball in its attacking zone. It produced 307 crosses, 216 shots by the winger and 5.35 goals per fixture across both sides. The separate pass-first script averaged 1.25 goals and 90.6 decisions. These scripts expose sensitivity to user choices. The team should review defensive coverage before treating the balance as final.
+
+The first test expected the pre-planning velocity. The release occurs on tick 48, when the runner changes direction. The updated assertion checks the actual 12-tick lead on both axes and the mirrored absolute coordinates. All 197 EditMode tests and six regular PlayMode tests passed. Five explicit tests were excluded from the regular run. Headless and reference checks passed, including save and resume, the season, the shot baseline and the wide release checks.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/WidePlayRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/WidePlay-$mode.log
+tail -1 Logs/WidePlay-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/WidePlay-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/WidePlay-attack.log
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Android
+(
+cd Builds/Android
+apk=Touchline-Legacy-WidePlay-arm64.apk
+cp -n Touchline.apk "$apk" && cmp Touchline.apk "$apk" && shasum -a 256 "$apk" > "$apk.sha256"
+)
+(
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-WidePlay-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+)
+```
+
+For the emulator use the Winger involvement procedure below with the WidePlay APK. After boot and airplane mode, the commands for this build were
+
+```sh
+device install Builds/Android/Touchline-Legacy-WidePlay-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# From the main menu at 1080 × 2400
+device shell input swipe 525 1680 525 1680 180
+# After Match Centre loads
+device shell input swipe 792 871 792 871 180
+device logcat -d -s AndroidRuntime:E Unity:E
+device exec-out screencap -p > Logs/WideMatch.png
+device emu kill
+```
+
+# Winger involvement · 27 December 2026
+
+Local feature/winger-involvement carries forward the existing defensive-shape and earlier work. [Playtest](Playtest.md#read-a-winger-pass) · [Decision](Decisions.md#winger-receptions-and-pressure) · [Incoming pass](captures/IncomingPass.png). The capture is a staged seed 872101 delivery inside the Editor review harness. Its bottom review buttons are specific to that harness.
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/MatchScreen.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, Assets/_Project/Tests/PlayMode/FixtureTests.cs, tests/Headless/Program.cs, docs/Decisions.md, docs/Playtest.md, docs/Touchline-v1/Backlog.md, docs/captures/{IncomingPass,WingerFull}.png and this file.
+
+Twenty full manual matches from 872101 through 872120 alternate home and away. The script contains on defence, shoots penalties and passes every other time. These averages describe that script only. Choices change later possessions, so the two runs do not have identical reception counts.
+
+| Per match | Earlier build | Winger runs |
+|---|---:|---:|
+| Winger possession gains | 103.20 | 89.35 |
+| On-ball decisions | 103.20 | 49.45 |
+| Defensive decisions including follow-ups | 70.15 | 31.75 |
+| Open decisions with at least 6 m of space | 46.25 | 2.30 |
+| Decisions beyond 35 m from halfway towards goal | 19.15 | 9.65 |
+| Both teams' passes | 1182.45 | 1128.85 |
+
+This script produced 1.30 goals per match. The separate attack script crosses from outside 14 m of the centre line and shoots from inside that width when beyond 33 m from halfway. With the new reading window alone it attempted 455 crosses and two shots in open play over 20 matches. Adding far-post runs and alternative high targets changed that to 426 crosses and 37 shots. The attacking script produced 4.10 total goals per match. This is a stress test, not a forecast of human scoring. Check the high crossing frequency and availability of cutbacks on a phone.
+
+The fully delegated sweep now averages 18.85 tackle wins, 28.45 shots and 2.65 goals across both teams. The isolated shot sweep is unchanged. No physical Android or iOS playtest. The window follows targeted passes and does not predict every reachable deflection.
+
+Unity compilation, validation and Android development packaging passed. The final WingerRuns ARM64 APK passed checksum and APK v2 verification. On a read-only API 35 emulator with airplane mode enabled and Wi-Fi disabled, launched Play 11 v 11 → Full Match and reached [live play](captures/WingerFull.png) with no Unity or AndroidRuntime errors observed. The scan interaction was tested in the Editor.
+
+Passed 189 EditMode tests, six regular PlayMode tests (five explicit excluded), separate MatchCapture including 12× to 1× switching, shoulder press and receipt, the headless runs below, reference, specs and career data checks.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+  dotnet run --no-build --project tests/Headless --configuration Release -- --$mode
+done
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Android
+(
+cd Builds/Android
+apk=Touchline-Legacy-WingerRuns-arm64.apk
+cp -n Touchline.apk "$apk" && cmp Touchline.apk "$apk" && shasum -a 256 "$apk" > "$apk.sha256"
+)
+(
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-WingerRuns-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+)
+```
+
+Local emulator smoke commands, with the emulator running in a separate terminal and boot complete before installation.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/WingerRuns-emulator.log 2>&1
+device() { "$HOME/Library/Android/sdk/platform-tools/adb" -s emulator-5580 "$@"; }
+device shell cmd connectivity airplane-mode enable
+device shell svc wifi disable
+device shell svc data disable
+device shell cmd connectivity airplane-mode
+device install Builds/Android/Touchline-Legacy-WingerRuns-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# After opening Full Match in the app
+device exec-out screencap -p > Logs/WingerFull.png
+device logcat -d -s Unity:E AndroidRuntime:E
+device emu kill
+```
+
+# League defensive shape · 27 December 2026
+
+Local feature/defensive-shape carries forward the existing shoulder-scan work. [Playtest](Playtest.md#check-defensive-shape) · [Decision](Decisions.md#defensive-shape-in-league-play).
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, tests/Headless/Program.cs, this file, docs/Decisions.md, docs/Playtest.md and docs/Touchline-v1/Backlog.md.
+
+Delegated league fixtures, seeds 872101–872120, alternating home and away. Values are per fixture. A repeat counts another direct tackle win within two seconds, regardless of team.
+
+| Measure | Before | After |
+|---|---:|---:|
+| Direct tackle wins across both teams | 1436.05 | 21.80 |
+| Winger tackles | 56.85 | 0.40 |
+| Repeat tackles | 147.40 | 0.15 |
+| Shots | 26.80 | 25.80 |
+| Goals | 4.35 | 2.15 |
+
+Seed 872101 went from 47 winger tackles to one. The maximum was two across the final sweep. Check whether the winger now sees too few challenges. The model still produces many passes and few bookings. Manual full-fixture prompt tests produced 220–226 decisions and key moments produced 16–18. These are scripted choices. Phone feel and iOS remain unverified.
+
+Unity compilation and validation passed. Six regular PlayMode tests passed with five explicit tests excluded. MatchCapture passed separately (Logs/Eleven.png). The Android development build passed checksum and APK v2 verification, ARM64, minimum API 29. No device launch for this build.
+
+The first mirrored tests exposed a stride read during planning. Both halves now pass using a snapshot. All 180 EditMode tests, reference, specs, data, headless checks and sweeps passed. Paired replay matched within this version and the isolated shot sweep matched the earlier baseline.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep; do
+  dotnet run --no-build --project tests/Headless --configuration Release -- --$mode
+done
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Android
+(
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-DefensiveShape-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+)
+```
+
+# Shared controls, outcomes and shoulder checks · 27 December 2026
+
+Local feature/shoulder-scan carries forward feature/shared-winger-controls and the earlier uncommitted career work. [Screenshots](GameExperience.md#looking-acting-and-reading-the-outcome) · [Playtest](Playtest.md#scan-before-you-receive).
+
+- Under Assets/_Project/Presentation/UI, WingerGestures.cs and ShoulderScan.cs with metadata, MatchPad.cs, ReceiveControls.cs, Foundation.uss, EyeView.cs, MatchMotion.cs, OverheadPitch.cs and MatchScreen.cs implement shared gesture interpretation, shoulder observations, visible consequences and recovery poses. FoundationScreen.cs adds editor-only test access.
+- Simulation/MatchEngine/{FirstContact,FullMatch,MatchControl,ScanMemory}.cs handle contact, transient outcome snapshots and passes from observations. Tests/EditMode/{FullMatchTests,ScanTests}.cs and Tests/PlayMode/{EyeTests,FixtureTests}.cs cover saved results, hidden movement, occlusion, charges, passes, shield, cushion, the 18-scenario route and five controlled setbacks.
+- Updated Playtest, GameExperience, Decisions, DevelopmentStatus and the active backlog. Replay seed 872101. ShoulderRead places a visible runner and a closing defender in the left channel of Beat the press. The fixture moves the runner after release and verifies that the pass stays on the observed line. The five outcome checks compare states with and without the observer and verify that the match tick holds during the reaction.
+
+The first contact regression caught a full dribble interpreted as a knock-on. Only an explicit long drag now requests a push. The pointer test also needed to wait for the rebuilt pad to finish layout. All 177 EditMode and six regular PlayMode tests passed. Five explicit tests were excluded from the regular run. EyeCapture and MatchCapture passed separately. Unity compiled and validated. Reference fixtures, spec checks, career data, the headless run and all sweeps passed. Paired match and shot logs matched their baselines.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/ShoulderRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep; do
+    dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Shoulder-$mode.log
+done
+cmp Logs/SeasonPairs.log Logs/Shoulder-paired-matches.log
+cmp Logs/SeasonSweep.log Logs/Shoulder-shot-sweep.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh EyeCapture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android
+```
+
+The arm64 development APK Touchline-Legacy-ShoulderScan-arm64.apk passed its checksum check and launched offline on a disposable Android API 35 emulator. Match Review → 03 Finishing showed [a left scan](captures/Shared-AndroidScanLeft.png) and [the retained No. 8 selection](captures/Shared-AndroidScanRelease.png). A retry followed by a left scan and a single Pass tap [committed the pass](captures/Shared-AndroidScanPass.png). No Unity or AndroidRuntime errors were logged during the check. The other rendered scenarios were exercised in Unity.
+
+Limits include simple torso occlusion and short procedural reactions. The nearest-runner fallback and explicit target picker still use squad positions. The drill retains guided presets and a single return option. Free grass targeting and mirrored input remain open. Test gesture comfort on physical phones next, especially when switching from holding a shoulder to passing.
+
+# Career levels, running pace and turning points · 27 December 2026
+
+Local work on feature/career-levels carries forward feature/match-running-pace and feature/career-turning-points, including the preceding unpushed work. [Playtest](Playtest.md) · [Tuning](Decisions.md) · [16 events](CareerEvents.md).
+
+- Under Assets/_Project/Simulation/Career, CareerMoments.cs, CareerProgression.cs and their metadata, AcademySeason.cs, AcademyWeek.cs and CareerHonours.cs implement saved objectives, deal effects, XP and stat allocation. data/turningPoints.json and scripts/career_data.py feed Art/Resources/Glasswater/Career.json. No previous reference events were replaced.
+- Simulation/MatchEngine/FullMatch.cs and MatchControl.cs use pace, acceleration, momentum and fatigue in live chases. Presentation/UI/AcademyHub.cs, MatchScreen.cs and Foundation.uss connect roster ratings and the new screens.
+- Tests/EditMode/{AcademyTests,CareerHonoursTests,FullMatchTests}.cs, Tests/PlayMode/SceneFlowTests.cs and tests/Headless/{Program,MomentSweep}.cs cover career, migration, replay and chase behaviour. README, backlog, decisions and playtest notes describe the changes.
+
+Replay seed 872101, Situation.Escape. At 40 ticks from a 1.70 m lead, sprint/acceleration pairs 85 against 55, 70 against 70 and 55 against 85 left 2.145, 1.700 and 1.255 m. With acceleration held at 70, a 4.5 m lead after two seconds became 4.885, 3.901 and 2.972 m respectively. These are controlled straight-line runs. A defender with a shorter route can still win.
+
+The 64 event outcomes use controlled conditions, covering success and failure on each response. Ten three-season runs compare 14 to 54 game leagues, with 560 club XP per season for identical wins at 6.9, plus international and first-match XP. The 200 city runs use controlled choices. Paired-match and shot sweep outputs matched the pre-change baselines.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/PaceRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep; do
+    dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Pace-$mode.log
+done
+cmp Logs/SeasonPairs.log Logs/Pace-paired-matches.log
+cmp Logs/SeasonSweep.log Logs/Pace-shot-sweep.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Capture && scripts/unity.sh Validate && scripts/unity.sh Android
+```
+
+Unity 6000.7.1f1 compiled and validated. 170 EditMode and six regular PlayMode tests passed. Five explicit captures excluded from regular PlayMode, with Capture run separately. Earlier runs caught a misplaced Today prompt and incomplete editor text rendering. The latest [offer](captures/TurningPoint.png), [tracker](captures/Commitment.png) and [stats](captures/Growth.png) were inspected.
+
+Android arm64 APK Touchline-Legacy-CareerXP-arm64.apk verified with SHA-256 and installed offline on a disposable API 35 emulator. Malaysia, first offer, Feed the forwards, advance and simulate. A 1–1 draw awarded 119 XP, level two and one point, plus the kept commitment. [Result](captures/XPLevel.png) · [Confirm](captures/XPConfirm.png) · [Reopened career](captures/XPReload.png). Acceleration remained 76 after leaving and re-entering. The emulator reported 47 tackles for the winger in one match. Audit possession and tackle frequency next. Physical phone feel, iOS, full mastery and narrative replay clips remain unverified or unfinished.
+
+# After Hours · event-led relationships · 27 December 2026
+
+Local feature/after-hours-events builds on the unpushed match presentation and balance updates. [Glasswater](Glasswater.md) documents triggers and pacing. The preview and Academy Career now present situations. A player cannot browse unintroduced characters. Use **Story** for known contacts. Evening invitations are optional. The standalone preview is a separate adult profile.
+
+- Under Assets/_Project, Core/Models/CityStories.cs preserves legacy decisions and stores additional personal chapters and calendar history. Simulation/Career/CityEncounters.cs and its meta implement seeded selection and validation. AcademyWeek.cs and AcademySeason.cs record football context and protect career actions. Art/Resources/Glasswater/AfterHours.json adds triggers, free weekdays, invitations, dilemmas and reunion scenes. Presentation/UI/{CityScreen,AcademyHub}.cs replace the directory and show history.
+- Tests/EditMode/CityTests.cs and Tests/PlayMode/{CityViewTests,SceneFlowTests}.cs check time, decline, save boundaries, all residents, previews and career navigation. tests/Headless/{Headless.csproj,Program.cs} adds the full-calendar sweep. Updated README, docs/{GameExperience,Glasswater,Playtest,Decisions,DevelopmentStatus}.md and Touchline-v1/Backlog.md.
+- A first run caught a test naming collision and a deterministic tie that crowded out a Sunday scene. Replaced comparisons of raw name hashes with seeded reservoir draws. Accepting all opportunities initially produced 609–611 scenes per six seasons. A longer global gap made a Friday story unreachable. The final spacing uses longer individual cooldowns and a shorter shared quiet period.
+- 200 controlled six-season Malaysia careers covered seeds 872101–872120 and ten possible relationship paths. Each run exercised all 18 residents and a single marriage. Runs accepted available scenes, deliberately chose friendship on other routes, varied match results and used a seeded shirt story. They produced 199–223 scenes over 924 evenings each. These are reachability tests, not estimates of typical player behaviour.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --city-sweep
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --season-sweep
+dotnet run --no-build --project tests/Headless --configuration Release -- --paired-matches > Logs/CityNightsPairs.log
+cmp Logs/SeasonPairs.log Logs/CityNightsPairs.log
+dotnet run --no-build --project tests/Headless --configuration Release -- --shot-sweep > Logs/CityNightsShots.log
+cmp Logs/SeasonSweep.log Logs/CityNightsShots.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh Validate && scripts/unity.sh Android
+```
+
+Unity compiled and validated. 154 EditMode tests and 6 regular PlayMode tests passed. Five explicit captures were excluded from the regular run. Capture and CityCapture passed separately. The season sweep, paired matches, shot comparisons, Python checks and Git whitespace checks passed. Verify the Android development build with `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-CityNights-arm64.apk.sha256)`. On the offline Android API 35 emulator, opened [Owen’s first evening](captures/NightsPreview.png), answered, exited and reopened [Rina’s second evening](captures/NightsReturn.png) with Owen’s earlier encounter recorded. No Unity or AndroidRuntime error entries during the smoke test.
+
+Limits include a shared city across countries, authored scenes with finite repeat dialogue, no independent jobs or travel simulation, and no physical phone or iOS run. Existing courtships keep their previous decisions. Next expand contextual friendship and rivalry follow-ups after a transfer or a missed promise.
+
+# Match experience and calendar balance · 27 December 2026
+
+GitHub checkpoint b2b9453 on feature/full-league-seasons. New local work on feature/match-experience includes the season-balance working tree. [Rendered screen tour and navigation](GameExperience.md) and [playtest routes](Playtest.md). Replay 872101. Captures use generated offer seeds. Academy fixtures are independent of review.
+
+- Under Assets/_Project, Presentation/UI/{AcademyHub.cs,MatchScreen.cs,MatchPad.cs,Foundation.uss} implement the five-tab career dock, club badges, region cards, readiness meters, challenge grid, scoreboard, pressure bar, thumb controls and compact drill results. The home poster remains unchanged.
+- Simulation/Career/{AcademyWeek,AcademySeason,CareerHonours}.cs and Simulation/MatchEngine/FullMatch.cs implement version 2 load handling, scripted recovery, managed substitutions, fatigue, youth focus, scaled league practice and 5–11 second decisions. Changed Tests/EditMode/{AcademyTests,WorldFootballTests,FullMatchTests}.cs, Tests/PlayMode/{FixtureTests,SceneFlowTests}.cs and tests/Headless/Program.cs. Updated README, Decisions, Playtest, WorldFootball, Touchline-v1/Backlog and this report.
+- Unity 6000.7.1f1 compiled. 150 EditMode and 6 regular PlayMode passed with 5 explicit captures excluded from the regular run. Capture and MatchCapture passed separately. The first MatchCapture caught a missing flagged class. Restored the class and scoped the old Finish overlay to the winger screen. Inspected the resulting captures, including all drill slots in Match Centre, a flagged scenario and the one-on-one result.
+- Headless control group and intensive training each ran for three seasons in Singapore, Malaysia, France, England and the US. Controlled goals each match yielded 42 finishing practice points in every career across 42–162 league games. The recovery group had one managed return each. Intensive schedules produced 19–27 limited appearances each. These are controlled career inputs. Separate Unity tests played the return matches through full time for club and country. Twenty paired replays and the shot sweep matched the prior local baselines byte for byte.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --season-sweep > Logs/ExperienceSeasons.log
+dotnet run --no-build --project tests/Headless --configuration Release -- --paired-matches > Logs/ExperiencePairs.log
+cmp Logs/SeasonPairs.log Logs/ExperiencePairs.log
+dotnet run --no-build --project tests/Headless --configuration Release -- --shot-sweep > Logs/ExperienceShots.log
+cmp Logs/SeasonSweep.log Logs/ExperienceShots.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Capture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android
+```
+
+Unity validation and the Android ARM64 development build passed. Verify locally with `(cd Builds/Android && shasum -a 256 -c Touchline-Legacy-MatchdayUX-arm64.apk.sha256)`. On a read-only API 35 emulator offline, installed the APK, opened [drills](captures/UXCards.png), chose Shoot and reached [aim](captures/UXAim.png), retried and paused. Returned via All scenarios → Main menu, signed for Seraya Cove City in Malaysia, opened [Player](captures/UXPlayer.png) and [League](captures/UXTable.png), then exited and reopened [Today](captures/UXToday.png) with the signing intact. No Unity or AndroidRuntime error entries during the check. Emulator shut down.
+
+Limits include one scripted setback, coaching limits enforced on live ticks, provisional sprint tuning and no mastery progression past 80. Booked weekly training still gives more opportunities over longer seasons. Full TL007-A, city and editor redesign, physical phone ergonomics and iOS remain outstanding. Next measure missed decisions on physical phones and review the transition from full time into an evening story.
+
 # Full league seasons · 27 December 2026
 
 Local branch `feature/full-league-seasons` carries the existing career and match changes. [Malaysia table](captures/Season-Malaysia.png) shows 12 clubs and 22 fixtures. [Directory and fact checks](WorldFootball.md#full-league-seasons) distinguish verified references from fictional settings. Replay seed 872101. The previous report below describes the earlier 14-match build.

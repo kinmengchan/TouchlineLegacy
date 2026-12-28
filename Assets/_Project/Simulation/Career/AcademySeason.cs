@@ -16,6 +16,7 @@ namespace Touchline.Domain
         public Story[] events;
         public Club[] clubs;
         public Nation[] nations;
+        public CareerMoment[] turningPoints;
     }
 
     public sealed partial class AcademyWeek
@@ -31,7 +32,7 @@ namespace Touchline.Domain
 
         public bool Meet(int expected,CityPerson person,int revision,Connection choice)
         {
-            if(slot!=expected || Period!=2 || !city.Commit(person,Age,revision,choice)) return false;
+            if(!string.IsNullOrEmpty(person.trigger) || slot!=expected || Period!=2 || !city.Commit(person,Age,revision,choice)) return false;
             Advance(person.name+"   /   "+person.place);
             return true;
         }
@@ -46,6 +47,7 @@ namespace Touchline.Domain
         {
             if(slot!=expected || Age<18 || Matchday || Day!=6) return null;
             var next=new AcademyWeek { generation=generation+1,startYear=NextYear,offerSeed=NextYear^generation<<16,
+                reducedSetbacks=reducedSetbacks,
                 archive=new List<string>(archive),memories=new List<string>(memories),
                 ratings=(int[])baseRatings.Clone() };
             foreach(var entry in journal) if(!next.memories.Contains(entry)) next.memories.Add(entry);
@@ -70,7 +72,7 @@ namespace Touchline.Domain
             if(Choosing || slot!=expected || Matchday) return false;
             while(!Matchday)
             {
-                int id=Period==0 && Day!=6 && Available(Duty) ? Duty : 1;
+                int id=Resting ? 0 : Period==0 && Day!=6 && Available(Duty) ? Duty : 1;
                 if(!Book(slot,id)) return false;
             }
             return true;
@@ -80,7 +82,7 @@ namespace Touchline.Domain
         static readonly string[] Days={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
         public bool Eligible(AcademyCatalogue.Story story)
         {
-            if(Matchday || journal.Contains(story.id) || Array.Exists(story.excludes,journal.Contains)) return false;
+            if(Resting || ReturnDue || Matchday || journal.Contains(story.id) || Array.Exists(story.excludes,journal.Contains)) return false;
             if(story.requiresAny.Length>0 && !Array.Exists(story.requiresAny,journal.Contains)) return false;
             if(story.time=="Any") return Period!=0 || Day==6;
             // Saturday PM invitations move to the free evening after the fixture.

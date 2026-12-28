@@ -1,0 +1,65 @@
+# Touchline Legacy · Playing as No. 7
+
+The player should be able to answer three questions at a glance. Who am I playing for? What is about to happen? What can I do about it?
+
+## Looking, acting and reading the outcome
+
+Hold a shoulder arrow before receiving or during a decision. Check whether a defender is closing and look for the runner’s number on Pass. Release the arrow, then tap Pass to play from that observation. [Controls and replay steps](Playtest.md#scan-before-you-receive).
+
+| Drill | Live decision | Pass power |
+|---|---|---|
+| ![Drill shoulder check](captures/Shared-Scan-0.png) | ![Visible pressure and runner](captures/Shared-ShoulderRead.png) | ![Direct pass](captures/Shared-PassGesture.png) |
+| **Drill charge** | **On the ball** | **Keeper catch** |
+| ![Power](captures/Shared-DrillCharge.png) | ![Shared pads](captures/Shared-OnBall.png) | ![Caught](captures/Shared-AfterSaved.png) |
+| **Tackled** | **Missed tackle** | **Interception** |
+| ![Lost possession](captures/Shared-AfterTackled.png) | ![Recovery](captures/Shared-AfterMissedTackle.png) | ![Pass cut out](captures/Shared-AfterIntercepted.png) |
+
+[Wide of goal](captures/Shared-AfterWide.png). These are controlled Editor captures. The previous screen tour below predates the new gesture layouts.
+
+## Playable screen tour
+
+| [Choose a region](captures/Experience-Academy.png) | [Choose a shirt](captures/Experience-StartMAS.png) | [Plan today](captures/Experience-SignClub.png) |
+|---|---|---|
+| ![Region cards](captures/Experience-Academy.png) | ![Club offers](captures/Experience-StartMAS.png) | ![Career hub](captures/Experience-SignClub.png) |
+| **Match Centre** | **Drill selection** | **Choose a move** |
+| ![Match centre](captures/Experience-Centre.png) | ![Drill cards](captures/Experience-Notes.png) | ![One on one](captures/Experience-Review01.png) |
+| **Aim** | **Final second** | **Celebrate** |
+| ![Aimed shot](captures/Experience-Aimed01.png) | ![Last second](captures/Experience-Countdown.png) | ![Goal](captures/Experience-Outcome01.png) |
+
+## Android playtest
+
+[Today](captures/UXToday.png) · [League](captures/UXTable.png) · [Player](captures/UXPlayer.png) · [Drills](captures/UXCards.png) · [Aim](captures/UXAim.png)
+
+## Entry points
+
+| Home action | First meaningful choice | Safe return |
+|---|---|---|
+| Academy Career | First visit chooses a nation and club. Later visits open the current slot. | Main menu. A paused fixture stays attached to the career. |
+| Match Review | Choose a specific move or play all 18 in order. | Pause → All scenarios → Main menu. Review stores flags separately from career results. |
+| Play 11 v 11 | Resume, play a full match or play only key moments. | Pause → Match centre → Main menu. |
+| After Hours | Follow tonight’s situation or move to another evening. | Return to the home poster. Career meetings start from an evening in Today. |
+
+## Career rhythm
+
+**Choose a shirt.** The city banner establishes place. The region cards narrow the country list. Compare three crests, inspect the contract and confirm. Returning to an offer keeps the same draw. Crests are drawn from the club name, so a promoted club looks familiar.
+
+**Make a day count.** Today puts the current period, match readiness, next fixture and available actions together. The highlight on the week strip is the current day. Matchdays replace the training choices with Play or Simulate. A training preview changes nothing until confirmed. The player can rest, spend time with someone or jump straight to a match without opening a separate calendar.
+
+**Look beyond today.** League answers who is ahead and who visits next. World shows international selection, the tournament draw and other countries. Story collects earlier choices. Player holds family succession, awards, practice progress and reduced setbacks. The dock stays available while browsing. Returning to Today restores the actual slot.
+
+## Match rhythm
+
+1. Read the score and the situation at the top. The bar drains over 5–11 seconds according to pressure. Red signals the final second.
+2. Keep movement under the left thumb. The right thumb chooses the main action. The large lime control changes with possession. A coral crosshair means shoot and a teal arrow means pass. Secondary passes stay above the play.
+3. Aim with the same stick, choose the technique and release the charge before it overfills. Changing a technique does not buy a new decision window.
+4. See the result on the pitch. In review, Retry repeats the seed. Flag records the situation and advances. Next clears the flag and advances. In career, the result is committed once. Returning takes you back to the academy.
+
+## Playtest questions
+
+- Can a new player find the first fixture without reading instructions?
+- Can they identify the active club again from its badge?
+- Can they see a runner, choose pass or shot, and aim without looking away to find the clock?
+- How often does time expire before a deliberate input? Separate that from overcharging a chosen shot.
+- Can they resume a paused career game and distinguish it from practice?
+
+The activity and icon layouts need physical-phone playtesting. The drill diagrams illustrate intent. They are not live tactical previews. Further design work includes the standalone city, player editor and legacy demo surfaces.
