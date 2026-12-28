@@ -72,9 +72,9 @@ namespace Touchline.Domain
                 "rescue"=>follow && !recent.kept,
                 "scout"=>follow && recent.kept,
                 "drought"=>drought>=ScorelessRun,
-                "partner"=>city.Find("adi").Stage>0,
+                "partner"=>city.Find("adi").Stage>0 || city.Find("adi").teamBond>0,
                 "cap"=>national.caps>0,
-                "derby"=>Array.Exists(city.stories,s=>Array.IndexOf(s.decisions,Connection.Challenge)>=0 &&
+                "derby"=>Array.Exists(city.stories,s=>(s.teamRival || Array.IndexOf(s.decisions,Connection.Challenge)>=0) &&
                     Array.IndexOf(s.decisions,Connection.Resolve)<0),
                 "family"=>family>0 || childYear>0,
                 "pressure"=>attention>=4,

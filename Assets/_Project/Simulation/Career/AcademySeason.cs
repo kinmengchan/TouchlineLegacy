@@ -65,6 +65,10 @@ namespace Touchline.Domain
             next.continuity.leagues=continuity.leagues.ConvertAll(h=>h.Copy());
             next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);
+            next.hideTalkHints=hideTalkHints;
+            var remembered=talks.FindLast(t=>t.Resolved);
+            if(remembered!=null)
+                next.familyNote=$"{remembered.score}   /   {remembered.title}\n"+(remembered.choice==1 ? remembered.plan : remembered.alternative);
             foreach(var entry in journal) if(!next.memories.Contains(entry)) next.memories.Add(entry);
             next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played-unusedGames} games   /   {goals} goals   /   {journal.Count} stories");
             if(honours!=null)

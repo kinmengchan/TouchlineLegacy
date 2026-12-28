@@ -713,6 +713,58 @@ namespace Touchline.Presentation
             Text(w.progress>=w.pledge.target ? "Target met. Reward after your next league game." : w.pledge.choice,"city-tag");
         }
 
+        void TeamConversation(TeamTalk talk)
+        {
+            var w=Week;
+            int slot=w.slot;
+            var person=Array.Find(cityPack.people,p=>p.id==talk.person);
+            Detail("DRESSING ROOM");
+            var photo=CityScreen.Portrait(person);
+            photo.AddToClassList("city-photo");
+            body.Add(photo);
+            Text(person.name+"    /    "+person.job,"city-meta");
+            Text(talk.title,"city-name");
+            Text(talk.score,"city-tag");
+            if(!string.IsNullOrEmpty(talk.incident)) Text(talk.incident);
+            Text("“"+talk.line+"”","city-beat");
+            void Answer(int choice)
+            {
+                if(save.week!=w || !w.AnswerTalk(slot,talk.round,choice)) return;
+                save.Store(); Draw();
+            }
+            var drill=AcademyWeek.Sessions[talk.drill];
+            Text("Before the next league match   /   "+drill.name+"   ·   "+drill.cost+" energy","city-tag");
+            if(!w.hideTalkHints) Text(talk.person=="owen" ? "Keep your word to build coach trust." : "Follow through to build a friendship.");
+            Option("TalkTrain",talk.plan,()=>Answer(1)).AddToClassList("story-choice");
+            Text(talk.person=="malik" ? (w.hideTalkHints ? "Score next league game" : "Start a rivalry   /   Score next league game") :
+                "Complete three passes next league game","city-tag");
+            Option("TalkMatch",talk.alternative,()=>Answer(2)).AddToClassList("story-choice");
+            Option("TalkDecline","Keep this private   /   Pass",()=>Answer(3));
+        }
+
+        void TeamFollowUp()
+        {
+            var w=Week;
+            var current=w.LatestTalk;
+            if(w.LastResponse is TeamTalk reply)
+            {
+                var speaker=Array.Find(cityPack.people,p=>p.id==reply.person);
+                Text(speaker.name+"   /   "+reply.title,"city-meta");
+                Text(reply.reply,"city-beat");
+            }
+            if(w.Invitation is TeamTalk talk)
+            {
+                string name=Array.Find(cityPack.people,p=>p.id==talk.person).name;
+                Option("TeamTalk",name+"   /   "+talk.title,()=>TeamConversation(talk)).AddToClassList("turning-point");
+            }
+            if(current==null || !current.Answered || current.Resolved) return;
+            string target=current.choice==2 ? current.person=="malik" ? "Score a goal" : "Complete three passes" :
+                current.trained ? "Training complete" : AcademyWeek.Sessions[current.drill].name;
+            Text(current.title+"   /   "+target+"   ·   Next league game","city-tag");
+            if(current.choice==1 && !current.trained && w.Available(current.drill))
+                Option("TalkPractice","Review promised session",()=>Draw(current.drill));
+        }
+
         void Journal()
         {
             Detail($"MY STORY    /    {Week.journal.Count} of 40");
@@ -721,6 +773,23 @@ namespace Touchline.Presentation
             collected.UnionWith(Week.journal);
             Text($"Family collection   {collected.Count} of 48");
             CommitmentStatus();
+            Option("TalkHints",Week.hideTalkHints ? "Show relationship hints" : "Hide relationship hints",()=>{
+                Week.hideTalkHints=!Week.hideTalkHints;
+                save.Store(); Journal();
+            });
+            if(Week.talks.Exists(t=>t.Answered))
+            {
+                int resolved=Week.talks.FindAll(t=>t.Resolved).Count;
+                Text($"FIRST SEASON    /    {Week.PromisesKept} OF {resolved} PROMISES KEPT","city-meta");
+                for(int i=Week.talks.Count-1;i>=0;i--)
+                {
+                    var t=Week.talks[i];
+                    if(!t.Answered) continue;
+                    Text($"R{t.round:00}   /   "+t.title,"city-name");
+                    Text(t.score+"    ·    "+(t.choice==1 ? t.plan : t.alternative));
+                    Text(t.Resolved ? t.reply : "Follow up after the next league game","city-tag");
+                }
+            }
             int season=0;
             for(int i=Week.chapters.Count-1;i>=0;i--)
             {
@@ -782,6 +851,11 @@ namespace Touchline.Presentation
             int slot=w.slot;
             Detail("ACADEMY TRIAL");
             Banner("EARN YOUR PLACE","07   /   RIGHT WING");
+            if(!string.IsNullOrEmpty(w.familyNote))
+            {
+                Text("FROM YOUR PARENT’S FIRST SEASON","city-meta");
+                Text(w.familyNote,"city-tag");
+            }
             Text("The academy is testing right wingers. Pass two of three to earn a squad trial.","city-beat");
             Text("01    RECEIVE","city-meta");
             Text("Let the pass reach you. Tap Touch to settle it or shield the ball.");
@@ -887,6 +961,7 @@ namespace Touchline.Presentation
                 if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
             if(w.last.Length>0) Text(w.last,"city-tag");
+            TeamFollowUp();
             Option("Techniques",$"Techniques   ·   {w.skillBook.Slots}/3    ›",Locker);
             if(w.statPoints>0 && string.IsNullOrEmpty(save.fixture))
                 Option("SpendPoints",$"LV {w.Level}    /    {w.statPoints} STAT PT    ·    Upgrade  ›",()=>Growth()).AddToClassList("turning-point");
@@ -1002,6 +1077,10 @@ namespace Touchline.Presentation
                 Option("FastWeek","Advance to next fixture",()=>{
                     Detail("UNTIL KICKOFF");
                     CommitmentStatus();
+                    if(w.Invitation is TeamTalk offer)
+                        Option("VisitBeforeSkip","Dressing room   /   "+offer.title,()=>TeamConversation(offer));
+                    if(w.LatestTalk is TeamTalk plan && plan.choice==1 && !plan.Resolved && !plan.trained)
+                        Text("Still promised   /   "+AcademyWeek.Sessions[plan.drill].name+"   ·   Advancing skips optional practice.","city-tag");
                     if(moment!=null) Option("ReviewMoment",moment.title+"   /   Review before advancing",()=>TurningPoint(moment));
                     Text("Complete club duties, rest and any required return session. Skip optional invitations. No credits spent.","city-beat");
                     Option("AdvanceWeek","Confirm   /   Go to matchday",()=>{

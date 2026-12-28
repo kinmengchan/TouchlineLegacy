@@ -1,3 +1,42 @@
+# First-season dressing room · 28 December 2026
+
+TL010-A partial · [Playtest](Playtest.md#first-season-dressing-room) · [Editor briefing](captures/DressingRoom.png)
+
+Eight optional first-season scenes with Owen, Adi and Malik use the existing portraits, recent domestic result and available match incidents. The Editor screenshot uses a controlled Malaysia career with offer seed 872101 and a supplied 68th-minute save. Promises settle after the next domestic match. Relationship choices affect coach trust, team bonds, rivalry and opportunities for extra practice. Story now includes a recap and a relationship hint preference. A written note follows the parent into the next academy trial. See Decisions.md for the scope and Touchline-v1/Backlog.md for remaining work.
+
+Changed Assets/_Project/Core/Models/CityStories.cs, Presentation/UI/{AcademyHub,CityScreen}.cs, Simulation/Career/{AcademySeason,AcademyWeek,CareerMoments,ClubSelection,DressingRoom}.cs, DressingRoom.cs.meta and Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs plus the documentation and captures.
+
+Unity compiled and validated. 276 EditMode tests passed including both response paths across all eight conversations, private decline, expiration, a missed goal, save reloads, non-mutating previews, After Hours identity and family memory. Eight regular PlayMode cases passed, five explicit cases skipped by default. The separate Capture case passed with conversation entry, answer, reload and hint toggle. Reference, specification, fixture and headless runs passed. Shot, defence, winger and attack outputs matched the Intake build byte for byte.
+
+The Android arm64 development APK passed checksum and signing checks. Offline on an API 35 emulator, Seraya Heights Wanderers lost 1–3 with a goal by the player. [Owen recognised the goal](captures/DressingAndroid.png). The accepted [shoulder-check promise](captures/DressingPromise.png) was fulfilled during scheduled club duties. A 1–0 away win led to [Owen’s reply, +1 trust and Adi’s invitation](captures/DressingCallback.png). No Unity or Android runtime errors were logged.
+
+Physical phone and iOS checks remain open. The eight dressing-room conversations are separate from the eight collectible storylines. The follow-up uses text, not playable match recordings. Next extend the original storylines with recorded match callbacks and pre-retirement catch-up.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/DressingRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Dressing-$mode.log
+tail -1 Logs/Dressing-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Dressing-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Dressing-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/DressingHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/DressingHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/DressingHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Dressing-arm64.apk && cmp Touchline.apk Touchline-Legacy-Dressing-arm64.apk && shasum -a 256 Touchline-Legacy-Dressing-arm64.apk | tee Touchline-Legacy-Dressing-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Dressing-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Academy entrance · 28 December 2026
 
 TL009-B VERIFY · [Playtest](Playtest.md#academy-entrance-trial) · [Editor trial briefing](captures/Academy-Entrance.png)

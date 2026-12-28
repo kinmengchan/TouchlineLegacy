@@ -317,6 +317,84 @@ public class CareerHonoursTests
         else Assert.False(w.IntakeOpen);
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void FirstSeasonConversationsFollowRealFixturesAndPersist(int route)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        int rounds=w.SeasonGames;
+        for(int i=0;i<rounds;i++)
+        {
+            w.slot=21*i+16;
+            var g=w.Kickoff(true);
+            g.finished=true; g.completed=4; g.scored=g.goals[0]=1;
+            g.highlights[0]="23'  Goal · Test"; g.highlights[1]="90'  Full time"; g.eventCount=2;
+            Assert.True(w.Complete(g));
+            var talk=w.Invitation;
+            if(talk==null) continue;
+            Assert.AreEqual(i+1,talk.round);
+            StringAssert.Contains("1–0",talk.score);
+            Assert.AreEqual("23'  Goal · Test",talk.incident);
+            Assert.False(w.AnswerTalk(w.slot-1,talk.round,route));
+            Assert.True(w.AnswerTalk(w.slot,talk.round,route));
+            Assert.False(w.AnswerTalk(w.slot,talk.round,route));
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(w.Upgrade());
+            if(route==1)
+            {
+                w.energy=100; w.fatigue=0;
+                w.slot=21*i+(talk.drill==11 ? 17 : 19);
+                Assert.True(w.Preview(talk.drill).LatestTalk.trained);
+                Assert.False(w.LatestTalk.trained);
+                Assert.True(w.Book(w.slot,talk.drill));
+            }
+        }
+        Assert.AreEqual(8,w.talks.Count);
+        Assert.AreEqual(8,w.PromisesKept);
+        Assert.True(w.talks.TrueForAll(t=>t.Resolved));
+        Assert.AreEqual(0,w.journal.Count);
+        Assert.AreEqual(3,w.city.Find("adi").teamBond);
+        Assert.AreEqual(route==2,w.city.Find("malik").teamRival);
+        Assert.AreEqual(route==2 ? 5 : 3,w.trust);
+        Assert.IsNull(w.Invitation);
+        w.slot=18; w.seasonsDone=2;
+        var next=w.Successor(w.slot,w.ratings);
+        StringAssert.Contains("One last run",next.familyNote);
+        Assert.Zero(next.trust);
+        Assert.IsEmpty(next.talks);
+        Assert.Zero(next.city.Find("adi").teamBond);
+    }
+
+    [Test]
+    public void PassingOnTeamTalksDoesNotGrantCreditOrReplaceAfterHours()
+    {
+        var w=Sign(Pack());
+        w.reducedSetbacks=true;
+        Finish(w,0,0);
+        Assert.True(w.AnswerTalk(w.slot,1,3));
+        Assert.IsEmpty(w.talks);
+        Assert.Zero(w.trust);
+        Finish(w,0,0);
+        Assert.True(w.AnswerTalk(w.slot,2,2));
+        Finish(w,0,0);
+        Assert.Zero(w.city.Find("adi").teamBond);
+        StringAssert.Contains("three passes",w.LastResponse.reply);
+        Assert.True(w.AnswerTalk(w.slot,3,2));
+        var people=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
+        var malik=Array.Find(people.people,p=>p.id=="malik");
+        Assert.GreaterOrEqual(w.city.Find("malik").Rivalry(people.rules),people.rules.rivalAt);
+        Assert.True(w.city.Commit(malik,w.Age,w.city.revision,Connection.Meet));
+        Assert.AreEqual(1,w.city.stories.Length);
+        Assert.AreEqual(1,w.city.Find("malik").Stage);
+        Finish(w,2,0);
+        Assert.True(w.city.Find("malik").teamRival);
+        Assert.Zero(w.trust);
+        Finish(w,0,0);
+        Assert.False(w.AnswerTalk(w.slot,4,1));
+    }
+
     static void Finish(AcademyWeek w,int passes,int goals)
     {
         Assert.True(w.FastForward(w.slot));

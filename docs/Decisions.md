@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## First-season dressing-room conversations
+
+TL010-A adds optional, character-specific conversations outside the collectible catalogue. They keep a snapshot of the score, a recent match incident when available, the reply and an objective. Settle the promise once on the next domestic fixture, including a bench result. Training promises use actual bookings. A substitute cannot claim a replacement’s goals or passes. Practice previews copy pending conversations before predicting activity effects.
+
+Team bonds and rivalry feed the existing After Hours relationships without consuming any of their scripted meetings. The guest session still costs time and energy. Keep one note at succession and leave first-season promises, trust and relationship progress with the parent. Relationship hints follow the player’s preference.
+
 ## Academy entrance trial
 
 For TL009-B the academy signing flow opts new players into an assessment with three independent 3D episodes. Leave existing signed careers and generic league simulations alone. Store the intake version and episode in AcademyWeek and the live practice snapshot in the same save. Verify the slot, episode and seed before grading. Automatic timeout choices never earn credit.

@@ -42,7 +42,7 @@ namespace Touchline.Domain
             if(!Signed || PassingShirt || Period!=1 || Matchday || Resting || ReturnDue ||
                 played<nextGuestGame || rules==null || city==null) return -1;
             var story=city.Find(person);
-            if(story.Stage==0) return -1;
+            if(story.Stage==0 && !story.teamRival && story.teamBond==0) return -1;
             bool friend=story.Bond(rules)>=rules.friendAt;
             int drill=person switch {
                 "owen" when friend && Reserve => CoachDrill(Team(0),Year),
@@ -107,6 +107,7 @@ namespace Touchline.Domain
             if(HasPledge) pledgeStart++;
             campaign.year=Year; campaign.club=Team(0); campaign.tier=division+1;
             lastTrip=Away; lastResult=Math.Sign(g.goals[0]-g.goals[1]); lastScored=0;
+            DressingRoom(g,true);
             LeagueRound(g,nations);
             unusedGames++; played++;
             lastXp=0; lastLevelUp=false;

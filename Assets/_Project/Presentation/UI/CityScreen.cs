@@ -57,7 +57,7 @@ namespace Touchline.Presentation
             return b;
         }
 
-        static Image Portrait(CityPerson p)
+        internal static Image Portrait(CityPerson p)
         {
             int columns = p.atlas == "Central" || p.atlas == "West" ? 3 : 2;
             float w = 1f / columns, h = columns == 3 ? 1 : .5f;

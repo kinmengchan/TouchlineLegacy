@@ -37,6 +37,8 @@ namespace Touchline.Domain
     public sealed class CityStory
     {
         public string person;
+        public int teamBond;
+        public bool teamRival;
         public Connection[] decisions = Array.Empty<Connection>();
         // Extra chapters keep the initial friendship and legacy saves intact.
         public int lastNight,adultConnectionNight,datingNight,partnerNight,partnerYear,visits,reunions;
@@ -57,18 +59,18 @@ namespace Touchline.Domain
             bool friend = Bond(rules) >= rules.friendAt;
             bool rival = Rivalry(rules) >= rules.rivalAt;
             if (rival) return friend ? "Friendly rival" : "Rival";
-            return friend ? "Friend" : Stage == 0 ? "New" : "Acquaintance";
+            return friend ? "Friend" : Stage == 0 && teamBond==0 ? "New" : "Acquaintance";
         }
 
         int Count(Connection choice) => Array.FindAll(decisions,d => d == choice).Length;
         public int Bond(CityRules r) => Math.Clamp(r.startBond + r.bondStep *
-            (Stage - Count(Connection.Challenge) - Count(Connection.Part)),0,100);
+            (teamBond + Stage - Count(Connection.Challenge) - Count(Connection.Part)),0,100);
         public int Trust(CityRules r) => Math.Clamp(r.startTrust + r.trustStep *
             (Count(Connection.Cooperate) + Count(Connection.Resolve)),0,100);
         public int Chemistry(CityRules r) => Math.Clamp(r.startChemistry +
             (Stage > 0 && decisions[0] == Connection.Cooperate ? r.chemistryStep : 0),0,100);
         public int Rivalry(CityRules r) => Count(Connection.Resolve) > 0 ? 0 :
-            Math.Clamp(Count(Connection.Challenge)*r.challenge,0,100);
+            Math.Clamp((Count(Connection.Challenge)+(teamRival ? 1 : 0))*r.challenge,0,100);
 
         public bool CanChoose(CityPerson p, int playerAge, bool single, Connection choice)
         {
@@ -101,12 +103,25 @@ namespace Touchline.Domain
 
         public bool Single => !Array.Exists(stories,s => s.Together);
 
+        public void TeamConnection(string person,bool rival)
+        {
+            var story=Find(person);
+            if(!Array.Exists(stories,s=>s.person==person))
+            {
+                Array.Resize(ref stories,stories.Length+1);
+                stories[stories.Length-1]=story;
+            }
+            if(rival) story.teamRival=true;
+            else story.teamBond++;
+            revision++;
+        }
+
         public bool Commit(CityPerson p, int age, int expectedRevision, Connection choice)
         {
             if (version != 1 || revision != expectedRevision) return false;
             var story = Find(p.id);
             if (!story.CanChoose(p,age,Single,choice)) return false;
-            if (story.Stage == 0)
+            if (!Array.Exists(stories,s=>s.person==p.id))
             {
                 Array.Resize(ref stories,stories.Length+1);
                 stories[stories.Length-1] = story;

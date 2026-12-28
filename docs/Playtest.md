@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## First-season dressing room
+
+1. Sign for a club and play or simulate the first domestic fixture. Look for **Owen Price / The first shirt** on Today. Open the conversation before the next league match. Match incidents appear when the recent log contains a goal, save, parry, block, interception or foul.
+2. Promise a shoulder check and book it before the next league game, or aim for three completed passes in that game. Previewing a session does not count. Passing privately skips the invitation without a penalty.
+3. Look for Owen’s reply and Adi’s invitation. Follow through with Adi to build a friendship. After round three choose whether to train with Malik or compete for the shirt. Challenging him can unlock rival training. Score next match to earn the coach’s trust.
+4. Open Story to review choices, responses and the first-season recap. Toggle relationship hints here. Skipped invitations expire when the next league fixture finishes. No extra story collection slots are awarded.
+5. At succession, open the child’s academy trial to see a note from the parent’s latest resolved dressing-room conversation. The child earns their own relationships and trust.
+
 ## Academy entrance trial
 
 Start a new Academy career or sign for a club as a successor. From Today, choose **Academy trial / Earn your place** before your fourth league game. Existing signed careers keep their current selection. The trial uses the right winger role and the same 3D controls as a fixture.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**First-season conversations · TL010-A partial · 28 December 2026.** [Playtest](../Playtest.md#first-season-dressing-room). Eight optional dressing-room scenes, match and training commitments, social consequences, season recap and a written successor callback. Leave TL010-A open for the wider collection arcs, playable recorded-clip callbacks and retirement catch-up coverage.
+
 **Academy entrance · TL009-B · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#academy-entrance-trial). New signings can play three right-wing assessments. Two passes earn a squad trial. Recheck physical phone controls and minute caps during tuning.
 
 **Club selection and contracts · TL009-B · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#earn-your-place). Four-game selection, unused substitutes, open training, contact sessions, midseason agreements, registration checks, loan return and rejoining. Broader roster demand and hardware verification remain open.

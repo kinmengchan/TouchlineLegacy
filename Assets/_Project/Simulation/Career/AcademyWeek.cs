@@ -45,6 +45,7 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            talks??=new System.Collections.Generic.List<TeamTalk>();
             if(continuity==null || continuity.version==0) continuity=new SeasonContinuity();
             if(continuity.version!=1 || continuity.leagues==null || continuity.digest==null ||
                 continuity.formerPartners==null || continuity.timing==null ||
@@ -82,6 +83,7 @@ namespace Touchline.Domain
             var copy=(AcademyWeek)MemberwiseClone();
             if(Registered) copy.national=national.PreviewCopy();
             copy.ratings=(int[])ratings.Clone();
+            if(talks.Count>0) copy.talks=talks.ConvertAll(t=>t.Copy());
             copy.practice=(int[])practice.Clone();
             return copy.Book(slot,id) ? copy : null;
         }
@@ -89,6 +91,7 @@ namespace Touchline.Domain
         {
             if(slot!=expected || !Available(id)) return false;
             TrackBooking(id);
+            RecordTeamTraining(id);
             TrainForSelection(id);
             var a=Sessions[id];
             energy=Clamp(energy-a.cost);
@@ -180,6 +183,7 @@ namespace Touchline.Domain
             lastTrip=Away;
             lastResult=Math.Sign(g.goals[0]-g.goals[1]);
             lastScored=g.scored;
+            DressingRoom(g,false);
             LeagueRound(g,nations);
             trained=true; played++; goals+=g.scored;
             if(g.goals[0]>g.goals[1]) wins++;
