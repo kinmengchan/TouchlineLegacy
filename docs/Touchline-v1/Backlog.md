@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Football media · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#football-media). News and Social cover six recent fixtures. Midseason rumours link to live offers. Post-match interviews resolve on the next appearance. Keep open for physical phone checks, accessibility and long-career tuning.
+
 **Living Glasswater · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#living-glasswater). Forecasts, outdoor effects, resident portraits and optional chance meetings. Additional landmark art, broader expiry coverage and physical phone accessibility checks remain open.
 
 **Career phone · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#career-phone). Swipe or tap to access live invitations, the weekly schedule, news, club, contacts, wallet, player and city shortcuts. Full offline season, save recovery and accessibility checks remain open.

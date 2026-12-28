@@ -378,7 +378,7 @@ namespace Touchline.Presentation
             Detail("WORLD FOOTBALL");
             var w=Week;
             Text($"OVR {w.Overall}     /     REP {w.Reputation}     /     SELECTION {w.Selection}","city-meta");
-            Text("70% overall + 30% reputation. Appearances, wins, goals and trust build your reputation.");
+            Text("70% overall + 30% reputation. Appearances, wins, goals, coach trust and public promises affect reputation.");
             if(w.Registered)
             {
                 var n=w.national;
@@ -1072,6 +1072,12 @@ namespace Touchline.Presentation
                 if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
             if(w.last.Length>0) Text(w.last,"city-tag");
+            if(w.media.Latest is MatchReport report && report.slot+1==slot && !string.IsNullOrEmpty(report.outcome))
+                Text(report.outcome+$"   /   Media {report.change:+0;-0;0}","city-tag");
+            if(w.InterviewOpen)
+                Option("MediaRequest","ON AIR    /    Post-match interview",PressRoom).AddToClassList("story-choice");
+            if(w.media.promise!=PressAnswer.Pending)
+                Text("On record   /   "+(w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
             TeamFollowUp();
             var guide=new GlasswaterGuide(w,catalogue,cityPack);
             if(string.IsNullOrEmpty(save.fixture) && guide.club is ClubInvitation invite)

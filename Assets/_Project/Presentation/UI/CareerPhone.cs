@@ -40,6 +40,8 @@ namespace Touchline.Presentation
         {
             int slot=w.slot;
             var items=new List<(string,string,Action)>();
+            if(w.InterviewOpen)
+                items.Add(("Interview","PRESS    /    Post-match interview",PressRoom));
             if(w.Matchday)
                 items.Add(("Fixture","MATCHDAY    /    "+(w.International ? w.national.Title : ClubName(w.Opponent)),()=>OpenMap(District.Stadium,true)));
             if(guide.evening?.person is CityPerson person)
@@ -144,6 +146,7 @@ namespace Touchline.Presentation
                     App("People",new Color32(255,167,211,255),28,34,34,28,0,62,65);
                     App("Wallet",new Color32(255,210,87,255),0,126,64,127,69,127,0);
                     App("Player",new Color32(171,186,255,255),0,1,5,21,85,85,127);
+                    App("Social",new Color32(255,148,169,255),54,73,65,65,34,20,8);
                     App("City",new Color32(121,238,235,255),28,34,73,65,34,20,8);
                     Note($"{w.Team(0)}    ·    {w.credits} CR","phone-meta");
                     return;
@@ -176,19 +179,71 @@ namespace Touchline.Presentation
                     }
                     Card("Fixtures","All league fixtures   ›",()=>Go(League,"Table"));
                 }
+                else if(app=="Social")
+                {
+                    Note($"THE TERRACE    /    REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}","phone-meta");
+                    if(w.InterviewOpen) Card("Press","Live microphone   /   Take the interview",()=>Go(PressRoom));
+                    if(w.media.Latest==null)
+                        Note("@RailEnd    /    First game coming up. Who’s going to link up with No. 7?");
+                    foreach(var report in w.media.reports)
+                    {
+                        Note(report.score,"phone-meta");
+                        if(!string.IsNullOrEmpty(report.outcome))
+                            Note("@BackPage    /    "+report.outcome+$"    ·    Media {report.change:+0;-0;0}");
+                        Note((report.slot/21%2==0 ? "@RailEnd" : "@AwayCoach")+"    /    "+report.Fan);
+                        Note("@RowSeven    /    "+report.Reaction);
+                        if(!string.IsNullOrEmpty(report.quote))
+                        {
+                            Note("YOU    /    “"+report.quote+"”","phone-quote");
+                            Note(report.answer==PressAnswer.Score ?
+                                "@RailEnd    /    I’m saving this. We’ll be watching the scoreboard." :
+                                "@TouchlineChat    /    Good. Get the midfield involved.");
+                        }
+                    }
+                }
                 else if(app=="News")
                 {
+                    Note("THE GLASSWATER POST","paper-name");
+                    if(w.media.Latest is MatchReport lead)
+                    {
+                        Note(lead.Headline,"paper-lead");
+                        Note(lead.year+"   /   "+lead.competition+"\n"+lead.score,"paper-score");
+                        if(!string.IsNullOrEmpty(lead.outcome)) Note(lead.outcome);
+                        if(!string.IsNullOrEmpty(lead.quote)) Note("No. 7 on record   /   “"+lead.quote+"”");
+                        if(w.InterviewOpen) Card("Reporter","Speak to the press   ›",()=>Go(PressRoom));
+                    }
+                    else Note(w.Team(0)+" prepare for "+ClubName(w.Opponent),"paper-lead");
+                    if(w.Reserved)
+                        Note("AGREEMENT    /    "+w.pendingDeal.club+" for next season, subject to registration.");
+                    else
+                    {
+                        var bids=w.Choices();
+                        for(int i=1;i<bids.Length;i++)
+                        {
+                            var deal=bids[i];
+                            if(deal.club==w.Team(0)) continue;
+                            Card("Rumour"+i,"RUMOUR    /    "+deal.club+(deal.loan ?
+                                " linked with loan for No. 7" : " eye move for No. 7"),()=>Go(Contracts));
+                        }
+                    }
                     Note(Country(w.national.country).leagues[w.division].ToUpperInvariant(),"phone-meta");
                     if(w.Round>0)
                     {
                         int top=w.Standings()[0];
-                        Note($"{ClubName(top)} top the table with {w.points[top]} points after {w.Round} games.");
+                        Note($"{ClubName(top)} lead after round {w.Round} with {w.points[top]} "+
+                            (w.points[top]==1 ? "point." : "points."));
                     }
-                    if(!string.IsNullOrEmpty(w.result)) Note(w.result);
+                    if(w.media.Latest==null && !string.IsNullOrEmpty(w.result)) Note(w.result);
                     Card("League",w.Team(0)+(w.Away ? " travel to " : " host ")+ClubName(w.Opponent),()=>Go(League,"Table"));
                     if(!string.IsNullOrEmpty(w.lastSeason)) Note(w.lastSeason);
                     if(!string.IsNullOrEmpty(w.national.verdict)) Note(w.national.verdict);
                     Card("World",w.national.Title+"   /   World football",()=>Go(World,"WorldFootball"));
+                    for(int i=1;i<w.media.reports.Count;i++)
+                    {
+                        var report=w.media.reports[i];
+                        Note(report.year+"   /   "+report.competition,"phone-meta");
+                        Note(report.Headline+"\n"+report.score);
+                    }
                 }
                 else if(app=="Club")
                 {
@@ -232,6 +287,30 @@ namespace Touchline.Presentation
                 }
             }
             Show("Home");
+        }
+
+        void PressRoom()
+        {
+            var w=Week;
+            if(!w.InterviewOpen) { Draw(); return; }
+            var report=w.media.Latest;
+            var rules=catalogue.media;
+            int slot=w.slot;
+            Detail("POST-MATCH INTERVIEW");
+            Banner("THE GLASSWATER POST",report.competition,District.Stadium);
+            Text(report.score,"city-meta");
+            Text("“"+report.Question+"”","city-beat");
+            Text($"Reputation {w.Reputation}   ·   Media {w.media.reputation:+0;-0;0}   ·   Limit ±{rules.reputationLimit}","city-tag");
+            Text("Next appearance for club or country. Unused substitute games don’t count. Answering takes no time. The microphone closes after this slot.");
+            void Answer(PressAnswer answer)
+            {
+                if(Week!=w || !w.Interview(slot,answer,rules)) return;
+                save.Store();
+                Draw();
+            }
+            Option("PressScore",$"I’ll score    /    +{rules.goalReward} or −{rules.goalPenalty} REP",()=>Answer(PressAnswer.Score));
+            Option("PressCreate",$"I’ll complete {rules.passTarget} passes    /    +{rules.passReward} or −{rules.passPenalty} REP",()=>Answer(PressAnswer.Create));
+            Option("PressDecline","No comment    /    No change",()=>Answer(PressAnswer.Decline));
         }
 
         // Seven-bit rows keep the icons crisp without a platform emoji font.

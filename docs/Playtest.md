@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Football media
+
+After signing, open **Phone → News** for The Glasswater Post and **Phone → Social** for The Terrace. Play or simulate a match. Right after an appearance, open the microphone from Today, Messages or News. It expires when the slot changes.
+
+- Choose a goal or three completed passes. Your quote should appear in Social after reopening the save. Try No comment in another fixture. No answer costs a slot.
+- Check your next appearance. Scoring earns +3 media reputation, missing costs 2. The passing target pays +1 or costs 1. The cumulative media component is capped at ±6. Sitting on the bench leaves the promise open.
+- Check a knockout game decided on penalties. The score should show the shootout and the original opponent.
+- During a window, follow a rumour to compare offers. Signing a pre-contract should replace the rumour with an agreement subject to registration.
+
 ## Living Glasswater
 
 After signing, check Map for the forecast. The phone Calendar shows the same current conditions. Drag across town. On a day with showers check that rain does not intercept touches. Turn on reduced motion in the main menu and reopen the same slot. The weather stays visible without moving.

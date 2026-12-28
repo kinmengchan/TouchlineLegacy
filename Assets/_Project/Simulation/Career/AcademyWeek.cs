@@ -45,6 +45,8 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            if(media==null || media.version==0) media=new FootballMedia();
+            if(!media.Valid) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
             if(locals.version!=1) return false;
             ledger??=new System.Collections.Generic.List<string>();
@@ -195,6 +197,7 @@ namespace Touchline.Domain
                 International && (g.squad[0].team!=national.country || g.squad[11].team!=national.Rival ||
                     g.goals[0]==g.goals[1] && (!g.penalties || g.penGoals[0]==g.penGoals[1]))) return false;
             if(Signed && !International && (g.squad[0].team!=Team(0) || g.squad[11].team!=Team(Opponent))) return false;
+            if(Signed) media.Record(this,g,false);
             if(Signed && !International) ResolvePledge(g);
             if(g.careerLoadout) skillBook.Credit(slot,g.successfulMoves&g.equippedMoves);
             AwardExperience(g);

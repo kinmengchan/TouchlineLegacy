@@ -1,3 +1,43 @@
+# Football media · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#football-media) · [News](captures/FootballNews.png) · [Interview](captures/PressRoom.png) · [Social](captures/FanFeed.png) · [Rumours](captures/TransferWindow.png)
+
+The Glasswater Post and The Terrace use six recent signed career fixtures, including national teams and unused-substitute results. The phone has a ninth app, Social. Interviews offer two public promises and a neutral decline. Answering costs no slot. Consequences affect reputation and the existing selection calculation. Transfer speculation comes from the player's live bids only. All feed content is fictional and local. The configurable ±6 cap and scoring rules are prototype tuning.
+
+Changed Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,ClubSelection,FootballMedia,WorldFootball}.cs, FootballMedia.cs.meta, Presentation/UI/{AcademyHub,CareerPhone}.cs, Foundation.uss, Tests/{EditMode/WorldFootballTests,PlayMode/SceneFlowTests}.cs, data/media.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the linked captures.
+
+CaptureMenu replay seed 872101, first Malaysia offer, club debut at slot 16, 1–0 win with five passes. Open News, promise three passes and reload Social. The midseason case opens a live transfer rumour and checks it disappears on signing. EditMode cases cover a missing media section, stale and duplicate interviews, missed and kept targets, no comment, bench persistence, national shootout and six-report retention across leagues. Python reference before and after, specs, catalogue and headless sweeps passed. Nonfatal macOS CSSM_ModuleLoad and pre-existing Unity warnings remain.
+
+Unity 6000.7.1f1 compiled and validated. EditMode-83103 passed 304. PlayMode-83694 passed nine, with five explicit captures skipped. Capture-83902 passed separately. The transfer-window test advances the fixture counter directly to midseason, so its last saved headline is still the debut.
+
+Android arm64 development APK v2 signing and SHA-256 verified (d5b3ff740fac61caae69a8455887f5e8bfdd66c21428627306d1daba4f114a5c). On an API 35 emulator in airplane mode, signed with Seraya Hill Rovers in Malaysia, advanced to matchday, simulated a 1–3 loss and scored once. Chose the scoring promise in the [interview](captures/PressAndroid.png) and checked the [fan feed](captures/SocialAndroid.png) and [newspaper](captures/NewsAndroid.png). No Unity or AndroidRuntime errors logged. Physical hardware, iOS and long-term interview balance remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/FootballMediaRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/FootballMedia-$mode.log
+tail -1 Logs/FootballMedia-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/FootballMedia-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/FootballMedia-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/FootballMediaHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/FootballMediaHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/FootballMediaHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FootballMedia-arm64.apk && cmp Touchline.apk Touchline-Legacy-FootballMedia-arm64.apk && shasum -a 256 Touchline-Legacy-FootballMedia-arm64.apk | tee Touchline-Legacy-FootballMedia-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FootballMedia-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Living Glasswater · 28 December 2026
 
 ART015 partial · [Playtest](Playtest.md#living-glasswater) · [Rain](captures/GlasswaterRain.png) · [Meeting](captures/GlasswaterChance.png) · [Evening visitor](captures/GlasswaterVisitor.png)

@@ -22,6 +22,75 @@ public class WorldFootballTests
         return w;
     }
 
+    [TestCase(PressAnswer.Score,1,0)]
+    [TestCase(PressAnswer.Score,0,0)]
+    [TestCase(PressAnswer.Create,0,3)]
+    [TestCase(PressAnswer.Create,0,1)]
+    [TestCase(PressAnswer.Decline,0,0)]
+    public void MediaPromisesWaitForAnAppearanceAndResolveOnlyOnce(PressAnswer answer,int goals,int passes)
+    {
+        var rules=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).media;
+        var w=SignedPlayer("MAS");
+        w.media=null;
+        Assert.True(w.Upgrade());
+        Assert.False(w.InterviewOpen);
+        w.slot=16;
+        string rival=w.Team(w.Opponent);
+        var first=w.Kickoff(true); first.finished=true;
+        Assert.True(w.Complete(first,nations));
+        Assert.True(w.InterviewOpen);
+        Assert.AreEqual(rival,w.media.Latest.rival);
+        int reputation=w.Reputation;
+        Assert.False(w.Interview(16,answer,rules));
+        Assert.True(w.Interview(17,answer,rules));
+        Assert.AreEqual(reputation,w.Reputation);
+        Assert.AreEqual(17,w.slot);
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        Assert.False(w.Interview(17,answer,rules));
+        w.slot+=20; w.reviewed=true; w.selectionMinutes=0;
+        Assert.True(w.WatchFromBench(w.slot,nations));
+        Assert.True(w.media.Latest.bench);
+        Assert.False(w.InterviewOpen);
+        Assert.Zero(w.media.reputation);
+        w=Restore(w);
+        w.slot+=20; w.selectionMinutes=90;
+        var game=w.Kickoff(true);
+        game.finished=true; game.completed=passes; game.scored=game.goals[0]=goals;
+        Assert.True(w.Complete(game,nations));
+        int expected=answer==PressAnswer.Decline ? 0 : answer==PressAnswer.Score ?
+            goals>0 ? rules.goalReward : -rules.goalPenalty :
+            passes>=rules.passTarget ? rules.passReward : -rules.passPenalty;
+        Assert.AreEqual(expected,w.media.reputation);
+        Assert.AreEqual(expected,w.media.Latest.change);
+        int baseRep=(w.played-w.unusedGames)*2+w.wins+w.goals*3+w.trust;
+        Assert.AreEqual(Math.Clamp(baseRep+expected,0,100),w.Reputation);
+        Assert.AreEqual((w.Overall*70+w.Reputation*30+50)/100,w.Selection);
+        Assert.AreEqual(PressAnswer.Pending,w.media.promise);
+        Assert.AreEqual(3,w.media.reports.Count);
+        Assert.False(w.Complete(game,nations));
+        Assert.AreEqual(expected,w.media.reputation);
+        Assert.True(w.Book(w.slot,0));
+        Assert.False(w.InterviewOpen);
+    }
+
+    [Test]
+    public void PressRecordsCupPenaltyResultBeforeTheDrawChanges()
+    {
+        var w=SignedPlayer("MAS");
+        w.national.selected=true;
+        w.slot=w.national.nextSlot=7;
+        string rival=w.national.Rival;
+        var game=w.Kickoff(true);
+        game.finished=game.penalties=true;
+        game.penGoals[0]=5; game.penGoals[1]=4;
+        Assert.True(w.Complete(game,nations));
+        Assert.AreEqual(1,w.media.Latest.result);
+        Assert.AreEqual(rival,w.media.Latest.rival);
+        StringAssert.Contains("pens 5–4",w.media.Latest.score);
+        Assert.True(w.InterviewOpen);
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void ManagedReturnSurvivesReloadAndClearsAfterFirstAppearance(bool cup)
@@ -108,6 +177,8 @@ public class WorldFootballTests
             Assert.True(w.Complete(g,nations));
             if(i==2) w=Restore(w);
         }
+        Assert.AreEqual(6,w.media.reports.Count);
+        Assert.AreEqual(0,w.media.reputation);
         Assert.AreEqual(51,w.ratings[4]);
         Assert.AreEqual(8,w.practice[4]);
         Assert.AreEqual(1,w.honours.Count);

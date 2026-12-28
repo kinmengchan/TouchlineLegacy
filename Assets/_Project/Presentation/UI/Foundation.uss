@@ -617,7 +617,7 @@
     -unity-text-align: middle-left; padding: 14px; border-radius: 12px; min-height: 56px; }
 .handset #PhoneAlert { background-color: #eaff32; color: #051d32; border-left-width: 0; }
 .handset .phone-grid { flex-direction: row; flex-wrap: wrap; margin: 22px 0 8px; background-color: rgba(3,16,37,.84); border-radius: 23px; padding: 12px 0; }
-.handset Button.phone-app { width: 25%; padding: 0; margin: 0; height: 96px; align-items: center; justify-content: center; background-color: transparent; }
+.handset Button.phone-app { width: 33.33%; padding: 0; margin: 0; height: 96px; align-items: center; justify-content: center; background-color: transparent; }
 .handset Button.phone-app Label { font-size: 12px; color: white; -unity-font-style: bold; }
 .handset .phone-icon { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 7px; }
 .handset .phone-ink { position: absolute; height: 4px; background-color: #051d32; }
@@ -631,3 +631,8 @@
 .academy .visitor-row { flex-direction: row; align-items: center; margin-top: 8px; }
 .academy .visitor-row Image { width: 52px; height: 52px; border-radius: 26px; overflow: hidden; margin-right: 12px; }
 .academy .visitor-row Label { flex-shrink: 1; font-size: 16px; color: #fff; -unity-font-style: bold; }
+
+.handset .paper-name { background-color: #eaff32; color: #061c31; font-size: 14px; letter-spacing: 2px; padding: 9px 14px; -unity-font-style: bold; }
+.handset .paper-lead { background-color: #fff9e9; color: #071a30; font-size: 26px; padding: 12px 14px; -unity-font-style: bold-and-italic; }
+.handset .paper-score { background-color: #f4e6c9; color: #071a30; font-size: 15px; padding: 12px 14px; -unity-font-style: bold; }
+.handset .phone-quote { background-color: #9df5da; color: #021b36; font-size: 17px; padding: 14px; margin: 5px 0 5px 30px; border-radius: 12px; -unity-font-style: bold-and-italic; }

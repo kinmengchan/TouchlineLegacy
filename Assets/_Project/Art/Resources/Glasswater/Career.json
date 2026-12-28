@@ -2686,5 +2686,13 @@
         }
       ]
     }
-  ]
+  ],
+  "media": {
+    "reputationLimit": 6,
+    "passTarget": 3,
+    "passReward": 1,
+    "passPenalty": 1,
+    "goalReward": 3,
+    "goalPenalty": 2
+  }
 }

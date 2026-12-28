@@ -10,8 +10,12 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents")
+    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents", "media")
 }
+media = catalogue["media"]
+for key in ("reputationLimit", "passTarget", "passReward", "passPenalty", "goalReward", "goalPenalty"):
+    if type(media.get(key)) is not int or media[key] <= 0:
+        raise SystemExit(f"Invalid interview tuning for {key}")
 for nation in catalogue["nations"]:
     sizes = nation["sizes"]
     if len(sizes) != len(nation["leagues"]) or any(type(n) is not int or not 8 <= n <= 30 for n in sizes):

@@ -305,7 +305,7 @@ namespace Touchline.Domain
                 return (total+10)/20;
             }
         }
-        public int Reputation => Math.Clamp(Math.Min(40,(played-unusedGames)*2)+wins+goals*3+trust,0,100);
+        public int Reputation => Math.Clamp(Math.Min(40,(played-unusedGames)*2)+wins+goals*3+trust+media.reputation,0,100);
         public int Selection => (Overall*70+Reputation*30+50)/100;
         // International slots use the original 14-week encoding in saved tournaments.
         int InternationalSlot => Variable ? pastGames*21+national.nextSlot%294+

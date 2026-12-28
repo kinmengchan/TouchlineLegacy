@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Football coverage and public promises
+
+The offline phone uses the last six signed career fixtures. Record the opponents, score, competition, player contribution and bench status before promotion or a knockout redraw can change them. News uses existing offers for rumours. A signed pre-contract is reported as conditional until registration. The Terrace contains fictional comments generated locally from each result.
+
+An appearance opens one interview for the next calendar slot. Answering is a free post-match action. Declining or letting it expire has no cost. A promise applies to the next club or international appearance and survives an unused-substitute fixture. The accepted target, reward, penalty and cap are saved so future tuning changes do not rewrite a promise. The bounded media contribution is included in the existing 70/30 national selection calculation through reputation. The separate press2 archive story is unaffected because no private footage is released.
+
+FootballMedia v1 starts empty for existing saves and successors. Only the current player's recent reports are retained. Edit data/media.json and regenerate the offline catalogue with `python scripts/career_data.py --write`. The starting tuning is provisional.
+
 ## Glasswater weather and chance meetings
 
 Weather uses the existing offer seed, week seed and calendar day. It can change at lunch. It never modifies match physics, activity costs or the random stream for other events. Visual motion uses unscaled display time, stops when the map is disabled, and stays static with reduced motion. Only outdoor views get atmospheric effects.
