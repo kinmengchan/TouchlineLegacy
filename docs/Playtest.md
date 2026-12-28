@@ -1,5 +1,15 @@
 # Touchline Legacy · Glasswater preview
 
+## Academy entrance trial
+
+Start a new Academy career or sign for a club as a successor. From Today, choose **Academy trial / Earn your place** before your fourth league game. Existing signed careers keep their current selection. The trial uses the right winger role and the same 3D controls as a fixture.
+
+1. **Receive.** Wait for the ball, release the stick and tap Touch or hold Shield until the ball settles.
+2. **Move.** Slide Touch forward until the label reads Carry, then release. Keep possession and move at least one metre upfield.
+3. **Recover.** Use Recover to get between the runner and your goal. Winning possession also counts.
+
+Each episode has its own clock. A timeout earns no credit. Pause and choose Return to academy to test the saved episode. After three, check the report on Today. Pass two for up to 60 minutes or three for up to 90. Fitness can lower either limit. Skipping or missing the trial leaves a 30-minute role. For a missed trial use the recommended practice session, then retry on a different layout after seven days if still before the four-game review. The review takes over after four league appearances.
+
 ## Earn your place
 
 - After four club appearances, read the two strongest reasons in your review. Your place can change between a 90-, 60- or 30-minute role and the reserves. Health takes precedence. National selections are separate.

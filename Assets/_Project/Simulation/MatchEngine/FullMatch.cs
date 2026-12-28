@@ -404,6 +404,7 @@ namespace Touchline.Domain
 
         public bool Timeout()
         {
+            if(EntranceTrial && pending) entranceExpired=true;
             if(defending) return Choose(MatchAction.Recover);
             if(shotSelected) return Choose(MatchAction.Shoot,0,0,MaxPower+1);
             if(restart==Restart.None) return Choose(MatchAction.Cushion);

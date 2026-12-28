@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Academy entrance trial
+
+For TL009-B the academy signing flow opts new players into an assessment with three independent 3D episodes. Leave existing signed careers and generic league simulations alone. Store the intake version and episode in AcademyWeek and the live practice snapshot in the same save. Verify the slot, episode and seed before grading. Automatic timeout choices never earn credit.
+
+The GDD specifies two successful episodes. Prototype minute caps are 30 for development, 60 for a squad trial and 90 for three passes. The opening assessment uses no calendar slot, XP or technique credits. Normal training costs apply to suggested practice. Mirror the layout and change the seed on retries. The first four-game review supersedes the trial, so a missed intake cannot block a career.
+
 ## Selection and agreements
 
 TL009-B uses the GDD review weights. Prototype selection thresholds of 40, 50 and 60 grant 30, 60 and 90 minutes respectively. Lower scores send the player to open training. Two qualifying drills earn a recall. Guest sessions spend a standard session and are limited to one per four club fixtures. Coach trust follows a club and tenure. Rehearsals follow a specific teammate. Personal role practice stays with the footballer. Social standing unlocks training choices without adding selection points.

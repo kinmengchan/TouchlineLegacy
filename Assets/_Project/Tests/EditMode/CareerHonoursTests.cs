@@ -261,6 +261,62 @@ public class CareerHonoursTests
         Assert.False(w.Upgrade());
     }
 
+    [TestCase(0,30)]
+    [TestCase(1,30)]
+    [TestCase(2,30)]
+    [TestCase(4,30)]
+    [TestCase(3,60)]
+    [TestCase(5,60)]
+    [TestCase(6,60)]
+    [TestCase(7,90)]
+    public void EntranceGradesOnceAcrossReloadAndOffersFreshPractice(int mask,int minutes)
+    {
+        var w=Sign(Pack());
+        System.Array.Fill(w.ratings,64);
+        Assert.AreEqual(90,w.Recommended);
+        Assert.True(w.JoinIntake());
+        Assert.False(w.JoinIntake());
+        Assert.AreEqual(30,w.Recommended);
+        var game=w.StartIntake(0);
+        int start=game.squad[FullMatch.User].x;
+        for(int i=0;i<3;i++)
+        {
+            Assert.False(w.Book(0,1));
+            Assert.Null(w.StartIntake(0));
+            Assert.False(w.GradeEpisode(game,out _));
+            for(int k=0;k<180 && !game.pending;k++) game.Step();
+            Assert.True(game.pending);
+            Assert.AreEqual(i,game.lessonAttempt);
+            if((mask & 1<<i)==0) Assert.True(game.Timeout());
+            else Assert.True(game.Choose(new[]{MatchAction.Cushion,MatchAction.Carry,MatchAction.Recover}[i],0,650));
+            game.Step();
+            game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(w.Upgrade());
+            for(int k=0;k<240 && !game.finished;k++) game.Step();
+            Assert.True(w.GradeEpisode(game,out var next));
+            Assert.False(w.GradeEpisode(game,out _));
+            game=next;
+        }
+        Assert.IsNull(game);
+        Assert.AreEqual(mask,w.intakeMask);
+        if(minutes==30) Assert.AreEqual(mask==1 ? 8 : 4,w.IntakeFocus);
+        Assert.AreEqual(minutes,w.Recommended);
+        Assert.Zero(w.played);
+        Assert.Zero(w.xp);
+        Assert.Zero(w.slot);
+        Assert.False(w.IntakeOpen);
+        w.managedReturn=true;
+        Assert.AreEqual(30,w.Recommended);
+        w.slot=21;
+        if(minutes==30)
+        {
+            Assert.True(w.IntakeOpen);
+            Assert.AreNotEqual(start,w.StartIntake(21).squad[FullMatch.User].x);
+        }
+        else Assert.False(w.IntakeOpen);
+    }
+
     static void Finish(AcademyWeek w,int passes,int goals)
     {
         Assert.True(w.FastForward(w.slot));

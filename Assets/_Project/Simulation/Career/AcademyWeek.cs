@@ -60,13 +60,15 @@ namespace Touchline.Domain
             if(skillBook.version!=3 || skillBook.sessions?.Length!=14 ||
                 skillBook.best?.Length!=TechniqueBook.Count || skillBook.credits==null) return false;
             chapters??=new System.Collections.Generic.List<CareerChapter>();
+            if(intakeVersion<0 || intakeVersion>1 || intakeStep<0 || intakeStep>3 ||
+                intakeMask<0 || intakeMask>7 || Assessing && (intakeSlot!=slot || !Signed)) return false;
             return version==CurrentVersion && UpgradeSelection();
         }
         public int Seed => 872101+(startYear-2026)*14+slot/21;
         public int Duty => Day switch { 1=>3, 2=>4, 3=>5, _=>1 };
         public bool Offered(int id)
         {
-            if(Choosing || Matchday || id<0 || id>=Sessions.Length) return false;
+            if(Assessing || Choosing || Matchday || id<0 || id>=Sessions.Length) return false;
             if(ReturnDue) return id==1;
             if(Resting) return id==0 || id==11 && Period!=0 || id==12 && Period==2;
             if(Period==0 && Day!=6) return id==Duty || id==1;

@@ -1,3 +1,42 @@
+# Academy entrance · 28 December 2026
+
+TL009-B VERIFY · [Playtest](Playtest.md#academy-entrance-trial) · [Editor trial briefing](captures/Academy-Entrance.png)
+
+The first intake at slot zero uses replay seeds 872203, 872204 and 872205. A new right-wing signing can settle a short pass, carry forward one metre and recover goal-side. Two successes earn a squad trial. A timeout cannot earn a pass. The selected minute caps and weekly retry schedule are prototype choices documented in Decisions.md. Existing signed careers keep their selection.
+
+Changed Assets/_Project/Simulation/Career/{AcademyEntrance,AcademyWeek}.cs with metadata for the new file, Simulation/MatchEngine/{FullMatch,MatchTechniques}.cs, Presentation/UI/{AcademyHub,MatchScreen}.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, Decisions.md, Playtest.md and Touchline-v1/Backlog.md.
+
+Unity compiled and validated. 273 EditMode tests passed including all eight results, stale submissions, health caps and reloads. Eight PlayMode tests passed, five explicit cases skipped in the regular run. The new UI test used a tap, drag and Recover, leaving and resuming the movement episode before earning 3/3. The separate portrait capture passed. Reference, specifications, catalogue, headless and holdout checks passed. Shot, defence, winger and attack logs matched the preceding build byte for byte.
+
+The Android arm64 APK passed signing and checksum verification. With airplane mode enabled on an API 35 emulator I signed for Seraya Crest City in Malaysia, opened the [briefing](captures/TrialAndroid.png), passed [Receive](captures/TrialReceive.png), [Move](captures/TrialMove.png) and [Recover](captures/TrialRecover.png), then returned to the [coach report](captures/TrialReport.png) showing 3/3 and a 90-minute cap. No Unity or Android runtime errors were logged.
+
+Physical phones and iOS remain unverified. The playable role is right winger. Next check first-team selection and coach feedback under real touch conditions.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/IntakeRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Intake-$mode.log
+tail -1 Logs/Intake-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Intake-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Intake-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/IntakeHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/IntakeHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/IntakeHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Intake-arm64.apk && cmp Touchline.apk Touchline-Legacy-Intake-arm64.apk && shasum -a 256 Touchline-Legacy-Intake-arm64.apk | tee Touchline-Legacy-Intake-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Intake-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Club selection and contracts · 28 December 2026
 
 TL009-B VERIFY · [Playtest](Playtest.md#earn-your-place) · [Midseason offers](captures/Selection-Contracts.png)

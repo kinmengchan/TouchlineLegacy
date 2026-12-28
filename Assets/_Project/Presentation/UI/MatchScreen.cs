@@ -494,7 +494,8 @@ namespace Touchline.Presentation
             if(game==null) return;
             if(game.Lesson && academy!=null)
             {
-                if(academy.week.skillBook.activeSlot==game.lessonSlot &&
+                if(game.EntranceTrial ? academy.week.CurrentEpisode(game) :
+                    academy.week.skillBook.activeSlot==game.lessonSlot &&
                     academy.week.skillBook.activeAttempt==game.lessonAttempt)
                 {
                     academy.fixture=JsonUtility.ToJson(game);
@@ -597,10 +598,25 @@ namespace Touchline.Presentation
             }
             string outcome=game.goals[0]>game.goals[1] ? "VICTORY" : game.goals[0]<game.goals[1] ? "DEFEAT" : "DRAW";
             if(game.penalties) outcome=game.penGoals[0]>game.penGoals[1] ? "VICTORY" : "DEFEAT";
-            string result=game.overhit ? "OVERHIT" : game.scored>0 ? "GOAL!" : "DRILL COMPLETE";
+            string result=game.EntranceTrial ? game.EntranceStage : game.overhit ? "OVERHIT" : game.scored>0 ? "GOAL!" : "DRILL COMPLETE";
             Text(panel,game.finished ? game.Practice ? result : outcome : game.interval ? "HALF TIME" : "PAUSED","mast");
             if(game.finished && game.Lesson && academy!=null)
             {
+                if(game.EntranceTrial)
+                {
+                    Text(panel,game.entranceExpired ? "TIME UP" : game.LessonPassed ? "PASSED" : "NEEDS WORK","role");
+                    Text(panel,game.EntranceCue,"description");
+                    Text(panel,$"{game.lessonWins+(game.LessonPassed ? 1 : 0)} passed   /   2 needed","description");
+                    Button(panel,"NextEpisode",game.lessonAttempt==0 ? "Next   /   Movement" :
+                        game.lessonAttempt==1 ? "Next   /   Recovery" : "See coach report",()=>{
+                        if(!academy.week.GradeEpisode(game,out var episode)) return;
+                        academy.fixture=episode==null ? "" : JsonUtility.ToJson(episode);
+                        academy.Store();
+                        if(episode!=null) Start(episode,true);
+                        else { AcademySave.Return=true; navigate("MainMenu"); }
+                    },"primary");
+                    return;
+                }
                 int wins=game.lessonWins+(game.LessonPassed ? 1 : 0);
                 Text(panel,game.mentorAttempt ? (game.LessonPassed ? "TRIAL OPEN" : "KEEP PRACTISING") :
                     (game.LessonPassed ? "SUCCESS" : "TRY AGAIN")+"   ·   "+wins+" / 3","role");
@@ -824,7 +840,8 @@ namespace Touchline.Presentation
             string opponent=game.TeamCode(1);
             string home=game.TeamCode(0);
             board.text=$"{home}     {goals[0]}   -   {goals[1]}     {opponent}";
-            string time=game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
+            if(game.EntranceTrial) board.text=$"TRIAL   {game.lessonAttempt+1} / 3";
+            string time=game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
                 $"{game.period}H   {game.Minute:00}:{game.periodTick/60%60:00}"+(game.added>0 ? " +"+game.added/3600 : "");
             double remaining=game.pending ? Math.Max(0,game.DecisionSeconds-game.decisionElapsed) : 0;
             clock.MarkDirtyRepaint();
@@ -838,7 +855,8 @@ namespace Touchline.Presentation
             if(game.ChoosingRun) report.text="OVERLAP   /   Steer your run";
             if(game.ReadingWindow) report.text=game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
-            if(game.Lesson && game.pending) report.text=(game.mentorAttempt ? "MENTOR   ·   " : $"{game.lessonAttempt+1}/3   ·   ")+game.LessonCue;
+            if(game.EntranceTrial && game.pending) report.text=game.EntranceCue;
+            else if(game.Lesson && game.pending) report.text=(game.mentorAttempt ? "MENTOR   ·   " : $"{game.lessonAttempt+1}/3   ·   ")+game.LessonCue;
             if(game.pending && game.defending && game.followUp) report.text="CONTAINED    /    Choose your next step";
             if(game.pending && game.owner==FullMatch.User && game.news=="Return intercepted") report.text="INTERCEPTED    /    Start the counter";
             if(game.pending && game.owner==FullMatch.User && game.news=="Poke recovered") report.text="BALL WON    /    Start the counter";

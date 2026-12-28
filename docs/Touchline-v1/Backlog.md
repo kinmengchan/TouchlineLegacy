@@ -1,6 +1,8 @@
 # Touchline Legacy • Development backlog v1.0
 
-**Club selection and contracts · TL009-B · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#earn-your-place). Four-game selection, unused substitutes, open training, contact sessions, midseason agreements, registration checks, loan return and rejoining. The three-episode academy trial, broader roster demand and hardware verification remain open.
+**Academy entrance · TL009-B · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#academy-entrance-trial). New signings can play three right-wing assessments. Two passes earn a squad trial. Recheck physical phone controls and minute caps during tuning.
+
+**Club selection and contracts · TL009-B · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#earn-your-place). Four-game selection, unused substitutes, open training, contact sessions, midseason agreements, registration checks, loan return and rejoining. Broader roster demand and hardware verification remain open.
 
 **Season continuity · VERIFY · 28 December 2026.** [Follow the summers](../Playtest.md#follow-the-summers). Domestic records, annual checkpoints and a 100-handover simulation are in place. Budget and coaching indices remain informational. Confirm on phones and verify the wider relationship and contract systems alongside TL006-B and TL009-B.
 

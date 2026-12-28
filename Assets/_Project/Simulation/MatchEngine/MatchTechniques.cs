@@ -12,10 +12,10 @@ namespace Touchline.Domain
         public bool AllowsShot(ShotMethod style) => style==ShotMethod.Chip ? Allows(Technique.Chip) :
             style!=ShotMethod.Finesse || Allows(Technique.Curl);
         public bool HasVariants => Allows(Technique.Stepover) || Allows(Technique.StopGo) || Allows(Technique.Cut);
-        public string LessonCue => lessonSkill>=0 ? TechniqueBook.Hint[lessonSkill] :
+        public string LessonCue => EntranceTrial ? EntranceCue : lessonSkill>=0 ? TechniqueBook.Hint[lessonSkill] :
             lessonSession==2 ? "Score past the keeper" : lessonSession==5 ? "Scan and complete a pass" :
             lessonSession==9 ? "Shield away from the marker" : "Carry into the open lane";
-        public bool LessonPassed => lessonSkill>=0 ? (successfulMoves&(1<<lessonSkill))!=0 :
+        public bool LessonPassed => EntranceTrial ? EntrancePassed : lessonSkill>=0 ? (successfulMoves&(1<<lessonSkill))!=0 :
             lessonSession==2 ? scored>0 : lessonSession==5 ? completed>0 && lessonScanned :
             owner==User && (lessonSession==9 ? lastMove==MatchAction.Shield && tick-controlStart>=12 :
                 lastMove==MatchAction.Carry && y>36600+350);
@@ -37,6 +37,7 @@ namespace Touchline.Domain
         {
             int before=tick;
             StepPlay();
+            if(EntranceTrial) { StepEntrance(); return; }
             if(recordLesson && tick!=before && (tick%2==0 || pending || finished)) footage.Record(this);
             if(!Lesson || decisions==0 || finished) return;
             if(pending || restart!=Restart.None || owner>=11 || completed>0 || tick>=6*Hz)

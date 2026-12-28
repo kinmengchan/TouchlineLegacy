@@ -315,6 +315,7 @@ namespace Touchline.Presentation
                         Text("This will be your first club. Your nation stays with you for this career. National selection depends on your overall and reputation.","city-beat");
                         Option("SignClub","Sign for "+club,()=>{
                             if(!w.Sign(catalogue.nations,country.code,club)) return;
+                            w.JoinIntake();
                             save.Store(); Draw();
                         },true);
                         Option("Compare","Review all three offers",()=>Opening());
@@ -775,6 +776,30 @@ namespace Touchline.Presentation
             },true);
             Option("Later","Maybe later",()=>Draw());
         }
+        void Intake()
+        {
+            var w=Week;
+            int slot=w.slot;
+            Detail("ACADEMY TRIAL");
+            Banner("EARN YOUR PLACE","07   /   RIGHT WING");
+            Text("The academy is testing right wingers. Pass two of three to earn a squad trial.","city-beat");
+            Text("01    RECEIVE","city-meta");
+            Text("Let the pass reach you. Tap Touch to settle it or shield the ball.");
+            Text("02    MOVEMENT","city-meta");
+            Text("Slide Touch forward into space. Travel a metre with the ball under control.");
+            Text("03    RECOVERY","city-meta");
+            Text("Use Recover to get between the attacker and your goal.");
+            Text("Pass two drills for up to 60 minutes or all three for 90. Fitness still applies. Below two, keep a 30-minute role.","city-tag");
+            Text(w.played<3 ? "Retry after seven days until your fourth league match." : "Last chance before your four-game review.");
+            Option("StartIntake","Play as right winger",()=>{
+                if(save.week!=w || !string.IsNullOrEmpty(save.fixture) || AcademySave.Launch) return;
+                var match=w.StartIntake(slot);
+                if(match==null) return;
+                save.fixture=JsonUtility.ToJson(match);
+                save.Store(); ResumeLesson();
+            },true);
+        }
+
         void Draw(int preview=-1)
         {
             SelectTab("Today");
@@ -782,6 +807,13 @@ namespace Touchline.Presentation
             if(Week.Choosing) { Opening(); return; }
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             var w=Week;
+            if(w.Assessing)
+            {
+                dock.style.display=DisplayStyle.None;
+                Banner("ACADEMY TRIAL",$"RIGHT WING   /   {w.intakeStep} OF 3");
+                Option("ResumeIntake","Resume assessment",ResumeLesson,true);
+                return;
+            }
             if(w.skillBook.activeSlot>=0 && !string.IsNullOrEmpty(save.fixture))
             {
                 dock.style.display=DisplayStyle.None;
@@ -837,6 +869,22 @@ namespace Touchline.Presentation
                 },true);
                 Option("Rethink","Choose another activity",()=>Draw());
                 return;
+            }
+            if(w.intakeVersion==1 && w.played<4)
+            {
+                if(w.intakeRound>0)
+                {
+                    string Mark(int bit) => (w.intakeMask&bit)!=0 ? "PASS" : "WORK";
+                    Text($"Receive {Mark(1)}   ·   Move {Mark(2)}   ·   Recover {Mark(4)}","city-meta");
+                    if(w.IntakeScore<2 && w.slot<w.nextIntake)
+                    {
+                        int focus=w.IntakeFocus;
+                        string advice=w.played<3 ? "Retry in "+((w.nextIntake-w.slot+2)/3)+" days" : "Review after match four";
+                        Text("Practice week   /   "+AcademyWeek.Sessions[focus].name+"   ·   "+advice,"city-tag");
+                        if(w.Available(focus)) Option("IntakePractice","Review suggested training",()=>Draw(focus));
+                    }
+                }
+                if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
             if(w.last.Length>0) Text(w.last,"city-tag");
             Option("Techniques",$"Techniques   ·   {w.skillBook.Slots}/3    ›",Locker);

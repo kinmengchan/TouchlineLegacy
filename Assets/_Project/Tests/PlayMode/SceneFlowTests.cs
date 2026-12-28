@@ -21,6 +21,67 @@ public class SceneFlowTests
 
 #if UNITY_EDITOR
     [UnityTest]
+    public IEnumerator PlayIntakeWithTouchAndResumeMovement()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        VisualElement Root() => Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        void Tap(string id)
+        {
+            var b=Root().Q<Button>(id);
+            Assert.NotNull(b,id);
+            using var e=NavigationSubmitEvent.GetPooled();
+            e.target=b; b.SendEvent(e);
+        }
+        void Touch(float drag)
+        {
+            var pad=Root().Q("Carry");
+            Assert.NotNull(pad);
+            var input=new Event {type=EventType.MouseDown,button=0,mousePosition=pad.worldBound.center};
+            using(var down=PointerDownEvent.GetPooled(input)) { down.target=pad; pad.SendEvent(down); }
+            input.mousePosition+=Vector2.down*drag;
+            input.type=EventType.MouseUp;
+            using var up=PointerUpEvent.GetPooled(input);
+            up.target=pad; pad.SendEvent(up);
+        }
+        try
+        {
+            PlayerPrefs.DeleteKey(key);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            foreach(var id in new[]{"Academy","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","StartIntake"}) Tap(id);
+            yield return WaitForScene("InteractiveMoment3D");
+            var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            for(int n=0;n<35;n++) host.MatchTick();
+            yield return null;
+            Touch(0);
+            for(int n=0;n<60;n++) host.MatchTick();
+            Tap("NextEpisode");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Tap("ResumeIntake");
+            yield return WaitForScene("InteractiveMoment3D");
+            host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            yield return null;
+            Touch(45);
+            for(int n=0;n<60;n++) host.MatchTick();
+            Tap("NextEpisode"); Tap("Recover");
+            for(int n=0;n<60;n++) host.MatchTick();
+            Tap("NextEpisode");
+            yield return WaitForScene("MainMenu");
+            Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains("Squad trial earned") && l.text.Contains("3 of 3")));
+            Assert.Null(Root().Q("ResumeIntake"));
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator BookedTrainingResumesAndReturnsToTheAcademy()
     {
         const string key="Touchline.Academy.Offers.v1";
@@ -235,7 +296,7 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();
