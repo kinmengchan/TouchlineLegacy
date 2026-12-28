@@ -7,6 +7,13 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
+        static string VenueTitle(AcademyWeek w,District area) => area switch {
+                District.Home=>w.apartment ? "CLUB DISTRICT FLAT" : "FAMILY HOME",
+                District.Ground=>"TRAINING GROUND", District.Stadium=>"NORTH STAND",
+                District.Cafe=>"HARBOUR CAFÉ", District.Market=>"MARKET STREET",
+                District.Station=>"CENTRAL STATION", _=>"LANTERN PIER"
+            };
+
         void OpenMap(District? selected=null,bool inside=false)
         {
             var w=Week;
@@ -27,12 +34,7 @@ namespace Touchline.Presentation
                 return;
             }
 
-            string title=area switch {
-                District.Home=>w.apartment ? "CLUB DISTRICT FLAT" : "FAMILY HOME",
-                District.Ground=>"TRAINING GROUND", District.Stadium=>"NORTH STAND",
-                District.Cafe=>"HARBOUR CAFÉ", District.Market=>"MARKET STREET",
-                District.Station=>"CENTRAL STATION", _=>"LANTERN PIER"
-            };
+            string title=VenueTitle(w,area);
             VisualElement room=null;
             if(inside)
             {

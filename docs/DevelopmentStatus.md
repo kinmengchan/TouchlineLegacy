@@ -1,3 +1,64 @@
+# A day in Glasswater · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#today) · [Monday afternoon](captures/CareerToday.png) · [Saturday kickoff](captures/TodayFixture.png)
+
+Signed careers open with a swipeable illustrated plan. The slot, training offers, promises, city encounters and fixture determine the choices. A session preview warns when booking would break a promise due now. The full schedule and phone are still available. Browsing is temporary. There are no new save fields, encounter odds, or simulation changes.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,CareerToday.cs and its .meta,CityMap.cs,Foundation.uss}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/{CareerToday,TodayFixture}.png. Replay seed 872101, first Malaysia offer, slots 1 and 16. The family route uses the season four Mei fixture.
+
+Reference, specification, career data and headless regression checks passed. The initial compilation caught a callback initialization error. PlayMode and Capture caught a shortened week label and a missing shared title class. Fixed all three in the UI. Unity passed compilation, 333 EditMode tests, nine standard PlayMode tests and project validation. Five explicit captures are excluded from the standard run. Ran Capture separately and checked the images. The screen tests cover browsing without save changes, opening the family plan and entering the stadium. Physical devices and iOS remain unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/CareerTodayRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/CareerToday-$mode.log
+tail -1 Logs/CareerToday-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/CareerToday-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/CareerToday-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/CareerTodayHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/CareerTodayHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/CareerTodayHold-attack.log
+
+scripts/unity.sh EditMode
+scripts/unity.sh Compile && scripts/unity.sh Capture && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-CareerToday-arm64.apk && cmp Touchline.apk Touchline-Legacy-CareerToday-arm64.apk && shasum -a 256 Touchline-Legacy-CareerToday-arm64.apk | tee Touchline-Legacy-CareerToday-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-CareerToday-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+[Offline Android](captures/TodayAndroid.png) · [Swipe](captures/TodaySwipe.png) · [Tap](captures/TodayTap.png). APK SHA-256 and v2 signature verified. Temporary Medium_Phone_API_35 at 1080×2400, airplane mode enabled. Fresh Malaysia signing, first offer. Monday trial → active recovery → preview, 80 energy and 150 CR unchanged. No Unity or AndroidRuntime errors in the filtered log. Android captures use a fresh draw independent of the seeded Editor test.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/CareerToday-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-CareerToday-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 10
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'
+device exec-out screencap -p > Logs/TodayAndroid.png
+device shell 'input swipe 900 515 200 515 450; sleep 2'
+device exec-out screencap -p > Logs/TodaySwipe.png
+device shell input swipe 510 466 510 466 350
+sleep 1.5
+device exec-out screencap -p > Logs/TodayTap.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Choosing a successor · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#family-evenings) · [Choose a child](captures/SuccessorChoice.png) · [Sibling after handover](captures/SiblingRecord.png)

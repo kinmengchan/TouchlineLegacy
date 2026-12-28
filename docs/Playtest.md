@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Today
+
+Sign for a club. Swipe horizontally on the illustration or use the arrows. Check the day, energy and credits stay put. Tap the picture or the bright action to open the plan. Scroll down for the fixture and full schedule. Review a drill, choose another activity and check that time only moves when you book.
+
+Try a promised family evening. Open Today at night and check the plan takes priority. At the deadline, preview an alternative session to see the warning. On matchday, tap the stadium and choose how to participate. Entering the stadium alone should leave the fixture unplayed.
+
+Replay the automated examples with seed 872101, Malaysia, first offer. [Monday afternoon](captures/CareerToday.png) uses slot 1. [Saturday kickoff](captures/TodayFixture.png) uses slot 16.
+
 ## Family evenings
 
 Open **Phone → Messages** or **People → Family** after establishing a friendship, committed relationship or family. Save an evening, reload and open Today. Review competing visits and attend by Friday evening. Passing before committing costs nothing. For the conflict route, promise a visit, then skip through Friday. Check morale, trust or family bond and look for a reconciliation next week.

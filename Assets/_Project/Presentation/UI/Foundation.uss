@@ -644,3 +644,16 @@
 
 .academy .squad-mood { height: 6px; flex-shrink: 0; margin: 3px 0 8px; background-color: #153c53; border-radius: 3px; }
 .academy .squad-mood > VisualElement { height: 6px; background-color: #ebff38; border-radius: 3px; }
+
+.academy .today-clock { color: #71efdc; font-size: 13px; -unity-font-style: bold; margin: 4px 0 10px; }
+.academy .today-scene { height: 186px; overflow: hidden; border-top-left-radius: 14px; border-top-right-radius: 14px; background-color: #113652; }
+.academy .today-scene Label { position: absolute; padding: 5px 9px; border-radius: 5px; font-size: 12px; background-color: rgba(3,21,42,0.9); color: white; -unity-font-style: bold; }
+.academy .today-scene .today-place { top: 9px; left: 9px; background-color: #ecff1a; color: #03152a; }
+.academy .today-weather { top: 9px; right: 9px; }
+.academy .today-count { bottom: 9px; right: 9px; }
+.academy .today-story { background-color: #10304b; padding: 10px 13px; min-height: 92px; }
+.academy .today-title { font-size: 23px; color: white; -unity-font-style: bold-and-italic; margin: 0; }
+.academy .today-line { font-size: 15px; color: #cfebff; margin: 4px 0 0; }
+.academy .today-nav { flex-direction: row; background-color: #10304b; padding: 0 6px 6px; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+.academy .today-nav Button { width: 48px; margin: 2px 3px; font-size: 25px; padding: 4px; }
+.academy .today-nav Button.active { flex-grow: 1; font-size: 16px; }

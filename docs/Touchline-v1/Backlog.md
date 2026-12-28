@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Daily career view · TL010-B partial · 28 December 2026.** [Today playtest](../Playtest.md#today). Signed players can browse illustrated plans, nearby encounters and commitments by time slot. Matchday leads to the stadium. Physical device gesture checks and longer-term variety tuning remain open.
+
 **Successor choice · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#family-evenings). The player chooses either child before retirement. One playable career continues. The other child remains visible as an ageing, non-playable sibling. No sibling career switch is planned.
 
 **Family evenings · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#family-evenings). Friendship and relationship plans, missed commitments, reconciliation, two-child selection and optional parent mentoring. Independent sibling careers, additional children, older successor entry and broader accessibility verification remain open.

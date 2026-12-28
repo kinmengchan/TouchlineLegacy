@@ -1023,7 +1023,16 @@ namespace Touchline.Presentation
             int slot=w.slot;
             string day=Days[w.Day].ToUpperInvariant();
             string stage=w.Matchday ? "MATCHDAY" : w.Resting ? "RECOVERY" : day+"   ·   "+Times[w.Period];
-            Banner(stage,$"SEASON {w.Season:00}    /    WEEK {w.Week:00}    /    {w.credits} CR");
+            VisualElement today=null;
+            if(w.Signed && preview<0)
+            {
+                today=new VisualElement {name="TodayPlans"};
+                body.Add(today);
+                Meters();
+                NextFixture(w);
+                Text("FULL SCHEDULE","city-meta");
+            }
+            else Banner(stage,$"SEASON {w.Season:00}    /    WEEK {w.Week:00}    /    {w.credits} CR");
             if(w.Signed) Text($"{w.Team(0).ToUpperInvariant()}    ·    D{w.division+1}   {Country(w.national.country).leagues[w.division]}","city-meta");
             var strip=new VisualElement(); strip.AddToClassList("week-strip"); body.Add(strip);
             for(int i=0;i<7;i++)
@@ -1032,7 +1041,7 @@ namespace Touchline.Presentation
                 d.EnableInClassList("today",i==w.Day); strip.Add(d);
             }
             Text($"READY   {w.Readiness}     /     {w.Recommended} MIN     ·     OVR {w.Overall}","city-name");
-            Meters();
+            if(today==null) Meters();
             if(w.Resting) Text($"Knock   /   {(w.returnSlot-w.slot+2)/3} days of rest remaining. Film and social time available.","city-tag");
             else if(w.ReturnDue) Text("Return session required before training.","city-tag");
             else if(w.managedReturn) Text("Cleared   /   First appearance capped at 30 minutes.","city-tag");
@@ -1043,6 +1052,8 @@ namespace Touchline.Presentation
             {
                 var next=w.Preview(preview);
                 var a=AcademyWeek.Sessions[preview];
+                if(w.homeLife.Pending && w.homeLife.due==slot)
+                    Text("This will break your plan with "+ContactName(w.homeLife.person)+".","city-tag");
                 if(w.LocalNow is LocalEvent local)
                     Text((preview==local.session ? "Join " : "Will miss ")+local.host+"   /   "+local.title,"city-tag");
                 Text(a.name.ToUpperInvariant(),"city-meta");
@@ -1127,18 +1138,6 @@ namespace Touchline.Presentation
             var moment=w.Offer(catalogue.turningPoints);
             if(moment!=null && w.Period!=2)
                 Option("TurningPoint","TURNING POINT    /    "+moment.title+"   ›",()=>TurningPoint(moment)).AddToClassList("turning-point");
-            if(w.Signed)
-            {
-                bool national=w.Registered && w.national.selected && (w.International ||
-                    w.national.year==w.Year && w.national.nextSlot/21%14+1==w.Week && w.Day<3 &&
-                    (w.Day<2 || w.Period<1));
-                if(national) Versus(body,w.national.country,w.national.Rival,"CUP");
-                else
-                {
-                    string mine=w.Team(0),other=w.Team(w.Opponent);
-                    Versus(body,w.Away ? other : mine,w.Away ? mine : other,$"R{w.Round+1:00}\nVS");
-                }
-            }
             if(w.Round==0 && w.honours!=null && w.honours.Count>0)
             {
                 var h=w.honours[w.honours.Count-1];
@@ -1214,6 +1213,20 @@ namespace Touchline.Presentation
                 Text(n.selected ? $"CALLED UP    /    {n.country} v {n.Rival}    /    W{n.nextSlot/21%14+1}" :
                     $"{n.country}   /   Selection {w.Selection}   ·   Target {n.Cutoff}","city-tag");
                 if(n.verdict.Length>0 && !n.selected) Text(n.verdict);
+            }
+            if(today!=null) DrawToday(today,guide);
+        }
+
+        void NextFixture(AcademyWeek w)
+        {
+            bool national=w.Registered && w.national.selected && (w.International ||
+                w.national.year==w.Year && w.national.nextSlot/21%14+1==w.Week && w.Day<3 &&
+                (w.Day<2 || w.Period<1));
+            if(national) Versus(body,w.national.country,w.national.Rival,"CUP");
+            else
+            {
+                string mine=w.Team(0),other=w.Team(w.Opponent);
+                Versus(body,w.Away ? other : mine,w.Away ? mine : other,$"R{w.Round+1:00}\nVS");
             }
         }
 

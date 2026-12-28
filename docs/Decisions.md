@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Today uses the existing career schedule
+
+The signed player's Today view presents a selection from the current slot. The schedule owns availability and action callbacks. Glasswater supplies venues, weather and encounters. Browsing changes a local index only. Entering the stadium keeps play, simulation and bench decisions explicit. No save field stores the card index. Reopening Today starts with the current priority.
+
+This is a curated view. Keep the full schedule reachable for less frequent actions and preserve the non-gesture controls.
+
 ## One playable child per generation
 
 Either child may be chosen, regardless of age order or adoption. The Family screen previews the intake year for each. A saved selection can change until retirement confirmation. Handover remembers the other child as the new player’s sibling by year and adoption status, separate from the new player’s children. That sibling ages with the calendar and cannot take over play. Pre-existing designations remain valid. Earlier completed handovers without structured sibling data keep their original archive.
