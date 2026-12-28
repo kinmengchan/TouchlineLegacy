@@ -106,7 +106,7 @@ namespace Touchline.Presentation
             if(after==null) { OpenMap(scene.area,inside); return; }
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("StreetBack","‹    Keep exploring",()=>OpenMap(scene.area,inside));
-            Banner(scene.speaker.ToUpperInvariant(),"CHANCE MEETING",scene.area);
+            Banner(scene.speaker.ToUpperInvariant(),scene.Returning ? "BACK TOGETHER" : "CHANCE MEETING",scene.area);
             if(scene.person!=null)
             {
                 var portrait=CityScreen.Portrait(scene.person);
@@ -114,13 +114,26 @@ namespace Touchline.Presentation
                 body.Add(portrait);
             }
             Text("“"+scene.line+"”","city-beat");
-            Text("THIS AFTERNOON   /   "+AcademyWeek.Sessions[scene.session].name,"city-meta");
-            Text($"Energy   {w.energy} → {after.energy}     Fatigue   {w.fatigue} → {after.fatigue}","city-name");
             Text("Free   ·   Uses this afternoon. Other plans for this slot will close.","city-tag");
-            Option("StreetJoin",scene.reply,()=>{
-                if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !scene.Join(w,catalogue,cityPack)) return;
-                save.Store(); Draw();
-            },true);
+            void Choice(bool other,AcademyWeek forecast)
+            {
+                int id=other ? scene.AlternativeSession : scene.session;
+                string activity=AcademyWeek.Sessions[id].name;
+                Text(activity.ToUpperInvariant()+"    /    "+(forecast==null ? "Unavailable" :
+                    $"Energy {w.energy} → {forecast.energy}    Fatigue {w.fatigue} → {forecast.fatigue}"),"city-meta");
+                Option(other ? "StreetOther" : "StreetJoin",other ? scene.Alternative : scene.reply,()=>{
+                    if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !scene.Join(w,catalogue,cityPack,other)) return;
+                    save.Store();
+                    if(!scene.HasStory) { Draw(); return; }
+                    body.Clear(); scroll.scrollOffset=Vector2.zero;
+                    Banner(scene.speaker.ToUpperInvariant(),activity.ToUpperInvariant(),scene.area);
+                    Text("“"+scene.Answer(other)+"”","city-beat");
+                    Meters();
+                    Option("StreetDone","Continue to evening",()=>Draw(),true);
+                },!other).SetEnabled(forecast!=null);
+            }
+            Choice(false,after);
+            if(scene.Alternative!=null) Choice(true,w.Preview(scene.AlternativeSession));
             Option("StreetLeave","Maybe another time",()=>OpenMap(scene.area,inside));
         }
     }

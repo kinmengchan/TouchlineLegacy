@@ -1,5 +1,17 @@
 # Touchline Legacy · Glasswater preview
 
+## Neighbours
+
+On a free afternoon, find **Say hello** in Today or the question mark on the city map. Compare both energy and fatigue forecasts. Leave to keep the slot free. Choose either reply to spend the afternoon. Look for the same person after at least four days. Fixtures, local events, venue conflicts and tired legs can postpone a visit.
+
+| Host | First choice and follow-up | Second choice and follow-up |
+|---|---|---|
+| Bea at the café | Watch the final, then spot the second runner | Stack chairs, then join the kids’ passing game |
+| Sol at the pier | Check ropes, then try a weak-foot challenge | Film the crew, then practise signalling for a cross |
+| Kit at the market | Compare angles, then rehearse a first touch | Run the route, then race your recorded start |
+
+For the automated case use seed 872101, Malaysia, first offer, Monday afternoon (slot 1). Help Bea close up, then reload on the next Monday afternoon (slot 22). [Her reply](captures/BeaReply.png) · [Return visit](captures/BeaReturn.png).
+
 ## Today
 
 Sign for a club. Swipe horizontally on the illustration or use the arrows. Check the day, energy and credits stay put. Tap the picture or the bright action to open the plan. Scroll down for the fixture and full schedule. Review a drill, choose another activity and check that time only moves when you book.

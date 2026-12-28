@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Local follow-ups belong to the current player
+
+Each of Bea, Kit and Sol gets one two-visit story per player. An accepted first activity stores a path and slot. After the existing quiet period, a return waits for an available venue and drill. The seeded tie-breaker draws from eligible hosts without changing the world seed. The calendar charges exactly one session per accepted invitation. The second choice ends the arc, including when the player chooses a recovery walk. Ordinary visits can resume after the cooldown.
+
+NeighbourHistory v1 uses value types so activity previews cannot modify the original save. A missing history starts empty. A new generation starts fresh. Nothing changes the relationship stage or spends credits. These are optional local activities outside the collectible event catalogue.
+
 ## Today uses the existing career schedule
 
 The signed player's Today view presents a selection from the current slot. The schedule owns availability and action callbacks. Glasswater supplies venues, weather and encounters. Browsing changes a local index only. Entering the stadium keeps play, simulation and bench decisions explicit. No save field stores the card index. Reopening Today starts with the current priority.

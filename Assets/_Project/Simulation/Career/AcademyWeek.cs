@@ -60,6 +60,8 @@ namespace Touchline.Domain
             if(!media.Valid) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
             if(locals.version!=1) return false;
+            if(neighbours.version==0) neighbours=new NeighbourHistory {version=1};
+            if(!neighbours.Valid(slot)) return false;
             ledger??=new System.Collections.Generic.List<string>();
             lifeHistory??=new System.Collections.Generic.List<string>();
             lifeSeen??=new System.Collections.Generic.List<string>();

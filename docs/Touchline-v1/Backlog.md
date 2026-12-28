@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Glasswater neighbours · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#neighbours). Three optional two-visit stories with six follow-up routes. Includes activity forecasts, saved choices and a cooldown. Wider career accessibility and physical device coverage remain open.
+
 **Daily career view · TL010-B partial · 28 December 2026.** [Today playtest](../Playtest.md#today). Signed players can browse illustrated plans, nearby encounters and commitments by time slot. Matchday leads to the stadium. Physical device gesture checks and longer-term variety tuning remain open.
 
 **Successor choice · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#family-evenings). The player chooses either child before retirement. One playable career continues. The other child remains visible as an ageing, non-playable sibling. No sibling career switch is planned.

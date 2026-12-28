@@ -73,6 +73,66 @@ public class CityTests
     }
 
     [Test]
+    public void NeighboursRememberBothRoutesAcrossReloadsAndRespectCalendar()
+    {
+        var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        Assert.True(w.Shortlist(System.Array.Find(data.nations,n=>n.code=="MAS")));
+        Assert.True(w.Sign(data.nations,"MAS",w.offers[0]));
+        w.neighbours=default;
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(1,w.neighbours.version);
+        var hosts=new HashSet<string>();
+        for(int i=1;i<420 && hosts.Count<3;i+=3)
+        {
+            w.slot=i;
+            var scene=new GlasswaterGuide(w,data,pack).encounter;
+            if(scene==null || !scene.HasStory || !hosts.Add(scene.speaker)) continue;
+            int first=-1;
+            foreach(bool other in new[]{false,true})
+            {
+                var copy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+                var preview=copy.Preview(other ? scene.AlternativeSession : scene.session);
+                Assert.True(scene.Join(copy,data,pack,other));
+                Assert.AreEqual(preview.energy,copy.energy);
+                Assert.False(scene.Join(copy,data,pack,!other));
+                copy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(copy));
+                Assert.True(copy.Upgrade());
+                copy.energy=100; copy.fatigue=0;
+                bool returned=false;
+                for(int j=i+3;j<i+84;j+=3)
+                {
+                    copy.slot=j;
+                    var follow=new GlasswaterGuide(copy,data,pack).encounter;
+                    if(follow==null || follow.speaker!=scene.speaker) continue;
+                    Assert.True(follow.Returning);
+                    Assert.GreaterOrEqual((j-i)/3,pack.rules.quietDays);
+                    Assert.AreEqual(other ? 2 : 1,follow.PreviousPath);
+                    Assert.AreNotEqual(first,follow.session);
+                    first=follow.session;
+                    copy.returnSlot=j+1;
+                    Assert.False(follow.Join(copy,data,pack));
+                    copy.returnSlot=0;
+                    Assert.True(follow.Join(copy,data,pack,other));
+                    Assert.False(follow.Join(copy,data,pack));
+                    Assert.True(copy.neighbours.Valid(copy.slot));
+                    for(int later=j+3;later<j+45;later+=3)
+                    {
+                        copy.slot=later;
+                        Assert.False(new GlasswaterGuide(copy,data,pack).encounter?.Returning==true);
+                    }
+                    returned=true;
+                    break;
+                }
+                Assert.True(returned,scene.speaker);
+            }
+        }
+        CollectionAssert.AreEquivalent(new[]{"Bea","Sol","Kit"},hosts);
+        w.neighbours.version=2;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
     public void LocalWindowsRememberBookingsAndExpireAcrossReloads()
     {
         var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);

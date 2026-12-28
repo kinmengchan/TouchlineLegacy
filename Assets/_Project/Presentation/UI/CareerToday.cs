@@ -56,7 +56,9 @@ namespace Touchline.Presentation
                     Offer("CareerCity",GlasswaterGuide.Locate(person.place),guide.evening.Title,
                         "An evening with "+person.name+" at "+person.place+".","See invitation");
                 if(guide.local is LocalEvent local) Visit(local.area,local.title,local.host+"   /   "+local.line);
-                if(guide.encounter is StreetEncounter chance) Visit(chance.area,chance.speaker,chance.line);
+                if(guide.encounter is StreetEncounter chance)
+                    cards.Add((chance.area,chance.Returning ? "Back with "+chance.speaker : chance.speaker,
+                        chance.line,"Say hello",()=>StreetPreview(chance,true)));
                 if(guide.outing is LifeEvent outing)
                     Offer("OffPitch",GlasswaterGuide.Locate(outing.place),outing.title,outing.story,"Take a look");
                 foreach(var story in guide.visits)

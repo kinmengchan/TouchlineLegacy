@@ -70,7 +70,7 @@ namespace Touchline.Domain
     public enum CityWeather { Clear, Breeze, Showers, Mist }
 
     // Optional afternoon scenes. A preview never reserves a slot or advances a relationship.
-    public sealed class StreetEncounter
+    public sealed partial class StreetEncounter
     {
         public readonly District area;
         public readonly CityPerson person;
@@ -81,6 +81,10 @@ namespace Touchline.Domain
         StreetEncounter(AcademyWeek w,District area,CityPerson person,string host,string line,string reply,int session)
         {
             slot=w.slot;
+            HasStory=person==null && !(area switch {
+                District.Cafe=>w.neighbours.bea.finished, District.Pier=>w.neighbours.sol.finished,
+                District.Market=>w.neighbours.kit.finished, _=>true
+            });
             this.area=area;
             this.person=person;
             speaker=person?.name ?? host;
@@ -106,6 +110,8 @@ namespace Touchline.Domain
         {
             if(!w.Signed || w.Period!=1 || w.ReturnDue || w.Resting || guide.local!=null) return null;
             uint state=Draw(w,w.slot/3)^0xa2e9b143u;
+            var next=ReturnVisit(w,pack,guide,state);
+            if(next!=null) return next;
             if(WorldDraw.Roll(ref state,3)==0) return null;
             bool Wet() => guide.weather==CityWeather.Showers || guide.weather==CityWeather.Mist;
             bool Free(District area) => !guide.Highlight(area) && (area!=District.Ground || guide.club==null);
@@ -130,30 +136,24 @@ namespace Touchline.Domain
                     "I’ve got a bit of time before I head back. Want to take the long way round?",
                     "Walk together",1);
             }
-            if(Wet() && Free(District.Cafe) && w.Available(11))
+            if(w.neighbours.bea.CanMeet(w.slot,pack.rules.quietDays) && Wet() && Free(District.Cafe) && w.Available(11))
                 return new StreetEncounter(w,District.Cafe,null,"Bea",
                     "Everyone’s come inside. I found an old cup final on the little television. Can you spot when the winger starts his run?",
                     "Watch the replay",11);
-            if(!Wet() && Free(District.Pier))
+            bool market=w.neighbours.kit.CanMeet(w.slot,pack.rules.quietDays) && Free(District.Market) && w.Available(11);
+            // Both outdoor hosts can be around on a clear day. Neither owns all dry afternoons.
+            if(w.neighbours.sol.CanMeet(w.slot,pack.rules.quietDays) && !Wet() && Free(District.Pier) &&
+                (!market || WorldDraw.Roll(ref state,2)==0))
                 return new StreetEncounter(w,District.Pier,null,"Sol",
                     "The ferry’s running late. Help me check the mooring ropes? We can walk the whole pier before it docks.",
                     "Walk the pier",1);
-            if(Free(District.Market) && w.Available(11))
+            if(market)
                 return new StreetEncounter(w,District.Market,null,"Kit",
                     "I’m testing a camera. Watch the same cross from two angles and tell me which one shows the runner.",
                     "Compare the footage",11);
             return null;
         }
 
-        public bool Join(AcademyWeek w,AcademyCatalogue catalogue,CityPack pack)
-        {
-            if(w.slot!=slot) return false;
-            var current=new GlasswaterGuide(w,catalogue,pack).encounter;
-            if(current==null || current.area!=area || current.speaker!=speaker || current.session!=session ||
-                !w.Book(slot,session)) return false;
-            w.last=speaker+"   /   "+reply+"   ·   "+w.last;
-            return true;
-        }
     }
 
     // Ambient scenes attached to calendar activities. They never roll a second major invitation.
