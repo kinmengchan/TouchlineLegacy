@@ -19,7 +19,7 @@ namespace Touchline.Presentation
 
         public void CaptureDecision(FullMatch match)
         {
-            if(!week.Signed || !week.AwaitingReview || match.Practice || match.knockout || !match.pending ||
+            if(!week.Signed || !week.AwaitingReview || match.Practice || match.clubCup || match.knockout || !match.pending ||
                 match.delegated || match.defending || match.owner!=FullMatch.User ||
                 match.shotSelected || match.restart!=Restart.None || match.finished ||
                 playGame==week.played+1) return;
@@ -279,7 +279,7 @@ namespace Touchline.Presentation
             if(!Week.Matchday || AcademySave.Launch) return;
             if(string.IsNullOrEmpty(save.fixture))
             {
-                var game=Week.Kickoff(simulate);
+                var game=Week.Kickoff(simulate,catalogue.nations);
                 if(!game.knockout && !Week.Signed) for(int i=11;i<22;i++) game.squad[i].team=catalogue.clubs[Week.Opponent].name;
                 for(int i=0;i<sheet.players.Length;i++)
                 {
@@ -468,6 +468,7 @@ namespace Touchline.Presentation
             Text("LEAGUE    /    GOAL DIFFERENCE    /    POINTS","city-meta");
             if(w.Signed)
             {
+                Option("ClubCups","Club cups    /    Draws and results",Cups);
                 Option("ScoutLeague","Scouting   /   Squads and transfers",()=>ScoutLeague(w.ActiveSquads,w.roster,League),true);
                 var h=w.continuity.Find(w.ClubCountry);
                 string club=w.Team(0);
@@ -672,6 +673,7 @@ namespace Touchline.Presentation
         void Honours()
         {
             Detail("GOLDEN MERIDIAN");
+            Option("CupHonours","Club cups    /    "+Week.clubTrophies.Count+" won",Cups);
             var w=Week;
             Text($"WORLD PLAYER OF THE YEAR    /    {w.GoldenMeridians} WON","city-meta");
             Text("Club and international performances count. Results are announced after the final league match. Face the leading player from every top-flight club in 64 nations. Play ten league games at a 7.5 average. Below D1 you also need a world title, four caps and an 8.5 average.");
@@ -995,7 +997,13 @@ namespace Touchline.Presentation
 
         void MatchdayActions(AcademyWeek w,int slot)
         {
-            if(w.International)
+            if(w.CupToday is CupDraw tie)
+            {
+                Text(tie.title+"   /   "+tie.Stage,"city-meta");
+                Text((tie.Away ? "Away   /   " : "Home   /   ")+tie.Rival,"city-name");
+                if(tie.second) Text(FirstScore(tie),"city-tag");
+            }
+            else if(w.International)
             {
                 Text(w.national.Title+"   /   "+w.national.Stage,"city-meta");
                 Text(Country(w.national.country).name+"   v   "+Country(w.national.Rival).name,"city-name");
@@ -1005,7 +1013,7 @@ namespace Touchline.Presentation
                 Text("SATURDAY FIXTURE","city-meta");
                 Text((w.Away ? "Away   /   " : "Home   /   ")+ClubName(w.Opponent),"city-name");
             }
-            if(w.Reserve && string.IsNullOrEmpty(save.fixture))
+            if((w.Reserve || w.CupBench) && string.IsNullOrEmpty(save.fixture))
             {
                 Option("Bench","Watch from the bench",()=>{
                     if(!w.WatchFromBench(slot,catalogue.nations)) return;
@@ -1029,6 +1037,8 @@ namespace Touchline.Presentation
             if(Week.Choosing) { Opening(); return; }
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             var w=Week;
+            w.PrepareCups(catalogue.nations);
+            if(w.cupCelebration && string.IsNullOrEmpty(save.fixture)) { LiftCup(); return; }
             if(w.Assessing)
             {
                 dock.style.display=DisplayStyle.None;
@@ -1060,7 +1070,7 @@ namespace Touchline.Presentation
             var strip=new VisualElement(); strip.AddToClassList("week-strip"); body.Add(strip);
             for(int i=0;i<7;i++)
             {
-                var d=new Label(i==5 ? "FIX" : Days[i].Substring(0,2).ToUpperInvariant());
+                var d=new Label(w.CupAt(w.slot/21*21+i*3+1)!=null ? "CUP" : i==5 ? "FIX" : Days[i].Substring(0,2).ToUpperInvariant());
                 d.EnableInClassList("today",i==w.Day); strip.Add(d);
             }
             Text($"READY   {w.Readiness}     /     {w.Recommended} MIN     ·     OVR {w.Overall}","city-name");
@@ -1122,8 +1132,8 @@ namespace Touchline.Presentation
                 if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
             if(w.RivalLive) Option("TodayBid",BidDeadline(w),Contracts);
-            if(w.RematchLine() is string rematch) Text(rematch,"city-beat");
-            if(w.Signed && !w.International && w.SupporterMemory(w.Team(w.Opponent))<0)
+            if(w.CupToday==null && w.RematchLine() is string rematch) Text(rematch,"city-beat");
+            if(w.Signed && !w.International && w.CupToday==null && w.SupporterMemory(w.Team(w.Opponent))<0)
                 Text(w.SupporterMemory(w.Team(w.Opponent))==-2 ? "The old stand remembers your broken promise." :
                     "Your former supporters are singing your name again.","city-tag");
             if(w.CampaignLive) Option("TodaySponsor",w.lifestyle.agreement.name+"   /   Due Sunday afternoon",Sponsorships);
@@ -1255,7 +1265,9 @@ namespace Touchline.Presentation
             bool national=w.Registered && w.national.selected && (w.International ||
                 w.national.year==w.Year && w.national.nextSlot/21%14+1==w.Week && w.Day<3 &&
                 (w.Day<2 || w.Period<1));
-            if(national) Versus(body,w.national.country,w.national.Rival,"CUP");
+            if(WeekCup(w) is CupDraw tie)
+                Versus(body,tie.Away ? tie.Rival : w.Team(0),tie.Away ? w.Team(0) : tie.Rival,"CUP");
+            else if(national) Versus(body,w.national.country,w.national.Rival,"CUP");
             else
             {
                 string mine=w.Team(0),other=w.Team(w.Opponent);

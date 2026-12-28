@@ -17,7 +17,7 @@ namespace Touchline.Domain
             bool win=game.goals[0]>game.goals[1] ||
                 game.goals[0]==game.goals[1] && game.penGoals[0]>game.penGoals[1];
             bool standout=game.Rating>=70;
-            if(International) lastXp=CapXp+(win ? 5 : 0)+(standout ? 5 : 0);
+            if(International || game.clubCup) lastXp=CapXp+(win ? 5 : 0)+(standout ? 5 : 0);
             else
             {
                 // Keep fractional progress inside the league calendar that earned it.

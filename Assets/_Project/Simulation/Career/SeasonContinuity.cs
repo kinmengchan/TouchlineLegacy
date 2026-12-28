@@ -17,7 +17,8 @@ namespace Touchline.Domain
                     if(change.club==club && change.year<=year && change.year>start) start=change.year;
             return start;
         }
-        public LeagueHistory Copy() => new LeagueHistory {country=country,nextYear=nextYear,
+        public string qualifier;
+        public LeagueHistory Copy() => new LeagueHistory {country=country,qualifier=qualifier,nextYear=nextYear,
             dismissals=dismissals==null ? new() : new(dismissals),
             clubs=(string[])clubs.Clone(),budgets=(int[])budgets.Clone(),champions=new List<string>(champions)};
         public string country;
@@ -126,6 +127,7 @@ namespace Touchline.Domain
             history.budgets=budgets;
             history.nextYear=year+1;
             var first=final.table[0];
+            history.qualifier=first.name;
             var second=final.table[1];
             bool tied=first.points==second.points && first.goals==second.goals && first.against==second.against;
             history.champions.Add(year+"   ·   "+(tied ? "Title tied" : first.name));

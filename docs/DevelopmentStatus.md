@@ -1,3 +1,59 @@
+# Club cups · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#club-cups) · [Draw](captures/CupDraw.png) · [Trophy lift](captures/CupLift.png)
+
+Domestic draws include every division. Continental places go to the previous top-flight leader of each country in the region. Home and away legs use aggregate goals with no away-goals rule, followed by a single final. Deciding draws go directly to penalties. Only league fixtures advance the standings. Club cup games have their own appearance and goal totals. Automatic draws start in the career hub in round zero. Midseason upgrades wait until next season. Fixed-length legacy calendars remain unchanged.
+
+Changed Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,CareerProgression,ClubCups,ClubSelection,FootballMedia,SeasonContinuity,WorldCareer}.cs, Simulation/MatchEngine/FullMatch.cs, Presentation/UI/{AcademyHub,CareerPhone,CareerToday,CityMap,CupScreen,MatchScreen}.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs under the same project root, new script metadata, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/{CupDraw,CupLift,CupsAndroid}.png.
+
+Seed 872101, Malaysia first offer for the opening draw and a controlled 2–1 final. Singapore's 14 league wins and three cup wins use controlled scores. Return-leg tests reload between fixtures and advance the match clock to stoppage time. The all-country test supplies a prior qualifier and checks fixture dates. The first test run exposed missing squad setup in the Singapore fixture. Enabled the same world rules as the hub, retaining the opponent identity assertion.
+
+Unity compilation and validation passed. EditMode 376 passed. PlayMode 9 passed, 5 capture tests skipped. CaptureMenu separately passed twice. The first Editor render had overlapping text across several screens. The repeat produced legible images with the same code. The other four visual suites were not run. Python checks and .NET headless sweeps passed, including the shot baseline comparison. Physical phones, iOS, multi-decade cup balance, and a full interactive continental run remain unverified. Next, play through a congested season and tune the effect on fatigue and squad selection.
+
+The Android ARM64 development APK passed SHA-256 and v2 signature checks. The temporary API 35 emulator reconnected after an initial ADB startup miss. In airplane mode at 1080×2400, signed the first Malaysia offer and opened [League → Club cups](captures/CupsAndroid.png). The Unity and AndroidRuntime error filter returned no entries. Emulator career seeds vary. The scripted taps below apply to this screen size and initial menu state.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/ClubCupsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/ClubCups-$mode.log
+tail -1 Logs/ClubCups-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/ClubCups-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/ClubCups-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/ClubCupsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/ClubCupsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/ClubCupsHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ClubCups-arm64.apk && cmp Touchline.apk Touchline-Legacy-ClubCups-arm64.apk && shasum -a 256 Touchline-Legacy-ClubCups-arm64.apk | tee Touchline-Legacy-ClubCups-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ClubCups-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ClubCups-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-ClubCups-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 12
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 534 2317 534 2317 350; sleep 1.5'
+device shell input swipe 531 567 531 567 350; sleep 1.5
+device exec-out screencap -p > Logs/CupsAndroid.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Transfer market · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#transfer-market) · [Deadline day](captures/OverseasOffers.png) · [Contract](captures/OverseasReview.png) · [New league](captures/OverseasLeague.png)

@@ -114,6 +114,8 @@ namespace Touchline.Domain
         public int decisions,completed,tackles,losses,scored,stoppages,eventCount,callUntil,carryUntil;
         public int steerX,steerY,carryX,carryY,hold,shotSide,shotPower=75,shotLevel,duelUntil;
         public bool knockout;
+        public bool clubCup,returnLeg;
+        public int aggregateLead;
         public bool pending,defending,finished,interval,shot,shield,delegated,penalties,celebrate,inAir,exempt;
         public string news;
         public Situation scenario;
@@ -1432,7 +1434,7 @@ namespace Touchline.Domain
                 {
                     Stoppage();
                     if(period==1) { interval=true; Log("Half time"); }
-                    else if(knockout && goals[0]==goals[1])
+                    else if(knockout && goals[0]+aggregateLead==goals[1])
                     {
                         penalties=true;
                         Penalty(0);

@@ -137,7 +137,7 @@ namespace Touchline.Presentation
                     if(w.Signed) Option("MapHousing","Housing and weekly costs",Budget);
                     break;
                 case District.Stadium:
-                    Text((w.Away ? "Next away   /   " : "Next home   /   ")+ClubName(w.Opponent),"city-tag");
+                    Text(WeekCup(w) is CupDraw tie ? tie.Stage+"   /   "+tie.Rival : (w.Away ? "Next away   /   " : "Next home   /   ")+ClubName(w.Opponent),"city-tag");
                     Option("MapLeague","Fixtures and standings",League);
                     if(w.Signed) Option("MapHonours","Visit the trophy room",Honours);
                     if(w.callbacks.Count>0 || !string.IsNullOrEmpty(w.parentStory))

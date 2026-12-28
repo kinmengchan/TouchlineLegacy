@@ -68,19 +68,28 @@ namespace Touchline.Domain
         internal void Record(AcademyWeek w,FullMatch g,bool bench)
         {
             bool cup=w.International;
+            var tie=w.CupToday;
+            bool away=tie?.Away??(!cup && w.Away);
             string club=cup ? w.national.country : w.Team(0);
-            string rival=cup ? w.national.Rival : w.Team(w.Opponent);
+            string rival=cup ? w.national.Rival : tie?.Rival??w.Team(w.Opponent);
             int a=g.goals[0], b=g.goals[1];
             var report=new MatchReport {
-                rivalry=w.city.Find("malik").teamRival,slot=w.slot,year=w.Year,club=club,rival=rival,bench=bench,away=!cup && w.Away,shootout=cup && g.penalties,
-                competition=cup ? w.national.Title+" · "+w.national.Stage : $"D{w.division+1} · Round {w.Round+1}",
+                rivalry=w.city.Find("malik").teamRival,slot=w.slot,year=w.Year,club=club,rival=rival,bench=bench,away=away,shootout=(cup || tie!=null) && g.penalties,
+                competition=tie!=null ? tie.title+" · "+tie.Stage : cup ? w.national.Title+" · "+w.national.Stage : $"D{w.division+1} · Round {w.Round+1}",
                 goals=bench ? 0 : g.scored,passes=bench ? 0 : g.completed,
-                score=!cup && w.Away ? $"{rival}   {b}–{a}   {club}" : $"{club}   {a}–{b}   {rival}",
+                score=away ? $"{rival}   {b}–{a}   {club}" : $"{club}   {a}–{b}   {rival}",
                 result=Math.Sign(a-b)
             };
-            if(cup && g.penalties)
+            if(tie?.second==true)
             {
-                report.score+=$"   (pens {g.penGoals[0]}–{g.penGoals[1]})";
+                int i=Array.IndexOf(tie.field,club);
+                int x=a+tie.first[i],y=b+tie.first[i^1];
+                report.score+=away ? $"   (agg {y}–{x})" : $"   (agg {x}–{y})";
+                report.result=Math.Sign(x-y);
+            }
+            if((cup || tie!=null) && g.penalties)
+            {
+                report.score+=away ? $"   (pens {g.penGoals[1]}–{g.penGoals[0]})" : $"   (pens {g.penGoals[0]}–{g.penGoals[1]})";
                 report.result=Math.Sign(g.penGoals[0]-g.penGoals[1]);
             }
             if(!bench && promise!=PressAnswer.Pending)

@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Club cups and qualification
+
+Use the previous top-flight table leader for each regional place. A tied title remains tied in the league history and the existing standings order assigns the single berth. Save that club separately from the next season's roster, which can change through promotion, relegation and transfers. Reconstruct unvisited leagues with the seeded pyramid. Skip the inaugural continental draw and incomplete qualification records. Existing variable-length careers enter at a season opening. Legacy fixed-length calendars stay unchanged.
+
+Use the existing three daily slots and match engine. Domestic draws include all divisions and a preliminary round with byes when necessary. Continental rounds swap venues and carry the first-leg goal difference into the return match. Resolve level deciding ties immediately on penalties with no away-goals rule. The final is single-leg. Keep club cups separate from league points, national caps and Golden Meridian campaign totals. An appearance still costs energy and awards experience. The club can earn a trophy while the player is on the bench.
+
+These are prototype competition rules for the requested expansion. Remote ties use seeded goal rolls. Saved results cover the player's ties and the final. Cup histories are seasonal, with wins retained in the trophy list and carried to the family archive.
+
 ## Transfer fees, overseas registration and managers
 
 A player retains their national team and can change domestic competitions before the first league match from age 18. Switching to a foreign roster changes league strength, membership, coach, schedule and award context. An overseas loan carries its parent competition through save and reload. At expiry the existing world simulation supplies the parent league’s next table. A first-club invitation can also cross borders.

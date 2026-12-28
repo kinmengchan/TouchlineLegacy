@@ -529,6 +529,142 @@ public class CareerHonoursTests
         Assert.True(w.Upgrade());
     }
 
+    [Test]
+    public void ShortSeasonChampionQualifiesWithoutCountingCupGamesInTable()
+    {
+        var pack=Pack();
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24],reducedSetbacks=true};
+        w.EnableWorld(pack.worldPlayers);
+        w.Shortlist(Array.Find(pack.nations,n=>n.code=="SGP"));
+        Assert.True(w.Sign(pack.nations,"SGP",w.offers[0]));
+        w.PrepareCups(pack.nations);
+        Assert.IsNull(w.continentalCup);
+        while(w.Year==2026 && w.slot<400)
+        {
+            if(!w.Matchday) { Assert.True(w.Book(w.slot,w.Available(0) ? 0 : 1)); continue; }
+            w.reviewed=false;
+            var game=w.Kickoff(true,pack.nations);
+            game.finished=true; game.goals[0]=3; game.completed=10;
+            Assert.True(w.Complete(game,pack.nations));
+            Assert.False(w.Complete(game,pack.nations));
+        }
+        Assert.AreEqual(14,w.played);
+        Assert.AreEqual(3,w.cupAppearances);
+        Assert.AreEqual(1,w.clubTrophies.Count);
+        Assert.Zero(w.national.caps);
+        w.PrepareCups(pack.nations);
+        Assert.True(w.continentalCup.Playing);
+        Assert.AreEqual(7,w.continentalCup.dates.Length);
+        foreach(var date in w.continentalCup.dates)
+        {
+            Assert.False(Array.Exists(w.domesticCup.dates,x=>x==date));
+            Assert.Less(date,(w.pastGames+w.SeasonGames)*21);
+        }
+        w.slot=w.continentalCup.Next;
+        w.reviewed=false;
+        var continental=w.Kickoff(true,pack.nations);
+        Assert.False(continental.knockout);
+        Assert.True(continental.clubCup);
+        Assert.IsNotEmpty(continental.footballers[11]);
+    }
+
+    [TestCase(2,true)]
+    [TestCase(0,false)]
+    public void ReturnLegUsesSavedAggregateAndReversesVenue(int conceded,bool shootout)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.PrepareCups(pack.nations);
+        var draw=w.continentalCup=CupDraw.Create("Test Crown",w.Team(0),
+            new[]{w.Team(0),"A","B","C"},w.Year,true);
+        draw.dates=new[]{1,7,22};
+        w.slot=1;
+        var first=w.Kickoff(true);
+        first.goals[0]=2; first.finished=true;
+        Assert.True(w.Complete(first));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot=7;
+        var game=w.Kickoff(true);
+        Assert.AreEqual(2,game.aggregateLead);
+        Assert.AreNotEqual(first.awayFixture,game.awayFixture);
+        game.period=2; game.periodTick=FullMatch.Half; game.added=1; game.hold=0;
+        game.goals[1]=conceded;
+        for(int i=0;i<30000 && !game.finished;i++) game.Step();
+        Assert.True(game.finished);
+        Assert.AreEqual(shootout,game.penalties);
+        Assert.True(w.Complete(game));
+        Assert.AreEqual(2,w.continentalCup.Remaining);
+        Assert.True(w.media.Latest.score.Contains("agg"));
+        Assert.Zero(w.played);
+    }
+
+    [Test]
+    public void InjuredCupPlayerCanWatchWithoutEarningAppearance()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.PrepareCups(pack.nations);
+        var draw=w.domesticCup;
+        draw.field=new[]{w.Team(0),w.Team(1)};
+        draw.dates=new[]{7};
+        w.slot=7; w.returnSlot=10;
+        Assert.True(w.CupBench);
+        Assert.True(w.WatchFromBench(7,pack.nations));
+        Assert.AreEqual(1,draw.Remaining);
+        Assert.Zero(w.cupAppearances+w.played+w.lastXp);
+    }
+
+    [Test]
+    public void AllNationsHaveDistinctCupSlotsOutsideLeagueAndNationalDates()
+    {
+        var pack=Pack();
+        foreach(var country in pack.nations)
+        {
+            var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            w.Shortlist(country);
+            Assert.True(w.Sign(pack.nations,country.code,w.offers[0]));
+            w.seasonsDone=2;
+            w.pastGames=w.played=2*w.SeasonGames;
+            w.slot=w.played*21;
+            w.continuity.leagues.Add(new LeagueHistory {country=country.code,nextYear=w.Year,qualifier=w.roster[0]});
+            w.PrepareCups(pack.nations);
+            Assert.AreEqual(w.roster.Length,w.domesticCup.Remaining);
+            var dates=new System.Collections.Generic.HashSet<int>();
+            foreach(var draw in new[]{w.domesticCup,w.continentalCup})
+            foreach(int date in draw.dates)
+            {
+                Assert.True(dates.Add(date),country.code);
+                int week=date/21-w.pastGames;
+                Assert.That(week,Is.InRange(1,w.SeasonGames-1));
+                Assert.True(date%21==1 || date%21==7 && (week>=13 || week%2==1));
+            }
+        }
+    }
+
+    [Test]
+    public void ByeAndEliminationAdvanceRemoteTiesWithoutMovingLeague()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.PrepareCups(pack.nations);
+        var draw=w.domesticCup;
+        draw.field=new[]{w.Team(0),w.Team(1),w.Team(2),w.Team(3),w.Team(4)};
+        draw.dates=new[]{1,7,13};
+        w.slot=1;
+        Assert.IsNull(w.CupToday);
+        Assert.True(w.FastForward(1));
+        Assert.AreEqual(7,w.slot);
+        var game=w.Kickoff(true);
+        game.finished=true; game.goals[1]=1;
+        Assert.True(w.Complete(game));
+        Assert.True(w.FastForward(8));
+        Assert.AreEqual(16,w.slot);
+        Assert.AreEqual(1,draw.Remaining);
+        Assert.AreNotEqual(w.Team(0),draw.field[0]);
+        Assert.Zero(w.clubTrophies.Count+w.played);
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

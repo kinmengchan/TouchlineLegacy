@@ -101,6 +101,7 @@ namespace Touchline.Domain
         // skill evidence, fatigue, XP or personal statistics for the replacement.
         public bool WatchFromBench(int expected,Nation[] nations)
         {
+            if(slot==expected && CupBench && !PassingShirt) return SimulateCupBench();
             if(slot!=expected || !Matchday || !Reserve || PassingShirt) return false;
             uint state=unchecked((uint)Seed^WorldDraw.Hash(Team(0)));
             var g=FullMatch.Start(Seed);

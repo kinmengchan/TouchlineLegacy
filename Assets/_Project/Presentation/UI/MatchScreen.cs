@@ -522,7 +522,7 @@ namespace Touchline.Presentation
             {
                 if(game.finished)
                 {
-                    var nations=academy.week.Round+1==academy.week.SeasonGames && !game.knockout ?
+                    var nations=academy.week.Round+1==academy.week.SeasonGames && !game.knockout && !game.clubCup ?
                         JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).nations : null;
                     if(!academy.week.Complete(game,nations)) return;
                     academy.fixture="";
@@ -625,6 +625,8 @@ namespace Touchline.Presentation
                 return;
             }
             string outcome=game.goals[0]>game.goals[1] ? "VICTORY" : game.goals[0]<game.goals[1] ? "DEFEAT" : "DRAW";
+            if(game.returnLeg)
+                outcome=game.goals[0]+game.aggregateLead>game.goals[1] ? "THROUGH" : "ELIMINATED";
             if(game.penalties) outcome=game.penGoals[0]>game.penGoals[1] ? "VICTORY" : "DEFEAT";
             string result=game.EntranceTrial ? game.EntranceStage : game.overhit ? "OVERHIT" : game.scored>0 ? "GOAL!" : "DRILL COMPLETE";
             Text(panel,game.finished ? game.Practice ? result : outcome : game.interval ? "HALF TIME" : "PAUSED","mast");
@@ -877,6 +879,11 @@ namespace Touchline.Presentation
             if(game.EntranceTrial) board.text=$"TRIAL   {game.lessonAttempt+1} / 3";
             string time=game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
                 $"{game.period}H   {game.Minute:00}:{game.periodTick/60%60:00}"+(game.added>0 ? " +"+game.added/3600 : "");
+            if(game.returnLeg && !game.penalties)
+            {
+                int lead=game.goals[0]-game.goals[1]+game.aggregateLead;
+                time+="   AGG "+(lead>0 ? "+" : "")+lead;
+            }
             double remaining=game.pending ? Math.Max(0,game.DecisionSeconds-game.decisionElapsed) : 0;
             clock.MarkDirtyRepaint();
             clock.EnableInClassList("urgent",game.pending && remaining<=1);

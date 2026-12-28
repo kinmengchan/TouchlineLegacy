@@ -1,5 +1,15 @@
 # Touchline Legacy · Glasswater preview
 
+## Club cups
+
+Open **League → Club cups** to see the draw. A new Malaysia career is a quick way to see a preliminary round. Use **Advance to next fixture** until the club has a cup date. A bye should pass without a match. Play or simulate at the stadium. Check the match report, then confirm league games and national caps stayed unchanged.
+
+For a short qualification path, start in Singapore and finish first over 14 league games. In the next season open the Asia Crown draw. Play the first leg, quit and reload, then check the reversed venue and first-leg score. Lose the return leg by the same margin as the first-leg win to reach penalties. A draw on the night with an aggregate advantage should send you through.
+
+Win a final, continue from the trophy lift and reopen **League → Club cups → Relive the trophy lift**. Replaying the celebration should leave the cup count unchanged. Check reduced motion. An existing midseason save waits for the following season's draw.
+
+[Draw](captures/CupDraw.png) · [Trophy lift](captures/CupLift.png)
+
 ## Transfer market
 
 Check My agent for value and weekly target. At age 18 or later, open Contracts before the first match while eligible for an offer. Compare local choices and Overseas offers. The last three calendar slots before kick-off bring a different approach. Review the wage, club fee, competition, minutes and coach focus before signing.

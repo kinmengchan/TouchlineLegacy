@@ -140,6 +140,7 @@ namespace Touchline.Domain
                 state=unchecked(state*1664525u+1013904223u);
                 next.ratings[i]=Math.Clamp(next.ratings[i]+(int)(state>>24)%11-5,1,79);
             }
+            next.archive.AddRange(clubTrophies);
             if(Registered) next.archive.Add($"{national.country}   ·   {national.caps} caps   ·   {national.goals} goals   ·   {national.trophies} cups");
             return next;
         }

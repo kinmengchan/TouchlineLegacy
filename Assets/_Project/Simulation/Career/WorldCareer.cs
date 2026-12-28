@@ -49,10 +49,17 @@ namespace Touchline.Domain
             return cachedSquads;
         }
 
-        void RegisterSquads(FullMatch match)
+        void RegisterSquads(FullMatch match,Nation[] nations)
         {
             var squads=ActiveSquads;
             if(squads==null) return;
+            var visitors=squads;
+            string rival=match.squad[11].team;
+            if(CupToday?.continental==true)
+            {
+                var nation=nations==null ? null : Array.Find(nations,n=>rival.StartsWith(n.district+" ",StringComparison.Ordinal));
+                visitors=nation==null ? null : new LeaguePyramid(nation,Year,0,this).squads;
+            }
             match.footballers=new string[32];
             if(!string.IsNullOrEmpty(originalSquad)) match.legacyFaces=new int[32];
             for(int side=0;side<2;side++)
@@ -60,7 +67,8 @@ namespace Touchline.Domain
             {
                 int id=shirt<=11 ? side*11+shirt : 23+side*5+shirt-12;
                 if(id==FullMatch.User+1) continue;
-                var player=squads.Player(Team(side==0 ? 0 : Opponent),shirt);
+                if(side==1 && visitors==null) continue;
+                var player=side==0 ? squads.Player(Team(0),shirt) : visitors.Player(rival,shirt);
                 match.footballers[id-1]=player.id;
                 if(match.legacyFaces!=null && player.intake<firstSummer)
                 {

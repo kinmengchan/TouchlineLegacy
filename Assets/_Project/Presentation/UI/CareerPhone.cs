@@ -53,7 +53,7 @@ namespace Touchline.Presentation
             if(w.InterviewOpen)
                 items.Add(("Interview","PRESS    /    Post-match interview",PressRoom));
             if(w.Matchday)
-                items.Add(("Fixture","MATCHDAY    /    "+(w.International ? w.national.Title : ClubName(w.Opponent)),()=>OpenMap(District.Stadium,true)));
+                items.Add(("Fixture","MATCHDAY    /    "+(w.International ? w.national.Title : w.CupToday?.title??ClubName(w.Opponent)),()=>OpenMap(District.Stadium,true)));
             if(guide.evening?.person is CityPerson person)
                 items.Add(("Evening",person.name+"    /    "+guide.evening.Title,()=>OpenMap(GlasswaterGuide.Locate(person.place),true)));
             if(w.Invitation is TeamTalk talk)
@@ -197,6 +197,8 @@ namespace Touchline.Presentation
                     {
                         var e=LocalEvent.OnDay(day);
                         Note(Days[day].ToUpperInvariant(),"phone-meta");
+                        if(w.CupAt(w.slot/21*21+day*3+1) is CupDraw tie)
+                            Note(tie.title+" · "+tie.Stage+(tie.Away ? "   Away to " : "   Home v ")+tie.Rival);
                         if(day==2 && w.Registered && w.national.selected && w.national.year==w.Year &&
                             w.national.nextSlot/21%14+1==w.Week) Note("Afternoon   ·   "+w.national.Title+" v "+Country(w.national.Rival).name);
                         if(day==5 && (day>w.Day || w.Period<=1))

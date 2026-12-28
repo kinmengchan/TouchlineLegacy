@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Club cups · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#club-cups). Domestic knockout rounds, continental qualification, two-legged ties, shootouts, trophy celebrations and family records. Full-career balance, physical devices and wider accessibility checks remain open.
+
 **Transfer market · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#transfer-market). Club accounts, market value, overseas offers, release clauses, loans, late buyers and performance-related manager changes. VERIFY long-term finances, physical devices and full-season accessibility. International AI trades remain open.
 
 **World scouting · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#world-scouting). Annual exchanges, changing squads, manager reports, career match registrations, opponent memory and award nominees. VERIFY multi-generation device performance, long-term balance and physical devices. Cross-border deals, paid transfers and performance-driven manager dismissals remain outside this increment.
