@@ -1,3 +1,59 @@
+# Off the pitch · 28 December 2026
+
+TL006-A partial · [Playtest](Playtest.md#off-the-pitch) · [Afternoon choice](captures/PersonalLife.png) · [Budget](captures/LifeBudget.png)
+
+Seven personal scenes with two options each use free afternoon slots. The original 48 collectibles and 21 turning points remain intact. A travel pass, apartment or camera can preserve evening time. Costs, outcomes and next-slot forecasts feed the existing career. See Decisions.md for restrictions and prototype choices. A personal event is optional. The travel feature applies to these outings and does not retrofit the existing city map. Production save recovery and TL008-A remain open.
+
+Changed data/lifeEvents.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Presentation/UI/{AcademyHub,LifeScreen}.cs, Simulation/Career/{AcademySeason,AcademyWeek,CareerMoments,PersonalLife}.cs, both new Unity metadata files, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs and docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md with captures.
+
+Seed 872101. Editor tests cover all 14 personal routes, preview isolation, duplicate confirmations, weekly billing, cancellation after a commute, a displaced midweek slot and two simulated seasons without purchases. The initial rotation rule removed the only eligible cinema visit in a controlled test. The scheduler now gives a repeat the lowest priority instead of suppressing it. The final run passed 294 EditMode tests. Reference, spec, data and .NET sweep checks passed including all 84 commitment outcomes. The .NET runtime emitted macOS CSSM_ModuleLoad warnings and returned success.
+
+Unity compilation and validation passed. Logs/EditMode-28312.xml, Logs/PlayMode-29729.xml (nine passed and five explicit skips) and Logs/Capture-30301.xml (separate menu capture passed) include the final results. Android development build, SHA-256 and v2 signature passed. SHA-256 a117513a22dec86d2a2aa2fc98579d2eacf92f1a29287abe6d46402d17a5e76e.
+
+On a disposable API 35 emulator in airplane mode I signed for Seraya Gate Sporting and booked recovery. The [family move](captures/LifeAndroid.png) offered carrying boxes or hiring a van. Buying a 30 CR pass changed the [forecast](captures/LifePassAndroid.png). Carrying boxes and reopening the academy from the main menu showed [Monday evening](captures/LifeReturnAndroid.png) with 120 CR, 78 energy and 8 fatigue. No Unity or AndroidRuntime errors in the filtered log. Other choices were tested in Unity. No physical phone or iOS check.
+
+Commands assume a fresh APK destination and emulator port 5580.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/PersonalLifeRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/PersonalLife-$mode.log
+tail -1 Logs/PersonalLife-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/PersonalLife-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/PersonalLife-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/PersonalLifeHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/PersonalLifeHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/PersonalLifeHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-PersonalLife-arm64.apk && cmp Touchline.apk Touchline-Legacy-PersonalLife-arm64.apk && shasum -a 256 Touchline-Legacy-PersonalLife-arm64.apk | tee Touchline-Legacy-PersonalLife-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-PersonalLife-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/PersonalLife-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-PersonalLife-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Follow the travel pass flow above. The offer varies by new career.
+device exec-out screencap -p > Logs/LifeReturnAndroid.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Career turning points across seasons · 28 December 2026
 
 TL010-A · [Playtest](Playtest.md#career-turning-points-across-seasons) · [Editor capture](captures/ShirtContest.png)

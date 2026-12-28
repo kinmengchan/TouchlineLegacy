@@ -2536,5 +2536,155 @@
         }
       ]
     }
+  ],
+  "lifeEvents": [
+    {
+      "id": "lights",
+      "title": "Lights out",
+      "place": "Club cinema",
+      "story": "The projector dies just before the team review. The analyst offers you a copy of the match and a seat at the club cinema across town.",
+      "routes": [
+        {
+          "name": "Review the match",
+          "trip": "film",
+          "reply": "You spot the defender leaving a gap before the cross."
+        },
+        {
+          "name": "Take a quiet afternoon",
+          "energy": 12,
+          "load": -10,
+          "reply": "The phone stays in your bag. Your legs feel lighter."
+        }
+      ]
+    },
+    {
+      "id": "keys",
+      "title": "Spare keys",
+      "place": "Family home",
+      "story": "Your family has to clear the old flat today. The first box is full of programmes from your academy games.",
+      "routes": [
+        {
+          "name": "Carry the boxes",
+          "trip": "town",
+          "energy": -14,
+          "load": 8,
+          "bond": 4,
+          "reply": "You take the last box yourself. Someone kept every programme."
+        },
+        {
+          "name": "Pay for a van",
+          "cost": 45,
+          "bond": 2,
+          "reply": "The van arrives before dark. Your family saves you a box of old shirts."
+        }
+      ]
+    },
+    {
+      "id": "bus",
+      "title": "Missed connection",
+      "place": "Coach station",
+      "requires": "away",
+      "story": "A teammate’s connection is cancelled before an away fixture. His boots are on the bus. He’s still at the station.",
+      "routes": [
+        {
+          "name": "Fetch him yourself",
+          "trip": "town",
+          "energy": -8,
+          "load": 4,
+          "trust": 4,
+          "reply": "You make the last connection together. The captain notices."
+        },
+        {
+          "name": "Split a taxi",
+          "cost": 24,
+          "reply": "He arrives in time. You keep the evening free."
+        }
+      ]
+    },
+    {
+      "id": "noise",
+      "title": "One more song",
+      "place": "Local music hall",
+      "requires": "win",
+      "story": "The band spots your teammates in the front row after a win. They wave you over just as the encore starts.",
+      "routes": [
+        {
+          "name": "Stay for the encore",
+          "energy": -12,
+          "load": 6,
+          "chemistry": 2,
+          "reply": "Your teammates sing the chorus all the way to training."
+        },
+        {
+          "name": "Head home early",
+          "energy": 10,
+          "load": -8,
+          "reply": "You wake up with the chorus still in your head."
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "title": "The locked gate",
+      "place": "Club grounds",
+      "story": "The groundskeeper is struggling with a broken gate. The junior side is waiting outside in the rain.",
+      "routes": [
+        {
+          "name": "Help open the ground",
+          "trip": "club",
+          "energy": -10,
+          "load": 5,
+          "trust": 2,
+          "reply": "The juniors get their game. The coach hands you a towel."
+        },
+        {
+          "name": "Call the caretaker",
+          "reply": "The spare key arrives. You stay until everyone is inside."
+        }
+      ]
+    },
+    {
+      "id": "child",
+      "title": "Front row",
+      "place": "School hall",
+      "requires": "child",
+      "story": "Your child has a first solo at the school concert. The start time has moved forward. There is one empty chair by the stage.",
+      "routes": [
+        {
+          "name": "Go to the concert",
+          "trip": "town",
+          "energy": -6,
+          "bond": 5,
+          "reply": "Your child looks for you before the first note and smiles."
+        },
+        {
+          "name": "Watch together later",
+          "bond": 2,
+          "reply": "Your child pauses the recording to show you the hardest part."
+        }
+      ]
+    },
+    {
+      "id": "album",
+      "title": "Page seventeen",
+      "place": "Family home",
+      "requires": "keys",
+      "story": "Your family found a blank page in the box of programmes. They want to know which match belongs there.",
+      "routes": [
+        {
+          "name": "Build the album together",
+          "trip": "town",
+          "energy": -6,
+          "bond": 4,
+          "reply": "You leave the score out. Everyone remembers the journey."
+        },
+        {
+          "name": "Send a framed photo",
+          "cost": 28,
+          "bond": 2,
+          "reply": "The picture gets a place by the front door."
+        }
+      ]
+    }
   ]
 }

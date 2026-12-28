@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Off the pitch
+
+1. Sign for a club. Take Monday morning recovery. Open [Off the pitch](captures/PersonalLife.png) on Today during a free afternoon. Compare activity cost and the forecast at the next free slot. A distant journey uses the evening, so the preview includes overnight recovery.
+2. Choose Travel and home to inspect the [budget](captures/LifeBudget.png). A pass costs 30 CR, covers one distant trip and expires on Monday. Buy one, reopen the outing and verify the evening stays free. Check Story and Player → Home & travel after reloading.
+3. Try the free club film review. A 120 CR camera lets you skip travel for the personal screening. A 500 CR apartment deposit saves the journey to club outings. Check the 20 CR rent and the refund before moving out.
+4. Help with the family move and watch for Page seventeen. Try declining an outing. No time or money should be lost. A fixture, a medical restriction or a live training session takes priority over an outing.
+
+Editor capture setup uses Malaysia offer seed 872101, Monday afternoon at slot 1 and 150 starting credits.
+
 ## Career turning points across seasons
 
 Use Today → Turning point for [these events](CareerEvents.md). Each can be declined. Higher priority events, the cooldown and a current promise can postpone or preclude an offer.

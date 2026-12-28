@@ -13,6 +13,158 @@ public class CareerHonoursTests
         Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
         return w;
     }
+    [Test]
+    public void EveryPersonalRouteMatchesPreviewAndPreservesAFreeAlternative()
+    {
+        var pack=Pack();
+        Assert.AreEqual(7,pack.lifeEvents.Length);
+        foreach(var e in pack.lifeEvents)
+        for(int choice=0;choice<2;choice++)
+        {
+            var w=Sign(pack);
+            w.played=1; w.slot=22; w.lastResult=1;
+            if(e.id=="bus" && !w.Away) { w.played++; w.slot+=21; }
+            if(e.id=="child") w.childYear=w.Year-6;
+            if(e.id=="album") w.lifeSeen.Add("keys");
+            var pool=new[]{e};
+            Assert.AreSame(e,w.LifeOffer(pool),e.id);
+            Assert.True(Array.Exists(e.routes,r=>r.cost==0));
+            string before=JsonUtility.ToJson(w);
+            int slot=w.slot;
+            var next=w.PreviewLife(pool,e.id,choice);
+            Assert.NotNull(next,e.id);
+            Assert.AreEqual(before,JsonUtility.ToJson(w));
+            Assert.True(w.ChooseLife(pool,slot,0,e.id,choice));
+            Assert.AreEqual(JsonUtility.ToJson(next),JsonUtility.ToJson(w));
+            Assert.False(w.ChooseLife(pool,slot,0,e.id,choice));
+            Assert.AreEqual(150-e.routes[choice].cost,w.credits);
+            Assert.AreEqual(1,w.lifeHistory.Count);
+            Assert.Null(w.LifeOffer(pool));
+        }
+    }
+
+    [Test]
+    public void PersonalStoriesRotateThroughTwoSeasonsWithNoPurchases()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        string previous=null;
+        int moves=0,weeks=0;
+        while(w.Season<3)
+        {
+            int before=w.played;
+            while(!w.Matchday)
+            {
+                if(w.LifeOffer(pack.lifeEvents) is LifeEvent e)
+                {
+                    Assert.AreNotEqual(previous,e.id);
+                    Assert.AreEqual(e.id,w.LifeOffer(pack.lifeEvents).id);
+                    previous=e.id;
+                    if(e.id=="keys") moves++;
+                    int index=Array.FindIndex(e.routes,r=>r.cost==0 && w.energy+r.energy>=0);
+                    Assert.True(w.ChooseLife(pack.lifeEvents,w.slot,w.lifeRevision,e.id,index));
+                    weeks++;
+                }
+                else Assert.True(w.Book(w.slot,w.ReturnDue ? 1 : w.Available(0) ? 0 : 1));
+            }
+            if(w.Reserve) Assert.True(w.WatchFromBench(w.slot,pack.nations));
+            else
+            {
+                var match=w.Kickoff(true);
+                match.finished=true; match.goals[0]=1;
+                Assert.True(w.Complete(match,pack.nations));
+            }
+            Assert.Greater(w.played,before);
+        }
+        Assert.AreEqual(1,moves);
+        Assert.True(w.lifeSeen.Contains("album"));
+        Assert.GreaterOrEqual(weeks,28);
+        Assert.AreEqual(24,w.ledger.Count);
+        Assert.AreEqual(12,w.lifeHistory.Count);
+        Assert.AreEqual(150+60*(w.slot/21),w.credits);
+    }
+
+    [Test]
+    public void TravelAndHomePurchasesSaveTimeWithoutSellingRatings()
+    {
+        var pack=Pack();
+        var pool=Array.FindAll(pack.lifeEvents,e=>e.id=="lights");
+        var w=Sign(pack); w.slot=1;
+        var free=w.PreviewLife(pool,"lights",0);
+        Assert.AreEqual(3,free.slot);
+        Assert.True(w.ManageLife(1,0,LivingChoice.TravelPass));
+        Assert.False(w.ManageLife(1,0,LivingChoice.TravelPass));
+        Assert.False(w.ChooseLife(pool,1,0,"lights",0));
+        Assert.True(w.PassReady);
+        Assert.True(w.ChooseLife(pool,1,w.lifeRevision,"lights",0));
+        Assert.AreEqual(2,w.slot);
+        Assert.False(w.PassReady);
+        Assert.AreEqual(120,w.credits);
+        Assert.True(w.ManageLife(2,w.lifeRevision,LivingChoice.Camera));
+        Assert.Zero(w.credits);
+        Assert.False(w.ManageLife(2,w.lifeRevision,LivingChoice.Apartment));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.True(w.cameraOwned);
+        w.slot=22;
+        Assert.AreEqual(JourneyKind.HomeCamera,w.Journey(pool[0].routes[0]));
+        var home=w.PreviewLife(pool,"lights",0);
+        Assert.NotNull(home);
+        Assert.AreEqual(23,home.slot);
+        CollectionAssert.AreEqual(w.Preview(11).practice,home.practice);
+        CollectionAssert.AreEqual(w.ratings,home.ratings);
+        Assert.True(w.Book(w.slot,11));
+    }
+
+    [Test]
+    public void DepositRentAndCancellationSurviveReloadAndSundayPreviews()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.slot=20; w.credits=500;
+        Assert.True(w.ManageLife(20,0,LivingChoice.Apartment));
+        Assert.Zero(w.credits);
+        Assert.AreEqual(40,w.Preview(0).credits);
+        Assert.AreEqual(1,w.ledger.Count);
+        Assert.True(w.Book(20,0));
+        Assert.AreEqual(40,w.credits);
+        Assert.AreEqual(3,w.ledger.Count);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot=22;
+        var pool=Array.FindAll(pack.lifeEvents,e=>e.id=="gate");
+        Assert.True(w.ChooseLife(pool,22,w.lifeRevision,"gate",0));
+        Assert.AreEqual(23,w.slot);
+        Assert.AreEqual(480,w.DepositReturn);
+        Assert.True(w.ManageLife(23,w.lifeRevision,LivingChoice.MoveOut));
+        Assert.False(w.ManageLife(23,w.lifeRevision,LivingChoice.MoveOut));
+        Assert.AreEqual(520,w.credits);
+        Assert.AreEqual(60,w.WeeklyNet);
+    }
+
+    [Test]
+    public void FamilyFollowUpRequiresTheMoveAndFixturesBlockOutings()
+    {
+        var pack=Pack();
+        var pool=Array.FindAll(pack.lifeEvents,e=>e.id=="keys" || e.id=="album");
+        var w=Sign(pack); w.slot=1; w.credits=0;
+        Assert.AreEqual("keys",w.LifeOffer(pool).id);
+        Assert.False(w.ChooseLife(pool,1,0,"keys",1));
+        Assert.True(w.ChooseLife(pool,1,0,"keys",0));
+        w.slot=22;
+        Assert.AreEqual("album",w.LifeOffer(pool).id);
+        Assert.True(w.ChooseLife(pool,22,w.lifeRevision,"album",-1));
+        Assert.AreEqual(22,w.slot);
+        Assert.Zero(w.credits);
+        Assert.AreEqual(1,w.lifeHistory.Count);
+        w.slot=49;
+        w.national.year=w.Year; w.national.nextSlot=w.slot; w.national.selected=true;
+        Assert.True(w.International);
+        Assert.Null(w.LifeOffer(pool));
+        Assert.False(w.ChooseLife(pool,49,w.lifeRevision,"album",0));
+    }
+
     [TestCase(3,2)]
     [TestCase(13,4)]
     public void WeeklyTrainingTracksThePersonAndChargesOnlyOnce(int drill,int followUp)

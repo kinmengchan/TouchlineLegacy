@@ -138,7 +138,7 @@ namespace Touchline.Domain
             if(route==-1) { nextOffer=played+1; return true; }
             var terms=offer.routes[route];
             if(credits<terms.cost) return false;
-            credits-=terms.cost;
+            if(terms.cost>0) PostCredits(-terms.cost,offer.title);
             pledgeContext=MomentContext(id);
             pledge=terms; pledgeId=id; pledgeTitle=offer.title;
             progress=0; pledgeStart=played;
@@ -175,7 +175,8 @@ namespace Touchline.Domain
                 }
                 if(pledgeId=="allies") city.TeamConnection("malik",false);
                 trust+=pledge.trust; chemistry+=pledge.chemistry; attention+=pledge.attention;
-                family+=pledge.family; credits+=pledge.credits;
+                family+=pledge.family;
+                if(pledge.credits>0) PostCredits(pledge.credits,pledgeTitle);
                 if(pledge.scout>0) scoutWindow=Season+1;
                 if(pledge.renewal>0)
                 {

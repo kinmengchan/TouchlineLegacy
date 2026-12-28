@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Off the pitch · TL006-A partial · 28 December 2026.** [Playtest](../Playtest.md#off-the-pitch). Seven personal events, two choices apiece, distant travel, weekly passes, home camera, cancellable apartment, budget and journal. Two simulated seasons passed without optional purchases. Keep OPEN for persistence recovery and broader location integration. See [development status](../DevelopmentStatus.md).
+
 **Career turning points · TL010-A · VERIFY · 28 December 2026.** [Five new events](../Playtest.md#career-turning-points-across-seasons) cover a former club, managerial turnover, broken promises and the rivalry or truce with Malik. All 84 catalogue outcomes passed. The Android emulator reached [The empty seat](../captures/EmptySeatAndroid.png) offline after a skipped session. Physical device and multi-season mobile checks remain open.
 
 **Weekly club invitations · TL010-A · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#weekly-club-invitations). Four-week rotation, per-contact follow-ups and written mentor fallback for three technique routes. Verified in Unity with an offline Android invitation and journal smoke test after relaunch. Investigate first-launch signal 9 and verify longer careers on hardware. See [delivery notes](../DevelopmentStatus.md).

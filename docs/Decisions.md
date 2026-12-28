@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Personal plans and fictional credits
+
+Use the signed player's existing calendar and credits. An optional afternoon outing can consume the evening for travel. Local plans, a one-use weekly pass, a home screening or a walk from the apartment preserve that evening. The travel rules apply to the personal events introduced here. Keep existing free club training available. A film screening goes through the normal film booking and practice limits. No purchase adds ratings directly.
+
+Use the GDD prices. Treat the apartment deposit as refundable. If a player moves out after using the shorter commute before Monday, settle that week’s rent from the refund. Otherwise return the full deposit. This prevents repeated move-in and move-out from providing free travel. The camera and housing belong to one career. An older save starts with no purchases and its existing balance.
+
+Keep the latest 24 ledger entries and 12 personal scenes, plus completion IDs for callbacks. A private decline closes the week's personal invitation without charging or using time. Preview copies isolate the ledger, journal and training effects. Selection uses the offer seed and week, independent of match random draws. The family move happens once. The school concert uses a prototype school-age window of 5–17. Event amounts outside the GDD are prototype tuning in data/lifeEvents.json.
+
 ## Career turning points across seasons
 
 Reuse the existing two-appearance commitment, reward and journal system. The five new events use the original catalogue format with one optional truce flag on a route. The flag travels with the accepted terms so tuning changes cannot silently turn an unrelated target into reconciliation. Keep a short context string with the commitment and copy it to the outcome. Preserve independent After Hours decisions when ending a shirt contest.

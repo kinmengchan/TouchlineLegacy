@@ -45,6 +45,9 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            ledger??=new System.Collections.Generic.List<string>();
+            lifeHistory??=new System.Collections.Generic.List<string>();
+            lifeSeen??=new System.Collections.Generic.List<string>();
             missedOnce??=new System.Collections.Generic.List<string>();
             locationHints??=new System.Collections.Generic.List<string>();
             if(storyVersion==0) storyVersion=1;
@@ -85,14 +88,22 @@ namespace Touchline.Domain
         static int Clamp(int n) => Math.Clamp(n,0,100);
         public AcademyWeek Preview(int id)
         {
+            var copy=PreviewCopy();
+            return copy.Book(slot,id) ? copy : null;
+        }
+        AcademyWeek PreviewCopy()
+        {
             var copy=(AcademyWeek)MemberwiseClone();
             copy.invitations=null;
+            copy.ledger=new(ledger);
+            copy.lifeHistory=new(lifeHistory);
+            copy.lifeSeen=new(lifeSeen);
             if(Registered) copy.national=national.PreviewCopy();
             copy.ratings=(int[])ratings.Clone();
             if(callbacks.Count>0) copy.callbacks=callbacks.ConvertAll(t=>t.Copy());
             if(talks.Count>0) copy.talks=talks.ConvertAll(t=>t.Copy());
             copy.practice=(int[])practice.Clone();
-            return copy.Book(slot,id) ? copy : null;
+            return copy;
         }
         public bool Book(int expected,int id)
         {
@@ -140,7 +151,13 @@ namespace Touchline.Domain
             if(trained) inactive=0;
             else if(!recovered && ++inactive>2) sharpness=Clamp(sharpness-3);
             repeated=0; recovered=trained=false;
-            if(Day==0) { credits+=60+weeklyBonus; last+=$"  /  +{60+weeklyBonus} weekly allowance"; }
+            if(Day==0)
+            {
+                PostCredits(Allowance+weeklyBonus,"Weekly income");
+                if(apartment) PostCredits(-WeeklyRent,"Rent");
+                usedCommute=false;
+                last+=$"  /  +{WeeklyNet} weekly net";
+            }
         }
         public FullMatch Kickoff(bool simulate)
         {

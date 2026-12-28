@@ -868,6 +868,11 @@ namespace Touchline.Presentation
                     if(resident!=null) Text(resident.name+"   ·   "+story.Relationship(cityPack.rules),"city-name");
                 }
             }
+            if(Week.lifeHistory.Count>0)
+            {
+                Text("OFF THE PITCH","city-name");
+                for(int i=Week.lifeHistory.Count-1;i>=0;i--) Text(Week.lifeHistory[i],"city-beat");
+            }
             if(Week.journal.Count==0) Text("Check your invitations during the afternoon.");
             for(int i=Week.journal.Count-1;i>=0;i--)
             {
@@ -1027,6 +1032,8 @@ namespace Touchline.Presentation
             TeamFollowUp();
             if(string.IsNullOrEmpty(save.fixture) && w.WeeklyInvite() is ClubInvitation invite)
                 Option("ClubInvite",invite.speaker+"   /   "+invite.title,()=>ClubVisit(w,slot,invite)).AddToClassList("story-choice");
+            if(string.IsNullOrEmpty(save.fixture) && w.LifeOffer(catalogue.lifeEvents) is LifeEvent outing)
+                Option("OffPitch","OFF THE PITCH   /   "+outing.title,()=>LifeVisit(outing)).AddToClassList("story-choice");
             if(w.CatchingUp) Option("CatchUp","Story week   /   Choose a visit",StoryRoutes,true);
             if(w.AwaitingReview || w.callbacks.Exists(t=>t.Resolved && t.season==w.Season && t.round==w.Round))
                 Option("RecentMemory",w.AwaitingReview ? "Story training   /   Next match" : "Match memories   /   Review",MatchMemories);
@@ -1137,7 +1144,7 @@ namespace Touchline.Presentation
                     if(!w.Offered(i)) continue;
                     var a=AcademyWeek.Sessions[i];
                     string cost=a.cost==0 ? "Free" : $"{-a.cost:+0;-0} energy";
-                    Option("Session"+i,(w.ReturnDue ? "Return session" : a.name)+"     /     "+cost,()=>Draw(i),i==w.Duty && w.Period==0)
+                    Option("Session"+i,(w.ReturnDue ? "Return session" : i==11 && w.cameraOwned ? "Home film review" : a.name)+"     /     "+cost,()=>Draw(i),i==w.Duty && w.Period==0)
                         .SetEnabled(w.Available(i));
                 }
             }
@@ -1230,6 +1237,7 @@ namespace Touchline.Presentation
                 w.reducedSetbacks=!w.reducedSetbacks;
                 save.Store(); Player();
             });
+            if(w.Signed) Option("Budget","Home & travel   /   "+w.credits+" CR",Budget);
             Option("Family","Family    /    Generation "+w.generation+"    ·    Age "+w.Age,Family);
             CareerSwitch();
             Text("NO. 7    /    ACADEMY RECORD","city-meta");
