@@ -31,6 +31,7 @@ namespace Touchline.Domain
         }
         public LifeEvent[] lifeEvents;
         public MediaRules media;
+        public TerraceRules terrace;
         public LifestyleRules lifestyle;
         public SquadRules squadLife;
         public FamilyRules familyLife;

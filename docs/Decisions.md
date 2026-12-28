@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## One reply per Terrace discussion
+
+A match report or public bulletin owns its reply. A missing reply is unanswered (version zero). A confirmed v1 reply stores the words, reaction and effect summary so later tuning cannot change the record. An opening preview becomes a saved bulletin only after confirmation. Inner Circle posts remain private. A decision has no calendar or credit cost and never consumes an interview or sponsor performance target.
+
+Use existing attention, active sponsor reputation, squad morale, Adi’s bond and Malik’s rivalry. A resolved personal rivalry stays resolved. The three-day window includes the event day. Matchday pauses input but does not extend the deadline. This is local fictional dialogue only.
+
 ## Offline football coverage
 
 News and the Terrace read a single timeline. Keep the existing six match reports, including interviews, and a separate bounded list of twelve milestone bulletins. Merge by calendar slot, showing later events in the same slot first. Match reports remember whether Malik was a rival when the match happened. Rumours and provisional agreements stay separate from registration announcements. Competition and stage are captured before a knockout draw advances.

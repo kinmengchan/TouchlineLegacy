@@ -22,6 +22,81 @@ public class WorldFootballTests
         return w;
     }
 
+    [TestCase(TerraceChoice.Answer)]
+    [TestCase(TerraceChoice.Support)]
+    [TestCase(TerraceChoice.Challenge)]
+    [TestCase(TerraceChoice.Silent)]
+    public void OneTerraceResponsePerPublicReportSurvivesReload(TerraceChoice choice)
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var people=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text).rules;
+        var rules=pack.terrace;
+        var w=SignedPlayer("MAS");
+        w.slot=16;
+        var match=w.Kickoff(true);
+        match.finished=true; match.goals[1]=1;
+        Assert.True(w.Complete(match,nations));
+        w.lifestyle.sponsor=new Partnership {name="Test",limit=pack.lifestyle.repLimit,terms=pack.lifestyle.contracts[0]};
+        var post=w.PhoneFeed(false).Single();
+        int rev=w.lifeRevision,slot=w.slot,mood=w.room.morale;
+        string before=JsonUtility.ToJson(w);
+        var preview=w.PreviewReply(post,choice,rules,people);
+        Assert.True(preview.Valid && preview.Closed);
+        Assert.False(w.Respond(slot-1,rev,post,choice,rules,people));
+        Assert.False(w.Respond(slot,rev+1,post,choice,rules,people));
+        Assert.AreEqual(before,JsonUtility.ToJson(w));
+        Assert.True(w.Respond(slot,rev,post,choice,rules,people));
+        Assert.False(w.Respond(slot,w.lifeRevision,post,choice,rules,people));
+        Assert.AreEqual(slot,w.slot);
+        Assert.True(w.InterviewOpen);
+        Assert.AreEqual(PressAnswer.Pending,w.media.promise);
+        Assert.AreEqual(choice==TerraceChoice.Answer ? rules.answerAttention :
+            choice==TerraceChoice.Challenge ? rules.challengeAttention : 0,w.attention);
+        Assert.AreEqual(mood+(choice==TerraceChoice.Support ? rules.supportMorale :
+            choice==TerraceChoice.Challenge ? -rules.challengeMorale : 0),w.room.morale);
+        Assert.AreEqual(choice==TerraceChoice.Challenge ? -rules.sponsorStep :
+            choice==TerraceChoice.Answer ? rules.sponsorStep : 0,w.lifestyle.sponsor.rep);
+        Assert.AreEqual(choice==TerraceChoice.Challenge,w.city.Find("malik").teamRival);
+        Assert.AreEqual(choice==TerraceChoice.Support ? 1 : 0,w.city.Find("adi").teamBond);
+        Assert.Zero(w.lifestyle.sponsor.games);
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        var saved=w.PhoneFeed(false).Single();
+        Assert.False(w.CanReply(saved,rules));
+        Assert.AreEqual(choice,saved.Reply.choice);
+        Assert.AreEqual(preview.effects,saved.Reply.effects);
+        Assert.AreEqual(choice!=TerraceChoice.Silent,saved.Reply.Public);
+        Assert.True(w.Interview(slot,PressAnswer.Create,pack.media));
+        Assert.AreEqual(choice,w.media.Latest.reply.choice);
+    }
+
+    [Test]
+    public void OpeningReplyIsUniqueAndFamilyAndExpiredPostsStayReadOnly()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var people=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text).rules;
+        var w=SignedPlayer("MAS");
+        var opening=w.PhoneFeed(false).Single();
+        var other=w.PhoneFeed(false).Single();
+        Assert.True(w.Respond(0,w.lifeRevision,opening,TerraceChoice.Support,pack.terrace,people));
+        Assert.False(w.Respond(0,w.lifeRevision,other,TerraceChoice.Answer,pack.terrace,people));
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(TerraceChoice.Support,w.PhoneFeed(false).Single().Reply.choice);
+        w.slot=16;
+        var match=w.Kickoff(true);
+        match.finished=true;
+        Assert.True(w.Complete(match,nations));
+        var actual=w.PhoneFeed(false).First();
+        Assert.True(w.CanReply(actual,pack.terrace));
+        w.slot=actual.Slot+pack.terrace.replyDays*3;
+        Assert.False(w.CanReply(actual,pack.terrace));
+        w.seasonsDone=2;
+        w.slot=44;
+        Assert.True(w.PlanFamily(w.slot,false));
+        Assert.False(w.CanReply(w.PhoneFeed(true).First(),pack.terrace));
+    }
+
     [Test]
     public void FeedPreservesOldReportsAndKeepsFamilyPrivateAcrossReloads()
     {

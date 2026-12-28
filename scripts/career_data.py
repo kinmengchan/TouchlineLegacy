@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "lifestyle", "squadLife", "familyLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "terrace", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -53,6 +53,11 @@ for campaign in style["campaigns"]:
         raise SystemExit("Invalid endorsement")
     if not 0 < campaign["share"] < campaign["fee"] or campaign["energy"] > 100:
         raise SystemExit("Invalid endorsement costs")
+terrace = catalogue["terrace"]
+if not all(positive(terrace, key) for key in (
+    "replyDays", "answerAttention", "challengeAttention", "supportMorale", "challengeMorale", "sponsorStep"
+)) or terrace["challengeAttention"] <= terrace["answerAttention"]:
+    raise SystemExit("Invalid Terrace reply tuning")
 media = catalogue["media"]
 for key in ("reputationLimit", "passTarget", "passReward", "passPenalty", "goalReward", "goalPenalty"):
     if type(media.get(key)) is not int or media[key] <= 0:

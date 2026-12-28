@@ -1,3 +1,61 @@
+# Interactive Terrace · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#terrace-replies) · [Challenge preview](captures/TerraceDraft.png) · [Public reply](captures/TerracePosted.png) · [Adi’s reaction](captures/TerracePrivate.png)
+
+Four optional decisions per eligible post, one confirmation. Assumptions include a three-day window, existing attention as the measure of publicity and sponsor REP changes only during active partnerships. A challenge cannot undo a resolved personal dispute. Confirmation stores the v1 reply with its original discussion. Unanswered legacy records need no fabricated history. Silence has no public reaction. No external posting or real-time services.
+
+Changed data/terrace.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{AcademySeason,FootballFeed,FootballMedia,TerraceReplies}.cs and TerraceReplies.cs.meta, Assets/_Project/Presentation/UI/{CareerPhone.cs,PhoneFeed.cs,Foundation.uss}, Assets/_Project/Tests/{EditMode/WorldFootballTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the captures above.
+
+Seed 872101, Malaysia first offer, 1–0 debut, passing interview. Previewed a challenge, backed out, supported Adi, checked the private reply and reopened the same discussion after reload. Reference, specifications, catalogue, headless regression sweeps, Unity compilation and validation passed. 346 EditMode tests and nine standard PlayMode tests passed. Five explicit captures excluded from the standard run. Capture ran separately and the screenshots were inspected. Effects on active partnerships tested in simulation.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/TerraceRepliesRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/TerraceReplies-$mode.log
+tail -1 Logs/TerraceReplies-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/TerraceReplies-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/TerraceReplies-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/TerraceRepliesHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/TerraceRepliesHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/TerraceRepliesHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-TerraceReplies-arm64.apk && cmp Touchline.apk Touchline-Legacy-TerraceReplies-arm64.apk && shasum -a 256 Touchline-Legacy-TerraceReplies-arm64.apk | tee Touchline-Legacy-TerraceReplies-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-TerraceReplies-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+Android ARM64 development APK passed SHA-256 and v2 signature verification. On an offline API 35 emulator at 1080×2400, signed the first Malaysia offer, opened News, [challenged Malik](captures/ReplyMalik.png) and [reopened the thread after a cold restart](captures/ReplyReload.png). Attention +3, morale −2, rivalry +35, still Monday morning with no second response offered. No Unity or AndroidRuntime errors in the filtered log. Full-season balance, physical devices and iOS remain unverified. Tap coordinates depend on club name length.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/TerraceReplies-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-TerraceReplies-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 10
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 510 2140 510 1370 400; sleep 1'; device shell 'input swipe 860 902 860 902 350; sleep 1.5'
+for point in "432 1468" "544 606" "249 951" "507 1596"; do device shell input swipe $point $point 350; sleep 1.5; done
+device shell am force-stop com.touchlinelegacy.game && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1; sleep 8
+device shell 'input swipe 527 1363 527 1363 350; sleep 2; input swipe 510 2140 510 1370 400; sleep 1; input swipe 860 902 860 902 350; sleep 1.5; input swipe 432 1468 432 1468 350; sleep 1.5'
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Football feed · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#football-feed) · [Front page](captures/FeedNews.png) · [The Terrace](captures/FeedTerrace.png) · [Discussion](captures/FeedDiscussion.png) · [Inner Circle](captures/FeedCircle.png)

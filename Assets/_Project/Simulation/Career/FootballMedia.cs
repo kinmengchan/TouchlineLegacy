@@ -18,6 +18,7 @@ namespace Touchline.Domain
         public bool bench,away,shootout,rivalry;
         public string competition,club,rival,score,outcome,quote,sponsorUpdate;
         public PressAnswer answer;
+        public TerraceReply reply;
         public string Headline => bench ? club+" leave No. 7 on the bench" :
             goals>=2 ? $"No. 7 hits {goals} for {club}" :
             goals>0 && result<0 ? "No. 7 strikes in defeat for "+club :
@@ -58,7 +59,7 @@ namespace Touchline.Domain
 
         internal bool Valid => version==2 && stories!=null && stories.Count<=StoryLimit &&
             stories.TrueForAll(b=>b!=null && b.Valid) && reports!=null && reports.Count<=6 &&
-            reports.TrueForAll(r=>r!=null && r.slot>=0 && r.answer>=PressAnswer.Pending && r.answer<=PressAnswer.Score) &&
+            reports.TrueForAll(r=>r!=null && r.reply.Valid && r.slot>=0 && r.answer>=PressAnswer.Pending && r.answer<=PressAnswer.Score) &&
             limit>=0 && reputation>=-limit && reputation<=limit &&
             (promise==PressAnswer.Pending || (promise==PressAnswer.Create || promise==PressAnswer.Score) &&
                 target>0 && reward>0 && penalty>0 && limit>0);

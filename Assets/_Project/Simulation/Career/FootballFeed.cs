@@ -10,10 +10,12 @@ namespace Touchline.Domain
     public sealed class Bulletin
     {
         public FeedTopic topic;
+        public TerraceReply reply;
         public int slot,year;
         public string title,detail,fan,contact,message;
         public bool Private => topic==FeedTopic.Family || topic==FeedTopic.Squad;
-        public bool Valid => topic>=FeedTopic.Transfer && topic<=FeedTopic.Return && slot>=0 &&
+        public bool Valid => topic>=FeedTopic.Transfer && topic<=FeedTopic.Preview && slot>=0 &&
+            reply.Valid && (!Private || !reply.Closed) && (topic!=FeedTopic.Preview || reply.Closed) &&
             !string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(detail) &&
             !string.IsNullOrEmpty(contact) && !string.IsNullOrEmpty(message) &&
             (Private || !string.IsNullOrEmpty(fan));
@@ -26,6 +28,7 @@ namespace Touchline.Domain
         public readonly MatchReport match;
         public FeedItem(Bulletin b) { story=b; match=null; }
         public FeedItem(MatchReport m) { story=null; match=m; }
+        public TerraceReply Reply => story!=null ? story.reply : match?.reply ?? default;
         public int Slot => story?.slot ?? match.slot;
         public int Year => story?.year ?? match.year;
         public string Title => story?.title ?? match.Headline;
@@ -68,8 +71,13 @@ namespace Touchline.Domain
 
         internal void Publish(FeedTopic topic,int slot,int year,string title,string detail,string fan,string contact,string message)
         {
-            stories.Insert(0,new Bulletin {topic=topic,slot=slot,year=year,title=title,detail=detail,
+            AddStory(new Bulletin {topic=topic,slot=slot,year=year,title=title,detail=detail,
                 fan=fan,contact=contact,message=message});
+        }
+
+        internal void AddStory(Bulletin story)
+        {
+            stories.Insert(0,story);
             if(stories.Count>StoryLimit) stories.RemoveAt(StoryLimit);
         }
 

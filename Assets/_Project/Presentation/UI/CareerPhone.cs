@@ -85,10 +85,12 @@ namespace Touchline.Presentation
             phone.StretchToParentSize();
             foreach(var child in page.Children()) child.SetEnabled(false);
             page.Add(phone);
+            bool responded=false;
             void Close()
             {
                 phone.RemoveFromHierarchy();
                 foreach(var child in page.Children()) child.SetEnabled(true);
+                if(responded) { CloseExplorer(); Draw(); }
             }
             void Go(Action open,string tab="Today")
             {
@@ -117,6 +119,7 @@ namespace Touchline.Presentation
             var content=list.contentContainer;
             string current="Home",source="Home";
             FeedItem selected=default;
+            TerraceChoice draft=TerraceChoice.Answer;
             Vector2 returnPosition=Vector2.zero;
             void Discuss(FeedItem item)
             {
@@ -126,6 +129,7 @@ namespace Touchline.Presentation
                 Show("Discussion");
             }
             back.clicked+=()=>{
+                if(current=="Reply") { Show("Discussion"); return; }
                 if(current!="Discussion") { Show("Home"); return; }
                 Show(source);
                 list.schedule.Execute(()=>{if(current==source) list.scrollOffset=returnPosition;});
@@ -145,7 +149,7 @@ namespace Touchline.Presentation
             void Show(string app)
             {
                 current=app;
-                back.text=app=="Discussion" ? "‹    "+source.ToUpperInvariant() : "‹    HOME";
+                back.text=app=="Reply" ? "‹    THREAD" : app=="Discussion" ? "‹    "+source.ToUpperInvariant() : "‹    HOME";
                 content.Clear(); list.scrollOffset=Vector2.zero;
                 back.style.visibility=app=="Home" ? Visibility.Hidden : Visibility.Visible;
                 Note($"SEASON {w.Season:00}    /    WEEK {w.Week:00}    ·    {Times[w.Period].ToUpperInvariant()}","phone-meta");
@@ -205,8 +209,27 @@ namespace Touchline.Presentation
                     }
                     Card("Fixtures","All league fixtures   ›",()=>Go(League,"Table"));
                 }
+                else if(app=="Reply")
+                {
+                    int revision=w.lifeRevision;
+                    ReplyPanel(content,selected,draft,choice=>{draft=choice; Show("Reply");},()=>{
+                        if(current!="Reply" || phone.parent!=page || w!=Week || !PhoneAvailable ||
+                            !w.Respond(slot,revision,selected,draft,catalogue.terrace,cityPack.rules)) return;
+                        if(selected.story?.topic==FeedTopic.Preview) selected=w.PhoneFeed(false)[0];
+                        responded=true;
+                        save.Store();
+                        guide=new GlasswaterGuide(w,catalogue,cityPack);
+                        inbox=PhoneInbox(w,guide);
+                        Show("Discussion");
+                    });
+                }
                 else if(app=="Discussion")
                 {
+                    if(w.CanReply(selected,catalogue.terrace))
+                        Card("Reply","Your response    /    Review options   ›",()=>{ draft=TerraceChoice.Answer; Show("Reply"); });
+                    else if(selected.Reply.Closed)
+                        Note((selected.Reply.Public ? "POSTED    /    " : "")+selected.Reply.effects,"phone-meta");
+                    else Note(w.Matchday ? "Replies paused for matchday" : "Replies closed","phone-meta");
                     SocialPost(content,selected,false,null,0);
                     if(w.InterviewOpen && selected.match==w.media.Latest)
                         Card("Press","Take the interview",()=>Go(PressRoom));

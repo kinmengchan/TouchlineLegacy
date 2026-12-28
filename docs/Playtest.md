@@ -1,5 +1,18 @@
 # Touchline Legacy · Glasswater preview
 
+## Terrace replies
+
+Open the phone, select **Social → The Terrace → Read discussion → Your response**. News also links to discussions. Try the four drafts, compare the preview and back out. Confirming one decision locks it for that post. Check your private response in Inner Circle after supporting Adi or challenging Malik.
+
+| Decision | Effect before caps |
+|---|---|
+| Answer the fans or own criticism | +1 attention and +1 sponsor REP with an active partner |
+| Back Adi | +2 squad morale and one bond step |
+| Challenge Malik | +3 attention, −2 morale, −1 active sponsor REP and a rivalry flag unless settled |
+| Stay silent | Close the choice privately with no public comment or stat change |
+
+The window lasts three calendar days including the event day. Private posts, expired threads and matchdays cannot be answered. A new signing can respond to the first fixture preview. The post-match fixture uses seed 872101, first Malaysia offer, after a 1–0 debut and the passing interview. [Draft](captures/TerraceDraft.png) · [Posted reply](captures/TerracePosted.png) · [Private response](captures/TerracePrivate.png).
+
 ## Football feed
 
 Swipe up for the phone. Open **News**, then **Read the reactions**. Back returns to the source feed. Answer a post-match interview, reopen **Social** and check your exact quote on the Terrace. Open **Read discussion** for supporter replies. The following appearance checks your promise. Benched matches keep it pending.
