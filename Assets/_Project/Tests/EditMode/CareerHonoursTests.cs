@@ -85,6 +85,82 @@ public class CareerHonoursTests
         }
     }
 
+    [Test]
+    public void ManagerFitRewardsKeepingYourWordAndBidsRespectWageLimits()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.played=w.SeasonGames/2;
+        w.slot=w.played*21;
+        var baseline=pack.lifestyle.transfers;
+        var favourite=w.ManagerPreference(pack.personality);
+        Assert.AreEqual(baseline.keptTrust,w.ManagerTerms(pack).keptTrust);
+        foreach(var path in pack.personality.paths)
+        {
+            w.personality.history=new string(path.code[0],3);
+            var terms=w.ManagerTerms(pack);
+            Assert.AreEqual(baseline.keptTrust+(path==favourite ? pack.personality.managerTrust : 0),terms.keptTrust);
+            Assert.AreEqual(baseline.renewalPremium+path.renewal,terms.renewalPremium);
+            var bid=w.RivalPreview(terms);
+            Assert.AreEqual(Math.Min(bid.room,w.Choices()[1].bonus+baseline.bidPremium+path.bid),bid.bonus);
+        }
+        w.personality.history=new string(favourite.code[0],3);
+        Assert.True(w.AnswerManager(w.slot,w.lifeRevision,true,w.ManagerTerms(pack)));
+        w.personality.history="PPPTTT";
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(favourite.code,w.ManagerPreference(pack.personality).code);
+        Assert.AreEqual(baseline.keptTrust+pack.personality.managerTrust,w.saga.terms.keptTrust);
+        Assert.AreEqual(baseline.keptTrust,w.ManagerTerms(pack).keptTrust);
+    }
+
+    [Test]
+    public void CampaignOfferRespectsReputationAndLocksFeeWithoutEditingCatalogue()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.slot=1;
+        var original=pack.lifestyle.campaigns[1];
+        int fee=original.fee;
+        w.personality.history="SSS";
+        w.lifestyle.jobs=original.requiredJobs-1;
+        Assert.False(w.SignCampaign(1,w.lifeRevision,pack.lifestyle,1,pack.personality));
+        w.trust=original.reputation;
+        Assert.False(w.CanSignCampaign(original));
+        Assert.True(w.SignCampaign(1,w.lifeRevision,pack.lifestyle,1,pack.personality));
+        int locked=fee+w.personality.Lead(pack.personality).feeBoost;
+        Assert.AreEqual(fee,original.fee);
+        w.personality.history="TTT";
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(locked,w.lifestyle.agreement.fee);
+        int before=w.credits;
+        Assert.True(w.FulfilCampaign(1,w.lifeRevision,false));
+        Assert.AreEqual(before+locked,w.credits);
+        Assert.False(w.SignCampaign(w.slot,w.lifeRevision,pack.lifestyle,0,pack.personality));
+    }
+
+    [Test]
+    public void RivalChallengeKeepsHigherTargetEvenWhenNextChoiceChangesIdentity()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        RoomMatch(w,win:true);
+        w.personality.history="RRR";
+        var r=w.RoomTerms(pack);
+        Assert.Greater(r.passTarget,pack.squadLife.passTarget);
+        Assert.Greater(r.bondLoss,pack.squadLife.bondLoss);
+        Assert.True(w.AnswerRoom(w.slot,w.lifeRevision,w.RoomTopic(r),r,false));
+        w.personality.history="TTT";
+        Assert.Greater(w.RoomTerms(pack).bondGain,pack.squadLife.bondGain);
+        Assert.AreEqual(pack.squadLife.passTarget,w.RoomTerms(pack).passTarget);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        RoomMatch(w,pack.squadLife.passTarget,true);
+        StringAssert.Contains("of "+r.passTarget+" passes",w.room.report);
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

@@ -3133,7 +3133,16 @@
         "person": "owen",
         "session": 11,
         "title": "The quiet hour",
-        "message": "You let your game do the talking. Come upstairs and pick apart the last match with me."
+        "message": "You let your game do the talking. Come upstairs and pick apart the last match with me.",
+        "brand": 0,
+        "feeBoost": 15,
+        "jobDiscount": 0,
+        "renewal": 2,
+        "bid": 0,
+        "bond": 0,
+        "passes": 0,
+        "loss": 0,
+        "trust": 1
       },
       {
         "code": "S",
@@ -3142,7 +3151,16 @@
         "person": "owen",
         "session": 2,
         "title": "Under the lights",
-        "message": "You’ve told the whole stand you can finish. Let’s practise with the cameras on."
+        "message": "You’ve told the whole stand you can finish. Let’s practise with the cameras on.",
+        "brand": 1,
+        "feeBoost": 35,
+        "jobDiscount": 1,
+        "renewal": 0,
+        "bid": 3,
+        "bond": 0,
+        "passes": 1,
+        "loss": 0,
+        "trust": 1
       },
       {
         "code": "T",
@@ -3151,7 +3169,16 @@
         "person": "adi",
         "session": 13,
         "title": "Our secret signal",
-        "message": "You always back me. Let’s work out a signal for the run nobody else sees."
+        "message": "You always back me. Let’s work out a signal for the run nobody else sees.",
+        "brand": 0,
+        "feeBoost": 25,
+        "jobDiscount": 0,
+        "renewal": 3,
+        "bid": 0,
+        "bond": 5,
+        "passes": 0,
+        "loss": 0,
+        "trust": 0
       },
       {
         "code": "R",
@@ -3160,9 +3187,19 @@
         "person": "malik",
         "session": 8,
         "title": "Last one to the line",
-        "message": "Big talk. You and me, six runs down the touchline. Loser carries the cones."
+        "message": "Big talk. You and me, six runs down the touchline. Loser carries the cones.",
+        "brand": 1,
+        "feeBoost": 20,
+        "jobDiscount": 1,
+        "renewal": 0,
+        "bid": 2,
+        "bond": 0,
+        "passes": 1,
+        "loss": 5,
+        "trust": 2
       }
-    ]
+    ],
+    "managerTrust": 2
   },
   "lifestyle": {
     "transfers": {

@@ -24,7 +24,7 @@ namespace Touchline.Presentation
         void SquadDesk()
         {
             var w=Week;
-            var r=catalogue.squadLife;
+            var r=w.RoomTerms(catalogue);
             var topic=w.RoomTopic(r);
             int slot=w.slot,revision=w.lifeRevision;
             Detail("DRESSING ROOM");
@@ -75,6 +75,17 @@ namespace Touchline.Presentation
                     SquadTopic.TeamTalk=>"“Skipper, half the room wants more crosses. Do we rehearse them or will you show us on Saturday?”",
                     _=>"“The forwards took our crossing slot again. Will you share the pitch or prove you can do it alone?”"
                 },"city-beat");
+                var lead=w.personality.Lead(catalogue.personality);
+                if(lead!=null)
+                {
+                    Text(lead.name.ToUpperInvariant(),"city-meta");
+                    Text(lead.code switch {
+                        "T"=>"“You’ve backed us before. Keep showing up and we’ll trust you even more.”",
+                        "R"=>"“You wanted a rivalry. Prove it on Saturday. Lose and it’ll sting more.”",
+                        "S"=>"“You’ve had your say. Now show us you can find a teammate.”",
+                        _=>"“Coach notices when you quietly get the job done.”"
+                    },"city-beat");
+                }
                 Text($"Train together for bond +{r.bondGain} and a truce. Compete for coach trust +{r.coachGain} and a rivalry. Miss either promise for morale −{AcademyWeek.BrokenWord} and bond −{r.bondLoss}.");
                 Option("RoomTogether","Together   /   "+AcademyWeek.Sessions[w.RoomDrill(topic)].name,()=>Answer(true),true);
                 Option("RoomCompete",$"Compete   /   Complete {r.passTarget} passes",()=>Answer(false));

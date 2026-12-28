@@ -29,7 +29,7 @@ namespace Touchline.Presentation
             Detail("LIFESTYLE");
             Text($"{w.credits} CR    /    MONDAY +{w.WeeklyNet}    /    {w.lifestyle.jobs} APPEARANCES","city-meta");
             int brand=w.CampaignLive ? w.lifestyle.brand : w.lifestyle.sponsor.Active ?
-                (w.lifestyle.sponsor.name==rules.campaigns[1].name ? 1 : 0) : w.CanSignCampaign(rules.campaigns[1]) ? 1 : 0;
+                (w.lifestyle.sponsor.name==rules.campaigns[1].name ? 1 : 0) : w.CanSignCampaign(rules.campaigns[1].Quote(1,w.personality.Lead(catalogue.personality))) ? 1 : 0;
             Banner(rules.campaigns[brand].name.ToUpperInvariant(),w.CampaignPaid ? "PAID THIS WEEK" :
                 w.CampaignLive ? "BOOKED   /   DUE SUNDAY" : "ENDORSEMENTS",lifestyleTile:6+brand);
             Option("Sponsors",w.CampaignLive ? "Review your booking" : "View sponsorships",Sponsorships,true);
@@ -157,16 +157,20 @@ namespace Touchline.Presentation
             {
                 int brand=i;
                 if(w.CampaignLive && brand!=w.lifestyle.brand) continue;
-                var d=w.CampaignLive ? w.lifestyle.agreement : rules.campaigns[brand];
+                var lead=w.personality.Lead(catalogue.personality);
+                var d=w.CampaignLive ? w.lifestyle.agreement : rules.campaigns[brand].Quote(brand,lead);
                 if(w.lifestyle.sponsor.Active && w.lifestyle.sponsor.name!=d.name) continue;
                 Banner(d.name.ToUpperInvariant(),d.fee+" CR   /   AFTERNOON",lifestyleTile:6+brand);
                 Text(d.pitch);
                 Text($"Energy −{d.energy}    /    Fatigue +{d.fatigue}    /    Attention +{d.attention}","city-meta");
                 if(!w.CampaignLive)
                 {
+                    if(lead!=null && lead.brand==brand)
+                        Text($"{lead.name}   /   Fee includes +{lead.feeBoost} CR"+
+                            (lead.jobDiscount>0 ? $"   ·   {lead.jobDiscount} fewer prior appearances needed" : ""),"city-tag");
                     if(d.requiredJobs>0 || d.reputation>0) Text($"Requires {d.reputation} REP and {d.requiredJobs} appearances","city-tag");
                     if(!w.CampaignPaid) Option("SignSponsor"+brand,"Book this week",()=>
-                        Commit(()=>w.SignCampaign(slot,rev,rules,brand)),true).SetEnabled(w.CanSignCampaign(d));
+                        Commit(()=>w.SignCampaign(slot,rev,rules,brand,catalogue.personality)),true).SetEnabled(w.CanSignCampaign(d));
                     continue;
                 }
                 var preview=w.PreviewCampaign(false);

@@ -1,5 +1,15 @@
 # Touchline Legacy · Glasswater preview
 
+## Personality consequences
+
+Check Player → Personality for a clear lead. Ties use standard offers. Open the phone to compare three places.
+
+- In Wallet → Lifestyle → Sponsorships, professionals and teammates receive a higher Quayside fee. Stars and rivals can book Northlight after one prior appearance if they meet the reputation requirement. The displayed fee includes the bonus.
+- In Club → Dressing room, compare the shared drill with the pass challenge. Teammates build bonds faster. Stars and rivals need an extra pass. Rivals risk a bigger bond loss. Professionals gain more trust for winning the challenge.
+- During a transfer window, visit the manager through a transfer rumour. Matching the manager earns extra trust if you promise to stay and renew. Professionals and teammates can negotiate a better renewal. Stars and rivals can draw higher rival bids. Club budgets cap the increase.
+
+Change your leading trait after committing and reload. Check that the agreed fee, pass target or renewal reward remains unchanged.
+
 ## Personality
 
 Open Player → Personality after signing. Decline three post-match interviews to meet Owen for film review, promise goals for finishing practice, back teammates for a combination drill with Adi, or challenge rivals for sprints with Malik. Previewing a reply or staying silent on the Terrace leaves your history alone.

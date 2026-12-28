@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Personality consequences · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personality-consequences). Manager preferences, transfer bids, sponsorships and squad commitments use the current leading trait. VERIFY long-term balance, physical devices and full offline season accessibility.
+
 **Career personality · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personality). Interviews, squad choices and Terrace replies shape four paths with seasonal training invitations and contact bonds. Long-term balance and device coverage remain open.
 
 **Interactive Terrace · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#terrace-replies). Public threads support preview and confirmation of four decisions. Effects persist and private reactions stay in Inner Circle. Whole-season balancing and physical device checks remain open.

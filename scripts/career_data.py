@@ -63,6 +63,15 @@ if not (positive(persona, "threshold") and positive(persona, "window")
                 for path in persona["paths"])):
     raise SystemExit("Invalid career personality paths")
 
+if not positive(persona, "managerTrust"):
+    raise SystemExit("Invalid manager trust")
+for path in persona["paths"]:
+    if type(path["brand"]) is not int or path["brand"] not in (0, 1) or not all(
+        type(path[key]) is int and path[key] >= 0
+        for key in ("feeBoost", "jobDiscount", "renewal", "bid", "bond", "passes", "loss", "trust")
+    ) or path["jobDiscount"] > style["campaigns"][path["brand"]]["requiredJobs"]:
+        raise SystemExit("Invalid personality effects")
+
 terrace = catalogue["terrace"]
 if not all(positive(terrace, key) for key in (
     "replyDays", "answerAttention", "challengeAttention", "supportMorale", "challengeMorale", "sponsorStep"

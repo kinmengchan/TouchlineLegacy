@@ -39,6 +39,16 @@ namespace Touchline.Domain
     public sealed class Campaign
     {
         public string name,pitch;
+
+        public Campaign Quote(int brand,PersonalityPath lead)
+        {
+            if(lead==null || lead.brand!=brand) return this;
+            var offer=(Campaign)MemberwiseClone();
+            offer.fee+=lead.feeBoost;
+            offer.requiredJobs-=lead.jobDiscount;
+            return offer;
+        }
+
         public int fee,share,energy,fatigue,reputation,requiredJobs,attention,family,chemistry;
     }
 
@@ -142,10 +152,10 @@ namespace Touchline.Domain
             !Resting && !ReturnDue && Reputation>=deal.reputation && lifestyle.jobs>=deal.requiredJobs &&
             (Day<6 || Period<=1);
 
-        public bool SignCampaign(int expected,int revision,LifestyleRules rules,int brand)
+        public bool SignCampaign(int expected,int revision,LifestyleRules rules,int brand,PersonalityRules traits=null)
         {
             if(slot!=expected || lifeRevision!=revision || brand<0 || brand>=rules.campaigns.Length) return false;
-            var deal=rules.campaigns[brand];
+            var deal=rules.campaigns[brand].Quote(brand,traits==null ? null : personality.Lead(traits));
             if(!CanSignCampaign(deal)) return false;
             lifestyle.brand=brand;
             lifestyle.bookedWeek=ClubWeek;

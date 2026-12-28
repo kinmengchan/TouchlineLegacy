@@ -1,3 +1,60 @@
+# Personality consequences · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#personality-consequences) · [Manager](captures/PersonalityManager.png) · [Sponsor](captures/PersonalitySponsor.png) · [Squad](captures/PersonalitySquad.png)
+
+Prototype assumptions are one preference per coach tenure, extra trust only on a kept renewal, weekly campaign incentives and differences in squad bond, risk and pass targets. No change to match receiver ranking, wage ceilings or exclusive partnership eligibility. Old agreements keep their saved terms. Long-term tuning, a complete offline season with accessible inputs, iOS and physical device coverage remain open.
+
+Changed data/personality.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{CareerPersonality,Lifestyle}.cs, Assets/_Project/Presentation/UI/{LifestyleScreen,SquadRoomScreen,TransferScreen}.cs, Assets/_Project/Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the three captures above.
+
+Unity compilation and validation passed. EditMode 354 passed. PlayMode 9 passed and 5 skipped. Explicit Capture passed. Malaysia first offer seed 872101, controlled histories SPTRTT for the first afternoon, RRR after debut and three matching choices at the midseason meeting. Unity verified the campaign booking, squad target and manager promise. Reference, specifications, catalogue, headless and holdout runs passed including the unchanged shot sweep.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/CareerImpactRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/CareerImpact-$mode.log
+tail -1 Logs/CareerImpact-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/CareerImpact-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/CareerImpact-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/CareerImpactHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/CareerImpactHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/CareerImpactHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-CareerImpact-arm64.apk && cmp Touchline.apk Touchline-Legacy-CareerImpact-arm64.apk && shasum -a 256 Touchline-Legacy-CareerImpact-arm64.apk | tee Touchline-Legacy-CareerImpact-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-CareerImpact-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+Android ARM64 checksum and v2 signature passed. [Fresh career](captures/ImpactNeutral.png) verified the standard 55 CR Quayside offer and Northlight requirements on the offline API 35 emulator. Filtered log showed no Unity or AndroidRuntime errors. Modified offers were exercised in Unity only.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/CareerImpact-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-CareerImpact-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Once the menu is visible
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 510 2140 510 1370 400; sleep 1'
+for point in "858 1170" "510 1000" "510 906"; do device shell input swipe $point $point 350; sleep 1.5; done
+device exec-out screencap -p > Logs/ImpactNeutral.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Career personality · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#personality) · [Invitation](captures/Personality.png)

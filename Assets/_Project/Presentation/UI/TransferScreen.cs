@@ -26,7 +26,9 @@ namespace Touchline.Presentation
         {
             var w=Week;
             if(!w.Window || w.OpenTraining || w.ManagerAnswered) { Draw(); return; }
-            var rules=catalogue.lifestyle.transfers;
+            var rules=w.ManagerTerms(catalogue);
+            var lead=w.personality.Lead(catalogue.personality);
+            var favourite=w.ManagerPreference(catalogue.personality);
             int slot=w.slot,revision=w.lifeRevision;
             var renewal=w.Choices()[0];
             var rival=w.RivalPreview(rules);
@@ -34,7 +36,13 @@ namespace Touchline.Presentation
             Banner(w.Team(0),"PRIVATE TALK   /   RIGHT WING",District.Ground);
             Text(w.ClubMinutes==0 ? "“I can’t promise a start. Are you willing to fight for your place here?”" :
                 "“I’m planning next season’s attack. Can I count on you, or is your agent taking calls?”","city-beat");
+            Text("Manager preference   /   "+favourite.name,"city-meta");
+            if(lead==favourite)
+                Text($"You’re my kind of player. Keep your word and earn {catalogue.personality.managerTrust} extra trust.","city-tag");
+            else if(lead!=null) Text("Your style   /   "+lead.name);
             int raise=System.Math.Min(renewal.room-renewal.bonus,rules.renewalPremium);
+            if(raise>catalogue.lifestyle.transfers.renewalPremium)
+                Text($"Your style adds {raise-catalogue.lifestyle.transfers.renewalPremium} CR to the weekly raise.");
             Text($"Give your word   /   Renewal +{raise} CR per week","city-tag");
             Text($"Renew to gain {rules.keptTrust} coach trust. A permanent move costs {rules.brokenTrust} trust with this coach. Loans are neutral.");
             void Answer(bool loyal)
@@ -46,6 +54,8 @@ namespace Touchline.Presentation
             if(rival!=null)
             {
                 Text(catalogue.lifestyle.agent.name.ToUpperInvariant()+"   /   "+rival.club,"city-meta");
+                int extra=rival.bonus-w.RivalPreview(catalogue.lifestyle.transfers).bonus;
+                Text($"Rival offer   /   {rival.bonus} CR per week"+(extra>0 ? $"   ·   Includes +{extra} for your style" : ""),"city-tag");
                 Text($"A second buyer is ready. Their bid lasts {System.Math.Min(w.WindowSlots,rules.bidSlots)} calendar slots. You can still renew.");
                 Option("SeekBid","“I want to hear their offer.”",()=>Answer(false),true);
             }

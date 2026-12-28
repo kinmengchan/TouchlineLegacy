@@ -7,12 +7,13 @@ namespace Touchline.Domain
     {
         public string code,name,hint,person,title,message;
         public int session;
+        public int brand,feeBoost,jobDiscount,renewal,bid,bond,passes,loss,trust;
     }
 
     [Serializable]
     public sealed class PersonalityRules
     {
-        public int window,threshold;
+        public int window,threshold,managerTrust;
         public PersonalityPath[] paths;
     }
 
@@ -68,6 +69,37 @@ namespace Touchline.Domain
     public sealed partial class AcademyWeek
     {
         public CareerPersonality personality=new() {version=1};
+
+        public PersonalityPath ManagerPreference(PersonalityRules rules)
+        {
+            uint index=WorldDraw.Hash(CoachKey(Team(0),Year))%(uint)rules.paths.Length;
+            return rules.paths[index];
+        }
+
+        // Quote from copies. Already accepted promises keep their original terms.
+        public TransferRules ManagerTerms(AcademyCatalogue pack)
+        {
+            var terms=pack.lifestyle.transfers;
+            var lead=personality.Lead(pack.personality);
+            if(lead==null) return terms;
+            terms.renewalPremium+=lead.renewal;
+            terms.bidPremium+=lead.bid;
+            if(lead==ManagerPreference(pack.personality))
+                terms.keptTrust+=pack.personality.managerTrust;
+            return terms;
+        }
+
+        public SquadRules RoomTerms(AcademyCatalogue pack)
+        {
+            var terms=pack.squadLife;
+            var lead=personality.Lead(pack.personality);
+            if(lead==null) return terms;
+            terms.bondGain+=lead.bond;
+            terms.bondLoss+=lead.loss;
+            terms.passTarget+=lead.passes;
+            terms.coachGain+=lead.trust;
+            return terms;
+        }
 
         public bool PersonalityReady(PersonalityRules rules) =>
             CanManageLife && Period==1 && !Resting && !ReturnDue && personality.visitSeason<Season &&

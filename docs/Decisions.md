@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Personality and career offers
+
+A stable coach key selects a preferred personality without consuming match randomness. Matching the manager increases the trust earned for keeping a renewal promise. Club wage ceilings, transfer windows, brand exclusivity and reputation requirements still apply. These are prototype tuning choices in data/personality.json.
+
+A campaign copies terms before changing its fee and entry requirements. Squad plans and transfer talks use existing value-type agreements. Offers reflect the leading trait before the decision, so a promise cannot change its own terms. No additional save fields or retroactive rewards are needed. Match AI and receiver ranking stay independent.
+
 ## Personality follows confirmed career choices
 
 The latest eight eligible decisions determine a unique leader with at least three votes. Ties suspend invitations. The history stores up to sixteen codes so a future tuning change can expand the window. P means humble professional, S outspoken star, T loyal teammate and R controversial rival. The versioned value type and immutable string are safe to copy during session previews. Old saves start unclassified. A club move keeps the record while a successor starts their own.

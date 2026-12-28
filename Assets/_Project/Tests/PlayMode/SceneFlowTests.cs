@@ -510,6 +510,15 @@ public class SceneFlowTests
             Submit("PersonalityVisit");
             Assert.AreEqual(1,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.personality.visitSeason);
             Submit("ExitAcademy");
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=styleWeek}));
+            Submit("Academy"); Submit("OpenPhone"); Submit("PhoneWallet"); Submit("PhoneStyle"); Submit("Sponsors");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/PersonalitySponsor.png",pixels.EncodeToPNG());
+            Submit("SignSponsor0");
+            Assert.AreEqual(pack.lifestyle.campaigns[0].fee+styleWeek.personality.Lead(pack.personality).feeBoost,
+                JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.lifestyle.agreement.fee);
+            Submit("ExitAcademy");
             var household=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             household.seasonsDone=3; household.slot=2;
             household.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,
@@ -916,6 +925,15 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/TerracePosted.png",pixels.EncodeToPNG());
             Submit("PhoneClose"); Submit("ExitAcademy");
+            var conflict=JsonUtility.FromJson<MemorySave>(readOnlyFeed);
+            conflict.week.personality.history="RRR";
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(conflict));
+            Submit("Academy"); Submit("OpenPhone"); Submit("PhoneClub"); Submit("PhoneSquad");
+            StringAssert.Contains(conflict.week.RoomTerms(pack).passTarget+" passes",doc.rootVisualElement.Q<Button>("RoomCompete").text);
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/PersonalitySquad.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             PlayerPrefs.SetString(key,readOnlyFeed);
             Submit("Academy"); Submit("OpenPhone");
             Submit("PhoneClose"); Submit("OpenPhone"); Submit("PhoneClub"); Submit("PhoneSquad");
@@ -962,6 +980,16 @@ public class SceneFlowTests
             week.played=week.SeasonGames/2;
             week.slot=week.played*21;
             week.coachScore=70;
+            var fit=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
+            fit.personality.history=new string(fit.ManagerPreference(pack.personality).code[0],3);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=fit}));
+            Submit("Academy"); Submit("OpenPhone"); Submit("PhoneNews"); Submit("PhoneRumour1"); Submit("MeetManager");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/PersonalityManager.png",pixels.EncodeToPNG());
+            Submit("PromiseStay");
+            Assert.AreEqual(fit.ManagerTerms(pack).keptTrust,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.saga.terms.keptTrust);
+            Submit("ExitAcademy");
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(week)+"}");
             Submit("Academy"); Submit("OpenPhone"); Submit("PhoneNews");
             var rumour=doc.rootVisualElement.Q<Button>("PhoneRumour1");
