@@ -110,6 +110,7 @@ public class SceneFlowTests
             Assert.IsNull(Root().Q("RepresentMAS"));
             Tap("BackWorld"); Tap("Bracket"); Tap("WeekBack");
             Tap("Techniques");
+            Assert.IsNull(Root().Q("Mentor4"));
             Assert.IsNull(Root().Q("Equip0"));
             Tap("WeekBack");
             Tap("PlayerTab"); Tap("Honours"); Tap("WeekBack");

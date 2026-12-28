@@ -21,7 +21,18 @@ namespace Touchline.Domain
             "Choose Finesse and bend into the open corner.",
             "Choose Chip and lift the ball over the advancing keeper."
         };
-        public int version=1,learned,equipped,mirrored;
+        public int version=2,learned,equipped,mirrored;
+        public int mentorAccess;
+        public bool mentorSession;
+        public static string MentorStory(Technique id) => id switch {
+            Technique.Stepover=>"court2", Technique.Curl=>"partner0", Technique.Chip=>"partner1", _=>null
+        };
+        public static string CoachCue(Technique id) => id switch {
+            Technique.Stepover=>"The court coach points at the defender’s front foot. Circle the ball as they plant, then burst past the other shoulder.",
+            Technique.Curl=>"Your striker sets a screen. Pick Finesse and start the ball wide of the blocker so it bends back inside the post.",
+            Technique.Chip=>"The striker draws the keeper off the line. Choose Chip and lift it early, before the keeper reaches you.",
+            _=>Hint[(int)id]
+        };
         public int[] sessions=new int[14],best=new int[Count];
         public List<int> credits=new();
         public int activeSlot=-1,activeAttempt,activeSession,activeSkill=-1;
@@ -35,7 +46,7 @@ namespace Touchline.Domain
             foreach(int key in credits) if(key%Count==(int)id) count++;
             return count;
         }
-        public bool Ready(Technique id) => sessions[Session[(int)id]]>=Required[(int)id];
+        public bool Ready(Technique id) => (mentorAccess&Bit(id))!=0 || sessions[Session[(int)id]]>=Required[(int)id];
         public bool MirrorDue(Technique id) => Has(id) && Uses(id)>=6 && (mirrored&Bit(id))==0;
         public string Rank(Technique id) => !Has(id) ? Ready(id) ? "Trial open" : "Training" :
             Uses(id)<3 ? "Learned" : Uses(id)<6 || MirrorDue(id) ? "Reliable" : "Mastered";
@@ -69,15 +80,23 @@ namespace Touchline.Domain
     {
         public TechniqueBook skillBook=new();
 
-        public FullMatch BookLesson(int expected,int session,int trial=-1)
+        public bool MentorAvailable(Technique id)
+        {
+            string story=TechniqueBook.MentorStory(id);
+            return story!=null && journal.Contains(story) && !skillBook.Ready(id) && !skillBook.Has(id);
+        }
+
+        public FullMatch BookLesson(int expected,int session,int trial=-1,bool mentor=false)
         {
             var book=skillBook;
             if(book.activeSlot>=0 || trial< -1 || trial>=TechniqueBook.Count ||
                 Array.IndexOf(TechniqueBook.Session,session)<0) return null;
             var id=(Technique)trial;
-            if(trial>=0 && (TechniqueBook.Session[trial]!=session || !book.Ready(id) ||
+            if(mentor && !MentorAvailable(id)) return null;
+            if(trial>=0 && (TechniqueBook.Session[trial]!=session || !mentor && !book.Ready(id) ||
                 book.Has(id) && !book.MirrorDue(id))) return null;
             if(!Book(expected,session)) return null;
+            book.mentorSession=mentor;
             book.activeSlot=expected;
             book.activeAttempt=0;
             book.activeSession=session; book.activeSkill=trial;
@@ -91,6 +110,7 @@ namespace Touchline.Domain
             int side=(attempt==1 ? -1 : 1)*(mirror ? -1 : 1);
             var g=FullMatch.Start(872101+skillBook.activeSlot*3+attempt,
                 session==2 ? Situation.OneOnOne : Situation.Escape);
+            g.mentorAttempt=skillBook.mentorSession;
             g.lessonSession=session; g.lessonSkill=trial; g.lessonSlot=skillBook.activeSlot;
             g.lessonAttempt=attempt; g.lessonWins=wins;
             g.dribbling=ratings[5]; g.agility=ratings[11]; g.balance=ratings[12];
@@ -115,6 +135,17 @@ namespace Touchline.Domain
             if(g==null || !g.Lesson || !g.finished || g.lessonSkill!=b.activeSkill || g.lessonSession!=b.activeSession || g.lessonSkill< -1 || g.lessonSkill>=TechniqueBook.Count ||
                 Array.IndexOf(TechniqueBook.Session,g.lessonSession)<0 || b.activeSlot<0 || b.activeSlot!=g.lessonSlot ||
                 b.activeAttempt!=g.lessonAttempt || g.seed!=872101+b.activeSlot*3+b.activeAttempt) return false;
+            if(g.mentorAttempt!=b.mentorSession) return false;
+            if(b.mentorSession)
+            {
+                var id=(Technique)g.lessonSkill;
+                if(g.LessonPassed) b.mentorAccess|=TechniqueBook.Bit(id);
+                last=b.feedback=TechniqueBook.Names[(int)id]+"  ·  "+(g.LessonPassed ?
+                    "Mentor trial open" : TechniqueBook.CoachCue(id));
+                b.mentorSession=false;
+                b.activeSlot=-1; b.activeSession=0; b.activeSkill=-1;
+                return true;
+            }
             int wins=g.lessonWins+(g.LessonPassed ? 1 : 0);
             if(++b.activeAttempt<3)
             {

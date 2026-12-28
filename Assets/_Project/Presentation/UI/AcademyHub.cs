@@ -162,10 +162,10 @@ namespace Touchline.Presentation
             if(id.StartsWith("Session")) b.AddToClassList("training-choice");
             body.Add(b); return b;
         }
-        void OpenLesson(int slot,int session,int skill=-1)
+        void OpenLesson(int slot,int session,int skill=-1,bool mentor=false)
         {
             if(!string.IsNullOrEmpty(save.fixture) || AcademySave.Launch) return;
-            var g=Week.BookLesson(slot,session,skill);
+            var g=Week.BookLesson(slot,session,skill,mentor);
             if(g==null) return;
             save.fixture=JsonUtility.ToJson(g);
             save.Store();
@@ -179,19 +179,19 @@ namespace Touchline.Presentation
             openMatch();
         }
 
-        void TrialPreview(int slot,int index)
+        void TrialPreview(int slot,int index,bool mentor=false)
         {
             var book=Week.skillBook;
             int session=TechniqueBook.Session[index];
             var activity=AcademyWeek.Sessions[session];
-            Detail(book.MirrorDue((Technique)index) ? "MIRRORED CHALLENGE" : "TECHNIQUE TRIAL");
-            Banner(TechniqueBook.Names[index].ToUpperInvariant(),"07   /   TWO FROM THREE");
-            Text(TechniqueBook.Hint[index],"city-name");
+            Detail(mentor ? "MENTOR SESSION" : book.MirrorDue((Technique)index) ? "MIRRORED CHALLENGE" : "TECHNIQUE TRIAL");
+            Banner(TechniqueBook.Names[index].ToUpperInvariant(),mentor ? "07   /   ONE LIVE ATTEMPT" : "07   /   TWO FROM THREE");
+            Text(mentor ? TechniqueBook.CoachCue((Technique)index) : TechniqueBook.Hint[index],"city-name");
             Text("Use the named technique on each attempt. "+(index<4 ?
                 "Beat the defender and keep possession." : "Score before the keeper recovers."),"city-beat");
             Text($"One session   ·   −{activity.cost} energy   ·   +{activity.load} fatigue","city-tag");
-            Text("You can pause and return to this attempt. Missing the target keeps the trial open for another booked session.");
-            Option("ConfirmTrial","Book trial",()=>OpenLesson(slot,session,index),true);
+            Text(mentor ? "Succeed once to open the regular trial. You can retry another day." : "You can pause and return to this attempt. Missing the target keeps the trial open for another booked session.");
+            Option("ConfirmTrial",mentor ? "Train with mentor" : "Book trial",()=>OpenLesson(slot,session,index,mentor),true);
             Option("CancelTrial","Back to techniques",Locker);
         }
 
@@ -230,6 +230,13 @@ namespace Touchline.Presentation
                     if(!book.MirrorDue(id)) continue;
                 }
                 var activity=AcademyWeek.Sessions[session];
+                if(w.MentorAvailable(id))
+                {
+                    var story=Array.Find(catalogue.events,e=>e.id==TechniqueBook.MentorStory(id));
+                    Text(story.title+"   /   Mentor invitation","city-tag");
+                    Option("Mentor"+i,"Meet your mentor   ›",()=>TrialPreview(slot,index,true),true)
+                        .SetEnabled(!locked && w.Available(session));
+                }
                 bool ready=book.Ready(id);
                 string label=book.MirrorDue(id) ? "Mirrored challenge" : ready ? "Take trial" :
                     activity.name+"   "+book.sessions[session]+"/"+TechniqueBook.Required[i];
@@ -665,6 +672,9 @@ namespace Touchline.Presentation
             Text(e.location,"city-meta");
             if(Callback(e)!="") Text(Callback(e),"city-tag");
             Text(e.beat,"city-beat");
+            for(int i=0;i<TechniqueBook.Count;i++)
+                if(TechniqueBook.MentorStory((Technique)i)==e.id && !Week.skillBook.Ready((Technique)i))
+                    Text("Opens a mentor session in Techniques   /   "+TechniqueBook.Names[i],"city-tag");
             foreach(string id in e.excludes)
             {
                 var other=Array.Find(catalogue.events,item=>item.id==id);
@@ -685,7 +695,7 @@ namespace Touchline.Presentation
             if(w.skillBook.activeSlot>=0 && !string.IsNullOrEmpty(save.fixture))
             {
                 dock.style.display=DisplayStyle.None;
-                Banner("TRAINING","BOOKED   ·   "+(w.skillBook.activeAttempt+1)+" / 3");
+                Banner("TRAINING",w.skillBook.mentorSession ? "MENTOR SESSION" : "BOOKED   ·   "+(w.skillBook.activeAttempt+1)+" / 3");
                 Option("ContinueTrial","Resume training",ResumeLesson,true);
                 return;
             }

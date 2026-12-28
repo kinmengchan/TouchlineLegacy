@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Mentor invitations
+
+Use journal IDs court2, partner0 and partner1 as evidence of a completed encounter. A one-attempt live session at the ordinary booking cost is the mentor demonstration. Success opens the same two-of-three trial as regular training. Failure preserves both options. Technique book version 2 adds the active mentor flag and an access mask, keeping version 1 training counts and equipped slots intact.
+
 ## Career technique progression
 
 Keep a versioned technique book on each AcademyWeek. The existing story reward strings remain separate. An older career without a book starts with empty slots and keeps its stories and ratings. A new generation starts fresh. Old matches already underway keep their previous controls until the next kickoff.

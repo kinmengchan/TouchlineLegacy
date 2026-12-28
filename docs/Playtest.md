@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## Meet a mentor
+
+Visit Play for the court, A striker stays late or The moving target. Look in Techniques on an available afternoon for Step-over, Curled finish or Chip respectively. Check the cue and energy cost, then perform the named action. A successful demonstration opens the regular trial. Failure leaves the invitation available. Standard live training still works if a story never occurs.
+
 ## Build a career kit
 
 In Academy choose Today → Techniques or Player → Techniques. Start on a free afternoon. Check energy and the required session count. Choose the session and Play training. Selecting the regular booking instead gives base training only. The first attempt consumes one calendar slot for the full set of three. Pause and return to the academy to check resume.

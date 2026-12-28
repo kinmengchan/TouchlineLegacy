@@ -255,6 +255,55 @@ public class AcademyTests
         Assert.True(loaded.skillBook.Equipped(Technique.Feint));
     }
 
+    [TestCase(Technique.Stepover,"court2")]
+    [TestCase(Technique.Curl,"partner0")]
+    [TestCase(Technique.Chip,"partner1")]
+    public void MentorInvitationNeedsALiveResultAndOpensOnlyOneTrial(Technique id,string story)
+    {
+        var w=New(); w.slot=1;
+        System.Array.Fill(w.ratings,64);
+        int session=TechniqueBook.Session[(int)id];
+        Assert.IsNull(w.BookLesson(1,session,(int)id,true));
+        w.journal.Add(story);
+        Assert.True(w.MentorAvailable(id));
+        Assert.False(w.skillBook.Ready(id));
+        Assert.IsNull(w.BookLesson(1,session,(int)id));
+        var g=w.BookLesson(1,session,(int)id,true);
+        Assert.True(g.mentorAttempt);
+        if(id==Technique.Stepover) Assert.True(g.ChooseDribble(DribbleMove.Stepover,900,600));
+        else Assert.True(g.Choose(MatchAction.Shoot,-730,580,66,id==Technique.Curl ? ShotMethod.Finesse : ShotMethod.Chip));
+        for(int j=0;j<400 && !g.finished;j++) g.Step();
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.True(w.ResolveLesson(g,out var next));
+        Assert.IsNull(next);
+        Assert.True(w.skillBook.Ready(id),w.last);
+        Assert.False(w.skillBook.Has(id));
+        Assert.False(w.MentorAvailable(id));
+        Assert.Zero(w.skillBook.sessions[session]);
+        Assert.False(w.ResolveLesson(g,out _));
+        w.skillBook.sessions[session]=TechniqueBook.Required[(int)id];
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.AreEqual(TechniqueBook.Bit(id),w.skillBook.mentorAccess);
+        Assert.Zero(w.skillBook.Slots);
+    }
+
+    [Test]
+    public void FailedMentorSessionLeavesBothRoutesOpen()
+    {
+        var w=New(); w.slot=1;
+        w.journal.Add("court2");
+        var g=w.BookLesson(1,9,1,true);
+        Assert.True(g.Choose(MatchAction.Cushion));
+        for(int i=0;i<30;i++) g.Step();
+        Assert.True(w.ResolveLesson(g,out _));
+        Assert.True(w.MentorAvailable(Technique.Stepover));
+        Assert.False(w.skillBook.Ready(Technique.Stepover));
+        w.skillBook.sessions[9]=3;
+        Assert.True(w.skillBook.Ready(Technique.Stepover));
+        Assert.False(w.MentorAvailable(Technique.Stepover));
+    }
+
     static AcademyWeek New() => new AcademyWeek { ratings=new int[24] };
 
     [Test]

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Mentor discovery · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#meet-a-mentor). Three story routes share normal trial access and retain independent training.
+
 **Career techniques · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#build-a-career-kit). Six training routes, live trials, three shared slots and distinct-fixture mastery. Confirm phone usability, remaining discovery routes and the wider catalogue separately. See [evidence](../DevelopmentStatus.md#career-techniques--28-december-2026).
 
 **Dribble training preset · VERIFY · 27 December 2026.** [Playtest](../Playtest.md#try-the-dribble-preset). Review tab reach, setup time, close challenges and skill differences on hardware. Career unlocks, the shared loadout and accessible select-then-tap controls remain open.
@@ -222,7 +224,7 @@ Use dependencies to select work. Within each milestone the table is already orde
 | [TL006-A](tickets/TL006-A.md) | OPEN | Calendar and credit ledger | TL008-A |
 | [TL006-B](tickets/TL006-B.md) | OPEN | Event scheduler and journal | TL006-A |
 | [TL007-A](tickets/TL007-A.md) | OPEN | Training, readiness and recovery | TL006-A |
-| [TL006-S1](tickets/TL006-S1.md) | OPEN | Technique discovery | TL006-B, TL007-A |
+| [TL006-S1](tickets/TL006-S1.md) | VERIFY | Technique discovery | TL006-B, TL007-A |
 | [TL007-S1](tickets/TL007-S1.md) | VERIFY | Trials, equipped skills and mastery | TL006-S1, TL004-F, TL003-E7 |
 | [TL007-B](tickets/TL007-B.md) | OPEN | Technique catalogue completion | TL007-S1, TL012-D |
 | [TL008-S1](tickets/TL008-S1.md) | OPEN | Family technique teaching | TL008-D, TL007-S1 |

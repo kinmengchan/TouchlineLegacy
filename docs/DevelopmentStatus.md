@@ -1,3 +1,12 @@
+# Mentor discovery · 28 December 2026
+
+Three journal events open [mentor sessions](Playtest.md#meet-a-mentor). Changed AcademyHub, MatchScreen, AcademyWeek, CareerTechniques, MatchTechniques, AcademyTests and SceneFlowTests. Seed 872104 at slot 1 with ratings 64. Unity compilation, 253 EditMode tests and seven regular PlayMode tests passed. The new tests exercise successful introductions, a failed attempt, save reload and both discovery routes. Free practice remains separate.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+```
+
 # Career techniques · 28 December 2026
 
 Local feature/career-techniques includes earlier uncommitted work. [Playtest](Playtest.md#build-a-career-kit) · [Decision](Decisions.md#career-technique-progression) · [Locker](captures/CareerTechniques.png)

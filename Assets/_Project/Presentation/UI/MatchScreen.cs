@@ -602,9 +602,10 @@ namespace Touchline.Presentation
             if(game.finished && game.Lesson && academy!=null)
             {
                 int wins=game.lessonWins+(game.LessonPassed ? 1 : 0);
-                Text(panel,(game.LessonPassed ? "SUCCESS" : "TRY AGAIN")+"   ·   "+wins+" / 3","role");
+                Text(panel,game.mentorAttempt ? (game.LessonPassed ? "TRIAL OPEN" : "KEEP PRACTISING") :
+                    (game.LessonPassed ? "SUCCESS" : "TRY AGAIN")+"   ·   "+wins+" / 3","role");
                 Text(panel,game.LessonCue,"description");
-                Button(panel,"NextAttempt",game.lessonAttempt==2 ? "Finish training" : "Next attempt",()=>{
+                Button(panel,"NextAttempt",game.mentorAttempt || game.lessonAttempt==2 ? "Finish training" : "Next attempt",()=>{
                     if(!academy.week.ResolveLesson(game,out var next)) return;
                     academy.fixture=next==null ? "" : JsonUtility.ToJson(next);
                     academy.Store();
@@ -837,7 +838,7 @@ namespace Touchline.Presentation
             if(game.ChoosingRun) report.text="OVERLAP   /   Steer your run";
             if(game.ReadingWindow) report.text=game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
-            if(game.Lesson && game.pending) report.text=$"{game.lessonAttempt+1}/3   ·   "+game.LessonCue;
+            if(game.Lesson && game.pending) report.text=(game.mentorAttempt ? "MENTOR   ·   " : $"{game.lessonAttempt+1}/3   ·   ")+game.LessonCue;
             if(game.pending && game.defending && game.followUp) report.text="CONTAINED    /    Choose your next step";
             if(game.pending && game.owner==FullMatch.User && game.news=="Return intercepted") report.text="INTERCEPTED    /    Start the counter";
             if(game.pending && game.owner==FullMatch.User && game.news=="Poke recovered") report.text="BALL WON    /    Start the counter";

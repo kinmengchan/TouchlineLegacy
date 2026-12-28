@@ -19,7 +19,7 @@ namespace Touchline.Domain
             lessonSession==2 ? scored>0 : lessonSession==5 ? completed>0 && lessonScanned :
             owner==User && (lessonSession==9 ? lastMove==MatchAction.Shield && tick-controlStart>=12 :
                 lastMove==MatchAction.Carry && y>36600+350);
-        public bool lessonScanned;
+        public bool lessonScanned,mentorAttempt;
 
         void RecordBreak()
         {
