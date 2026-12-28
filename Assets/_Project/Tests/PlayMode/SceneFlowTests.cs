@@ -464,6 +464,29 @@ public class SceneFlowTests
             pixels.Apply();
             RenderTexture.active=previous;
             File.WriteAllBytes("Logs/GlasswaterMap.png",pixels.EncodeToPNG());
+            var views=new System.Collections.Generic.HashSet<Rect>();
+            foreach(var district in System.Enum.GetNames(typeof(District)))
+            {
+                Submit("Pin"+district);
+                var scene=doc.rootVisualElement.Q<Image>("VenueScene");
+                Assert.NotNull(scene.image,district);
+                Assert.True(views.Add(scene.uv),district);
+                Submit("VenueTalk");
+                Assert.AreEqual(scene.uv,doc.rootVisualElement.Q<Image>("VenueScene").uv);
+                Assert.NotNull(doc.rootVisualElement.Q<Button>("VenueFollow"));
+                if(district=="Cafe")
+                {
+                    yield return new WaitForSecondsRealtime(.5f);
+                    RenderTexture.active=target;
+                    pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+                    pixels.Apply();
+                    RenderTexture.active=previous;
+                    File.WriteAllBytes("Logs/VenueCafe.png",pixels.EncodeToPNG());
+                }
+                Submit("VenueBack");
+                Assert.AreEqual(scene.uv,doc.rootVisualElement.Q<Image>("VenueScene").uv);
+            }
+            Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
             Submit("PinStation"); Submit("MapOuting"); Submit("CityMap");
             Submit("PinMarket"); Submit("MapShop"); Submit("CityMap");
             Submit("PinHome"); Submit("MapSession0"); Submit("Rethink"); Submit("CityMap");

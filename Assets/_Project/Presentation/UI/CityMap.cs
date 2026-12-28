@@ -74,7 +74,7 @@ namespace Touchline.Presentation
                 District.Cafe=>"HARBOUR CAFÉ", District.Market=>"MARKET STREET",
                 District.Station=>"CENTRAL STATION", _=>"LANTERN PIER"
             };
-            Text(title,"academy-title");
+            Banner(title,Times[w.Period].ToUpperInvariant(),area);
             if(w.Matchday) { MatchdayActions(w,slot); return; }
             string hours=area switch {
                 District.Ground=>"Morning duties   ·   Afternoon drills",
@@ -87,7 +87,10 @@ namespace Touchline.Presentation
             };
             Text(hours,"city-meta");
             if(guide.evening?.person is CityPerson person && GlasswaterGuide.Locate(person.place)==area)
+            {
                 EveningButton(guide.evening);
+            }
+            else LocalConversation(area,title,guide);
             foreach(var e in guide.visits)
                 if(GlasswaterGuide.Locate(e.location)==area)
                     Option("Story"+e.id,e.location+"   /   "+e.title,()=>Invitation(e,slot));

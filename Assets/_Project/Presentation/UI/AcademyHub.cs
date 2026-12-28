@@ -95,12 +95,13 @@ namespace Touchline.Presentation
             foreach(var button in dock.Children()) button.EnableInClassList("current",button.name==id);
         }
 
-        void Banner(string title,string subtitle)
+        void Banner(string title,string subtitle,District? venue=null)
         {
             var banner=new VisualElement();
             banner.AddToClassList("career-banner");
             body.Add(banner);
-            var image=new Image {image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop};
+            var image=venue.HasValue ? VenueArt.Scene(venue.Value,Week.apartment) :
+                new Image {image=Resources.Load<Texture2D>("Glasswater/City"),scaleMode=ScaleMode.ScaleAndCrop};
             image.StretchToParentSize(); banner.Add(image);
             var badge=new Label(subtitle);
             badge.AddToClassList("career-badge"); banner.Add(badge);
@@ -744,7 +745,7 @@ namespace Touchline.Presentation
         void ClubVisit(AcademyWeek w,int slot,ClubInvitation invite)
         {
             Detail("THIS WEEK AT THE CLUB");
-            Banner(invite.title.ToUpperInvariant(),invite.speaker+"   /   "+w.Team(0));
+            Banner(invite.title.ToUpperInvariant(),invite.speaker+"   /   "+w.Team(0),District.Ground);
             Text(invite.history,"city-meta");
             Text(invite.line,"city-beat");
             Text("One free afternoon this week. Counts as normal training.","city-tag");
@@ -888,8 +889,9 @@ namespace Touchline.Presentation
         void Invitation(AcademyCatalogue.Story e,int slot)
         {
             var career=Week;
-            Detail(e.title);
-            Text(e.location,"city-meta");
+            body.Clear(); scroll.scrollOffset=Vector2.zero;
+            Option("WeekBack","‹    Back to the week",()=>Draw());
+            Banner(e.title,e.location,GlasswaterGuide.Locate(e.location));
             if(Callback(e)!="") Text(Callback(e),"city-tag");
             Text(e.beat,"city-beat");
             for(int i=0;i<TechniqueBook.Count;i++)

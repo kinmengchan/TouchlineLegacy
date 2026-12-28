@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Illustrated venues
+
+Open Academy → Map after signing. Select Café in the afternoon and tap Cook Bea. Return to the café, then ask the conductor at Station about getting back for supper. Compare the actual times on the route preview. Browsing should leave credits, energy and time unchanged.
+
+- Check each district for a different illustration. Rent a flat through the housing menu when affordable and check the Home pin changes to Flat.
+- Check that a scheduled After Hours invitation replaces the local conversation at that pin. Opening it should keep the same backdrop. Declining it should remove the invitation.
+- On matchday, check that tapping another district sends you back to the fixture before you can book anything.
+
 ## Interactive Glasswater map
 
 Open Academy → Map after signing. An exclamation mark identifies an available event. Tap any district to inspect hours and options. Reduced motion disables the pulsing markers.

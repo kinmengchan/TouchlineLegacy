@@ -10,7 +10,7 @@ namespace Touchline.Presentation
             var w=Week;
             int slot=w.slot,rev=w.lifeRevision;
             Detail("OFF THE PITCH");
-            Banner(offer.title.ToUpperInvariant(),offer.place+"   /   "+w.credits+" CR");
+            Banner(offer.title.ToUpperInvariant(),offer.place+"   /   "+w.credits+" CR",GlasswaterGuide.Locate(offer.place));
             Text(offer.story,"city-beat");
             void Answer(int index)
             {
@@ -54,7 +54,7 @@ namespace Touchline.Presentation
             var w=Week;
             int slot=w.slot,rev=w.lifeRevision;
             Detail("HOME & TRAVEL");
-            Banner(w.credits+" CREDITS",w.apartment ? "CLUB DISTRICT" : "FAMILY HOME");
+            Banner(w.credits+" CREDITS",w.apartment ? "CLUB DISTRICT" : "FAMILY HOME",District.Home);
             Text($"Weekly income   +{AcademyWeek.Allowance+w.weeklyBonus}     Rent   −{(w.apartment ? AcademyWeek.WeeklyRent : 0)}","city-meta");
             Text($"Next Monday   +{w.WeeklyNet} CR net","city-tag");
             var offer=w.LifeOffer(catalogue.lifeEvents);

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Glasswater venue scenes
+
+Each district uses a cell of one original two-column, four-row texture. Home selects the rented flat from the week’s existing housing flag. Rows run from the top of the painting, while Unity UV coordinates start at the bottom. Insets keep the adjacent painting out of the sample.
+
+Local hosts give directions through existing career screens. They have no relationship scores or saved state. The scheduled resident takes priority at their district, and matchday retains its fixture gate. The city guide still owns routing. A district painting represents the neighbourhood, so a specific story may take place nearby.
+
 ## Glasswater city map
 
 Today and Map build a read-only GlasswaterGuide for the current slot. It groups the existing story, personal and After Hours locations into seven districts. The saved calendar and encounter rules remain authoritative. The guide carries no saved location or additional random state. Selecting a district is free. Existing confirmation screens still apply the time, travel and credit costs. Only personal outings with a distant route use the existing travel rules.

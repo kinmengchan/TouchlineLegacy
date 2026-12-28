@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Illustrated Glasswater venues · ART015 partial · 28 December 2026.** [Playtest](../Playtest.md#illustrated-venues). Seven districts, two housing states and local conversations share the calendar and existing action previews. Keep OPEN for event-specific landmarks, expired event visibility and physical phone accessibility checks.
+
 **Interactive Glasswater map · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#interactive-glasswater-map). Seven districts share the existing calendar, invitations, fixture and spending actions. Editor coverage includes pin bounds, unchanged saves while browsing, family dinner, declining After Hours and matchday gates. Keep OPEN for the remaining career interface, accessibility and save recovery requirements.
 
 **Off the pitch · TL006-A partial · 28 December 2026.** [Playtest](../Playtest.md#off-the-pitch). Seven personal events, two choices apiece, distant travel, weekly passes, home camera, cancellable apartment, budget and journal. Two simulated seasons passed without optional purchases. Keep OPEN for persistence recovery and broader location integration. See [development status](../DevelopmentStatus.md).

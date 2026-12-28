@@ -1,3 +1,42 @@
+# Illustrated Glasswater venues · 28 December 2026
+
+ART015 partial · [Playtest](Playtest.md#illustrated-venues) · [Café](captures/VenueCafe.png) · [Scheduled evening](captures/VenueEvening.png)
+
+Academy → Map now shows a painting and local conversation for each district. A rented flat replaces the family kitchen. Hosts give advice based on the current week and link to existing actions. Scheduled residents take precedence. The original imagegen atlas imported through Unity as a non-readable texture. The scenes are still illustrations with fixed lighting per district. Nearby venues share a district illustration. Local conversations do not add relationship progression. No save schema or simulation changes.
+
+Changed Assets/_Project/Art/Resources/Glasswater/Venues.png, Presentation/UI/{AcademyHub,CityMap,CityScreen,LifeScreen,VenueArt}.cs, new asset metadata, Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,Playtest}.md, docs/Touchline-v1/Backlog.md and docs/captures/Venue*.png.
+
+Replay CaptureMenu with offerSeed 872101, first Malaysian offer, slot 1 for district browsing and slot 17 after scoring for the evening. The capture checks seven distinct UV regions, host navigation, unchanged save and existing calendar actions. Unity 6000.7.1f1 compiled and validated. EditMode-7314 passed 296, PlayMode-8387 passed nine with five explicit captures skipped. Capture-8675 passed separately. Python reference ran before and after. Specs, catalogue, headless regression and sweeps passed with nonfatal macOS CSSM_ModuleLoad warnings.
+
+Android arm64 development APK Touchline-Legacy-Venues-arm64.apk passed v2 signing and SHA-256 (8e52cba1a6c936a51334584d97e7d9b0bc652325292ff20c2d99654b7adb85e4). API 35 read-only emulator, 1080×2400, airplane mode enabled. Signed in Malaysia, checked [Training](captures/VenueAndroid.png) → Café → Cook Bea → Visit family. Generation 1 opened. No Unity or AndroidRuntime errors logged.
+
+Physical phone, iOS, flat transition and screen reader checks remain open. Next add event landmarks and expired plans to the calendar.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/VenuesRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Venues-$mode.log
+tail -1 Logs/Venues-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Venues-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Venues-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/VenuesHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/VenuesHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/VenuesHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Venues-arm64.apk && cmp Touchline.apk Touchline-Legacy-Venues-arm64.apk && shasum -a 256 Touchline-Legacy-Venues-arm64.apk | tee Touchline-Legacy-Venues-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Venues-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Interactive Glasswater map · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#interactive-glasswater-map) · [Afternoon](captures/GlasswaterMap.png) · [Evening](captures/CityEveningMap.png)
