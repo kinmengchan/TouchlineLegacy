@@ -1,5 +1,19 @@
 # Touchline Legacy · Glasswater preview
 
+## Interactive Glasswater map
+
+Open Academy → Map after signing. An exclamation mark identifies an available event. Tap any district to inspect hours and options. Reduced motion disables the pulsing markers.
+
+- **Home** changes to **Flat** when renting. Preview rest and check that backing out leaves the clock unchanged.
+- **Training** shows the current duties, eligible sessions and weekly club invitation. Check that recovery restrictions apply.
+- **Stadium** shows the next fixture and archive. On matchday the other districts point back to the fixture.
+- **Shops** opens Home & travel. Inspection costs nothing. Purchases require confirmation.
+- **Café** hosts free family supper in the evening. Confirm once and check the next morning and family bond.
+- **Pier** offers a recovery walk and directions to the active evening invitation. Decline a meeting and reopen Map to check that it stays declined.
+- **Station** previews personal travel. Compare the outing before and after a travel pass.
+
+[Portrait capture](captures/GlasswaterMap.png) uses the first Malaysia offer at seed 872101, Monday afternoon, with the stadium selected.
+
 ## Off the pitch
 
 1. Sign for a club. Take Monday morning recovery. Open [Off the pitch](captures/PersonalLife.png) on Today during a free afternoon. Compare activity cost and the forecast at the next free slot. A distant journey uses the evening, so the preview includes overnight recovery.

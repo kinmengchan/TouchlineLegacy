@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Interactive Glasswater map · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#interactive-glasswater-map). Seven districts share the existing calendar, invitations, fixture and spending actions. Editor coverage includes pin bounds, unchanged saves while browsing, family dinner, declining After Hours and matchday gates. Keep OPEN for the remaining career interface, accessibility and save recovery requirements.
+
 **Off the pitch · TL006-A partial · 28 December 2026.** [Playtest](../Playtest.md#off-the-pitch). Seven personal events, two choices apiece, distant travel, weekly passes, home camera, cancellable apartment, budget and journal. Two simulated seasons passed without optional purchases. Keep OPEN for persistence recovery and broader location integration. See [development status](../DevelopmentStatus.md).
 
 **Career turning points · TL010-A · VERIFY · 28 December 2026.** [Five new events](../Playtest.md#career-turning-points-across-seasons) cover a former club, managerial turnover, broken promises and the rivalry or truce with Malik. All 84 catalogue outcomes passed. The Android emulator reached [The empty seat](../captures/EmptySeatAndroid.png) offline after a skipped session. Physical device and multi-season mobile checks remain open.

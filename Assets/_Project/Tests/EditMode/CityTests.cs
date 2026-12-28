@@ -11,6 +11,56 @@ public class CityTests
     public void Load() => pack = JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [Test]
+    public void EveryVenueHasADistrictAndBrowsingIsReadOnly()
+    {
+        var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var areas=new HashSet<District>();
+        foreach(var p in pack.people) areas.Add(GlasswaterGuide.Locate(p.place));
+        foreach(var story in data.events) areas.Add(GlasswaterGuide.Locate(story.location));
+        foreach(var e in data.lifeEvents) areas.Add(GlasswaterGuide.Locate(e.place));
+        Assert.AreEqual(7,areas.Count);
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        Assert.True(w.Shortlist(System.Array.Find(data.nations,n=>n.code=="MAS")));
+        Assert.True(w.Sign(data.nations,"MAS",w.offers[0]));
+        for(int slot=0;slot<21;slot++)
+        {
+            w.slot=slot;
+            var before=JsonUtility.ToJson(w);
+            var guide=new GlasswaterGuide(w,data,pack);
+            Assert.AreEqual(before,JsonUtility.ToJson(w));
+            if(w.Matchday)
+            {
+                Assert.AreEqual(District.Stadium,guide.focus);
+                Assert.Null(guide.outing);
+                Assert.IsEmpty(guide.visits);
+                Assert.Null(guide.club);
+            }
+            if(w.Period==2)
+                Assert.AreEqual(new CityEvening(pack,w.city,w).person?.id,guide.evening.person?.id);
+            foreach(var e in guide.visits) Assert.True(w.Eligible(e));
+        }
+    }
+
+    [Test]
+    public void CityMapCannotRerollDeclinedMeetingsOrOfferTrainingDuringAFixture()
+    {
+        var data=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=new AcademyWeek {slot=17,played=1,lastScored=1,ratings=new int[24]};
+        var guide=new GlasswaterGuide(w,data,pack);
+        Assert.NotNull(guide.evening.person);
+        Assert.AreEqual(GlasswaterGuide.Locate(guide.evening.person.place),guide.focus);
+        Assert.IsEmpty(guide.visits);
+        Assert.True(guide.evening.Decline());
+        var again=new GlasswaterGuide(w,data,pack);
+        Assert.Null(again.evening.person);
+        Assert.IsEmpty(again.visits);
+        Assert.AreEqual(17,w.slot);
+        w.slot=16;
+        Assert.False(w.Book(16,1));
+        Assert.AreEqual(District.Stadium,new GlasswaterGuide(w,data,pack).focus);
+    }
+
+    [Test]
     public void AllResidentsHaveDistinctArtAndFriendOrRivalOutcomes()
     {
         var ids = new HashSet<string>();

@@ -447,7 +447,32 @@ public class SceneFlowTests
             var life=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
             life.slot=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
-            Submit("Academy"); Submit("OffPitch");
+            Submit("Academy");
+            string beforeMap=PlayerPrefs.GetString(key);
+            Submit("CityMap"); Submit("PinStadium");
+            yield return new WaitForSecondsRealtime(.5f);
+            var pins=doc.rootVisualElement.Query<Button>(className:"map-pin").ToList();
+            Assert.AreEqual(7,pins.Count);
+            foreach(var a in pins)
+            {
+                Assert.GreaterOrEqual(a.worldBound.height,43f);
+                foreach(var b in pins)
+                    if(a!=b) Assert.False(a.worldBound.Overlaps(b.worldBound),a.name+" overlaps "+b.name);
+            }
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/GlasswaterMap.png",pixels.EncodeToPNG());
+            Submit("PinStation"); Submit("MapOuting"); Submit("CityMap");
+            Submit("PinMarket"); Submit("MapShop"); Submit("CityMap");
+            Submit("PinHome"); Submit("MapSession0"); Submit("Rethink"); Submit("CityMap");
+            Submit("PinGround"); Submit("MapSession3"); Submit("Rethink"); Submit("CityMap");
+            Submit("PinPier"); Submit("MapSession1"); Submit("Rethink"); Submit("CityMap");
+            Submit("PinCafe");
+            Assert.Null(doc.rootVisualElement.Q<Button>("MapSession12"));
+            Assert.AreEqual(beforeMap,PlayerPrefs.GetString(key));
+            Submit("Today"); Submit("OffPitch");
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;
             pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
@@ -464,6 +489,32 @@ public class SceneFlowTests
             Submit("BudgetEvent"); Submit("LifeRoute0"); Submit("ExitAcademy"); Submit("Academy");
             Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("OFF THE PITCH")));
+            Submit("ExitAcademy");
+            life.slot=2;
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
+            Submit("Academy"); Submit("CityMap"); Submit("PinCafe");
+            Submit("MapSession12"); Submit("Book"); Submit("Journal");
+            Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("Family  3")));
+            Submit("ExitAcademy");
+            life.slot=17; life.played=1; life.lastScored=1;
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
+            Submit("Academy"); Submit("CityMap");
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/CityEveningMap.png",pixels.EncodeToPNG());
+            Submit("CareerCity"); Submit("DeclineEvent"); Submit("CityMap"); Submit("PinStadium");
+            Assert.Null(doc.rootVisualElement.Q<Button>("CareerCity"));
+            Submit("ExitAcademy");
+            life.played=0; life.lastScored=0;
+            life.slot=16;
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
+            Submit("Academy"); Submit("CityMap"); Submit("PinHome");
+            Assert.Null(doc.rootVisualElement.Q<Button>("MapSession0"));
+            Submit("MapKickoff");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("CareerPlay"));
             Submit("ExitAcademy");
             week.journal.AddRange(new[]{"court0","court1"});
             week.slot=1;

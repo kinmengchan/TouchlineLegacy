@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Glasswater city map
+
+Today and Map build a read-only GlasswaterGuide for the current slot. It groups the existing story, personal and After Hours locations into seven districts. The saved calendar and encounter rules remain authoritative. The guide carries no saved location or additional random state. Selecting a district is free. Existing confirmation screens still apply the time, travel and credit costs. Only personal outings with a distant route use the existing travel rules.
+
+Use the original Glasswater city panorama as the backdrop and label districts as schematic destinations. The home updates to a flat while renting. At the café the family table is the existing free evening dinner. Shops expose the existing budget, camera and housing options. Social characters appear through scheduled encounters. No extra purchases, relationship shortcuts or training bonuses are added.
+
 ## Personal plans and fictional credits
 
 Use the signed player's existing calendar and credits. An optional afternoon outing can consume the evening for travel. Local plans, a one-use weekly pass, a home screening or a walk from the apartment preserve that evening. The travel rules apply to the personal events introduced here. Keep existing free club training available. A film screening goes through the normal film booking and practice limits. No purchase adds ratings directly.

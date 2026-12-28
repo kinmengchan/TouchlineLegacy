@@ -81,6 +81,7 @@ namespace Touchline.Presentation
                 dock.Add(button);
             }
             Tab("Today","TODAY",()=>Draw());
+            Tab("CityMap","MAP",()=>OpenMap());
             Tab("Table","LEAGUE",League);
             Tab("WorldFootball","WORLD",World);
             Tab("Journal","STORY",Journal);
@@ -941,6 +942,42 @@ namespace Touchline.Presentation
             },true);
         }
 
+        void EveningButton(CityEvening tonight)
+        {
+            Option("CareerCity","AFTER HOURS    /    "+tonight.person.place+"\n"+tonight.Title,()=>{
+                page.style.display=DisplayStyle.None;
+                new CityScreen(page.parent,()=>{page.style.display=DisplayStyle.Flex; Draw();},save);
+            }).AddToClassList("story-choice");
+        }
+
+        void MatchdayActions(AcademyWeek w,int slot)
+        {
+            if(w.International)
+            {
+                Text(w.national.Title+"   /   "+w.national.Stage,"city-meta");
+                Text(Country(w.national.country).name+"   v   "+Country(w.national.Rival).name,"city-name");
+            }
+            else
+            {
+                Text("SATURDAY FIXTURE","city-meta");
+                Text((w.Away ? "Away   /   " : "Home   /   ")+ClubName(w.Opponent),"city-name");
+            }
+            if(w.Reserve && string.IsNullOrEmpty(save.fixture))
+            {
+                Option("Bench","Watch from the bench",()=>{
+                    if(!w.WatchFromBench(slot,catalogue.nations)) return;
+                    save.Store(); Draw();
+                },true);
+            }
+            else if(string.IsNullOrEmpty(save.fixture))
+            {
+                Text("KIT    /    "+w.skillBook.Lineup(),"city-tag");
+                Option("CareerPlay","Play key moments",()=>Fixture(false),true);
+                Option("CareerSim","Simulate match",()=>Fixture(true));
+            }
+            else Option("CareerContinue","Resume match",()=>Fixture(false),true);
+        }
+
         void Draw(int preview=-1)
         {
             Week.invitations=catalogue.events;
@@ -1030,9 +1067,10 @@ namespace Touchline.Presentation
             }
             if(w.last.Length>0) Text(w.last,"city-tag");
             TeamFollowUp();
-            if(string.IsNullOrEmpty(save.fixture) && w.WeeklyInvite() is ClubInvitation invite)
+            var guide=new GlasswaterGuide(w,catalogue,cityPack);
+            if(string.IsNullOrEmpty(save.fixture) && guide.club is ClubInvitation invite)
                 Option("ClubInvite",invite.speaker+"   /   "+invite.title,()=>ClubVisit(w,slot,invite)).AddToClassList("story-choice");
-            if(string.IsNullOrEmpty(save.fixture) && w.LifeOffer(catalogue.lifeEvents) is LifeEvent outing)
+            if(string.IsNullOrEmpty(save.fixture) && guide.outing is LifeEvent outing)
                 Option("OffPitch","OFF THE PITCH   /   "+outing.title,()=>LifeVisit(outing)).AddToClassList("story-choice");
             if(w.CatchingUp) Option("CatchUp","Story week   /   Choose a visit",StoryRoutes,true);
             if(w.AwaitingReview || w.callbacks.Exists(t=>t.Resolved && t.season==w.Season && t.round==w.Round))
@@ -1096,46 +1134,10 @@ namespace Touchline.Presentation
                 });
             }
             if(w.coach.Length>0 && w.reviewCount==0) Text(w.coach,"city-job");
-            var tonight=w.Period==2 ? new CityEvening(cityPack,w.city,w) : null;
-            if(tonight?.person!=null)
-                Option("CareerCity","AFTER HOURS    /    "+tonight.person.place+"\n"+tonight.Title,()=>{
-                    page.style.display=DisplayStyle.None;
-                    new CityScreen(page.parent,()=>{page.style.display=DisplayStyle.Flex; Draw();},save);
-                }).AddToClassList("story-choice");
-            if(tonight?.person==null && tonight?.Night!=w.city.declinedNight)
-                foreach(var story in catalogue.events)
-                    if(w.Eligible(story))
-                    {
-                        Option("Story"+story.id,story.location+"   /   "+story.title,()=>Invitation(story,slot));
-                        if(tonight!=null) break;
-                    }
-            if(w.Matchday)
-            {
-                if(w.International)
-                {
-                    Text(w.national.Title+"   /   "+w.national.Stage,"city-meta");
-                    Text(Country(w.national.country).name+"   v   "+Country(w.national.Rival).name,"city-name");
-                }
-                else
-                {
-                    Text("SATURDAY FIXTURE","city-meta");
-                    Text((w.Away ? "Away   /   " : "Home   /   ")+ClubName(w.Opponent),"city-name");
-                }
-                if(w.Reserve && string.IsNullOrEmpty(save.fixture))
-                {
-                    Option("Bench","Watch from the bench",()=>{
-                        if(!w.WatchFromBench(slot,catalogue.nations)) return;
-                        save.Store(); Draw();
-                    },true);
-                }
-                else if(string.IsNullOrEmpty(save.fixture))
-                {
-                    Text("KIT    /    "+w.skillBook.Lineup(),"city-tag");
-                    Option("CareerPlay","Play key moments",()=>Fixture(false),true);
-                    Option("CareerSim","Simulate match",()=>Fixture(true));
-                }
-                else Option("CareerContinue","Resume match",()=>Fixture(false),true);
-            }
+            if(guide.evening?.person!=null) EveningButton(guide.evening);
+            foreach(var story in guide.visits)
+                Option("Story"+story.id,story.location+"   /   "+story.title,()=>Invitation(story,slot));
+            if(w.Matchday) MatchdayActions(w,slot);
             else
             {
                 Text(w.Period==0 && w.Day!=6 ? "CLUB DUTY" : w.Period==2 ? "EVENING PLANS" : "DEVELOPMENT","city-meta");

@@ -1,3 +1,58 @@
+# Interactive Glasswater map · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#interactive-glasswater-map) · [Afternoon](captures/GlasswaterMap.png) · [Evening](captures/CityEveningMap.png)
+
+The new Map tab places seven selectable districts on the original Glasswater city illustration. It shares the calendar, events, travel, training and fixture actions with Today. Tapping a pin only inspects the district. Eligible After Hours encounters open at their assigned district. Reduced motion disables the alert pulse. The game does not store a second map position. The locations are schematic, and travel charges apply to existing distant personal outings. The café uses family dinner. There is no separate restaurant or clothing inventory in this change.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub,CityMap}.cs, Foundation.uss, Simulation/Career/GlasswaterGuide.cs, metadata for both new scripts, Tests/{EditMode/CityTests,PlayMode/SceneFlowTests}.cs and docs/{Decisions,Playtest,DevelopmentStatus,Touchline-v1/Backlog}.md plus screenshots.
+
+Seed 872101, first Malaysia offer. The portrait test inspects all seven pins, checks overlap and save equality, previews activities, books family supper, declines a scheduled encounter and checks the matchday redirect. The evening capture uses a controlled goal after the first game. Initial compilation exposed a Color32 conversion in the map tint. Fixed it with an explicit Color intermediate. Unity still reports pre-existing scale syntax warnings for three match controls. Python reference, specifications, catalogue and headless simulations passed including 84 commitment outcomes. macOS .NET emitted CSSM_ModuleLoad warnings and returned success.
+
+Unity compiled and validated. Logs/EditMode-67956.xml reports 296 passed. Logs/PlayMode-69371.xml reports nine regular cases passed, five explicit captures skipped. Logs/Capture-69697.xml passed separately. APK v2 signing and SHA-256 verified. Android arm64 development build SHA-256 534a9d201c6e48355638de564ba3b044a188690c8464b83fce148d2b02a4c0f2.
+
+Airplane mode on a disposable API 35 emulator, 1080 × 2400. Signed for Seraya Bridge United. Opened the home family screen. Booked recovery at the training ground. From the [afternoon map](captures/CityMapAndroid.png) used the station to open The locked gate and called the caretaker. Booked [family dinner](captures/CityCafeAndroid.png) through the café. Reopening the academy showed Tuesday morning, 150 CR, 100 energy and 3 family bond, matching the preview. No Unity or AndroidRuntime errors in filtered log. Physical devices, smaller resolutions, a full offline season through the map and iOS remain unverified.
+
+Commands assume a fresh APK destination and free emulator port 5580.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/CityMapRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/CityMap-$mode.log
+tail -1 Logs/CityMap-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/CityMap-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/CityMap-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/CityMapHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/CityMapHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/CityMapHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-CityMap-arm64.apk && cmp Touchline.apk Touchline-Legacy-CityMap-arm64.apk && shasum -a 256 Touchline-Legacy-CityMap-arm64.apk | tee Touchline-Legacy-CityMap-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-CityMap-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/CityMap-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-CityMap-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Follow the map steps in Playtest.md. The outing varies with the offer seed.
+device exec-out screencap -p > Logs/CityMapAndroid.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Off the pitch · 28 December 2026
 
 TL006-A partial · [Playtest](Playtest.md#off-the-pitch) · [Afternoon choice](captures/PersonalLife.png) · [Budget](captures/LifeBudget.png)

@@ -439,7 +439,7 @@
 .academy Button { border-radius: 5px; -unity-font-style: bold-and-italic; }
 .academy Button.academy-exit { min-height: 36px; margin: 0; padding: 0 16px; -unity-text-align: middle-left; background-color: #03152a; font-size: 12px; color: #81dfef; }
 .academy .career-dock { flex-direction: row; flex-shrink: 0; height: 58px; background-color: #08243f; }
-.academy .career-dock Button { font-size: 12px; width: 20%; padding: 0; margin: 0; border-radius: 0; background-color: transparent; color: #a7c7d8; }
+.academy .career-dock Button { font-size: 11px; width: 16.666%; padding: 0; margin: 0; border-radius: 0; background-color: transparent; color: #a7c7d8; }
 .academy .career-dock Button.current { border-top-width: 4px; border-top-color: #ebff38; color: #ebff38; background-color: #113550; }
 .academy .career-banner { height: 144px; flex-shrink: 0; overflow: hidden; border-radius: 8px; justify-content: flex-end; align-items: flex-start; }
 .academy .career-banner .career-badge { background-color: #eaff32; color: #051e32; font-size: 12px; padding: 4px 10px; -unity-font-style: bold-and-italic; }
@@ -561,3 +561,21 @@
     background-color: #e5ff36;
     color: #072338;
 }
+
+/* Glasswater district pins stay within the map as portrait widths change. */
+.academy .waterfront { height: 246px; flex-shrink: 0; overflow: hidden; border-radius: 10px; background-color: #0c607e; }
+.academy .waterfront Button.map-pin {
+    position: absolute; translate: -50% -50%; width: 27%; height: 44px; min-height: 44px;
+    margin: 0; padding: 0; border-radius: 22px; background-color: rgba(2,21,43,.94);
+    color: #ffffff; border-width: 2px; border-color: #d6fcff; font-size: 12px;
+}
+.academy .waterfront Button.map-pin.selected { background-color: #ecff1a; border-color: #071b33; color: #071b33; }
+.academy .waterfront Button.map-pin:active { scale: 0.94 0.94; background-color: #00ebd9; }
+.academy .waterfront .map-event {
+    position: absolute; top: -10px; right: -4px; width: 23px; height: 23px; border-radius: 12px;
+    background-color: #ff5739; color: white; font-size: 15px; -unity-font-style: bold;
+    -unity-text-align: middle-center; border-color: white; border-width: 2px;
+    transition-property: scale; transition-duration: .3s;
+}
+.academy .waterfront .map-event.lit { scale: 1.15 1.15; }
+.academy .map-key { color: #85e3eb; font-size: 12px; margin-top: 7px; -unity-font-style: bold; }
