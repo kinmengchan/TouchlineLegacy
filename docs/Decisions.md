@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Family technique archive
+
+Save a bounded sample of actual mastery play in career data. Up to 182 frames per clip capture the player, marker or keeper, ball and height. Replay reads positions directly so later match tuning cannot change the historical result. Coach examples use a separate seeded practice session. Older mastery records create a written cue at succession if footage is unavailable.
+
+In the successor’s first season, one immediate-parent lesson can open an ordinary trial. The alternative closes early family access while retaining all recordings. Neither path grants ratings, chemistry, mastery or equipment.
+
 ## Mentor invitations
 
 Use journal IDs court2, partner0 and partner1 as evidence of a completed encounter. A one-attempt live session at the ordinary booking cost is the mentor demonstration. Success opens the same two-of-three trial as regular training. Failure preserves both options. Technique book version 2 adds the active mentor flag and an access mask, keeping version 1 training counts and equipped slots intact.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Family teaching · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#family-film-room). Check the recorded movement and choice on a phone. Only the immediate parent can unlock an early trial.
+
 **Mentor discovery · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#meet-a-mentor). Three story routes share normal trial access and retain independent training.
 
 **Career techniques · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#build-a-career-kit). Six training routes, live trials, three shared slots and distinct-fixture mastery. Confirm phone usability, remaining discovery routes and the wider catalogue separately. See [evidence](../DevelopmentStatus.md#career-techniques--28-december-2026).
@@ -227,7 +229,7 @@ Use dependencies to select work. Within each milestone the table is already orde
 | [TL006-S1](tickets/TL006-S1.md) | VERIFY | Technique discovery | TL006-B, TL007-A |
 | [TL007-S1](tickets/TL007-S1.md) | VERIFY | Trials, equipped skills and mastery | TL006-S1, TL004-F, TL003-E7 |
 | [TL007-B](tickets/TL007-B.md) | OPEN | Technique catalogue completion | TL007-S1, TL012-D |
-| [TL008-S1](tickets/TL008-S1.md) | OPEN | Family technique teaching | TL008-D, TL007-S1 |
+| [TL008-S1](tickets/TL008-S1.md) | VERIFY | Family technique teaching | TL008-D, TL007-S1 |
 | [TL009-A](tickets/TL009-A.md) | OPEN | Compact league and cup | TL006-A, TL012-F |
 | [TL009-B](tickets/TL009-B.md) | OPEN | Selection, contracts and transfers | TL009-A, TL007-A, TL004-L |
 | [TL009-C](tickets/TL009-C.md) | OPEN | Season rollover and world continuity | TL009-B, TL008-S1, TL006-B |

@@ -50,6 +50,7 @@ namespace Touchline.Domain
                 reducedSetbacks=reducedSetbacks,
                 archive=new List<string>(archive),memories=new List<string>(memories),
                 ratings=(int[])baseRatings.Clone() };
+            PassArchive(next);
             foreach(var entry in journal) if(!next.memories.Contains(entry)) next.memories.Add(entry);
             next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played} games   /   {goals} goals   /   {journal.Count} stories");
             if(honours!=null)

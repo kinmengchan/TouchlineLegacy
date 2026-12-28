@@ -19,7 +19,8 @@ namespace Touchline.Domain
             lessonSession==2 ? scored>0 : lessonSession==5 ? completed>0 && lessonScanned :
             owner==User && (lessonSession==9 ? lastMove==MatchAction.Shield && tick-controlStart>=12 :
                 lastMove==MatchAction.Carry && y>36600+350);
-        public bool lessonScanned,mentorAttempt;
+        public bool lessonScanned,mentorAttempt,recordLesson;
+        public TechniqueFilm footage=new();
 
         void RecordBreak()
         {
@@ -34,7 +35,9 @@ namespace Touchline.Domain
 
         public void Step()
         {
+            int before=tick;
             StepPlay();
+            if(recordLesson && tick!=before && (tick%2==0 || pending || finished)) footage.Record(this);
             if(!Lesson || decisions==0 || finished) return;
             if(pending || restart!=Restart.None || owner>=11 || completed>0 || tick>=6*Hz)
             {

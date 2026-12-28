@@ -32,7 +32,7 @@ namespace Touchline.Presentation
         }
     }
 
-    internal sealed class AcademyHub
+    internal sealed partial class AcademyHub
     {
         static readonly string[] Days={"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
         static readonly string[] Times={"Morning","Afternoon","Evening"};
@@ -186,6 +186,7 @@ namespace Touchline.Presentation
             var activity=AcademyWeek.Sessions[session];
             Detail(mentor ? "MENTOR SESSION" : book.MirrorDue((Technique)index) ? "MIRRORED CHALLENGE" : "TECHNIQUE TRIAL");
             Banner(TechniqueBook.Names[index].ToUpperInvariant(),mentor ? "07   /   ONE LIVE ATTEMPT" : "07   /   TWO FROM THREE");
+            DrawFilm(AcademyWeek.Demonstration((Technique)index));
             Text(mentor ? TechniqueBook.CoachCue((Technique)index) : TechniqueBook.Hint[index],"city-name");
             Text("Use the named technique on each attempt. "+(index<4 ?
                 "Beat the defender and keep possession." : "Score before the keeper recovers."),"city-beat");
@@ -213,6 +214,7 @@ namespace Touchline.Presentation
                 }
             for(int i=used;i<3;i++) row.Add(new Label($"0{i+1}   EMPTY"));
             Text("Win two of three live attempts. Use a learned move in three fixtures for Reliable, then six and a mirrored trial for Mastered.");
+            if(w.films.Exists(w.CanStudy)) Option("ParentLesson","Family film   /   Choose one early trial",Family,true);
             if(!string.IsNullOrEmpty(book.feedback)) Text(book.feedback,"city-beat");
             for(int i=0;i<TechniqueBook.Count;i++)
             {
@@ -221,6 +223,7 @@ namespace Touchline.Presentation
                 bool on=book.Equipped(id);
                 Text(TechniqueBook.Names[i].ToUpperInvariant()+"    /    "+book.Rank(id),"city-name");
                 Text(TechniqueBook.Hint[i]);
+                Option("Film"+i,"▷    Watch demonstration",()=>Watch(AcademyWeek.Demonstration(id),false));
                 if(book.Has(id))
                 {
                     Text($"Best trial   {book.best[i]}/3   ·   Successful fixtures   {book.Uses(id)}","city-meta");
@@ -449,6 +452,26 @@ namespace Touchline.Presentation
             int slot=w.slot;
             Detail($"GENERATION {w.generation}    /    {w.Year}");
             Text($"Age {w.Age}    ·    Family bond {w.family}    ·    {w.archive.Count} retired","city-meta");
+            if(w.films.Count>0)
+            {
+                Text("FAMILY FILM ROOM","city-name");
+                if(w.films.Exists(w.CanStudy))
+                {
+                    Text("Study one move from your parent in season one, or train independently. Both paths keep the footage.");
+                    Option("IndependentTraining","Train independently",()=>{
+                        Detail("YOUR OWN ROUTE");
+                        Text("Give up early family trial access this season. The films stay available.");
+                        Option("ConfirmIndependent","Choose independent training",()=>{
+                            if(w.TrainIndependently()) save.Store();
+                            Family();
+                        },true);
+                        Option("CancelIndependent","Back",Family);
+                    });
+                }
+                foreach(var film in w.films)
+                    Option("Archive"+film.generation+"-"+(int)film.move,
+                        $"G{film.generation}   ·   {film.year}   /   "+TechniqueBook.Names[(int)film.move],()=>Watch(film,true),w.CanStudy(film));
+            }
             if(w.Age<18) Text("Family planning opens at 18. No relationship is required.");
             else if(w.childYear==0)
             {
@@ -474,6 +497,8 @@ namespace Touchline.Presentation
                     Detail("PASS THE SHIRT");
                     Text($"{w.Year} → {w.NextYear}    /    Age 16    /    Next academy intake","city-meta");
                     Text(w.childYear==0 ? "A family epilogue establishes your successor." : "Your child enters the academy.");
+                    if(w.films.Exists(f=>f.generation==w.generation))
+                        Text("Your successor can study one signature move in the first season. Trial results and mastery start fresh.","city-tag");
                     Text("An independent start. Keep your family record and story collection. Ratings, contacts, money and training start fresh. Intervening years are skipped.","city-beat");
                     Option("Handover","Retire and begin generation "+(w.generation+1),()=>{
                         if(save.week!=w) return;

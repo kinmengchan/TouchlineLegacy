@@ -1,3 +1,39 @@
+# Family teaching · 28 December 2026
+
+[Playtest](Playtest.md#family-film-room) · [Android locker](captures/Family-Locker.png) · [Android demo](captures/Family-Android.png) · [Editor demo](captures/Family-CoachDemo.png)
+
+TL008-S1 VERIFY. Six coach demos and the family archive use positional 2D replays. Seed 872104, slot 1, ratings 64. A successor can study one immediate-parent technique during season one or train independently. No inherited equipment, mastery, chemistry or stat increase. Saves without footage retain cues. See Decisions.md and Touchline-v1/Backlog.md.
+
+Changed Simulation/Career/{AcademyWeek,AcademySeason,CareerTechniques,FamilyTeaching}.cs, Simulation/MatchEngine/MatchTechniques.cs, Presentation/UI/{AcademyHub,TechniqueReplay}.cs and Tests/{EditMode/AcademyTests,PlayMode/SceneFlowTests}.cs under Assets/_Project, including metadata for new scripts.
+
+Unity compiled and validated. 255 EditMode tests passed including two reloads and all six demos. Seven ordinary PlayMode tests passed, five explicit cases skipped by default. Capture and MatchCapture passed separately. The first menu capture had distorted text despite passing its pixel check. An isolated repeat rendered correctly. Reference, specifications, catalogue, headless and holdout runs passed. Shot, defence, winger and attack logs matched the preceding technique build.
+
+Android arm64 development APK passed SHA-256 and signature verification. API 35 emulator in airplane mode reached Malaysia → first offer → Techniques → Step-over → Pause replay with no Unity or Android runtime errors logged. Physical devices, iOS and a full succession via touch remain unverified. Check those next.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/FamilyFilmRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/FamilyFilm-$mode.log
+tail -1 Logs/FamilyFilm-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/FamilyFilm-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/FamilyFilm-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/FamilyFilmHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/FamilyFilmHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/FamilyFilmHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh MatchCapture && scripts/unity.sh Validate && scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FamilyFilm-arm64.apk && cmp Touchline.apk Touchline-Legacy-FamilyFilm-arm64.apk && shasum -a 256 Touchline-Legacy-FamilyFilm-arm64.apk | tee Touchline-Legacy-FamilyFilm-arm64.apk.sha256
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FamilyFilm-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Mentor discovery · 28 December 2026
 
 Three journal events open [mentor sessions](Playtest.md#meet-a-mentor). Changed AcademyHub, MatchScreen, AcademyWeek, CareerTechniques, MatchTechniques, AcademyTests and SceneFlowTests. Seed 872104 at slot 1 with ratings 64. Unity compilation, 253 EditMode tests and seven regular PlayMode tests passed. The new tests exercise successful introductions, a failed attempt, save reload and both discovery routes. Free practice remains separate.

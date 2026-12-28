@@ -21,7 +21,10 @@ namespace Touchline.Domain
             "Choose Finesse and bend into the open corner.",
             "Choose Chip and lift the ball over the advancing keeper."
         };
-        public int version=2,learned,equipped,mirrored;
+        public int version=3,learned,equipped,mirrored;
+        public int familyAccess;
+        public bool independent;
+        public TechniqueFilm pendingFilm;
         public int mentorAccess;
         public bool mentorSession;
         public static string MentorStory(Technique id) => id switch {
@@ -46,7 +49,7 @@ namespace Touchline.Domain
             foreach(int key in credits) if(key%Count==(int)id) count++;
             return count;
         }
-        public bool Ready(Technique id) => (mentorAccess&Bit(id))!=0 || sessions[Session[(int)id]]>=Required[(int)id];
+        public bool Ready(Technique id) => ((mentorAccess|familyAccess)&Bit(id))!=0 || sessions[Session[(int)id]]>=Required[(int)id];
         public bool MirrorDue(Technique id) => Has(id) && Uses(id)>=6 && (mirrored&Bit(id))==0;
         public string Rank(Technique id) => !Has(id) ? Ready(id) ? "Trial open" : "Training" :
             Uses(id)<3 ? "Learned" : Uses(id)<6 || MirrorDue(id) ? "Reliable" : "Mastered";
@@ -96,6 +99,7 @@ namespace Touchline.Domain
             if(trial>=0 && (TechniqueBook.Session[trial]!=session || !mentor && !book.Ready(id) ||
                 book.Has(id) && !book.MirrorDue(id))) return null;
             if(!Book(expected,session)) return null;
+            book.pendingFilm=null;
             book.mentorSession=mentor;
             book.activeSlot=expected;
             book.activeAttempt=0;
@@ -125,6 +129,13 @@ namespace Touchline.Domain
                 g.squad[11].x=side*(attempt==2 ? -650 : 650);
                 g.squad[11].y=trial==(int)Technique.Chip ? 46400+attempt*350 : 49400;
             }
+            if(trial>=0)
+            {
+                g.footage=new TechniqueFilm { generation=generation,year=Year,move=(Technique)trial,
+                    seed=g.seed,cue=TechniqueBook.Hint[trial] };
+                g.recordLesson=mirror;
+                if(mirror) g.footage.Record(g);
+            }
             return g;
         }
 
@@ -146,6 +157,8 @@ namespace Touchline.Domain
                 b.activeSlot=-1; b.activeSession=0; b.activeSkill=-1;
                 return true;
             }
+            if(g.recordLesson && g.LessonPassed && g.footage?.frames?.Count>1)
+                b.pendingFilm=g.footage;
             int wins=g.lessonWins+(g.LessonPassed ? 1 : 0);
             if(++b.activeAttempt<3)
             {
@@ -166,11 +179,17 @@ namespace Touchline.Domain
                 b.best[i]=Math.Max(b.best[i],wins);
                 if(wins>=2)
                 {
-                    if(b.Has(id)) b.mirrored|=TechniqueBook.Bit(id);
+                    if(b.Has(id))
+                    {
+                        b.mirrored|=TechniqueBook.Bit(id);
+                        if(b.pendingFilm?.frames?.Count>1 && b.pendingFilm.move==id)
+                            films.Add(b.pendingFilm);
+                    }
                     b.learned|=TechniqueBook.Bit(id);
                 }
                 status=TechniqueBook.Names[i]+"  ·  "+(wins>=2 ? b.Rank(id) : TechniqueBook.Hint[i]);
             }
+            b.pendingFilm=null;
             last=b.feedback=wins+"/3  ·  "+status;
             return true;
         }

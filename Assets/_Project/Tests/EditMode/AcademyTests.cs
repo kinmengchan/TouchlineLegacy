@@ -253,6 +253,10 @@ public class AcademyTests
         Assert.True(loaded.Upgrade());
         Assert.AreEqual("Mastered",loaded.skillBook.Rank(Technique.Feint));
         Assert.True(loaded.skillBook.Equipped(Technique.Feint));
+        Assert.AreEqual(1,loaded.films.Count);
+        Assert.Greater(loaded.films[0].frames.Count,10);
+        Assert.AreEqual(Technique.Feint,loaded.films[0].move);
+        Assert.AreEqual(1,loaded.films[0].generation);
     }
 
     [TestCase(Technique.Stepover,"court2")]
@@ -302,6 +306,65 @@ public class AcademyTests
         w.skillBook.sessions[9]=3;
         Assert.True(w.skillBook.Ready(Technique.Stepover));
         Assert.False(w.MentorAvailable(Technique.Stepover));
+    }
+
+    [Test]
+    public void FamilyArchiveOnlyOpensOneImmediateParentTrialAndSurvivesReloads()
+    {
+        var parent=New();
+        parent.slot=2*14*21+18;
+        parent.skillBook.learned=parent.skillBook.equipped=parent.skillBook.mirrored=3;
+        for(int n=0;n<6;n++) parent.skillBook.Credit(16+n*21,3);
+        var clip=AcademyWeek.Demonstration(Technique.Feint);
+        clip.generation=parent.generation;
+        parent.films.Add(clip);
+        var child=parent.Successor(parent.slot,parent.ratings);
+        var independent=parent.Successor(parent.slot,parent.ratings);
+        Assert.AreEqual(2,child.films.Count);
+        Assert.True(child.CanStudy(child.films[0]));
+        Assert.True(child.Study(child.films[0]));
+        Assert.False(child.Study(child.films[1]));
+        Assert.True(independent.TrainIndependently());
+        Assert.False(independent.Study(independent.films[0]));
+        Assert.False(independent.skillBook.Ready(Technique.Feint));
+        for(int n=0;n<2;n++)
+        {
+            child=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(child));
+            Assert.True(child.Upgrade());
+            Assert.True(child.skillBook.Ready(Technique.Feint));
+            Assert.False(child.skillBook.Ready(Technique.Stepover));
+            Assert.Zero(child.skillBook.learned);
+            Assert.Zero(child.skillBook.Slots);
+            Assert.Zero(child.skillBook.Uses(Technique.Feint));
+            Assert.Zero(child.chemistry);
+            Assert.AreEqual(JsonUtility.ToJson(clip),JsonUtility.ToJson(child.films[0]));
+            CollectionAssert.AreEqual(independent.ratings,child.ratings);
+        }
+        child.slot=2*14*21+18;
+        var grandchild=child.Successor(child.slot,parent.ratings);
+        Assert.AreEqual(2,grandchild.films.Count);
+        Assert.False(grandchild.Study(grandchild.films[0]));
+        Assert.False(grandchild.skillBook.Ready(Technique.Feint));
+        var late=parent.Successor(parent.slot,parent.ratings);
+        late.played=14;
+        Assert.False(late.CanStudy(late.films[0]));
+    }
+
+    [Test]
+    public void CoachDemosHaveMovementAndDoNotChangeCareer()
+    {
+        var w=New();
+        string before=JsonUtility.ToJson(w);
+        for(int i=0;i<TechniqueBook.Count;i++)
+        {
+            var clip=AcademyWeek.Demonstration((Technique)i);
+            Assert.AreEqual((Technique)i,clip.move);
+            Assert.Greater(clip.frames.Count,5);
+            Assert.LessOrEqual(clip.frames.Count,182);
+            Assert.AreNotEqual(clip.frames[0].ballY,clip.frames[clip.frames.Count-1].ballY);
+            Assert.AreEqual(JsonUtility.ToJson(clip),JsonUtility.ToJson(AcademyWeek.Demonstration((Technique)i)));
+        }
+        Assert.AreEqual(before,JsonUtility.ToJson(w));
     }
 
     static AcademyWeek New() => new AcademyWeek { ratings=new int[24] };

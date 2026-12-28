@@ -112,6 +112,9 @@ public class SceneFlowTests
             Tap("Techniques");
             Assert.IsNull(Root().Q("Mentor4"));
             Assert.IsNull(Root().Q("Equip0"));
+            Tap("Film1");
+            Assert.NotNull(Root().Q("TechniqueReplay"));
+            Tap("PlayFilm"); Tap("FilmBack");
             Tap("WeekBack");
             Tap("PlayerTab"); Tap("Honours"); Tap("WeekBack");
             Tap("Table"); Tap("WeekBack"); Tap("Journal"); Tap("WeekBack");
@@ -231,7 +234,7 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","TurningPoint","Pledge0","Techniques","PlayerTab","Growth","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();

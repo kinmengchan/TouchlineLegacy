@@ -47,8 +47,9 @@ namespace Touchline.Domain
         {
             if(version==1 || version==2) version=CurrentVersion;
             if(skillBook==null || skillBook.version==0) skillBook=new TechniqueBook();
-            if(skillBook.version==1) skillBook.version=2;
-            if(skillBook.version!=2 || skillBook.sessions?.Length!=14 ||
+            if(skillBook.version==1 || skillBook.version==2) skillBook.version=3;
+            films??=new System.Collections.Generic.List<TechniqueFilm>();
+            if(skillBook.version!=3 || skillBook.sessions?.Length!=14 ||
                 skillBook.best?.Length!=TechniqueBook.Count || skillBook.credits==null) return false;
             chapters??=new System.Collections.Generic.List<CareerChapter>();
             return version==CurrentVersion;

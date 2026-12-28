@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Family film room
+
+1. From the academy, open Techniques and choose Watch demonstration under any move. Pause and resume the replay. Watching costs no training time. With reduced motion, press Play replay to start.
+2. Learn a move, use it successfully in six distinct fixtures and pass the mirrored challenge twice in three attempts. Open Player → Family to replay the saved attempt.
+3. After succession, open Family in season one. Choose a parent’s saved move and tap Open this trial, or select Train independently. This choice persists. Studying opens one trial and the usual training costs and pass conditions still apply.
+4. Reload twice. Check that the successor keeps the choice and earns their own ratings, equipment and mastery. Older generations remain available for viewing. A parent who mastered a move before recording was introduced leaves a written cue.
+
 ## Meet a mentor
 
 Visit Play for the court, A striker stays late or The moving target. Look in Techniques on an available afternoon for Step-over, Curled finish or Chip respectively. Check the cue and energy cost, then perform the named action. A successful demonstration opens the regular trial. Failure leaves the invitation available. Standard live training still works if a story never occurs.
