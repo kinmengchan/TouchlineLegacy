@@ -679,3 +679,7 @@
 .handset .reply-options Button.active, .handset #ReplyConfirm { background-color: #eaff32; color: #03152a; }
 .handset .reply-preview { font-size: 19px; color: white; -unity-font-style: bold-and-italic; margin: 12px 0 16px; }
 .handset #ReplyConfirm { margin: 16px 0 0; font-size: 17px; }
+
+.city .trait-track { height: 5px; margin: 4px 0; background-color: #23425e; }
+.city .trait-track .building { height: 100%; background-color: #00ebd9; }
+.city .trait-track .leading { height: 100%; background-color: #ecff1a; }

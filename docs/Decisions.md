@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Personality follows confirmed career choices
+
+The latest eight eligible decisions determine a unique leader with at least three votes. Ties suspend invitations. The history stores up to sixteen codes so a future tuning change can expand the window. P means humble professional, S outspoken star, T loyal teammate and R controversial rival. The versioned value type and immutable string are safe to copy during session previews. Old saves start unclassified. A club move keeps the record while a successor starts their own.
+
+One session per league season shares the normal booking, fatigue and contact rules. A new leading trait can change an unclaimed offer. Training with a rival adds respect without erasing the rivalry. Personality consumes no random draws and leaves match decisions alone.
+
 ## One reply per Terrace discussion
 
 A match report or public bulletin owns its reply. A missing reply is unanswered (version zero). A confirmed v1 reply stores the words, reaction and effect summary so later tuning cannot change the record. An opening preview becomes a saved bulletin only after confirmation. Inner Circle posts remain private. A decision has no calendar or credit cost and never consumes an interview or sponsor performance target.

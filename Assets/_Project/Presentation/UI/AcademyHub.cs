@@ -1121,6 +1121,8 @@ namespace Touchline.Presentation
             if(w.media.promise!=PressAnswer.Pending)
                 Text("On record   /   "+(w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
             TeamFollowUp();
+            if(w.PersonalityReady(catalogue.personality) && string.IsNullOrEmpty(save.fixture))
+                Option("TodayPersona",w.personality.Lead(catalogue.personality).title+"    /    Invitation",PersonalityScreen);
             foreach(var letter in w.letters)
                 if(w.LetterReady(letter,cityPack))
                     Option("Mail"+letter.role,LetterLabel(letter),()=>ReadLetter(letter));
@@ -1300,6 +1302,7 @@ namespace Touchline.Presentation
             Banner("07   RIGHT WING",$"OVR {w.Overall}     /     AGE {w.Age}     /     REP {w.Reputation}",
                 lifestyleTile:w.lifestyle.Wears(LifestyleItem.Jacket) ? 3 : w.lifestyle.Wears(LifestyleItem.Boots) ? 2 : -1);
             Option("Growth",$"LV {w.Level}    /    {w.xp} of {w.NextLevelXp} XP    ·    Stats  ›",()=>Growth(),w.statPoints>0);
+            if(w.Signed) Option("Personality","Personality    /    "+(w.personality.Lead(catalogue.personality)?.name??"Finding your style"),PersonalityScreen);
             Option("PlayerTechniques","Techniques   /   Match kit",Locker);
             Option("Honours","Career honours    /    Golden Meridian",Honours);
             if(w.Signed) Option("Setbacks","Reduced setbacks   /   "+(w.reducedSetbacks ? "On" : "Off"),()=>{

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Career personality · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personality). Interviews, squad choices and Terrace replies shape four paths with seasonal training invitations and contact bonds. Long-term balance and device coverage remain open.
+
 **Interactive Terrace · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#terrace-replies). Public threads support preview and confirmation of four decisions. Effects persist and private reactions stay in Inner Circle. Whole-season balancing and physical device checks remain open.
 
 **Football feed · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#football-feed). News and Social share a timeline. Added discussions, transfer and milestone reactions, private messages and old-report migration. Whole-career device and accessibility verification remains open.

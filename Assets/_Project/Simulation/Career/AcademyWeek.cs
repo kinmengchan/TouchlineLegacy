@@ -57,6 +57,7 @@ namespace Touchline.Domain
             if(saga.version==0) saga=new TransferSaga {version=1};
             if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
             if(media==null || media.version==0) media=new FootballMedia();
+            if(!personality.Upgrade(Season)) return false;
             if(!media.Upgrade()) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
             if(locals.version!=1) return false;

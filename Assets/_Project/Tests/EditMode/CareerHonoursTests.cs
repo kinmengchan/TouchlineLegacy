@@ -6,6 +6,85 @@ using Touchline.Domain;
 public class CareerHonoursTests
 {
     static AcademyCatalogue Pack() => JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+    [TestCase(PressAnswer.Decline,"P")]
+    [TestCase(PressAnswer.Create,"T")]
+    [TestCase(PressAnswer.Score,"S")]
+    public void InterviewsShapeIdentityOncePerAppearance(PressAnswer answer,string code)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        for(int i=0;i<pack.personality.threshold;i++)
+        {
+            w.energy=100; w.fatigue=0;
+            RoomMatch(w,4,true);
+            Assert.IsNull(w.personality.Lead(pack.personality));
+            Assert.True(w.Interview(w.slot,answer,pack.media));
+            Assert.False(w.Interview(w.slot,answer,pack.media));
+        }
+        var copy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(copy.Upgrade());
+        Assert.AreEqual(code,copy.personality.Lead(pack.personality).code);
+    }
+
+    [Test]
+    public void OnlyPublishedRepliesCountAndOldChoicesFade()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var rules=pack.personality;
+        var post=w.PhoneFeed(false)[0];
+        var people=FamilyCity().rules;
+        w.personality.history="RR";
+        w.PreviewReply(post,TerraceChoice.Challenge,pack.terrace,people);
+        Assert.AreEqual("RR",w.personality.history);
+        Assert.True(w.Respond(w.slot,w.lifeRevision,post,TerraceChoice.Challenge,pack.terrace,people));
+        Assert.AreEqual("R",w.personality.Lead(rules).code);
+        w.personality.history="RRRTTT";
+        Assert.IsNull(w.personality.Lead(rules));
+        w.personality.history="RRRRRTTTT";
+        Assert.IsNull(w.personality.Lead(rules));
+        w.personality.history+="T";
+        Assert.AreEqual("T",w.personality.Lead(rules).code);
+        w.personality=default;
+        Assert.True(w.Upgrade());
+        Assert.IsNull(w.personality.Lead(rules));
+        w.personality.history="X";
+        Assert.False(w.Upgrade());
+        w.personality.history="";
+        w.personality.version=2;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void PersonalityVisitUsesOneRealAfternoonAndOneBondPerSeason()
+    {
+        var pack=Pack();
+        var rules=pack.personality;
+        foreach(var path in rules.paths)
+        {
+            var w=Sign(pack);
+            w.personality.history=new string(path.code[0],rules.threshold);
+            Assert.False(w.PersonalityReady(rules));
+            w.slot=1;
+            var preview=w.Preview(path.session);
+            int revision=w.lifeRevision,bond=w.city.Find(path.person).teamBond;
+            Assert.False(w.MeetContact(1,revision+1,path.code,rules));
+            Assert.False(w.MeetContact(1,revision,"?",rules));
+            Assert.True(w.MeetContact(1,revision,path.code,rules));
+            Assert.AreEqual(2,w.slot);
+            Assert.AreEqual(preview.energy,w.energy);
+            Assert.AreEqual(bond+1,w.city.Find(path.person).teamBond);
+            w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(w.Upgrade());
+            w.slot=4;
+            w.personality.history=path.code=="P" ? "TTT" : "PPP";
+            Assert.False(w.PersonalityReady(rules));
+            w.seasonsDone++;
+            Assert.True(w.PersonalityReady(rules));
+        }
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

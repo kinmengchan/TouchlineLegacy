@@ -324,6 +324,7 @@ namespace Touchline.Presentation
                 else if(app=="Player")
                 {
                     Note($"LEVEL {w.Level}     /     OVR {w.Overall}     /     REP {w.Reputation}","phone-meta");
+                    Card("Personality","Personality   /   "+(w.personality.Lead(catalogue.personality)?.name??"Finding your style"),()=>Go(PersonalityScreen,"PlayerTab"));
                     Card("Stats","Player profile",()=>Go(Player,"PlayerTab"));
                     Card("Growth",$"Development   /   {w.statPoints} points",()=>Go(()=>Growth(),"PlayerTab"));
                     Card("Kit","Match techniques",()=>Go(Locker,"PlayerTab"));

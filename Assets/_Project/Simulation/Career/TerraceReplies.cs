@@ -61,6 +61,8 @@ namespace Touchline.Domain
                 post.story.reply=reply;
                 if(post.story.topic==FeedTopic.Preview) media.AddStory(post.story);
             }
+            if(choice!=TerraceChoice.Silent)
+                personality.Record(choice==TerraceChoice.Answer ? 'S' : choice==TerraceChoice.Support ? 'T' : 'R',"Terrace reply");
             lifeRevision++;
             return true;
         }

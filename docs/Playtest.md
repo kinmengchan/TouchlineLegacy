@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Personality
+
+Open Player → Personality after signing. Decline three post-match interviews to meet Owen for film review, promise goals for finishing practice, back teammates for a combination drill with Adi, or challenge rivals for sprints with Malik. Previewing a reply or staying silent on the Terrace leaves your history alone.
+
+Check the last eight decisions. Three aligned choices and a clear lead unlock an invitation. Open it from Today on a free afternoon or return to Player → Personality. Compare energy and fatigue, accept, then reload. You should be in the evening with the visit recorded. Switch traits and check that the second invitation waits until the following season.
+
 ## Terrace replies
 
 Open the phone, select **Social → The Terrace → Read discussion → Your response**. News also links to discussions. Try the four drafts, compare the preview and back out. Confirming one decision locks it for that post. Check your private response in Inner Circle after supporting Adi or challenging Malik.

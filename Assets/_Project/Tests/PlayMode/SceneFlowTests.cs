@@ -496,6 +496,20 @@ public class SceneFlowTests
             Submit("ShareFee");
             StringAssert.Contains("Quayside Collective",PlayerPrefs.GetString(key));
             Submit("ExitAcademy");
+            var styleWeek=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            styleWeek.personality.history="SPTRTT";
+            styleWeek.personality.source="Terrace reply";
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=styleWeek}));
+            Submit("Academy");
+            Submit("PlayerTab");
+            Submit("Personality");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Personality.png",pixels.EncodeToPNG());
+            Assert.Greater(doc.rootVisualElement.Q<Label>(className:"feed-line").resolvedStyle.width,140f);
+            Submit("PersonalityVisit");
+            Assert.AreEqual(1,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.personality.visitSeason);
+            Submit("ExitAcademy");
             var household=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             household.seasonsDone=3; household.slot=2;
             household.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,

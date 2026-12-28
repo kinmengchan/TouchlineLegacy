@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "terrace", "lifestyle", "squadLife", "familyLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -53,6 +53,16 @@ for campaign in style["campaigns"]:
         raise SystemExit("Invalid endorsement")
     if not 0 < campaign["share"] < campaign["fee"] or campaign["energy"] > 100:
         raise SystemExit("Invalid endorsement costs")
+persona = catalogue["personality"]
+if not (positive(persona, "threshold") and positive(persona, "window")
+        and persona["threshold"] <= persona["window"] <= 16
+        and [path["code"] for path in persona["paths"]] == list("PSTR")
+        and all(path["person"] in ("adi", "owen", "malik")
+                and path["session"] in (2, 8, 11, 13)
+                and all(path[field].strip() for field in ("title", "message", "hint", "name"))
+                for path in persona["paths"])):
+    raise SystemExit("Invalid career personality paths")
+
 terrace = catalogue["terrace"]
 if not all(positive(terrace, key) for key in (
     "replyDays", "answerAttention", "challengeAttention", "supportMorale", "challengeMorale", "sponsorStep"

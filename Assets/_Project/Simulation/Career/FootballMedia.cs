@@ -124,6 +124,7 @@ namespace Touchline.Domain
                 r.quote=goal ? "I’ll score on my next appearance." :
                     $"I’ll complete at least {media.target} passes on my next appearance.";
             }
+            personality.Record(answer==PressAnswer.Decline ? 'P' : answer==PressAnswer.Score ? 'S' : 'T',"Post-match interview");
             r.answer=answer;
             return true;
         }

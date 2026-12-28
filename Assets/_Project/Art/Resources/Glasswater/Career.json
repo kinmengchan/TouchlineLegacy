@@ -3122,6 +3122,48 @@
     "challengeMorale": 2,
     "sponsorStep": 1
   },
+  "personality": {
+    "window": 8,
+    "threshold": 3,
+    "paths": [
+      {
+        "code": "P",
+        "name": "Humble professional",
+        "hint": "Decline the spotlight after a match",
+        "person": "owen",
+        "session": 11,
+        "title": "The quiet hour",
+        "message": "You let your game do the talking. Come upstairs and pick apart the last match with me."
+      },
+      {
+        "code": "S",
+        "name": "Outspoken star",
+        "hint": "Promise a goal or answer the crowd",
+        "person": "owen",
+        "session": 2,
+        "title": "Under the lights",
+        "message": "You’ve told the whole stand you can finish. Let’s practise with the cameras on."
+      },
+      {
+        "code": "T",
+        "name": "Loyal teammate",
+        "hint": "Back a teammate or promise to create chances",
+        "person": "adi",
+        "session": 13,
+        "title": "Our secret signal",
+        "message": "You always back me. Let’s work out a signal for the run nobody else sees."
+      },
+      {
+        "code": "R",
+        "name": "Controversial rival",
+        "hint": "Issue a challenge or compete in the squad",
+        "person": "malik",
+        "session": 8,
+        "title": "Last one to the line",
+        "message": "Big talk. You and me, six runs down the touchline. Loser carries the cones."
+      }
+    ]
+  },
   "lifestyle": {
     "transfers": {
       "bidSlots": 6,

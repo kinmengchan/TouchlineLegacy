@@ -55,6 +55,11 @@ namespace Touchline.Presentation
                     var venue=StoryVenue(AcademyWeek.ArcStart(moment.id));
                     Offer("TurningPoint",venue,moment.title,moment.why,"Read the story");
                 }
+                if(w.PersonalityReady(catalogue.personality))
+                {
+                    var path=w.personality.Lead(catalogue.personality);
+                    Offer("TodayPersona",District.Ground,path.title,ContactName(path.person)+"   /   "+path.message,"Review invitation");
+                }
                 Offer("IntakeTrial",District.Ground,w.intakeRound==0 ? "Earn your place" : "Another shot",
                     "Show the coaches how you receive, move and recover.","Review trial");
                 if(w.RivalLive) Offer("TodayBid",District.Market,"A call from your agent",BidDeadline(w),"Compare offers");

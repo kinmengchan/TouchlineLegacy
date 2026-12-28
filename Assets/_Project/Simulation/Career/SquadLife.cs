@@ -69,6 +69,7 @@ namespace Touchline.Domain
                     "You asked the skipper to stay on. The coach will ask again.";
                 return true;
             }
+            personality.Record(together ? 'T' : 'R',"Squad decision");
             room.terms=rules;
             room.shirt=RoomShirt(topic);
             room.member=SquadMember(room.shirt);
