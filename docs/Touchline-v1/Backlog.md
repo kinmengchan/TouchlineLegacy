@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Family evenings · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#family-evenings). Friendship and relationship plans, missed commitments, reconciliation, two-child selection and optional parent mentoring. Independent sibling careers, additional children, older successor entry and broader accessibility verification remain open.
+
 **Squad life · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#squad-life). Recurring squad conversations, training disputes, club-specific captaincy, friendship, rivalries and morale. Broader accessibility and long-term tuning remain open.
 
 **Transfer sagas · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#transfer-sagas). Optional manager meeting, loyalty choice, timed competing bid, registration checks and supporter memories. Full career accessibility and long-term tuning remain open.

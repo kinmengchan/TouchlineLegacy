@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Family evenings and siblings
+
+Use a deterministic weekly invitation among existing friends, committed partners and children. Romance and marriage stay on the existing adult After Hours route. Agreeing reserves a promise and does not spend the evening. Attending uses a free evening. A calendar advance across Friday's deadline applies one consequence and prioritises reconciliation the following week. Deep-copy the affected contact before applying trust changes so simulation previews cannot write to live relationship data.
+
+Family planning remains available independently of relationships. The selected successor uses the existing birth-year and adoption fields. A second record can be swapped before retirement. Both paths use the same academy rules. Preserve the family story inside the retirement record. Three evenings with the children unlock one optional first-season film review with the immediate parent. It uses normal training time and costs. No inherited attributes or money. The sibling is archived and does not yet have a separately simulated career.
+
 ## Club dressing room
 
 Keep the original first-season cast and conversations. The recurring club thread uses the roster member’s country, club and intake year, so replacing a teammate changes the relationship. Friendship and competitive rivalry are independent. Record confirmed relationship changes only at a club result. Training previews copy the pending plan by value.

@@ -40,6 +40,9 @@ namespace Touchline.Presentation
         {
             int slot=w.slot;
             var items=new List<(string,string,Action)>();
+            var invite=w.PersonalInvite(cityPack,catalogue.familyLife,out string contact);
+            if(w.homeLife.Pending || invite!=PersonalBeat.None)
+                items.Add(("Personal",PersonalLabel(w,w.homeLife.Pending ? w.homeLife.person : contact),PersonalScreen));
             if(w.RoomTopic(catalogue.squadLife)!=SquadTopic.None)
                 items.Add(("Room","DRESSING ROOM    /    "+RoomTitle(w.RoomTopic(catalogue.squadLife)),SquadDesk));
             if(w.RivalLive) items.Add(("Bid",BidDeadline(w),Contracts));

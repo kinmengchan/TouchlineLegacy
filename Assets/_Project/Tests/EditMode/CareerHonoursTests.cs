@@ -23,6 +23,102 @@ public class CareerHonoursTests
         Assert.True(w.Complete(g));
     }
 
+    static CityPack FamilyCity() => JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
+
+    [Test]
+    public void MarriedPlansSurviveReloadAndMissedPlansCanBeRepaired()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var people=FamilyCity();
+        var rules=pack.familyLife;
+        w.homeLife=default;
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(PersonalBeat.None,w.PersonalInvite(people,rules,out _));
+        w.seasonsDone=2;
+        w.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,
+            Connection.Cooperate,Connection.Couple,Connection.Marry}}};
+        int trust=w.city.Find("mei").Trust(people.rules);
+        Assert.AreEqual(PersonalBeat.Marriage,w.PersonalInvite(people,rules,out var who));
+        int rev=w.lifeRevision;
+        Assert.True(w.ReplyPersonal(0,rev,people,rules,who,PersonalBeat.Marriage,true));
+        Assert.False(w.ReplyPersonal(0,rev,people,rules,who,PersonalBeat.Marriage,true));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot=w.homeLife.due;
+        Assert.AreEqual(trust-rules.trustLoss,w.Preview(0).city.Find(who).Trust(people.rules));
+        Assert.AreEqual(trust,w.city.Find(who).Trust(people.rules));
+        Assert.True(w.FastForward(w.slot));
+        Assert.AreEqual(trust-rules.trustLoss,w.city.Find(who).Trust(people.rules));
+        Assert.AreEqual(46,w.room.morale);
+        w.slot=23;
+        Assert.AreEqual(PersonalBeat.Repair,w.PersonalInvite(people,rules,out var same));
+        Assert.AreEqual(who,same);
+        Assert.True(w.ReplyPersonal(w.slot,w.lifeRevision,people,rules,same,PersonalBeat.Repair,true));
+        Assert.True(w.SpendEvening(w.slot,w.lifeRevision));
+        Assert.AreEqual(trust,w.city.Find(who).Trust(people.rules));
+        Assert.True(w.city.Find(who).Married);
+        Assert.AreEqual(rules.familyGain,w.family);
+    }
+
+    [Test]
+    public void FriendInvitationsRequireBondAndDecliningIsFree()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var people=FamilyCity();
+        w.city.TeamConnection("adi",false);
+        Assert.AreEqual(PersonalBeat.None,w.PersonalInvite(people,pack.familyLife,out _));
+        w.city.TeamConnection("adi",false);
+        Assert.AreEqual(PersonalBeat.Friend,w.PersonalInvite(people,pack.familyLife,out var id));
+        int credits=w.credits,revision=w.city.revision;
+        Assert.True(w.ReplyPersonal(0,w.lifeRevision,people,pack.familyLife,id,PersonalBeat.Friend,false));
+        Assert.Zero(w.slot);
+        Assert.AreEqual(credits,w.credits);
+        Assert.AreEqual(revision,w.city.revision);
+        Assert.AreEqual(PersonalBeat.None,w.PersonalInvite(people,pack.familyLife,out _));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void SiblingsShareFamilyMemoriesAndOneOptionalParentLesson(bool adopt)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var people=FamilyCity();
+        var r=pack.familyLife;
+        w.seasonsDone=2; w.slot=2;
+        Assert.True(w.PlanFamily(w.slot,adopt));
+        w.slot=5;
+        Assert.False(w.WelcomeSibling(w.slot,w.lifeRevision,!adopt));
+        w.seasonsDone++;
+        Assert.True(w.WelcomeSibling(w.slot,w.lifeRevision,!adopt));
+        Assert.True(w.SwapSuccessor(w.slot,w.lifeRevision));
+        Assert.AreEqual(!adopt,w.adopted);
+        Assert.AreEqual(w.Year,w.childYear);
+        for(int i=1;i<=r.mentorVisits;i++)
+        {
+            w.slot=21*i+2;
+            Assert.True(w.ReplyPersonal(w.slot,w.lifeRevision,people,r,AcademyWeek.ChildContact,PersonalBeat.Child,true));
+            int rev=w.lifeRevision;
+            Assert.True(w.SpendEvening(w.slot,rev));
+            Assert.False(w.SpendEvening(w.slot,rev));
+        }
+        w.slot+=15;
+        var next=w.Successor(w.slot,new int[24]);
+        Assert.NotNull(next);
+        Assert.True(next.homeLife.mentor);
+        Assert.AreEqual(w.childYear+16,next.startYear);
+        Assert.True(next.archive.Exists(x=>x.Contains("Sibling born")));
+        Assert.True(next.Shortlist(Array.Find(pack.nations,n=>n.code=="ENG")));
+        Assert.True(next.Sign(pack.nations,"ENG",next.offers[0]));
+        next.slot=1;
+        Assert.True(next.ParentSession(1,next.lifeRevision,false));
+        Assert.AreEqual(2,next.slot);
+        Assert.False(next.ParentSession(2,next.lifeRevision,true));
+        Assert.AreEqual(r.familyGain,next.family);
+    }
+
     [Test]
     public void RoomPreviewCannotFulfilPromisesAndWeeklyMoodReturnsTowardNeutral()
     {

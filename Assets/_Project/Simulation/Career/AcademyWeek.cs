@@ -45,6 +45,9 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            if(homeLife.version==0) homeLife=new FamilyLife {version=1};
+            if(!homeLife.Valid || homeLife.Pending && homeLife.due<slot ||
+                homeLife.otherYear>0 && childYear==0) return false;
             if(room.version==0) ChangeSquad();
             if(!room.Valid || room.answered>played) return false;
             if(lifestyle.version==0) lifestyle=new Lifestyle {version=1};
@@ -159,6 +162,7 @@ namespace Touchline.Domain
             if(local!=null) locals.Resolve(local,slot,session);
             if(!countedVisits) MissInvitations();
             last=title;
+            MissPersonal();
             slot++;
             ReviewSelection();
             if(Period!=0) return;

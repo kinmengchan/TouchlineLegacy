@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Family evenings
+
+Open **Phone → Messages** or **People → Family** after establishing a friendship, committed relationship or family. Save an evening, reload and open Today. Review competing visits and attend by Friday evening. Passing before committing costs nothing. For the conflict route, promise a visit, then skip through Friday. Check morale, trust or family bond and look for a reconciliation next week.
+
+From age 18, use Family in the evening to welcome a child or adopt. In a later year, welcome a sibling. Switch the chosen successor and compare the academy start year before Sunday retirement. Three completed evenings with the children unlock a private parent film review. In the next generation’s first season, go to Family on an available afternoon and take the lesson or decline it.
+
+The UI capture uses seed 872101, first Malaysia offer, Monday evening in season four, with a married Mei fixture. The second case starts with a one-year-old, adopts a sibling and switches successor.
+
 ## Squad life
 
 Open **Phone → Club → Dressing room** after signing. After the first league game, accept the striker’s request, review Combination play and actually book it before the next club fixture. Revisit the room to see the result. On the next shirt dispute, try competing for coach trust instead. Only a club appearance counts for the four-pass challenge. Meet the same player later and train together to settle the rivalry.

@@ -528,7 +528,8 @@ namespace Touchline.Presentation
             var w=Week;
             int slot=w.slot;
             Detail($"GENERATION {w.generation}    /    {w.Year}");
-            Text($"Age {w.Age}    ·    Family bond {w.family}    ·    {w.archive.Count} retired","city-meta");
+            Text($"Age {w.Age}    ·    Family bond {w.family}    ·    {w.generation-1} retired","city-meta");
+            FamilyLinks(w);
             if(w.films.Count>0)
             {
                 Text("FAMILY FILM ROOM","city-name");
@@ -568,12 +569,15 @@ namespace Touchline.Presentation
                 }
                 else Text("Return in the evening to plan a family.");
             }
-            else Text($"{(w.adopted ? "Adopted child" : "Child")}    /    Age {w.Year-w.childYear}");
+            else Children(w);
             if(w.Age>=18 && w.Day==6)
                 Option("Retire","Preview retirement",()=>{
                     Detail("PASS THE SHIRT");
                     Text($"{w.Year} → {w.NextYear}    /    Age 16    /    Next academy intake","city-meta");
                     Text(w.childYear==0 ? "A family epilogue establishes your successor." : "Your child enters the academy.");
+                    if(w.homeLife.otherYear>0) Text($"Selected child born {w.childYear}. Sibling born {w.homeLife.otherYear} stays in the archive.","city-meta");
+                    if(w.homeLife.visits>=catalogue.familyLife.mentorVisits)
+                        Text("Your successor can join you for one private film review in season one.","city-tag");
                     if(w.films.Exists(f=>f.generation==w.generation))
                         Text("Your successor can study one signature move in the first season. Trial results and mastery start fresh.","city-tag");
                     Text("An independent start. Keep your family record and story collection. Ratings, contacts, money and training start fresh. Follow each summer or skip to the academy intake.","city-beat");
@@ -1164,6 +1168,8 @@ namespace Touchline.Presentation
                 });
             }
             if(w.coach.Length>0 && w.reviewCount==0) Text(w.coach,"city-job");
+            if(w.homeLife.Pending)
+                Option("TodayPersonal",PersonalLabel(w,w.homeLife.person),PersonalScreen,w.Period==2);
             if(guide.evening?.person!=null) EveningButton(guide.evening);
             foreach(var story in guide.visits)
                 Option("Story"+story.id,story.location+"   /   "+story.title,()=>Invitation(story,slot));
@@ -1190,6 +1196,8 @@ namespace Touchline.Presentation
                         Text("Still promised   /   "+AcademyWeek.Sessions[plan.drill].name+"   ·   Advancing skips optional practice.","city-tag");
                     if(moment!=null) Option("ReviewMoment",moment.title+"   /   Review before advancing",()=>TurningPoint(moment));
                     Text("Complete club duties, rest and any required return session. Skip optional invitations. No credits spent.","city-beat");
+                    if(w.homeLife.Pending && w.homeLife.due<slot+w.WindowSlots)
+                        Text("Skipping will break your plan with "+ContactName(w.homeLife.person)+".","city-tag");
                     Option("AdvanceWeek","Confirm   /   Go to matchday",()=>{
                         if(!w.FastForward(slot)) return;
                         save.Store(); Draw();

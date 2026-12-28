@@ -21,6 +21,7 @@ namespace Touchline.Domain
         public MediaRules media;
         public LifestyleRules lifestyle;
         public SquadRules squadLife;
+        public FamilyRules familyLife;
     }
 
     public sealed partial class AcademyWeek
@@ -47,6 +48,17 @@ namespace Touchline.Domain
             Advance(adoption ? "Welcomed an adopted child" : "Welcomed a child");
             return true;
         }
+        public bool WelcomeSibling(int expected,int revision,bool adoption)
+        {
+            if(expected!=slot || revision!=lifeRevision || !CanManageLife || Period!=2 || Age<18 ||
+                childYear==0 || Year<=childYear || homeLife.otherYear!=0) return false;
+            homeLife.otherYear=Year;
+            homeLife.otherAdopted=adoption;
+            lifeRevision++;
+            Advance(adoption ? "Welcomed a second child through adoption" : "Welcomed a second child");
+            return true;
+        }
+
         public AcademyWeek Successor(int expected,int[] baseRatings)
         {
             if(slot!=expected || Age<18 || Matchday || Day!=6) return null;
@@ -69,6 +81,17 @@ namespace Touchline.Domain
             next.continuity.leagues=continuity.leagues.ConvertAll(h=>h.Copy());
             next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);
+            string familyRecord="";
+            if(childYear>0)
+            {
+                familyRecord=$"\nFamily   /   Born {childYear}   ·   {homeLife.visits} evenings together"+
+                    (homeLife.otherYear>0 ? $"   ·   Sibling born {homeLife.otherYear}" : "");
+                if(homeLife.terms.mentorVisits>0 && homeLife.visits>=homeLife.terms.mentorVisits)
+                {
+                    next.homeLife.mentor=true;
+                    next.homeLife.terms=homeLife.terms;
+                }
+            }
             next.hideTalkHints=hideTalkHints;
             next.hideStoryHints=hideStoryHints;
             var echo=callbacks.FindLast(t=>t.Resolved);
@@ -78,7 +101,7 @@ namespace Touchline.Domain
             if(remembered!=null)
                 next.familyNote=$"{remembered.score}   /   {remembered.title}\n"+(remembered.choice==1 ? remembered.plan : remembered.alternative);
             foreach(var entry in journal) if(!next.memories.Contains(entry)) next.memories.Add(entry);
-            next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played-unusedGames} games   /   {goals} goals   /   {journal.Count} stories");
+            next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played-unusedGames} games   /   {goals} goals   /   {journal.Count} stories"+familyRecord);
             if(honours!=null)
                 foreach(var h in honours)
                     if(h.rank==1 || h.risingStar || h.leagueTitle || h.cup)

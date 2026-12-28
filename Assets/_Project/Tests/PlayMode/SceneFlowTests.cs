@@ -462,6 +462,26 @@ public class SceneFlowTests
             Submit("ShareFee");
             StringAssert.Contains("Quayside Collective",PlayerPrefs.GetString(key));
             Submit("ExitAcademy");
+            var household=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            household.seasonsDone=3; household.slot=2;
+            household.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,
+                Connection.Cooperate,Connection.Couple,Connection.Marry}}};
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(household)+"}");
+            Submit("Academy"); Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhonePersonal");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/FamilyEvening.png",pixels.EncodeToPNG());
+            Submit("PromiseEvening"); Submit("ExitAcademy"); Submit("Academy"); Submit("TodayPersonal");
+            Submit("KeepEvening"); Submit("ExitAcademy");
+            household.childYear=household.Year-1;
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(household)+"}");
+            Submit("Academy"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneFamily");
+            Submit("SecondChild"); Submit("SiblingAdopt"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneFamily");
+            Submit("ChooseSibling");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/FamilyChoice.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             var qualified=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             qualified.trust=20;
             qualified.lifestyle.jobs=pack.lifestyle.partnershipJobs;

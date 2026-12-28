@@ -2790,5 +2790,13 @@
     "captainMisses": 2,
     "passTarget": 4,
     "coachGain": 1
+  },
+  "familyLife": {
+    "deadlineDay": 4,
+    "familyGain": 3,
+    "familyLoss": 2,
+    "trustLoss": 6,
+    "mentorVisits": 3,
+    "schoolAge": 5
   }
 }

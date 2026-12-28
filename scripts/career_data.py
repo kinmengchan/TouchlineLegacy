@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents", "media", "lifestyle", "squadLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents", "media", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -27,6 +27,9 @@ if not all(positive(style["transfers"], key) for key in (
     "bidSlots", "bidPremium", "renewalPremium", "keptTrust", "brokenTrust"
 )):
     raise SystemExit("Invalid transfer window rules")
+family = catalogue["familyLife"]
+if not all(positive(family, key) for key in ("deadlineDay", "familyGain", "familyLoss", "trustLoss", "mentorVisits", "schoolAge")) or family["deadlineDay"] > 4:
+    raise SystemExit("Invalid family calendar")
 squad = catalogue["squadLife"]
 if not all(positive(squad, key) for key in (
     "friendAt", "bondGain", "bondLoss", "captainGames", "captainPromises", "captainMisses", "passTarget", "coachGain"
@@ -86,4 +89,4 @@ if args.write:
     target.write_text(json.dumps(catalogue, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 if json.loads(target.read_text(encoding="utf-8")) != catalogue:
     raise SystemExit("Career data out of sync. Run python scripts/career_data.py --write")
-print("PASS: career catalogue matches the event, club, nation, commitment, media, lifestyle and squad fixtures")
+print("PASS: career catalogue matches the event, club, nation, commitment, media, lifestyle, squad and family fixtures")

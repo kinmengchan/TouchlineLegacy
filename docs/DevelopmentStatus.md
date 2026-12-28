@@ -1,3 +1,39 @@
+# Family evenings · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#family-evenings) · [Evening](captures/FamilyEvening.png) · [Sibling selection](captures/FamilyChoice.png)
+
+Friend, partner, marriage and child plans appear through the career phone. Friday is the default deadline. Invites can be declined freely. A missed promise reduces morale and personal trust or family bond and opens a repair conversation. The family can welcome a second child in a later year. Both paths share progression. Three evenings with the children open one optional first-season parent film session for the selected successor. Tuning is in data/familyLife.json. The other sibling stays in the retirement archive. Independent sibling careers, more than two children and older successor entry remain outstanding.
+
+Changed Assets/_Project/Core/Models/CityStories.cs, Simulation/Career/{AcademySeason,AcademyWeek,FamilyLife}.cs, Presentation/UI/{AcademyHub,CareerPhone,FamilyLifeScreen}.cs, new script metadata, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, Art/Resources/Glasswater/Career.json, data/familyLife.json, scripts/career_data.py, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and captures.
+
+Replay seed 872101, first Malaysia club, Monday evening, season four, married Mei. The first archive implementation counted an extra entry. Family memories now share the retirement record and the unchanged 100-generation regression passes. Unity 6000.7.1f1 compilation, 330 EditMode and 9 PlayMode tests passed with 5 explicit cases skipped by normal PlayMode. Python reference, specification and catalogue checks and .NET simulation sweeps passed. Shot results matched baseline. Unity validation and CaptureMenu passed. The first capture had missing letters across multiple menus. Repeating scripts/unity.sh Capture produced legible images without code changes. The intermittent Editor rendering issue remains unresolved. ARM64 development build passed, including SHA-256 and APK v2 signature verification. [Android 15 offline check](captures/FamilyAndroid.png) showed the correct age gate from Phone → People → Family with no filtered Unity or AndroidRuntime errors. Adult scenes were checked in Unity only. Physical devices, iOS and long-term balance remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/FamilyLifeRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/FamilyLife-$mode.log
+tail -1 Logs/FamilyLife-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/FamilyLife-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/FamilyLife-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/FamilyLifeHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/FamilyLifeHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/FamilyLifeHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FamilyLife-arm64.apk && cmp Touchline.apk Touchline-Legacy-FamilyLife-arm64.apk && shasum -a 256 Touchline-Legacy-FamilyLife-arm64.apk | tee Touchline-Legacy-FamilyLife-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FamilyLife-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Squad life · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#squad-life) · [Dressing room](captures/SquadLife.png)

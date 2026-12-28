@@ -37,7 +37,8 @@ namespace Touchline.Domain
     public sealed class CityStory
     {
         public string person;
-        public int teamBond;
+        public int teamBond,personalTrust;
+        internal CityStory Copy() => (CityStory)MemberwiseClone();
         public bool teamRival;
         public Connection[] decisions = Array.Empty<Connection>();
         // Extra chapters keep the initial friendship and legacy saves intact.
@@ -65,7 +66,7 @@ namespace Touchline.Domain
         int Count(Connection choice) => Array.FindAll(decisions,d => d == choice).Length;
         public int Bond(CityRules r) => Math.Clamp(r.startBond + r.bondStep *
             (teamBond + Stage - Count(Connection.Challenge) - Count(Connection.Part)),0,100);
-        public int Trust(CityRules r) => Math.Clamp(r.startTrust + r.trustStep *
+        public int Trust(CityRules r) => Math.Clamp(r.startTrust + personalTrust + r.trustStep *
             (Count(Connection.Cooperate) + Count(Connection.Resolve)),0,100);
         public int Chemistry(CityRules r) => Math.Clamp(r.startChemistry +
             (Stage > 0 && decisions[0] == Connection.Cooperate ? r.chemistryStep : 0),0,100);
@@ -97,6 +98,13 @@ namespace Touchline.Domain
         public int revision,previewDay,declinedNight,lastReunionNight;
         public string lastScene;
         public CityStory[] stories = Array.Empty<CityStory>();
+
+        public CitySession CopyContact(string person)
+        {
+            var copy=(CitySession)MemberwiseClone();
+            copy.stories=Array.ConvertAll(stories,s=>s.person==person ? s.Copy() : s);
+            return copy;
+        }
 
         public CityStory Find(string person) =>
             Array.Find(stories,s => s.person == person) ?? new CityStory { person = person };
