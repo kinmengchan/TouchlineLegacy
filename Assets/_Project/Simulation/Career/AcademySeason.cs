@@ -81,6 +81,8 @@ namespace Touchline.Domain
             next.continuity.leagues=continuity.leagues.ConvertAll(h=>h.Copy());
             next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);
+            next.homeLife.siblingYear=homeLife.otherYear;
+            next.homeLife.siblingAdopted=homeLife.otherAdopted;
             string familyRecord="";
             if(childYear>0)
             {

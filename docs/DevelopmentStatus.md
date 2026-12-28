@@ -1,3 +1,38 @@
+# Choosing a successor · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#family-evenings) · [Choose a child](captures/SuccessorChoice.png) · [Sibling after handover](captures/SiblingRecord.png)
+
+Choose either of the two children in Family, see both academy years and revise the choice before confirming retirement. After handover the other child remains visible as an ageing sibling without a control switch. Earlier completed handovers with only a text archive retain that history. No sibling career simulation was added.
+
+Changed Assets/_Project/Simulation/Career/{AcademySeason,FamilyLife}.cs, Presentation/UI/{AcademyHub,FamilyLifeScreen}.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Replay seed 872101, Malaysia first offer, 2029. The younger child enters in 2045. The older child enters in 2044 with a 15-year-old adopted sibling. Unity compilation and 333 EditMode tests passed, including both choices, save reloads and the handover lock. PlayMode passed 9 with 5 explicit skips. Python and .NET checks passed with unchanged shot results. CaptureMenu and validation passed. The Android ARM64 build passed SHA-256 and APK v2 signature checks. The handover was exercised in Unity, not on a device. iOS remains unverified.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/SiblingsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Siblings-$mode.log
+tail -1 Logs/Siblings-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Siblings-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Siblings-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/SiblingsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/SiblingsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/SiblingsHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Siblings-arm64.apk && cmp Touchline.apk Touchline-Legacy-Siblings-arm64.apk && shasum -a 256 Touchline-Legacy-Siblings-arm64.apk | tee Touchline-Legacy-Siblings-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Siblings-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Family evenings · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#family-evenings) · [Evening](captures/FamilyEvening.png) · [Sibling selection](captures/FamilyChoice.png)

@@ -575,7 +575,12 @@ namespace Touchline.Presentation
                     Detail("PASS THE SHIRT");
                     Text($"{w.Year} → {w.NextYear}    /    Age 16    /    Next academy intake","city-meta");
                     Text(w.childYear==0 ? "A family epilogue establishes your successor." : "Your child enters the academy.");
-                    if(w.homeLife.otherYear>0) Text($"Selected child born {w.childYear}. Sibling born {w.homeLife.otherYear} stays in the archive.","city-meta");
+                    int selectedYear=w.childYear;
+                    if(w.homeLife.otherYear>0)
+                    {
+                        Text($"You’ll play as the child born in {selectedYear}. Their sibling, born in {w.homeLife.otherYear}, stays non-playable.","city-meta");
+                        Option("ReviewSuccessor","Change successor",Family);
+                    }
                     if(w.homeLife.visits>=catalogue.familyLife.mentorVisits)
                         Text("Your successor can join you for one private film review in season one.","city-tag");
                     if(w.films.Exists(f=>f.generation==w.generation))
@@ -588,7 +593,7 @@ namespace Touchline.Presentation
                         save.Store(); StoryRoutes();
                     });
                     Option("Handover","Retire and begin generation "+(w.generation+1),()=>{
-                        if(save.week!=w || w.PassingShirt) return;
+                        if(save.week!=w || w.PassingShirt || selectedYear!=w.childYear) return;
                         string before=JsonUtility.ToJson(save);
                         if(!w.BeginHandover(slot)) return;
                         PlayerPrefs.SetString(AcademySave.Key+".beforeHandover",before);

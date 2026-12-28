@@ -92,8 +92,17 @@ public class CareerHonoursTests
         w.slot=5;
         Assert.False(w.WelcomeSibling(w.slot,w.lifeRevision,!adopt));
         w.seasonsDone++;
+        int start=w.NextYear;
         Assert.True(w.WelcomeSibling(w.slot,w.lifeRevision,!adopt));
-        Assert.True(w.SwapSuccessor(w.slot,w.lifeRevision));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(adopt,w.adopted);
+        Assert.AreEqual(w.Year-1,w.childYear);
+        Assert.AreEqual(start,w.NextYear);
+        Assert.AreEqual(!adopt,w.homeLife.otherAdopted);
+        int selectionRevision=w.lifeRevision;
+        Assert.True(w.SwapSuccessor(w.slot,selectionRevision));
+        Assert.False(w.SwapSuccessor(w.slot,selectionRevision));
         Assert.AreEqual(!adopt,w.adopted);
         Assert.AreEqual(w.Year,w.childYear);
         for(int i=1;i<=r.mentorVisits;i++)
@@ -108,6 +117,11 @@ public class CareerHonoursTests
         var next=w.Successor(w.slot,new int[24]);
         Assert.NotNull(next);
         Assert.True(next.homeLife.mentor);
+        Assert.AreEqual(w.homeLife.otherYear,next.homeLife.siblingYear);
+        Assert.AreEqual(adopt,next.homeLife.siblingAdopted);
+        Assert.Zero(next.childYear);
+        Assert.Zero(next.homeLife.otherYear);
+        Assert.AreEqual(17,next.Year-next.homeLife.siblingYear);
         Assert.AreEqual(w.childYear+16,next.startYear);
         Assert.True(next.archive.Exists(x=>x.Contains("Sibling born")));
         Assert.True(next.Shortlist(Array.Find(pack.nations,n=>n.code=="ENG")));
@@ -117,6 +131,53 @@ public class CareerHonoursTests
         Assert.AreEqual(2,next.slot);
         Assert.False(next.ParentSession(2,next.lifeRevision,true));
         Assert.AreEqual(r.familyGain,next.family);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void EitherChildCanBeChosenUntilRetirementIsConfirmed(bool younger)
+    {
+        var w=Sign(Pack());
+        w.seasonsDone=4; w.slot=18;
+        w.childYear=w.Year-2;
+        w.homeLife.otherYear=w.Year;
+        w.homeLife.otherAdopted=true;
+        if(younger) Assert.True(w.SwapSuccessor(w.slot,w.lifeRevision));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(younger,w.adopted);
+        Assert.True(w.BeginHandover(w.slot));
+        Assert.False(w.SwapSuccessor(w.slot,w.lifeRevision));
+        while(w.AdvanceHandover(w.continuity.checkpoint)) {}
+        var child=w.Successor(w.slot,new int[24]);
+        Assert.AreEqual(w.Year+(younger ? 16 : 14),child.startYear);
+        Assert.AreEqual(!younger,child.homeLife.siblingAdopted);
+        Assert.AreEqual(younger ? 18 : 14,child.Year-child.homeLife.siblingYear);
+        Assert.False(child.SwapSuccessor(child.slot,child.lifeRevision));
+    }
+
+    [Test]
+    public void ExistingYoungerSuccessorKeepsTheirPlaceAndSiblingDoesNotBecomeAnHeir()
+    {
+        var w=Sign(Pack());
+        w.seasonsDone=4;
+        w.slot=18;
+        w.childYear=w.Year;
+        w.adopted=true;
+        w.homeLife.otherYear=w.Year-2;
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        var next=w.Successor(w.slot,new int[24]);
+        Assert.AreEqual(w.childYear+16,next.startYear);
+        Assert.AreEqual(w.homeLife.otherYear,next.homeLife.siblingYear);
+        next=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(next));
+        Assert.True(next.Upgrade());
+        next.slot=2*14*21+18;
+        Assert.AreEqual(20,next.Year-next.homeLife.siblingYear);
+        Assert.Zero(next.childYear);
+        var third=next.Successor(next.slot,new int[24]);
+        Assert.AreEqual(next.Year+16,third.startYear);
+        Assert.Zero(third.homeLife.siblingYear);
     }
 
     [Test]

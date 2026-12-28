@@ -71,6 +71,8 @@ namespace Touchline.Presentation
         {
             var h=w.homeLife;
             int slot=w.slot,rev=w.lifeRevision;
+            if(h.siblingYear>0)
+                Text($"Your {(h.siblingAdopted ? "adopted sibling" : "sibling")}   /   Age {w.Year-h.siblingYear}","city-tag");
             foreach(var s in w.city.stories)
                 if(s.Together) Text($"{ContactName(s.person)}   /   {s.Relationship(cityPack.rules)}   ·   Trust {s.Trust(cityPack.rules)}","city-meta");
             if(!string.IsNullOrEmpty(h.report)) Text(h.report,"city-beat");
@@ -94,21 +96,32 @@ namespace Touchline.Presentation
         {
             var h=w.homeLife;
             int slot=w.slot,rev=w.lifeRevision;
-            Text($"Successor   /   {(w.adopted ? "Adopted child" : "Child")}   ·   Age {w.Year-w.childYear}","city-name");
             Text($"Evenings together   {h.visits} / {catalogue.familyLife.mentorVisits} for a parent film review","city-meta");
             if(h.otherYear>0)
             {
-                Text($"{(h.otherAdopted ? "Adopted sibling" : "Sibling")}   ·   Age {w.Year-h.otherYear}");
-                Option("ChooseSibling",$"Choose sibling   /   Start in {Math.Max(w.Year+1,h.otherYear+16)}",()=>{
-                    if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.SwapSuccessor(slot,rev)) return;
-                    save.Store(); Family();
-                }).SetEnabled(w.CanManageLife);
+                Text("WHO TAKES THE SHIRT?","city-name");
+                Text("Choose one child to play. You can change your pick until you confirm retirement. The other stays in the family.");
+                foreach(bool older in new[]{true,false})
+                {
+                    bool selected=older==(w.childYear<h.otherYear);
+                    int year=selected ? w.childYear : h.otherYear;
+                    bool adopted=selected ? w.adopted : h.otherAdopted;
+                    string label=(older ? "Older child" : "Younger child")+"   /   Age "+(w.Year-year)+(adopted ? "   ·   Adopted" : "");
+                    Text(label,"city-meta");
+                    int start=Math.Max(w.Year+1,year+16);
+                    if(selected) Text($"Selected   /   Academy intake {start}","city-tag");
+                    else Option("ChooseSibling",$"Choose this child   /   Start in {start}",()=>{
+                        if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.SwapSuccessor(slot,rev)) return;
+                        save.Store(); Family();
+                    }).SetEnabled(w.CanManageLife);
+                }
             }
-            else if(w.Year>w.childYear && w.CanManageLife)
+            else Text($"Successor   /   {(w.adopted ? "Adopted child" : "Child")}   ·   Age {w.Year-w.childYear}","city-name");
+            if(h.otherYear==0 && w.Year>w.childYear && w.CanManageLife)
             {
                 Option("SecondChild","Explore welcoming another child",()=>{
                     Detail("GROW YOUR FAMILY");
-                    Text("Use this evening to welcome a second child. You can choose either successor before retirement. Both paths have the same academy opportunities.");
+                    Text("Welcome a second child this evening. You can choose either child before retirement. The other stays in the family as a non-playable sibling.");
                     void Welcome(bool adoption)
                     {
                         if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.WelcomeSibling(slot,rev,adoption)) return;

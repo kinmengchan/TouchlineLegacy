@@ -15,11 +15,14 @@ namespace Touchline.Domain
     {
         public int version,week,due,visits,otherYear;
         public bool otherAdopted,mentor,used;
+        // A relative of the current player, separate from their own children.
+        public int siblingYear;
+        public bool siblingAdopted;
         public string person,conflict,report;
         public PersonalBeat beat;
         public FamilyRules terms;
         public bool Pending => beat!=PersonalBeat.None;
-        public bool Valid => version==1 && week>=0 && visits>=0 && otherYear>=0 &&
+        public bool Valid => version==1 && week>=0 && visits>=0 && otherYear>=0 && siblingYear>=0 &&
             (!Pending || beat>=PersonalBeat.Friend && beat<=PersonalBeat.Repair &&
                 !string.IsNullOrEmpty(person) && due>=0 && terms.mentorVisits>0);
     }

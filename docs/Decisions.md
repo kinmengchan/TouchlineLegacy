@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## One playable child per generation
+
+Either child may be chosen, regardless of age order or adoption. The Family screen previews the intake year for each. A saved selection can change until retirement confirmation. Handover remembers the other child as the new player’s sibling by year and adoption status, separate from the new player’s children. That sibling ages with the calendar and cannot take over play. Pre-existing designations remain valid. Earlier completed handovers without structured sibling data keep their original archive.
+
 ## Family evenings and siblings
 
 Use a deterministic weekly invitation among existing friends, committed partners and children. Romance and marriage stay on the existing adult After Hours route. Agreeing reserves a promise and does not spend the evening. Attending uses a free evening. A calendar advance across Friday's deadline applies one consequence and prioritises reconciliation the following week. Deep-copy the affected contact before applying trust changes so simulation previews cannot write to live relationship data.
