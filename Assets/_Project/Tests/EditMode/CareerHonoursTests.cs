@@ -131,7 +131,9 @@ public class CareerHonoursTests
         w.slot=w.homeLife.due;
         Assert.AreEqual(trust-rules.trustLoss,w.Preview(0).city.Find(who).Trust(people.rules));
         Assert.AreEqual(trust,w.city.Find(who).Trust(people.rules));
+        Assert.True(string.IsNullOrEmpty(w.crises.home));
         Assert.True(w.FastForward(w.slot));
+        Assert.AreEqual(who,w.crises.home);
         Assert.AreEqual(trust-rules.trustLoss,w.city.Find(who).Trust(people.rules));
         Assert.AreEqual(46,w.room.morale);
         w.slot=23;
@@ -284,6 +286,7 @@ public class CareerHonoursTests
         Assert.False(w.room.trained);
         RoomMatch(w);
         Assert.AreEqual(47,w.room.morale);
+        StringAssert.Contains("No. 9",w.crises.room);
         Assert.Zero(w.SquadBond(9));
         w.slot=41;
         Assert.True(w.Book(w.slot,0));
@@ -408,6 +411,7 @@ public class CareerHonoursTests
         Assert.AreEqual(Math.Min(renewal.room,renewal.bonus+rules.renewalPremium),w.Choices()[0].bonus);
         Assert.True(w.AcceptDeal(w.Season,renew ? 0 : 1));
         Assert.AreEqual(renew ? 1 : -2,w.SupporterMemory(club));
+        Assert.AreEqual(!renew,w.crises.transfer==club);
         if(renew) Assert.AreEqual(oldTrust+rules.keptTrust,w.trust);
         else StringAssert.Contains("said you’d stay",w.saga.news);
         Assert.False(w.AcceptDeal(w.Season,0));
@@ -1449,6 +1453,67 @@ public class CareerHonoursTests
         Assert.False(w.HasPledge);
         for(int i=0;i<6 && w.Offer(pool)==null;i++) Finish(w,0,1);
         Assert.AreEqual(deliver ? "scout" : "rescue",w.Offer(pool).id);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void PressCrisisBranchesOnlyAfterSummerAndCannotRepeat(bool keep)
+    {
+        var pack=Pack();
+        Assert.AreEqual(36,pack.Moments.Length);
+        var w=Sign(pack);
+        w.crises=default;
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(1,w.crises.version);
+        w.reducedSetbacks=true;
+        RoomMatch(w);
+        Assert.True(w.Interview(w.slot,PressAnswer.Score,pack.media));
+        RoomMatch(w);
+        Assert.AreEqual("arc.press",w.Offer(pack.Moments).id);
+        Assert.True(w.Decide(pack.Moments,w.slot,"arc.press",1));
+        RoomMatch(w,keep ? 7 : 0);
+        if(!keep) RoomMatch(w);
+        Assert.AreEqual(keep,w.LatestChapter.kept);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        int games=w.SeasonGames;
+        while(w.played<games)
+        {
+            Assert.Null(w.Offer(pack.careerArcs));
+            w.energy=100; w.fatigue=0;
+            RoomMatch(w,4,true);
+        }
+        string ending=keep ? "arc.press.kept" : "arc.press.missed";
+        Assert.AreEqual(ending,w.Offer(pack.Moments).id);
+        StringAssert.Contains(w.LatestChapter.choice,w.MomentContext(ending));
+        Assert.True(w.Decide(pack.Moments,w.slot,ending,0));
+        RoomMatch(w,8);
+        if(w.HasPledge) RoomMatch(w);
+        Assert.AreEqual(ending,w.LatestChapter.id);
+        w.seasonsDone++;
+        w.nextOffer=0;
+        Assert.Null(w.Offer(pack.careerArcs));
+        w.crises.version=2;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void ComebackAwaitsActualReturnAndOnlyCountsAfternoonRecovery()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.slot=w.returnSlot=1;
+        Assert.True(w.Preview(1).managedReturn);
+        Assert.True(string.IsNullOrEmpty(w.crises.comeback));
+        Assert.True(w.Book(1,1));
+        Assert.Null(w.Offer(pack.careerArcs));
+        RoomMatch(w);
+        Assert.True(w.Decide(pack.careerArcs,w.slot,"arc.return",0));
+        Assert.True(w.Book(w.slot,1));
+        Assert.Zero(w.progress);
+        w.slot=19;
+        Assert.True(w.Book(w.slot,1));
+        Assert.AreEqual(1,w.progress);
     }
 
     [Test]

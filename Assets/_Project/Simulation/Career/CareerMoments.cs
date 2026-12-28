@@ -15,14 +15,15 @@ namespace Touchline.Domain
     public sealed class Commitment
     {
         public string choice,stat,kept,missed;
-        public bool settleShirt;
+        public bool settleShirt,reconcile;
+        public int pressRepair,morale;
         public int target,cost,trust,chemistry,attention,credits,family,renewal,scout;
         public string Unit => target==1 ? Singular : stat=="passes" ? "completed passes" : Singular+"s";
         string Singular => stat switch {
             "passes"=>"completed pass", "goals"=>"goal", "wins"=>"win",
             "points"=>"league point", "tackles"=>"tackle", "film"=>"film review",
             "finishing"=>"finishing session", "crossing"=>"partner crossing session",
-            "recovery"=>"active recovery session", "dinner"=>"family dinner",
+            "walk"=>"afternoon active recovery session", "recovery"=>"active recovery session", "dinner"=>"family dinner",
             _=>throw new InvalidOperationException("Unknown career objective "+stat)
         };
         public string Reward
@@ -33,6 +34,9 @@ namespace Touchline.Domain
                 void Add(int amount,string name) { if(amount>0) parts.Add("+"+amount+" "+name); }
                 Add(trust,"trust"); Add(chemistry,"chemistry"); Add(attention,"attention");
                 Add(credits,"credits"); Add(family,"family bond"); Add(renewal,"weekly renewal bonus");
+                if(reconcile) parts.Add("Make peace with former supporters");
+                if(pressRepair>0) parts.Add($"Recover up to {pressRepair} lost media reputation");
+                if(morale>0) parts.Add($"Squad morale +{morale} (max 100)");
                 if(settleShirt) parts.Add("End the shirt contest with Malik");
                 if(scout>0) parts.Add("Scout recommendation for the next transfer window");
                 return string.Join("   ·   ",parts);
@@ -48,8 +52,53 @@ namespace Touchline.Domain
         public bool kept;
     }
 
+    // Value type so a calendar preview can cross a deadline without creating a real event.
+    [Serializable]
+    public struct CareerCrises
+    {
+        public int version;
+        public string transfer,room,press,home,comeback;
+    }
+
     public sealed partial class AcademyWeek
     {
+        public CareerCrises crises=new() {version=1};
+
+        public static bool IsArc(string id) => id!=null && id.StartsWith("arc.",StringComparison.Ordinal);
+        public static string ArcStart(string id)
+        {
+            int separator=id.IndexOf('.',4);
+            return separator<0 ? id : id.Substring(0,separator);
+        }
+
+        bool ArcReady(string id)
+        {
+            if(chapters==null || chapters.Exists(ch=>ch.id==id)) return false;
+            string start=ArcStart(id);
+            if(start!=id)
+            {
+                var first=chapters.Find(ch=>ch.id==start);
+                return first!=null && Season>first.season && id==start+(first.kept ? ".kept" : ".missed");
+            }
+            return id switch {
+                "arc.transfer"=>!string.IsNullOrEmpty(crises.transfer),
+                "arc.room"=>!string.IsNullOrEmpty(crises.room),
+                "arc.press"=>!string.IsNullOrEmpty(crises.press),
+                "arc.home"=>!string.IsNullOrEmpty(crises.home),
+                "arc.return"=>!managedReturn && !string.IsNullOrEmpty(crises.comeback),
+                _=>false
+            };
+        }
+
+        string ArcContext(string id)
+        {
+            string start=ArcStart(id);
+            var previous=chapters.Find(ch=>ch.id==start);
+            if(previous==null) return "";
+            string club=start=="arc.transfer" ? crises.transfer : previous.club;
+            return $"Season {previous.season}   /   {club}   ·   {previous.choice}";
+        }
+
         const int DeadlineGames=2, ScorelessRun=3;
         public List<CareerChapter> chapters=new();
         // Snapshot the terms so a catalogue update cannot move an accepted goalpost.
@@ -70,6 +119,12 @@ namespace Touchline.Domain
             Array.IndexOf(city.Find("malik").decisions,Connection.Resolve)<0;
 
         public string MomentContext(string id) => id switch {
+            "arc.transfer"=>"Former club   /   "+crises.transfer,
+            "arc.room"=>crises.room,
+            "arc.press"=>crises.press,
+            "arc.home"=>"A missed evening at home",
+            "arc.return"=>"First appearance back   /   "+crises.comeback,
+            _ when IsArc(id)=>ArcContext(id),
             "oldbadge"=>(Away ? "Away at " : "Home against ")+formerClub,
             "newboss"=>"Preferred drill   /   "+Sessions[CoachDrill(Team(0),Year)].name,
             "fracture"=>"Broken promise   /   "+BrokenPromise?.title,
@@ -80,6 +135,7 @@ namespace Touchline.Domain
 
         bool Trigger(string id)
         {
+            if(IsArc(id)) return ArcReady(id);
             int rank=Array.IndexOf(Standings(),0);
             var recent=LatestChapter;
             bool follow=recent!=null && recent.season==Season && recent.id!="rescue" && recent.id!="scout";
@@ -149,6 +205,7 @@ namespace Touchline.Domain
         {
             if(!HasPledge) return;
             string session=id switch { 1=>"recovery",2=>"finishing",3=>"crossing",11=>"film",12=>"dinner",_=>"" };
+            if(pledge.stat=="walk" && Period==1 && id==1) session="walk";
             if(pledge.stat==session) progress=Math.Min(pledge.target,progress+1);
         }
 
@@ -174,6 +231,11 @@ namespace Touchline.Domain
                     truceSeason=Season;
                 }
                 if(pledgeId=="allies") city.TeamConnection("malik",false);
+                if(pledge.reconcile && !string.IsNullOrEmpty(crises.transfer) && SupporterMemory(crises.transfer)==-2)
+                    continuity.Remember(TerraceKey(crises.transfer),-1);
+                if(pledge.pressRepair>0 && media.reputation<0)
+                    media.reputation=Math.Min(0,media.reputation+pledge.pressRepair);
+                room.morale=Clamp(room.morale+pledge.morale);
                 trust+=pledge.trust; chemistry+=pledge.chemistry; attention+=pledge.attention;
                 family+=pledge.family;
                 if(pledge.credits>0) PostCredits(pledge.credits,pledgeTitle);

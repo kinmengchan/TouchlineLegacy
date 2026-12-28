@@ -8,8 +8,12 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
+        static District StoryVenue(string start) => start switch {
+            "arc.home"=>District.Home, "arc.press" or "arc.transfer"=>District.Stadium, _=>District.Ground
+        };
+
         // Use the schedule's enabled routes so the two views share eligibility and confirmations.
-        void DrawToday(VisualElement root,GlasswaterGuide guide)
+        void DrawToday(VisualElement root,GlasswaterGuide guide,CareerMoment moment)
         {
             var w=Week;
             int slot=w.slot;
@@ -46,6 +50,11 @@ namespace Touchline.Presentation
                         "You promised an evening together. Make it tonight?","Review plans");
                 Offer("MediaRequest",District.Stadium,"Still in your kit","The cameras are waiting. What will you say about the match?","Meet the press");
                 if(w.ReturnDue) Session(1,"The physio needs to clear you before full training.");
+                if(moment!=null && AcademyWeek.IsArc(moment.id))
+                {
+                    var venue=StoryVenue(AcademyWeek.ArcStart(moment.id));
+                    Offer("TurningPoint",venue,moment.title,moment.why,"Read the story");
+                }
                 Offer("IntakeTrial",District.Ground,w.intakeRound==0 ? "Earn your place" : "Another shot",
                     "Show the coaches how you receive, move and recover.","Review trial");
                 if(w.RivalLive) Offer("TodayBid",District.Market,"A call from your agent",BidDeadline(w),"Compare offers");

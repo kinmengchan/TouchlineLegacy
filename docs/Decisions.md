@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career stories across seasons
+
+Store the first qualifying incident of each kind in CareerCrises v1, a value type so calendar previews cannot commit events. Old saves begin empty and new incidents populate the history. A successor starts a fresh set. Keep the original 21 turning points intact. Merge the separate careerArcs catalogue into the same offer pool for live play. Apply existing priority, seeded ties, deferral, availability, cooldown and two-league-game rules.
+
+The journal is the source of truth for the next chapter. A later season can offer one finale determined by the opening result. New promises snapshot their terms. Making peace changes the original club’s broken-word reaction only if it is still present. A correction repairs negative media reputation up to neutral. Afternoon recovery excludes routine morning sessions. None of these activities changes medical eligibility or replaces the separate family reconciliation conversation.
+
 ## Career correspondence
 
 Use the first resolved conversation with Owen, Adi and Malik and the first kept or repaired personal evening as four independent story origins. Keep the original sender and club even when the player moves. A letter uses the existing city callback interval. A return needs both the interval and a season change since the reply. Replies cost no calendar time. The activity ending goes through the existing booking rules. A note closes the thread without rewards. Rivalry is attached to Malik, independent of the current squad shirt.

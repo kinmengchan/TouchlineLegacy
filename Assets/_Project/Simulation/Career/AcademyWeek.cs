@@ -72,6 +72,8 @@ namespace Touchline.Domain
             callbacks??=new System.Collections.Generic.List<StoryCallback>();
             talks??=new System.Collections.Generic.List<TeamTalk>();
             if(!UpgradeLetters()) return false;
+            if(crises.version==0) crises=new CareerCrises {version=1};
+            if(crises.version!=1) return false;
             if(continuity==null || continuity.version==0) continuity=new SeasonContinuity();
             if(continuity.version!=1 || continuity.leagues==null || continuity.digest==null ||
                 continuity.formerPartners==null || continuity.timing==null ||
@@ -140,7 +142,11 @@ namespace Touchline.Domain
             if(id==12) family+=3;
             if(id==3 || id==13) chemistry+=2;
             bool clearance=ReturnDue;
-            if(clearance) { returnSlot=0; managedReturn=true; }
+            if(clearance)
+            {
+                returnSlot=0; managedReturn=true;
+                if(Signed && string.IsNullOrEmpty(crises.comeback)) crises.comeback=Team(0);
+            }
             if(id==1 || Resting && id==0) recovered=true;
             if(a.skill>=0 && ratings[a.skill]<99)
             {

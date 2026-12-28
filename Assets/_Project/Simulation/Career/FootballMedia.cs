@@ -90,6 +90,7 @@ namespace Touchline.Domain
                 report.change=next-reputation;
                 report.outcome=(kept ? "Promise kept" : "Promise missed")+"   /   "+
                     (goal ? achieved+(achieved==1 ? " goal" : " goals") : $"{achieved} passes, target {target}");
+                if(!kept && string.IsNullOrEmpty(w.crises.press)) w.crises.press=report.score+"   /   "+report.outcome;
                 reputation=next;
                 promise=PressAnswer.Pending;
             }

@@ -63,6 +63,7 @@ public class WorldFootballTests
             passes>=rules.passTarget ? rules.passReward : -rules.passPenalty;
         Assert.AreEqual(expected,w.media.reputation);
         Assert.AreEqual(expected,w.media.Latest.change);
+        Assert.AreEqual(expected<0,!string.IsNullOrEmpty(w.crises.press));
         int baseRep=(w.played-w.unusedGames)*2+w.wins+w.goals*3+w.trust;
         Assert.AreEqual(Math.Clamp(baseRep+expected,0,100),w.Reputation);
         Assert.AreEqual((w.Overall*70+w.Reputation*30+50)/100,w.Selection);

@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "lifeEvents", "media", "lifestyle", "squadLife", "familyLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -61,10 +61,22 @@ for nation in catalogue["nations"]:
     sizes = nation["sizes"]
     if len(sizes) != len(nation["leagues"]) or any(type(n) is not int or not 8 <= n <= 30 for n in sizes):
         raise SystemExit(f"Invalid division sizes for {nation['code']}")
-moments = catalogue["turningPoints"]
+arcs = catalogue["careerArcs"]
+expected = {f"arc.{topic}{suffix}" for topic in ("transfer", "room", "press", "home", "return")
+            for suffix in ("", ".kept", ".missed")}
+if {event["id"] for event in arcs} != expected:
+    raise SystemExit("Each crisis needs an opening and both later-season outcomes")
+for event in arcs:
+    for route in event["routes"]:
+        for key in ("pressRepair", "morale"):
+            if key in route and not positive(route, key):
+                raise SystemExit(f"Invalid {key} in {event['id']}")
+        if "reconcile" in route and (route["reconcile"] is not True or not event["id"].startswith("arc.transfer.")):
+            raise SystemExit("Supporter reconciliation belongs to a transfer finale")
+moments = catalogue["turningPoints"] + arcs
 if not moments or len({event["id"] for event in moments}) != len(moments):
     raise SystemExit("Missing or duplicate career event")
-objectives = {"passes", "goals", "wins", "points", "tackles", "film", "finishing", "crossing", "recovery", "dinner"}
+objectives = {"passes", "goals", "wins", "points", "tackles", "film", "finishing", "crossing", "recovery", "walk", "dinner"}
 for event in moments:
     if len(event["routes"]) != 2 or not all(event[key] for key in ("story", "title", "why")):
         raise SystemExit(f"Incomplete event {event['id']}")

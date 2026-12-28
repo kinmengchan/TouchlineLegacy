@@ -83,6 +83,7 @@ namespace Touchline.Domain
             string home=Team(0);
             bool promised=saga.loyal && saga.season==(saga.midseason ? season-1 : season);
             bool leaving=kind!=0 && !deal.loan;
+            if(promised && leaving && string.IsNullOrEmpty(crises.transfer)) crises.transfer=home;
             if(promised && !deal.loan)
             {
                 int change=leaving ? -saga.terms.brokenTrust : saga.terms.keptTrust;

@@ -726,13 +726,17 @@ namespace Touchline.Presentation
         {
             var w=Week;
             int slot=w.slot;
-            Detail("TURNING POINT");
-            Banner(offer.title.ToUpperInvariant(),$"S{w.Season:00}    /    {w.Team(0)}");
+            bool arc=AcademyWeek.IsArc(offer.id);
+            string start=arc ? AcademyWeek.ArcStart(offer.id) : "";
+            Detail(!arc ? "TURNING POINT" : start==offer.id ? "CAREER STORY    /    1 OF 2" : "CAREER STORY    /    2 OF 2");
+            District? venue=arc ? StoryVenue(start) : null;
+            Banner(offer.title.ToUpperInvariant(),$"S{w.Season:00}    /    {w.Team(0)}",venue);
             Text(offer.why,"city-tag");
-            string context=w.MomentContext(offer.id);
+            string context=offer.id=="arc.home" ? ContactName(w.crises.home)+"   /   Missed evening" : w.MomentContext(offer.id);
             if(context.Length>0) Text(context,"city-meta");
             Text(offer.story,"city-beat");
-            Text("Across the next two league games. International duty does not count. Missing your target costs 1 trust.");
+            if(arc && start==offer.id) Text("Next season remembers your result.","city-tag");
+            Text("Two league games. Missing the target costs 1 trust and "+AcademyWeek.BrokenWord+" morale.");
             for(int i=0;i<offer.routes.Length;i++)
             {
                 int choice=i;
@@ -740,12 +744,12 @@ namespace Touchline.Presentation
                 Text($"{route.target} {route.Unit}"+(route.cost>0 ? $"   ·   {route.cost} credits upfront" : ""),"city-meta");
                 Text(route.Reward,"city-tag");
                 Option("Pledge"+i,route.choice,()=>{
-                    if(Week!=w || !w.Decide(catalogue.turningPoints,slot,offer.id,choice)) return;
+                    if(Week!=w || !w.Decide(catalogue.Moments,slot,offer.id,choice)) return;
                     save.Store(); Draw();
                 },i==0).SetEnabled(w.credits>=route.cost);
             }
             Option("DeclinePledge","Pass for now   ·   No penalty",()=>{
-                if(Week!=w || !w.Decide(catalogue.turningPoints,slot,offer.id,-1)) return;
+                if(Week!=w || !w.Decide(catalogue.Moments,slot,offer.id,-1)) return;
                 save.Store(); Draw();
             });
         }
@@ -1141,8 +1145,8 @@ namespace Touchline.Presentation
             if(lastChapter!=null && !w.HasPledge && (lastChapter.season==w.Season && lastChapter.round==w.Round ||
                 lastChapter.season+1==w.Season && w.Round==0))
                 Text(lastChapter.outcome,"city-beat");
-            var moment=w.Offer(catalogue.turningPoints);
-            if(moment!=null && w.Period!=2)
+            var moment=w.Offer(catalogue.Moments);
+            if(moment!=null && (w.Period!=2 || AcademyWeek.IsArc(moment.id)))
                 Option("TurningPoint","TURNING POINT    /    "+moment.title+"   ›",()=>TurningPoint(moment)).AddToClassList("turning-point");
             if(w.Round==0 && w.honours!=null && w.honours.Count>0)
             {
@@ -1220,7 +1224,7 @@ namespace Touchline.Presentation
                     $"{n.country}   /   Selection {w.Selection}   ·   Target {n.Cutoff}","city-tag");
                 if(n.verdict.Length>0 && !n.selected) Text(n.verdict);
             }
-            if(today!=null) DrawToday(today,guide);
+            if(today!=null) DrawToday(today,guide,moment);
         }
 
         void NextFixture(AcademyWeek w)

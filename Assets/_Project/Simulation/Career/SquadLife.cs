@@ -102,6 +102,7 @@ namespace Touchline.Domain
             }
             else
             {
+                if(string.IsNullOrEmpty(crises.room)) crises.room=Team(0)+"   /   "+who+(shared ? " waited at training" : " won the challenge");
                 BreakWord();
                 continuity.Remember(bond,Clamp(continuity.Recall(bond)-r.bondLoss));
                 room.report=shared ? who+" waited for you at training." : $"{game.completed} of {r.passTarget} passes. {who} won the challenge.";

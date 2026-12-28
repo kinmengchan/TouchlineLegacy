@@ -533,6 +533,27 @@ public class SceneFlowTests
             letterSave=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual(108,letterSave.week.slot);
             Assert.True(letterSave.week.letters.Single().Finished);
+            var crisis=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(household));
+            crisis.crises.home="mei";
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(crisis)+"}");
+            Submit("Academy");
+            Assert.AreEqual("The empty chair",CardTitle());
+            Submit("TodayOpen");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/EmptyChair.png",pixels.EncodeToPNG());
+            Submit("Pledge0"); Submit("ExitAcademy");
+            Assert.AreEqual("arc.home",JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.pledgeId);
+            crisis.chapters.Add(new CareerChapter {id="arc.home",season=crisis.Season,kept=false,
+                choice="Keep a dinner free",club=crisis.Team(0),title="The empty chair"});
+            crisis.seasonsDone++;
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(crisis)+"}");
+            Submit("Academy"); Submit("TurningPoint");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/SecondPlace.png",pixels.EncodeToPNG());
+            Submit("DeclinePledge"); Submit("ExitAcademy");
+            Assert.False(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.HasPledge);
             household.childYear=household.Year-1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(household)+"}");
             Submit("Academy"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneFamily");

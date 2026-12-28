@@ -1,3 +1,61 @@
+# Career stories across seasons · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#career-stories) · [The empty chair](captures/EmptyChair.png) · [A second place setting](captures/SecondPlace.png)
+
+Five incident-driven arcs, each with an opening and two alternative later-season chapters. One arc per incident type per player. The journal remembers the decision and outcome. The separate careerArcs pool joins the 21 original turning points at runtime. Assumptions include no retroactive incidents on old saves, existing offer cooldowns, and no change to medical restrictions, the family apology or international eligibility.
+
+Changed data/careerArcs.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,CareerMoments,FamilyLife,FootballMedia,SquadLife,TransferSaga}.cs, Assets/_Project/Presentation/UI/{AcademyHub,CareerToday}.cs, Assets/_Project/Tests/{EditMode/CareerHonoursTests,EditMode/WorldFootballTests,PlayMode/SceneFlowTests}.cs, tests/Headless/MomentSweep.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the two captures above.
+
+Reference, specification, catalogue, headless regressions, compilation, validation, 339 EditMode and nine standard PlayMode tests passed. Five explicit captures excluded from standard PlayMode. Capture ran separately and both new portraits were inspected. Seed 872101. The England sweep checks 36 turning points, both routes and success or failure for 144 outcomes. Controlled press tests complete a league season and check the exclusive later branches. The UI case uses Malaysia, first offer, a missed evening with Mei in season four and a staged season-five chapter. These fixtures do not measure natural story frequency.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/CareerArcsRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/CareerArcs-$mode.log
+tail -1 Logs/CareerArcs-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/CareerArcs-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/CareerArcs-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/CareerArcsHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/CareerArcsHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/CareerArcsHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-CareerArcs-arm64.apk && cmp Touchline.apk Touchline-Legacy-CareerArcs-arm64.apk && shasum -a 256 Touchline-Legacy-CareerArcs-arm64.apk | tee Touchline-Legacy-CareerArcs-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-CareerArcs-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+Android ARM64 APK passed SHA-256 and v2 signature checks. Offline Medium_Phone_API_35 emulator at 1080×2400. Fresh Malaysia signing, opening the original debut story, accepting Feed the forwards and seeing 0/6 completed passes with two league games left passed. No Unity or AndroidRuntime errors in the filtered log. New multi-season branches on Android, physical devices and iOS remain unverified.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/CareerArcs-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-CareerArcs-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 10
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 770 1930 770 390 900; sleep 2'
+device shell input swipe 475 1515 475 1515 350
+sleep 1.5
+device shell 'input swipe 510 1350 510 1350 350; sleep 1.5; input swipe 770 1930 770 390 900; sleep 2'
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Career letters · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#career-letters) · [Mei’s letter](captures/HomeLetter.png) · [Later season](captures/HomeReturn.png)

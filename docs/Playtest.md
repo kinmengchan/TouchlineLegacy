@@ -1,5 +1,19 @@
 # Touchline Legacy · Glasswater preview
 
+## Career stories
+
+After one of these incidents, look for **Read the story** in Today or **Turning point** in the full schedule. Other events, a live commitment or the end of a season can delay it. Passing is free. Accept a route and meet the target by the second league appearance. Bench fixtures and international duty do not count. A miss costs one trust and four squad morale before other match effects. Open the story journal to review the choice and outcome.
+
+| Story | Trigger | Later season |
+|---|---|---|
+| The torn banner | Promise to stay and then register permanently elsewhere | Repair relations with your former supporters through a youth project |
+| A divided bench | Miss a squad training pact or lose a dressing-room challenge | Welcome a youngster or deal with a leaked chat |
+| The cut interview | Fail to deliver a public promise in the next appearance | Return to the microphone or seek a correction |
+| The empty chair | Let a promised evening expire | Protect a family occasion or make time after another disappointment |
+| Thirty minutes | Complete the return session and play again | Guide a young winger or finish the recovery diary |
+
+Each story occurs once per player. Its later chapter depends on the result and can wait beyond the next season. Afternoon recovery targets require Active recovery in the afternoon. The family promise still needs its own apology. [The empty chair](captures/EmptyChair.png) · [A second place setting](captures/SecondPlace.png).
+
 ## Career letters
 
 Answer a first-season dressing-room conversation and play the next league fixture to settle the promise. Spend an evening with a personal contact to start a separate story. After 14 calendar days look in **Phone → Messages** or the Today schedule. Pick a free reply. Revisit sent replies in the story journal.

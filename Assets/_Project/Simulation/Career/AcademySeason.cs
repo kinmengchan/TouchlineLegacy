@@ -16,7 +16,19 @@ namespace Touchline.Domain
         public Story[] events;
         public Club[] clubs;
         public Nation[] nations;
-        public CareerMoment[] turningPoints;
+        public CareerMoment[] turningPoints,careerArcs;
+        [NonSerialized] CareerMoment[] combined;
+        public CareerMoment[] Moments
+        {
+            get
+            {
+                if(careerArcs==null || careerArcs.Length==0) return turningPoints;
+                if(combined!=null) return combined;
+                var pool=new List<CareerMoment>(turningPoints);
+                pool.AddRange(careerArcs);
+                return combined=pool.ToArray();
+            }
+        }
         public LifeEvent[] lifeEvents;
         public MediaRules media;
         public LifestyleRules lifestyle;

@@ -10,7 +10,7 @@ static class MomentSweep
     public static void Run()
     {
         var countries=Load<Nation>("nations");
-        var pool=Load<CareerMoment>("turningPoints");
+        var pool=Load<CareerMoment>("turningPoints").Concat(Load<CareerMoment>("careerArcs")).ToArray();
         int cases=0;
         foreach(var item in pool)
         for(int index=0;index<2;index++)
@@ -20,6 +20,16 @@ static class MomentSweep
             w.Shortlist(countries.Single(n=>n.code=="ENG"));
             if(!w.Sign(countries,"ENG",w.offers[0])) throw new InvalidOperationException();
             w.played=8;
+            if(AcademyWeek.IsArc(item.id))
+            {
+                w.crises=new CareerCrises {version=1,transfer="Departed",room="No. 9",press="Missed",home="mei",comeback="Return"};
+                string start=AcademyWeek.ArcStart(item.id);
+                if(item.id!=start)
+                {
+                    w.seasonsDone=1;
+                    w.chapters.Add(new CareerChapter {season=1,id=start,kept=item.id.EndsWith(".kept")});
+                }
+            }
             switch(item.id)
             {
                 case "oldbadge": w.formerClub=w.Team(w.Opponent); break;
@@ -52,9 +62,11 @@ static class MomentSweep
             {
                 if(!ok) throw new InvalidOperationException($"{item.id} / {index} / {success} at slot {w.slot}");
             }
+            if(route.reconcile) w.continuity.Remember("supporters/"+w.national.country+"/Departed",-2);
+            if(route.pressRepair>0) { w.media.limit=6; w.media.reputation=-1; }
             Check(w.Decide(new[]{item},w.slot,item.id,index));
             Check(w.credits==150-route.cost);
-            int skill=route.stat switch { "finishing"=>2,"crossing"=>3,"film"=>11,"recovery"=>1,"dinner"=>12,_=>-1 };
+            int skill=route.stat switch { "finishing"=>2,"crossing"=>3,"film"=>11,"recovery" or "walk"=>1,"dinner"=>12,_=>-1 };
             for(int fixture=0;fixture<2 && w.HasPledge;fixture++)
             {
                 while(!w.Matchday)
@@ -73,6 +85,10 @@ static class MomentSweep
             Check(!w.HasPledge && w.LatestChapter.id==item.id && w.LatestChapter.kept==success);
             Check(w.trust==(success ? route.trust : -1));
             Check(w.LatestChapter.outcome.Contains(success ? route.kept : route.missed));
+            if(route.reconcile) Check(w.SupporterMemory("Departed")== (success ? -1 : -2));
+            if(route.pressRepair>0) Check(w.media.reputation==(success ? 0 : -1));
+            if(route.morale>0) Check(w.room.morale==AcademyWeek.NeutralMood+
+                (success ? route.morale+AcademyWeek.WinMood : -AcademyWeek.BrokenWord));
             cases++;
         }
         Console.WriteLine($"PASS: {pool.Length} turning points, {cases} controlled outcomes");

@@ -1,0 +1,419 @@
+[
+  {
+    "id": "arc.transfer",
+    "title": "The torn banner",
+    "why": "You left after promising to stay.",
+    "story": "A photo from your old ground shows your banner cut in two. A supporter asks to meet. Your new captain wants you on the training pitch instead.",
+    "priority": 10,
+    "routes": [
+      {
+        "choice": "Meet the supporters after film review",
+        "stat": "film",
+        "target": 1,
+        "kept": "The fan takes both halves of the banner home.",
+        "missed": "The chairs outside the screening room stay empty.",
+        "cost": 0,
+        "trust": 2
+      },
+      {
+        "choice": "Let the new partnership speak",
+        "stat": "passes",
+        "target": 7,
+        "kept": "The captain gives you the seat beside him.",
+        "missed": "The crowd starts counting misplaced passes.",
+        "cost": 0,
+        "chemistry": 4
+      }
+    ]
+  },
+  {
+    "id": "arc.transfer.kept",
+    "title": "Two halves",
+    "why": "You kept your word in “The torn banner”.",
+    "story": "The supporters have stitched the banner back together. They want to auction it for their youth side. Who gets your time during the campaign?",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Coach the wide players",
+        "stat": "crossing",
+        "target": 1,
+        "kept": "The academy hangs the repaired banner.",
+        "missed": "The auction runs without you.",
+        "cost": 0,
+        "attention": 3,
+        "reconcile": true
+      },
+      {
+        "choice": "Dedicate a goal to the academy",
+        "stat": "goals",
+        "target": 1,
+        "kept": "A young fan holds up the old number.",
+        "missed": "The dedication stays in your pocket.",
+        "cost": 0,
+        "scout": 1,
+        "reconcile": true
+      }
+    ]
+  },
+  {
+    "id": "arc.transfer.missed",
+    "title": "No forwarding address",
+    "why": "You fell short in “The torn banner”.",
+    "story": "A youth coach sends the torn banner back. A child has written a question on it. “Why did you leave?”",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Record an honest answer after film",
+        "stat": "film",
+        "target": 1,
+        "kept": "The youth coach plays the whole recording.",
+        "missed": "The package stays by the door.",
+        "cost": 0,
+        "trust": 1,
+        "reconcile": true
+      },
+      {
+        "choice": "Invite their forwards to train",
+        "stat": "crossing",
+        "target": 1,
+        "kept": "They leave with your new shirt and their old scarf.",
+        "missed": "The spare shirts go back into storage.",
+        "cost": 0,
+        "chemistry": 3,
+        "reconcile": true
+      }
+    ]
+  },
+  {
+    "id": "arc.room",
+    "title": "A divided bench",
+    "why": "A dressing-room agreement fell through.",
+    "story": "The substitutes eat at a separate table. Someone left your name off the group chat. The captain gives you two games to bring the room together.",
+    "priority": 10,
+    "routes": [
+      {
+        "choice": "Run a session for the reserves",
+        "stat": "crossing",
+        "target": 1,
+        "kept": "Two tables become one again.",
+        "missed": "The reserves train without you.",
+        "cost": 0,
+        "chemistry": 4
+      },
+      {
+        "choice": "Share the ball under pressure",
+        "stat": "passes",
+        "target": 8,
+        "kept": "The first message in the chat is a clip of your assist work.",
+        "missed": "Nobody adds you back to the chat.",
+        "cost": 0,
+        "trust": 2
+      }
+    ]
+  },
+  {
+    "id": "arc.room.kept",
+    "title": "The spare chair",
+    "why": "You kept your word in “A divided bench”.",
+    "story": "A former substitute sends a photo of that long table. A young player at your club is eating alone. Do you take the seat beside them?",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Invite the youngster to dinner",
+        "stat": "dinner",
+        "target": 1,
+        "kept": "They start bringing teammates along.",
+        "missed": "The chair is taken before you arrive.",
+        "cost": 0,
+        "chemistry": 4,
+        "morale": 4
+      },
+      {
+        "choice": "Build a routine together",
+        "stat": "crossing",
+        "target": 1,
+        "kept": "The coach asks you to run the next session.",
+        "missed": "The routine never leaves the whiteboard.",
+        "cost": 0,
+        "renewal": 2,
+        "morale": 4
+      }
+    ]
+  },
+  {
+    "id": "arc.room.missed",
+    "title": "The leaked chat",
+    "why": "You fell short in “A divided bench”.",
+    "story": "Screenshots from the divided dressing room reach a fan page. Nobody wants to be the first to talk.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Show the full footage",
+        "stat": "film",
+        "target": 1,
+        "kept": "The longer clip changes the conversation.",
+        "missed": "The short clip keeps circulating.",
+        "cost": 0,
+        "trust": 2,
+        "morale": 4
+      },
+      {
+        "choice": "Give the captain a result",
+        "stat": "wins",
+        "target": 1,
+        "kept": "The captain puts the phone away.",
+        "missed": "The questions follow you down the tunnel.",
+        "cost": 0,
+        "attention": 3,
+        "morale": 4
+      }
+    ]
+  },
+  {
+    "id": "arc.press",
+    "title": "The cut interview",
+    "why": "You missed a public match promise.",
+    "story": "A short clip makes it sound like you blamed your teammates. A producer offers you the uncut recording just as the coach calls for silence.",
+    "priority": 10,
+    "routes": [
+      {
+        "choice": "Review the uncut tape with the squad",
+        "stat": "film",
+        "target": 1,
+        "kept": "Your teammates hear the missing sentence.",
+        "missed": "The clip becomes the only version anyone knows.",
+        "cost": 0,
+        "chemistry": 3
+      },
+      {
+        "choice": "Answer on the pitch",
+        "stat": "passes",
+        "target": 6,
+        "kept": "The replay shows who you trusted with the ball.",
+        "missed": "The studio replays every misplaced pass.",
+        "cost": 0,
+        "attention": 3
+      }
+    ]
+  },
+  {
+    "id": "arc.press.kept",
+    "title": "The live microphone",
+    "why": "You kept your word in “The cut interview”.",
+    "story": "The producer offers a live segment with no edits. A teammate wants the second microphone.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Share the spotlight",
+        "stat": "passes",
+        "target": 7,
+        "kept": "Both voices make the evening news.",
+        "missed": "The second microphone stays off.",
+        "cost": 0,
+        "chemistry": 4,
+        "pressRepair": 2
+      },
+      {
+        "choice": "Bring a match breakdown",
+        "stat": "film",
+        "target": 1,
+        "kept": "A scout asks for the full breakdown.",
+        "missed": "The producer cuts to old highlights.",
+        "cost": 0,
+        "scout": 1,
+        "pressRepair": 2
+      }
+    ]
+  },
+  {
+    "id": "arc.press.missed",
+    "title": "The correction",
+    "why": "You fell short in “The cut interview”.",
+    "story": "Your old interview resurfaces in a documentary. The editor allows one correction before broadcast.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Sit through the rushes",
+        "stat": "film",
+        "target": 1,
+        "kept": "A correction airs before the credits.",
+        "missed": "Your correction misses the deadline.",
+        "cost": 0,
+        "trust": 2,
+        "pressRepair": 2
+      },
+      {
+        "choice": "Give the team a new headline",
+        "stat": "goals",
+        "target": 1,
+        "kept": "The goal leads the bulletin.",
+        "missed": "The old quote leads again.",
+        "cost": 0,
+        "attention": 4,
+        "pressRepair": 2
+      }
+    ]
+  },
+  {
+    "id": "arc.home",
+    "title": "The empty chair",
+    "why": "You missed a promised evening.",
+    "story": "A plate wrapped in foil is waiting on the counter. The club has offered another evening of video work. Which part of your week will you protect?",
+    "priority": 10,
+    "routes": [
+      {
+        "choice": "Keep a dinner free",
+        "stat": "dinner",
+        "target": 1,
+        "kept": "Nobody checks the clock during dinner.",
+        "missed": "The foil stays on the plate.",
+        "cost": 0,
+        "family": 4
+      },
+      {
+        "choice": "Finish the review before evening",
+        "stat": "film",
+        "target": 1,
+        "kept": "You bring the last bus home instead of sleeping at the club.",
+        "missed": "You take the footage home again.",
+        "cost": 0,
+        "trust": 2
+      }
+    ]
+  },
+  {
+    "id": "arc.home.kept",
+    "title": "The spare ticket",
+    "why": "You kept your word in “The empty chair”.",
+    "story": "A ticket from that week turns up inside a cookbook. This time someone at home has a big day of their own.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Give them the evening",
+        "stat": "dinner",
+        "target": 1,
+        "kept": "For once the toast is for someone else.",
+        "missed": "Another date gets crossed out.",
+        "cost": 0,
+        "family": 5
+      },
+      {
+        "choice": "Make room with a lighter session",
+        "stat": "walk",
+        "target": 1,
+        "kept": "You get there before the doors open.",
+        "missed": "The doors are closed when you arrive.",
+        "cost": 0,
+        "family": 3
+      }
+    ]
+  },
+  {
+    "id": "arc.home.missed",
+    "title": "A second place setting",
+    "why": "You fell short in “The empty chair”.",
+    "story": "A photo arrives of a table set for one. There is still time to put a second place back.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Go home for dinner",
+        "stat": "dinner",
+        "target": 1,
+        "kept": "The second chair is back at the table.",
+        "missed": "The table is cleared early.",
+        "cost": 0,
+        "family": 4
+      },
+      {
+        "choice": "Set aside a quiet walk",
+        "stat": "walk",
+        "target": 1,
+        "kept": "There is time to listen on the way home.",
+        "missed": "The walk keeps getting pushed back.",
+        "cost": 0,
+        "family": 2
+      }
+    ]
+  },
+  {
+    "id": "arc.return",
+    "title": "Thirty minutes",
+    "why": "You completed a medical return session.",
+    "story": "Your boots are back under the bench. The physio asks you to keep a recovery diary. The analyst has a folder of runs you can study from the stands.",
+    "priority": 10,
+    "routes": [
+      {
+        "choice": "Stick to the recovery routine",
+        "stat": "walk",
+        "target": 2,
+        "kept": "The physio ticks the last box.",
+        "missed": "The diary has more gaps than entries.",
+        "cost": 0,
+        "trust": 2
+      },
+      {
+        "choice": "Study the runs you missed",
+        "stat": "film",
+        "target": 1,
+        "kept": "The analyst circles a run you spotted.",
+        "missed": "The folder stays in the kit bag.",
+        "cost": 0,
+        "chemistry": 3
+      }
+    ]
+  },
+  {
+    "id": "arc.return.kept",
+    "title": "The next player down",
+    "why": "You kept your word in “Thirty minutes”.",
+    "story": "A young winger finds your old recovery notes. They are scared their first appearance back will be their last.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Share the recovery routine",
+        "stat": "walk",
+        "target": 1,
+        "kept": "They ask to keep the notebook.",
+        "missed": "The notebook goes back in the drawer.",
+        "cost": 0,
+        "trust": 2
+      },
+      {
+        "choice": "Show them how to read the game",
+        "stat": "film",
+        "target": 1,
+        "kept": "A scout asks about your work with the youngster.",
+        "missed": "The projector stays dark.",
+        "cost": 0,
+        "scout": 1
+      }
+    ]
+  },
+  {
+    "id": "arc.return.missed",
+    "title": "The unfinished diary",
+    "why": "You fell short in “Thirty minutes”.",
+    "story": "The physio returns your half-empty diary. The final page asks what you would do differently today.",
+    "priority": 11,
+    "routes": [
+      {
+        "choice": "Build a routine you can keep",
+        "stat": "walk",
+        "target": 2,
+        "kept": "This time the final page has a date.",
+        "missed": "The blank page stays blank.",
+        "cost": 0,
+        "trust": 2
+      },
+      {
+        "choice": "Revisit the first game back",
+        "stat": "film",
+        "target": 1,
+        "kept": "You spot a run worth practising again.",
+        "missed": "You never press play.",
+        "cost": 0,
+        "chemistry": 3
+      }
+    ]
+  }
+]

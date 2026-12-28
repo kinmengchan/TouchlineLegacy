@@ -105,6 +105,7 @@ namespace Touchline.Domain
             if(homeLife.person==ChildContact) family=Math.Max(0,family-r.familyLoss);
             else AdjustContact(homeLife.person,-r.trustLoss,false);
             BreakWord();
+            if(string.IsNullOrEmpty(crises.home)) crises.home=homeLife.person;
             homeLife.conflict=homeLife.person;
             homeLife.beat=PersonalBeat.None;
             homeLife.report="You missed the evening. A chance to make up will come next week.";
