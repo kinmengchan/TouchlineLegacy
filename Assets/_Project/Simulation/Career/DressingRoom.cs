@@ -134,6 +134,7 @@ namespace Touchline.Domain
                 else previous.reply=previous.choice==1 ? "We missed our session. Let’s find another day." :
                     bench ? "You never got on. We’ll settle this another time." :
                     race ? "No goal today. I’m still in the race." : "We needed three passes. Let’s try again at training.";
+                RememberTalk(previous,Team(0));
             }
             if(bench) return;
             var next=TeamTalk.Create(Round+1,SeasonGames,g,$"{Team(0)}  {g.goals[0]}–{g.goals[1]}  {Team(Opponent)}",

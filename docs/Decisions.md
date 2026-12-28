@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career correspondence
+
+Use the first resolved conversation with Owen, Adi and Malik and the first kept or repaired personal evening as four independent story origins. Keep the original sender and club even when the player moves. A letter uses the existing city callback interval. A return needs both the interval and a season change since the reply. Replies cost no calendar time. The activity ending goes through the existing booking rules. A note closes the thread without rewards. Rivalry is attached to Malik, independent of the current squad shirt.
+
+Version 1 keeps correspondence on the playable career. Older saves with resolved team conversations can start their letters on load. Do not infer a past club or date from the current team, or reconstruct an earlier personal evening without a reliable record. Children begin their own correspondence on succession.
+
 ## Local follow-ups belong to the current player
 
 Each of Bea, Kit and Sol gets one two-visit story per player. An accepted first activity stores a path and slot. After the existing quiet period, a return waits for an available venue and drill. The seeded tie-breaker draws from eligible hosts without changing the world seed. The calendar charges exactly one session per accepted invitation. The second choice ends the arc, including when the player chooses a recovery walk. Ordinary visits can resume after the cooldown.

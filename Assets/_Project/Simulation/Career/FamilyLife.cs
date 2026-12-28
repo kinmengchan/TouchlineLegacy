@@ -127,6 +127,7 @@ namespace Touchline.Domain
                 homeLife.beat==PersonalBeat.Marriage ? "You both picked a night to keep free. No press, no football." :
                 homeLife.beat==PersonalBeat.Partner ? "You talked through the away trips and made time for each other." :
                 "You stayed until the café closed. A friend got to hear your side of the story.";
+            StartLetter(Correspondent.Home,homeLife.person,homeLife.report,!repair);
             homeLife.beat=PersonalBeat.None;
             homeLife.conflict="";
             lifeRevision++;

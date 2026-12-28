@@ -43,6 +43,9 @@ namespace Touchline.Presentation
             var invite=w.PersonalInvite(cityPack,catalogue.familyLife,out string contact);
             if(w.homeLife.Pending || invite!=PersonalBeat.None)
                 items.Add(("Personal",PersonalLabel(w,w.homeLife.Pending ? w.homeLife.person : contact),PersonalScreen));
+            foreach(var letter in w.letters)
+                if(w.LetterReady(letter,cityPack))
+                    items.Add(("Letter"+letter.role,LetterLabel(letter),()=>ReadLetter(letter)));
             if(w.RoomTopic(catalogue.squadLife)!=SquadTopic.None)
                 items.Add(("Room","DRESSING ROOM    /    "+RoomTitle(w.RoomTopic(catalogue.squadLife)),SquadDesk));
             if(w.RivalLive) items.Add(("Bid",BidDeadline(w),Contracts));

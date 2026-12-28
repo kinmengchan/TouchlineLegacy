@@ -71,6 +71,7 @@ namespace Touchline.Domain
             if(storyVersion!=1) return false;
             callbacks??=new System.Collections.Generic.List<StoryCallback>();
             talks??=new System.Collections.Generic.List<TeamTalk>();
+            if(!UpgradeLetters()) return false;
             if(continuity==null || continuity.version==0) continuity=new SeasonContinuity();
             if(continuity.version!=1 || continuity.leagues==null || continuity.digest==null ||
                 continuity.formerPartners==null || continuity.timing==null ||

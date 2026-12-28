@@ -25,6 +25,89 @@ public class CareerHonoursTests
 
     static CityPack FamilyCity() => JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void LettersRememberActualConversationsAndWaitAcrossSeasons(int route)
+    {
+        var pack=Pack();
+        var city=FamilyCity();
+        var w=Sign(pack);
+        w.reducedSetbacks=true;
+        for(int round=1;round<=4;round++)
+        {
+            RoomMatch(w,4,true);
+            if(round<4) Assert.True(w.AnswerTalk(w.slot,round,2));
+        }
+        Assert.AreEqual(3,w.letters.Count);
+        Assert.AreEqual(Correspondent.Rival,w.letters[2].role);
+        Assert.False(w.letters[2].kept);
+        Assert.True(w.letters[0].kept);
+        Assert.False(w.LetterReady(w.letters[2],city));
+        var legacy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        legacy.letterVersion=0; legacy.letters=null;
+        Assert.True(legacy.Upgrade());
+        Assert.True(legacy.Upgrade());
+        Assert.AreEqual(3,legacy.letters.Count);
+        Assert.False(legacy.LetterReady(legacy.letters[0],city));
+        w.slot+=city.rules.callbackDays*3;
+        foreach(var l in w.letters.ToArray())
+        {
+            int now=w.slot,rev=w.lifeRevision;
+            Assert.True(w.LetterReady(l,city));
+            Assert.False(w.ReplyLetter(now,rev+1,l,city,route));
+            Assert.True(w.ReplyLetter(now,rev,l,city,route));
+            Assert.False(w.ReplyLetter(now,w.lifeRevision,l,city,route));
+            Assert.AreEqual(now,w.slot);
+        }
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot+=city.rules.callbackDays*3;
+        Assert.False(w.LetterReady(w.letters[0],city));
+        int games=w.SeasonGames;
+        // Resolve the remaining league fixtures, including the real summer transition.
+        while(w.played<games)
+        {
+            w.energy=100; w.fatigue=0;
+            RoomMatch(w,4,true);
+        }
+        Assert.AreEqual(2,w.Season);
+        w.slot=21*games+1;
+        w.energy=100; w.fatigue=0;
+        int[] expected=route==1 ? new[]{5,13,4} : new[]{11,3,8};
+        for(int i=0;i<3;i++)
+        {
+            var l=w.letters[i];
+            Assert.AreEqual(expected[i],l.Activity);
+            Assert.True(w.LetterReady(l,city));
+            int now=w.slot;
+            w.returnSlot=now+1;
+            Assert.False(w.ReplyLetter(now,w.lifeRevision,l,city,1));
+            w.returnSlot=0;
+            w.energy=0;
+            Assert.False(w.ReplyLetter(now,w.lifeRevision,l,city,1));
+            w.energy=100;
+            int bond=w.city.Find(l.person).teamBond;
+            var note=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(note.ReplyLetter(now,note.lifeRevision,l,city,2));
+            Assert.AreEqual(now,note.slot);
+            Assert.AreEqual(bond,note.city.Find(l.person).teamBond);
+            Assert.True(note.letters[i].Finished);
+            var preview=w.Preview(l.Activity);
+            Assert.NotNull(preview);
+            Assert.False(w.letters[i].Finished);
+            Assert.True(w.ReplyLetter(now,w.lifeRevision,l,city,1));
+            Assert.AreEqual(now+1,w.slot);
+            Assert.AreEqual(preview.energy,w.energy);
+            Assert.AreEqual(bond+(i==2 && route==2 ? 0 : 1),w.city.Find(l.person).teamBond);
+            if(i==2) Assert.AreEqual(route==2,w.city.Find(l.person).teamRival);
+            Assert.False(w.ReplyLetter(w.slot,w.lifeRevision,l,city,1));
+            Assert.True(w.letters[i].Finished);
+            w.slot+=2;
+        }
+        w.letters.Add(w.letters[0]);
+        Assert.False(w.Upgrade());
+    }
+
     [Test]
     public void MarriedPlansSurviveReloadAndMissedPlansCanBeRepaired()
     {
@@ -1207,6 +1290,7 @@ public class CareerHonoursTests
         StringAssert.Contains("One last run",next.familyNote);
         Assert.Zero(next.trust);
         Assert.IsEmpty(next.talks);
+        Assert.IsEmpty(next.letters);
         Assert.Zero(next.city.Find("adi").teamBond);
     }
 

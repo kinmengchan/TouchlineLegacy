@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Career correspondence · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#career-letters). Four optional multi-season threads with eight possible activities, including rivalry resolution. Available in Today, Messages and the journal. Wider accessibility checks and physical devices remain open.
+
 **Glasswater neighbours · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#neighbours). Three optional two-visit stories with six follow-up routes. Includes activity forecasts, saved choices and a cooldown. Wider career accessibility and physical device coverage remain open.
 
 **Daily career view · TL010-B partial · 28 December 2026.** [Today playtest](../Playtest.md#today). Signed players can browse illustrated plans, nearby encounters and commitments by time slot. Matchday leads to the stadium. Physical device gesture checks and longer-term variety tuning remain open.

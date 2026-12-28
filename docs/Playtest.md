@@ -1,5 +1,20 @@
 # Touchline Legacy · Glasswater preview
 
+## Career letters
+
+Answer a first-season dressing-room conversation and play the next league fixture to settle the promise. Spend an evening with a personal contact to start a separate story. After 14 calendar days look in **Phone → Messages** or the Today schedule. Pick a free reply. Revisit sent replies in the story journal.
+
+| Sender | First reply leads to | Second reply leads to |
+|---|---|---|
+| Owen | Shoulder checks | Film review |
+| Adi | Combination play | Partner crossing |
+| Malik | Share a turn and settle the shirt rivalry | Race and keep the rivalry alive |
+| Personal contact | Family dinner | Recovery walk |
+
+Come back in a later season, at least 14 days after replying. Dinner needs an evening. Other activities need a free afternoon. A related conflict or outstanding evening with the same contact takes priority. Wait for an available slot, or close the story with a note for no reward. Completing the activity costs a slot and applies the displayed practice and relationship effects.
+
+Replay seed 872101, first Malaysia offer and married Mei fixture. [First letter](captures/HomeLetter.png) · [Return](captures/HomeReturn.png).
+
 ## Neighbours
 
 On a free afternoon, find **Say hello** in Today or the question mark on the city map. Compare both energy and fatigue forecasts. Leave to keep the slot free. Choose either reply to spend the afternoon. Look for the same person after at least four days. Fixtures, local events, venue conflicts and tired legs can postpone a visit.

@@ -130,7 +130,7 @@ namespace Touchline.Presentation
             },Open);
             Show();
 
-            foreach(string id in new[]{"TodayPersonal","TeamTalk","TodaySquad","ClubInvite","CareerCity"})
+            foreach(string id in new[]{"TodayPersonal","MailHome","MailCoach","MailTeammate","MailRival","TeamTalk","TodaySquad","ClubInvite","CareerCity"})
             {
                 if(Route(id) is not Action action) continue;
                 var link=new Button(action){name="TodayMessage",text=body.Q<Button>(id).text+"    ›",userData=action};

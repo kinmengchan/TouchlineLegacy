@@ -844,6 +844,9 @@ namespace Touchline.Presentation
             Text($"Family collection   {collected.Count} of 48");
             CommitmentStatus();
             if(!string.IsNullOrEmpty(Week.clubNote)) Text("Last club session   /   "+Week.clubNote,"city-tag");
+            foreach(var letter in Week.letters)
+                if(letter.Returning || Week.LetterReady(letter,cityPack))
+                    Option("Archive"+letter.role,LetterLabel(letter),()=>ReadLetter(letter));
             Option("Routes","Story paths   /   Plan a visit",StoryRoutes);
             if(Week.callbacks.Count>0 || !string.IsNullOrEmpty(Week.parentStory))
                 Option("MatchMemories","Match memories",MatchMemories);
@@ -1114,6 +1117,9 @@ namespace Touchline.Presentation
             if(w.media.promise!=PressAnswer.Pending)
                 Text("On record   /   "+(w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
             TeamFollowUp();
+            foreach(var letter in w.letters)
+                if(w.LetterReady(letter,cityPack))
+                    Option("Mail"+letter.role,LetterLabel(letter),()=>ReadLetter(letter));
             if(w.Signed && (w.room.plan!=SquadPlan.None || w.RoomTopic(catalogue.squadLife)==SquadTopic.Armband))
                 Option("TodaySquad",RoomReminder(w),SquadDesk);
             if(w.Signed && w.room.captain) Text("CAPTAIN    /    "+w.Team(0),"city-tag");
