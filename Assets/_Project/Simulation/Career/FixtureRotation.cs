@@ -6,9 +6,10 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class RotationRules
     {
-        public int windowDays,rotateAt,protectAt,fatigueThreshold,knockPercent;
+        public int windowDays,rotateAt,protectAt,fatigueThreshold,knockPercent,teammateDays,teammatePercent,wingRating;
         public bool Valid => windowDays>0 && windowDays<7 && rotateAt>0 && protectAt>rotateAt &&
-            fatigueThreshold>0 && fatigueThreshold<=100 && knockPercent>0 && knockPercent<=100;
+            fatigueThreshold>0 && fatigueThreshold<=100 && knockPercent>0 && knockPercent<=100 &&
+            teammateDays>0 && teammatePercent>0 && teammatePercent<=100 && wingRating>0 && wingRating<=100;
     }
 
     public sealed partial class AcademyWeek
@@ -33,7 +34,7 @@ namespace Touchline.Domain
                 if(match.day<=previous || match.day>slot/3 || match.minutes<1 || match.minutes>90) return false;
                 previous=match.day;
             }
-            return recentMinutes.Count<=7;
+            return recentMinutes.Count<=7 && UpgradeShifts();
         }
 
         public int RecentMinutes
@@ -49,14 +50,13 @@ namespace Touchline.Domain
         }
 
         public bool Congested => Matchday && RecentMinutes>0;
-        public bool MustWatch => Matchday && (Reserve || Resting || ReturnDue);
+        public bool MustWatch => Matchday && (Reserve && !WingChance || Resting || ReturnDue);
         public bool CanRestFixture => Congested && !International && !MustWatch && !PassingShirt;
         public int RotationMinutes => !Congested ? 90 : RecentMinutes>=rotation.protectAt ? 30 :
             RecentMinutes>=rotation.rotateAt ? 60 : 90;
 
-        public int IncomingShirt => Congested && !International && RotationMinutes<90 ?
-            12+slot/3%5 : 0;
-        public int OutgoingShirt => IncomingShirt==0 ? 0 : (slot/3%2==0 ? 8 : 10);
+        public int IncomingShirt => OutgoingShirt==0 ? 0 : FreshReserve();
+        public int OutgoingShirt => RestStarter();
 
         public int KnockChance(int minutes,int sprintLoad)
         {

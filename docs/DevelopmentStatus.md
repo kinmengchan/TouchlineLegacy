@@ -1,3 +1,56 @@
+# Earning your place · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#earning-your-place) · [Coach invitation](captures/WingPlace.png)
+
+The career follows No. 7. The coach handles lineups. The player can earn a place on the right when No. 14 is fatigued or unavailable. A 7.0 rating earns rotation minutes unless the full four-game review is due. The normal training recall and medical restrictions remain in force. Teammate availability uses stable club identities, a six-day window and automatic calendar recovery. See [selection rules](Decisions.md#earning-a-place-on-the-right-wing).
+
+Changed data/rotation.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{AcademyWeek,ClubCups,ClubSelection,FixtureRotation,SquadLife,WingPlace}.cs and WingPlace.cs.meta, Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/{AcademyHub,CareerToday,MatchScreen,SquadRoomScreen}.cs, Assets/_Project/Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/WingPlace.png.
+
+Seed 872101. Malaysia first offer with a controlled two-day absence for No. 14, England with a midweek cup and Saturday league start. Controlled 6.9 and 7.0 ratings isolate the threshold. The initial 6.9 test unexpectedly earned recall through automatic training. Separated the rest-only case and asserted both outcomes. Checked the fourth review, clearance, forced teammate knock, recovery, reduced setbacks, missing starter or substitute and 990 regulation minutes after match reload. Unity compilation and validation passed, EditMode 390 passed, PlayMode 9 passed and five skipped, CaptureMenu separately passed. The other four capture suites were not run. Python reference, catalogue, specifications and .NET sweeps passed, including the shot baseline comparison.
+
+Prototype limits include one simultaneous teammate injury, automatic recovery, full-game starter estimates for fixtures watched from the bench and no adjustment to teammate minutes on dismissal. No individual records for opponents. Physical phones, iOS, extended selection balance and alternate inputs remain unverified. Next, make a breakthrough feel personal with a post-match coach conversation and a reaction from the teammate competing for the position.
+
+ARM64 APK passed SHA-256 and Android v2 signature checks. ADB reconnected after an initial startup miss. The API 35 emulator installed and launched the APK in airplane mode, signed a Malaysia offer and opened League. The filtered Unity and AndroidRuntime error log was empty. The opportunity itself was exercised in Unity. The taps assume 1080×2400 and the initial menu.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/WingPlaceRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/WingPlace-$mode.log
+tail -1 Logs/WingPlace-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/WingPlace-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/WingPlace-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/WingPlaceHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/WingPlaceHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/WingPlaceHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-WingPlace-arm64.apk && cmp Touchline.apk Touchline-Legacy-WingPlace-arm64.apk && shasum -a 256 Touchline-Legacy-WingPlace-arm64.apk | tee Touchline-Legacy-WingPlace-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-WingPlace-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/WingPlace-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-WingPlace-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 12
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 534 2317 534 2317 350; sleep 1.5'
+device exec-out screencap -p > Logs/WingAndroid.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Fixture rotation · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#fixture-rotation) · [Stadium](captures/Rotation.png)

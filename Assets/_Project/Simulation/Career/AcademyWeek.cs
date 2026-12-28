@@ -203,7 +203,7 @@ namespace Touchline.Domain
         }
         public FullMatch Kickoff(bool simulate,Nation[] nations=null,bool shortShift=false)
         {
-            if(!Matchday || Resting || ReturnDue || Reserve) throw new InvalidOperationException("No fixture scheduled");
+            if(!Matchday || MustWatch) throw new InvalidOperationException("No fixture scheduled");
             var cup=CupToday;
             var g=FullMatch.Start(FixtureSeed,awayFixture:cup?.Away??(Signed && !International && Away));
             if(cup!=null) SetCupTeams(g,cup);
@@ -215,7 +215,7 @@ namespace Touchline.Domain
             else if(Signed)
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
             if(Signed && !International) RegisterSquads(g,nations);
-            if(IncomingShirt!=0) g.RotateStarter(OutgoingShirt,IncomingShirt);
+            PrepareLineup(g);
             g.SetRunner(FullMatch.User+1,ratings[9],ratings[10]);
             g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;
             g.lowEnergy=energy<35;
@@ -252,6 +252,8 @@ namespace Touchline.Domain
             if(Signed) media.Record(this,g,false);
             if(Signed && !International)
             {
+                ResolveWingChance(g);
+                RecordClub(g,false);
                 ResolvePledge(g);
                 CreditSponsor(g);
             }

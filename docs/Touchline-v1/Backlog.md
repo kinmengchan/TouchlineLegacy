@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Earning your place · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#earning-your-place). Personal right-wing opportunities, teammate minutes, recovery and selection feedback. Check longer-term selection balance, accessibility and play on physical phones.
+
 **Fixture rotation · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#fixture-rotation). Recent minutes, managed shifts, a rotating club midfielder, voluntary rest and seeded knocks. Individual teammate workloads, physical device checks, alternate inputs and extended season balancing remain open.
 
 **Club cups · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#club-cups). Domestic knockout rounds, continental qualification, two-legged ties, shootouts, trophy celebrations and family records. Full-career balance, physical devices and wider accessibility checks remain open.

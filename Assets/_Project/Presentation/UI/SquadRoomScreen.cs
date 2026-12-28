@@ -39,6 +39,9 @@ namespace Touchline.Presentation
                 w.room.morale>AcademyWeek.NeutralMood ? "The lads are singing before the coach even walks in." :
                 "Boots on. Everyone’s waiting for the team sheet.");
             Text("Coach focus   /   "+AcademyWeek.Sessions[w.CoachDrill(w.Team(0),w.Year)].name,"city-tag");
+            Text($"Right wing   /   No. 14 {w.WingName}   ·   "+
+                (w.WingDaysOut>0 ? $"{w.WingDaysOut} days out" : $"{w.WingMinutes} min in {catalogue.rotation.windowDays} days"),"city-beat");
+            if(!string.IsNullOrEmpty(w.wingReport)) Text(w.wingReport,"city-tag");
             if(!string.IsNullOrEmpty(w.room.report)) Text(w.room.report,"city-beat");
 
             void Answer(bool together)

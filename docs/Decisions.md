@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Earning a place on the right wing
+
+Keep team selection with the coach. The player controls No. 7, decides how to train and plays for a place. Use the same No. 14 as the dressing-room shirt race. A reserve who is medically cleared can start for up to 30 minutes if No. 14 has reached the rotation threshold or is unavailable. A 7.0 performance earns the normal 30-minute role. On a fourth league appearance the GDD review takes precedence. Training recall remains independent. A post-match note and the dressing room retain the verdict.
+
+Replace the shared workload proxy with a six-day record keyed by stable teammate identity at the current club. Count regulation minutes by starter and substitution time. Use a full 90 for each selected player when watching from the bench. A new club starts with an empty record. Existing saves have no invented past shifts. An old match resumed without a minutes array falls back to its starting XI.
+
+One outfield starter can rotate with a fresh reserve. When the five-player bench has an injury, exclude that player and allow four substitutes. At 150 combined minutes the prototype gives outfield teammates a seeded 5% chance of a five-day absence, limited to one active absence. Reduced setbacks prevents new knocks. Availability returns automatically by calendar day. This is an approximation for the current small roster. No tactical or medical decisions are delegated to the protagonist.
+
 ## Fixture congestion and selection
 
 Keep the GDD energy, fatigue, overnight recovery, readiness and return-session rules. The new tuning in data/rotation.json applies to signed careers and is a first balance pass. Store the player's actual minutes by absolute calendar day across club and national competitions. A six-day lookback excludes the previous Saturday from a normal Saturday match. Old saves start with no inferred minutes. An heir starts a fresh record.

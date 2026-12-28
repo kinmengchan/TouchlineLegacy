@@ -93,10 +93,30 @@ namespace Touchline.Domain
             squad[shirt-1].id=startingReserve;
         }
 
-        int NextSubstitute(int side)
+        // Index by registered shirt, even when a reserve starts in another position.
+        public int[] clubMinutes;
+        public int missingBenchActor;
+        static int ClubShirt(int actor) => actor>22 ? actor-11 : actor;
+        internal void TrackClubMinutes(int absentShirt)
+        {
+            clubMinutes=new int[17];
+            for(int i=0;i<11;i++) clubMinutes[ClubShirt(squad[i].id)]=90;
+            missingBenchActor=absentShirt>11 ? absentShirt+11 : absentShirt>0 ? startingReserve : 0;
+        }
+
+        int BenchSize(int side) => side==0 && missingBenchActor!=0 ? 4 : 5;
+
+        void ReplaceActor(int side,int index,int minute)
         {
             int id=23+side*5+subs[side]++;
-            return id==startingReserve ? restedActor : id;
+            if(side==0 && missingBenchActor!=0 && id>=missingBenchActor) id++;
+            if(id==startingReserve) id=restedActor;
+            if(side==0 && clubMinutes?.Length==17)
+            {
+                clubMinutes[ClubShirt(squad[index].id)]=minute;
+                clubMinutes[ClubShirt(id)]=90-minute;
+            }
+            squad[index].id=id;
         }
 
         bool Started(int actor) => actor==startingReserve || actor<=22 && actor!=restedActor;
@@ -105,7 +125,7 @@ namespace Touchline.Domain
         {
             if(!Manual || (minuteLimit!=30 && minuteLimit!=60) || Minute<minuteLimit) return;
             offMinute=minuteLimit;
-            squad[User].id=NextSubstitute(0);
+            ReplaceActor(0,User,offMinute);
             windows[0]++;
             tired[User]=cards[User]=steerX=steerY=callUntil=0;
             sprinting=requestChange=false;
@@ -312,8 +332,8 @@ namespace Touchline.Domain
         }
         void Substitute(int side,bool atBreak)
         {
-            if (subs[side]>=5 || !atBreak && windows[side]>=3) return;
-            int replacements=atBreak ? 1 : Math.Min(2,5-subs[side]);
+            if (subs[side]>=BenchSize(side) || !atBreak && windows[side]>=3) return;
+            int replacements=atBreak ? 1 : Math.Min(2,BenchSize(side)-subs[side]);
             for(int r=0;r<replacements;r++)
             {
                 int id=-1;
@@ -326,7 +346,7 @@ namespace Touchline.Domain
                     timeline[entries++%timeline.Length]="45'   No. 7 substituted";
                 }
                 if (id<0) break;
-                squad[id].id=NextSubstitute(side);
+                ReplaceActor(side,id,Math.Min(90,Minute));
                 tired[id]=cards[id]=0;
             }
             if (!atBreak) windows[side]++;

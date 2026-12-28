@@ -216,6 +216,8 @@ namespace Touchline.Domain
             int margin=game.goals[0]-game.goals[1]+draw.Lead;
             if(game.penalties!=(draw.Decider && margin==0) || game.penalties && game.penGoals[0]==game.penGoals[1]) return false;
             media.Record(this,game,bench);
+            if(!bench) ResolveWingChance(game);
+            RecordClub(game,bench);
             if(!bench)
             {
                 trained=true;

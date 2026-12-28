@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Earning your place
+
+As a reserve, watch a midweek club cup and check the dressing room for No. 14’s minutes. Go to the stadium for Saturday’s match. A tired or injured No. 14 can give you the start. An outstanding return session takes priority. [See the coach’s invitation](captures/WingPlace.png).
+
+- Score a 7.0 rating or above during your 30 minutes and read the full-time verdict. Reopen the dressing room to check the result.
+- After a lower rating, practise the coach’s drill or Combination play twice for a recall. Advancing to the next fixture can complete scheduled drills automatically.
+- On your fourth league appearance, check the regular selection review. Role, form, readiness and coach trust still determine your next assignment.
+- Save during a match, resume and check that an injured teammate stays off the field. After recovery the coach can pick them again.
+
 ## Fixture rotation
 
 Play a midweek club cup, then advance to Saturday and open the stadium. After 90 minutes in the cup, check the incoming midfielder, a maximum of 60 minutes for your player and the forecast energy, fatigue and knock chance. Lower readiness or the manager's selection can shorten the limit. [See the matchday screen](captures/Rotation.png).

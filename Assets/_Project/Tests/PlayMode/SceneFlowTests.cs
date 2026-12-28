@@ -591,6 +591,18 @@ public class SceneFlowTests
             Submit("WeekBack"); Submit("TodayOpen"); Submit("RestFixture"); Submit("ConfirmRest");
             Assert.AreEqual(1,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.unusedGames);
             Submit("ExitAcademy");
+            var breakIn=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            breakIn.EnableWorld(pack.worldPlayers);
+            breakIn.slot=16; breakIn.reviewed=true; breakIn.selectionMinutes=0;
+            breakIn.injuredMember=breakIn.SquadMember(14); breakIn.fitDay=7;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=breakIn}));
+            Submit("Academy"); Submit("TodayOpen");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("CareerPlay"));
+            Assert.Null(doc.rootVisualElement.Q<Button>("Bench"));
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/WingPlace.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             var trip=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             trip.seasonsDone=1;
             trip.pastGames=trip.played=trip.SeasonGames;

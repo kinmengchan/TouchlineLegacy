@@ -28,7 +28,7 @@ namespace Touchline.Domain
         public int selectionMinutes,recallWork,unusedGames,rolePractice,pairPractice,homePractice;
         public bool reviewed;
         public bool Reserve => Signed && reviewed && selectionMinutes==0 && !International;
-        public int ClubMinutes => !Signed || International || !reviewed ? 90 : selectionMinutes;
+        public int ClubMinutes => !Signed || International || !reviewed ? 90 : WingChance ? 30 : selectionMinutes;
         public int Recommended => Math.Min(RotationMinutes,Math.Min(HealthMinutes,ClubMinutes));
         public int CoachDrill(string club,int year,string country=null)
         {
@@ -113,6 +113,7 @@ namespace Touchline.Domain
             campaign.year=Year; campaign.club=Team(0); campaign.tier=division+1;
             lastTrip=Away; lastResult=Math.Sign(g.goals[0]-g.goals[1]); lastScored=0;
             media.Record(this,g,true);
+            RecordClub(g,true);
             ReviewStories(g,true);
             DressingRoom(g,true);
             LeagueRound(g,nations);

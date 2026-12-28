@@ -32,7 +32,11 @@ namespace Touchline.Domain
         // GDD §12 mood rules. These affect conversations, never match decisions.
         public const int NeutralMood=50,WinMood=2,BrokenWord=4;
         public SquadRoom room=new() {version=1,morale=NeutralMood};
-        void ChangeSquad() => room=new SquadRoom {version=1,morale=NeutralMood};
+        void ChangeSquad()
+        {
+            room=new SquadRoom {version=1,morale=NeutralMood};
+            clubShifts=new(); injuredMember=null; fitDay=0; wingReport=null;
+        }
         void BreakWord() => room.morale=Clamp(room.morale-BrokenWord);
         public string SquadMember(int shirt) => ActiveSquads?.Player(Team(0),shirt).id ?? ClubCountry+"/"+LeagueHistory.Member(Team(0),Year,shirt);
         public int SquadBond(int shirt) => continuity.Recall("bond/"+SquadMember(shirt));

@@ -1042,9 +1042,19 @@ namespace Touchline.Presentation
                 Text("SATURDAY FIXTURE","city-meta");
                 Text((w.Away ? "Away   /   " : "Home   /   ")+ClubName(w.Opponent),"city-name");
             }
+            if(w.WingChance)
+            {
+                Text("YOUR CHANCE    /    RIGHT WING","city-tag");
+                string reason=w.WingDaysOut>0 ? $"{w.WingName} is out for {w.WingDaysOut} more days." :
+                    $"{w.WingName} played {w.WingMinutes} minutes. He needs a breather.";
+                Text(reason+$" You start. You’ve got {w.Recommended} minutes.","city-beat");
+                Text(w.CupToday==null && w.reviewCount==3 ? "Your fourth game. We’ll review your place at full time." :
+                    $"Earn a {w.WingTarget/10f:0.0} rating to stay in the rotation. Find your striker and protect the ball.","city-tag");
+            }
             if(w.MustWatch && string.IsNullOrEmpty(save.fixture))
             {
                 if(w.Resting || w.ReturnDue) Text("Unavailable   /   Complete your return session after recovery.","city-tag");
+                else if(w.Reserve) Text(w.WingName+" starts on the right. "+w.RecallHint,"city-beat");
                 Option("Bench","Watch from the bench",()=>{
                     if(!w.WatchFromBench(slot,catalogue.nations)) return;
                     save.Store(); Draw();
@@ -1052,14 +1062,17 @@ namespace Touchline.Presentation
             }
             else if(string.IsNullOrEmpty(save.fixture))
             {
+                int incoming=w.IncomingShirt;
+                if(incoming!=0 && w.ActiveSquads!=null)
+                {
+                    var player=w.ActiveSquads.Player(w.Team(0),incoming);
+                    int outgoing=w.OutgoingShirt;
+                    Text($"No. {incoming} {player.name} starts for No. {outgoing}"+
+                        (w.DaysOut(outgoing)>0 ? " (injured)" : " (rested)"),"city-beat");
+                }
                 if(w.Congested)
                 {
                     Text($"ROTATION    /    {w.RecentMinutes} min in the last {catalogue.rotation.windowDays} days","city-meta");
-                    if(w.IncomingShirt!=0 && w.ActiveSquads!=null)
-                    {
-                        var player=w.ActiveSquads.Player(w.Team(0),w.IncomingShirt);
-                        Text($"No. {w.IncomingShirt} {player.name} starts for No. {w.OutgoingShirt}","city-beat");
-                    }
                     Text(LoadForecast(w,w.Recommended),"city-tag");
                     if(w.Recommended>30)
                         Option("ManageLoad","Short shift    /    30 min",()=>RotationPlan(w,slot,false));
@@ -1239,7 +1252,7 @@ namespace Touchline.Presentation
             }
             else if(w.Window) Option("Contracts",w.Midseason ? "Midseason   /   Plan your next move" : "Compare this season’s offers",Contracts);
             if(!string.IsNullOrEmpty(w.contractNote)) Text(w.contractNote,"city-job");
-            if(w.Reserve) Text(w.RecallHint,"city-beat");
+            if(w.Reserve && !w.WingChance) Text(w.RecallHint,"city-beat");
             foreach(var person in cityPack.people)
             {
                 int drill=w.GuestDrill(cityPack.rules,person.id);

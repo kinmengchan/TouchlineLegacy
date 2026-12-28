@@ -3,5 +3,8 @@
   "rotateAt": 90,
   "protectAt": 150,
   "fatigueThreshold": 40,
-  "knockPercent": 15
+  "knockPercent": 15,
+  "wingRating": 70,
+  "teammatePercent": 5,
+  "teammateDays": 5
 }

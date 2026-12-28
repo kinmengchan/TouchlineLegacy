@@ -825,6 +825,129 @@ public class CareerHonoursTests
         Assert.True(seen.Contains(w.OutgoingShirt));
     }
 
+    [TestCase(10,30)]
+    [TestCase(9,0)]
+    public void ReserveGetsAChanceAfterRivalPlaysCupAndMustEarnTheNextStart(int passes,int earned)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.EnableRotation(pack.rotation);
+        w.PrepareCups(pack.nations);
+        w.domesticCup.field=new[]{w.Team(0),w.Team(1)};
+        w.domesticCup.dates=new[]{7};
+        w.slot=7; w.reviewed=true; w.selectionMinutes=0;
+        Assert.True(w.WatchFromBench(7,pack.nations));
+        Assert.AreEqual(90,w.WingMinutes);
+        Assert.True(w.FastForward(w.slot));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.EnableRotation(pack.rotation);
+        Assert.True(w.WingChance);
+        Assert.False(w.MustWatch);
+        Assert.False(w.WatchFromBench(w.slot,pack.nations));
+        var game=w.Kickoff(true,pack.nations);
+        Assert.AreEqual(30,game.minuteLimit);
+        game.periodTick=30*60*FullMatch.Hz-1; game.Step();
+        game.finished=true; game.completed=passes;
+        Assert.True(w.Complete(game,pack.nations));
+        Assert.AreEqual(earned,w.selectionMinutes);
+        Assert.AreEqual(30,w.RecentMinutes);
+        Assert.IsNotEmpty(w.wingReport);
+        if(earned==0)
+        {
+            var trained=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+            Assert.True(trained.Upgrade());
+            trained.EnableRotation(pack.rotation);
+            Assert.True(trained.FastForward(trained.slot));
+            Assert.AreEqual(30,trained.selectionMinutes);
+            Assert.False(trained.MustWatch);
+        }
+        // Isolate the match outcome from the independent recall earned by club drills.
+        while(!w.Matchday) Assert.True(w.Book(w.slot,1));
+        Assert.Zero(w.WingMinutes);
+        Assert.AreEqual(earned==0,w.MustWatch);
+    }
+
+    [TestCase(8)]
+    [TestCase(14)]
+    public void AbsenceSurvivesMatchReloadAndExpiresForTheSameMember(int shirt)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.EnableRotation(pack.rotation);
+        w.slot=16; w.injuredMember=w.SquadMember(shirt); w.fitDay=9;
+        var g=w.Kickoff(true,pack.nations);
+        if(shirt==8) Assert.AreEqual(8,g.restedActor);
+        g=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(g));
+        g.interval=true; g.NextHalf();
+        foreach(int minute in new[]{15,30})
+        {
+            g.periodTick=minute*60*FullMatch.Hz-1;
+            g.Step();
+        }
+        Assert.AreEqual(4,g.subs[0]);
+        Assert.Zero(g.clubMinutes[shirt]);
+        int total=0;
+        foreach(int minutes in g.clubMinutes) total+=minutes;
+        Assert.AreEqual(990,total);
+        g.finished=true;
+        Assert.True(w.Complete(g,pack.nations));
+        Assert.Zero(w.TeammateMinutes(shirt));
+        Assert.AreEqual(4,w.DaysOut(shirt));
+        Assert.True(w.FastForward(w.slot));
+        Assert.Zero(w.DaysOut(shirt));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void OnlyOverloadedTeammateCanPickUpSeededKnock(bool reduced)
+    {
+        var pack=Pack();
+        pack.rotation.teammatePercent=100;
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.EnableRotation(pack.rotation);
+        w.slot=16; w.reducedSetbacks=reduced;
+        foreach(int shirt in new[]{8,10})
+            w.clubShifts.Add(new AcademyWeek.ClubShift {member=w.SquadMember(shirt),day=2,minutes=90});
+        int rested=w.OutgoingShirt,other=rested==8 ? 10 : 8;
+        var game=w.Kickoff(true,pack.nations);
+        game.finished=true;
+        Assert.True(w.Complete(game,pack.nations));
+        Assert.AreEqual(90,w.TeammateMinutes(rested));
+        Assert.AreEqual(180,w.TeammateMinutes(other));
+        Assert.AreEqual(reduced ? 0 : pack.rotation.teammateDays,w.DaysOut(other));
+        Assert.Zero(w.DaysOut(rested));
+        Assert.False(w.Complete(game,pack.nations));
+        Assert.AreEqual(180,w.TeammateMinutes(other));
+    }
+
+    [Test]
+    public void WingOpeningHonoursClearanceAndFourthAppearanceReview()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.EnableRotation(pack.rotation);
+        w.reviewed=true; w.selectionMinutes=0; w.slot=16;
+        w.injuredMember=w.SquadMember(14); w.fitDay=7;
+        w.returnSlot=16;
+        Assert.True(w.MustWatch);
+        Assert.False(w.WingChance);
+        w.returnSlot=0;
+        Assert.True(w.WingChance);
+        w.reviewCount=3;
+        w.reviewForm=w.reviewRole=270;
+        var game=w.Kickoff(true,pack.nations);
+        game.completed=10; game.finished=true; game.offMinute=30;
+        Assert.True(w.Complete(game,pack.nations));
+        Assert.Zero(w.reviewCount);
+        Assert.AreEqual(90,w.selectionMinutes);
+        StringAssert.Contains("review",w.wingReport);
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
