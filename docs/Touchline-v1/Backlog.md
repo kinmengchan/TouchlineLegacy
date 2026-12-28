@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Weekly club invitations · TL010-A · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#weekly-club-invitations). Four-week rotation, per-contact follow-ups and written mentor fallback for three technique routes. Verified in Unity with an offline Android invitation and journal smoke test after relaunch. Investigate first-launch signal 9 and verify longer careers on hardware. See [delivery notes](../DevelopmentStatus.md).
+
 **Story paths · TL010-A partial · 28 December 2026.** [Playtest](../Playtest.md#story-paths-and-match-memories). All eight branch pairs have optional session requests, domestic match follow-ups and family archive notes. Added read-only decision practice, two-miss hints and retirement catch-up. Child-trial replay and a second unused fixture are covered. Keep OPEN for named mentor departure handling and weekly invitation rotation.
 
 **First-season conversations · TL010-A partial · 28 December 2026.** [Playtest](../Playtest.md#first-season-dressing-room). Eight optional dressing-room scenes, match and training commitments, social consequences, season recap and a written successor callback. Leave TL010-A open for the wider collection arcs, playable recorded-clip callbacks and retirement catch-up coverage.
@@ -243,7 +245,7 @@ Use dependencies to select work. Within each milestone the table is already orde
 | [TL009-A](tickets/TL009-A.md) | OPEN | Compact league and cup | TL006-A, TL012-F |
 | [TL009-B](tickets/TL009-B.md) | VERIFY | Selection, contracts and transfers | TL009-A, TL007-A, TL004-L |
 | [TL009-C](tickets/TL009-C.md) | VERIFY | Season rollover and world continuity | TL009-B, TL008-S1, TL006-B |
-| [TL010-A](tickets/TL010-A.md) | OPEN | Narrative and consequences | TL009-B, TL006-B |
+| [TL010-A](tickets/TL010-A.md) | VERIFY | Narrative and consequences | TL009-B, TL006-B |
 | [TL010-B](tickets/TL010-B.md) | OPEN | Career interface and accessibility | TL009-C, TL010-A, TL007-B, TL011-C |
 
 ## M8 • Art integration and release

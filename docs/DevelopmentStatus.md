@@ -1,3 +1,57 @@
+# Weekly club invitations · 28 December 2026
+
+TL010-A · [Playtest](Playtest.md#weekly-club-invitations) · [Editor capture](captures/WeeklyClub.png)
+
+Four calendar weeks alternate the coach and No. 9. Previous sessions change later invitations, including a role reversal after crossing. One normal afternoon booking or a private pass closes the week. The Story tab records the latest session. Stepover, Curl and Chip now retain the mentor identity from their unlock event. Changed contacts leave written instructions. The prototype uses the current coach for court mentoring and the current striker for the finishing routes. Older unlocks without stored identities keep their previous cues. No explicit retirement cause or individual mentor name is inferred.
+
+Changed Assets/_Project/Simulation/Career/{AcademySeason,CareerTechniques,ClubInvitations}.cs, ClubInvitations.cs.meta, Presentation/UI/AcademyHub.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs and docs/{Decisions,Playtest,DevelopmentStatus,Touchline-v1/Backlog}.md with capture evidence.
+
+Malaysia offer seed 872101, week two slot 22. Unity compilation and validation passed. Logs/EditMode-90742.xml reports 283 passed, Logs/PlayMode-91438.xml reports 9 passed and five explicit skips. Logs/Capture-91757.xml passed separately, including booking and reopening the journal. Python reference, specifications, fixtures and headless simulations including holdouts passed. The macOS .NET process emitted CSSM_ModuleLoad warnings. Android arm64 development build, v2 signature and checksum passed. SHA-256 b8c3fdcb1ea33898618fe532abc1751ada743d88b3d36a39fa2974e3e5f58513.
+
+On a disposable API 35 emulator the first process exited with signal 9 during launch. Android exit-info gave no cause. After relaunch in airplane mode I signed with Seraya Bay Olympic, took morning recovery and booked [Partner crossing with No. 9](captures/WeeklyClubAndroid.png). The [Story tab recorded the choice](captures/ClubNoteAndroid.png). No Unity or AndroidRuntime error was present in the filtered log. Cold-start reliability, physical phones and iOS remain unverified. The mentor regression advances the cohort year directly to isolate turnover. No full multi-season device run was performed.
+
+Commands assume a new APK destination, a free port 5580 and a disposable read-only emulator.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/WeeklyClubRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/WeeklyClub-$mode.log
+tail -1 Logs/WeeklyClub-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/WeeklyClub-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/WeeklyClub-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/WeeklyClubHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/WeeklyClubHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/WeeklyClubHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-WeeklyClub-arm64.apk && cmp Touchline.apk Touchline-Legacy-WeeklyClub-arm64.apk && shasum -a 256 Touchline-Legacy-WeeklyClub-arm64.apk | tee Touchline-Legacy-WeeklyClub-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-WeeklyClub-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/WeeklyClub-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-WeeklyClub-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell dumpsys activity exit-info com.touchlinelegacy.game
+# For this run the first process exited. Relaunch and follow the playtest above.
+device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # Story paths and match memories · 28 December 2026
 
 TL010-A partial · [Playtest](Playtest.md#story-paths-and-match-memories) · [Editor capture](captures/Story-Memories.png)

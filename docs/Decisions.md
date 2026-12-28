@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Weekly club sessions and mentor changes
+
+TL010-A rotates a single optional invitation over four calendar weeks, alternating the current No. 9 and the current head coach. Each answer checks the slot and the contact again. A decline closes only that week. A booking uses the normal afternoon activity, including fatigue, energy, selection, technique practice and outstanding promises. There is no additional relationship currency. The last drill per contact uses a separate invite/ key in the existing career continuity record. A returning contact can remember that session without giving their replacement the same history.
+
+The prototype assigns the court technique contact to the coach tenure and the two striker contacts to the No. 9 cohort when each story is visited. The simulation can detect a changed contact, not why they left. In that case a letter introduces the usual live attempt with the same success rules. Older saves without an origin retain their original instructions. No origin is inferred from today's squad.
+
 ## Story decisions and match memories
 
 Keep the 48 supplied events and all exclusions intact. Attach one optional session to each of the 16 branch IDs. A booking can satisfy more than one request for the same session. A preview never counts as a booking or a missed visit. Record missed opportunities by event ID and keep the catalogue out of saves. Show the location of an upcoming invitation after two missed slots when hints are on. During the optional retirement week, keep prerequisites, exclusions, medical restrictions and fixtures in force.

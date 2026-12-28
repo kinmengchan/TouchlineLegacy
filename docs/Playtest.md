@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Weekly club invitations
+
+1. Sign with a club and open Today → No. 9 → Two cones. Return during a free afternoon and choose Partner crossing. Confirm that energy drops once and Story shows the session. Reload and check that the invitation stays closed.
+2. In week two open the head coach’s invitation. Pass this week to decline privately. No time should pass.
+3. In week three the same No. 9 offers Far post after crossing. Combination play in week one leads to One spare bib instead. A different No. 9 starts without that memory. In week four the coach offers The blind side.
+4. Unlock a mentor through Play for the court or the striker story. After the relevant contact changes, check Techniques for a letter. The usual live attempt is still required.
+
+[Week two in the Editor](captures/WeeklyClub.png) uses Malaysia offer seed 872101 and slot 22.
+
 ## Story paths and match memories
 
 1. Open Academy → Story → Story paths. At Wednesday afternoon visit Floodlights. Use the next free slots for The return fixture and either branch. Inspect the invitation before committing. Hide hints to conceal the alternative and suggested session.

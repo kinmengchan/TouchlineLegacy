@@ -13,6 +13,74 @@ public class CareerHonoursTests
         Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
         return w;
     }
+    [TestCase(3,2)]
+    [TestCase(13,4)]
+    public void WeeklyTrainingTracksThePersonAndChargesOnlyOnce(int drill,int followUp)
+    {
+        var w=Sign(Pack());
+        var opening=w.WeeklyInvite();
+        Assert.False(w.AnswerClub(0,opening.contact,drill));
+        w.slot=1;
+        Assert.False(w.AnswerClub(0,opening.contact,drill));
+        Assert.False(w.AnswerClub(1,opening.contact,2));
+        int energy=w.energy;
+        Assert.True(w.AnswerClub(1,opening.contact,drill));
+        Assert.AreEqual(energy-AcademyWeek.Sessions[drill].cost,w.energy);
+        Assert.AreEqual(2,w.slot);
+        Assert.Null(w.WeeklyInvite());
+        Assert.False(w.AnswerClub(2,opening.contact,0));
+        w.slot=22;
+        var coach=w.WeeklyInvite();
+        Assert.AreNotEqual(opening.contact,coach.contact);
+        Assert.True(w.AnswerClub(22,coach.contact,0));
+        Assert.AreEqual(22,w.slot);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.Null(w.WeeklyInvite());
+        w.slot=43;
+        Assert.AreEqual(followUp,w.WeeklyInvite().first);
+        StringAssert.Contains(AcademyWeek.Sessions[drill].name,w.WeeklyInvite().history);
+        int index=w.Offset(w.division);
+        string club=w.roster[index];
+        w.roster[index]=w.roster[index+1];
+        Assert.False(w.AnswerClub(43,opening.contact,drill));
+        StringAssert.DoesNotContain("Last time",w.WeeklyInvite().history);
+        w.roster[index]=club;
+        Assert.AreEqual(followUp,w.WeeklyInvite().first);
+        w.slot=64;
+        Assert.AreEqual("The blind side",w.WeeklyInvite().title);
+        w.returnSlot=65;
+        Assert.Null(w.WeeklyInvite());
+        w.slot=65;
+        Assert.Null(w.WeeklyInvite());
+    }
+
+    [Test]
+    public void DepartedMentorsLeaveInstructionsWithoutBypassingTheTrial()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.journal.AddRange(new[]{"court0","court1"});
+        w.slot=1;
+        Assert.True(w.Visit(1,Array.Find(pack.events,e=>e.id=="court2")));
+        w.slot=10;
+        Assert.True(w.Visit(10,Array.Find(pack.events,e=>e.id=="partner0")));
+        Assert.True(w.Visit(11,Array.Find(pack.events,e=>e.id=="partner1")));
+        Assert.False(w.MentorLetter(Technique.Stepover));
+        Assert.False(w.MentorLetter(Technique.Curl));
+        w.seasonsDone+=LeagueHistory.SquadSize;
+        w.slot=22;
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        foreach(var id in new[]{Technique.Stepover,Technique.Curl,Technique.Chip})
+        {
+            Assert.True(w.MentorLetter(id));
+            Assert.True(w.MentorAvailable(id));
+            Assert.AreNotEqual(TechniqueBook.CoachCue(id),w.MentorBrief(id));
+            Assert.False(w.skillBook.Ready(id));
+        }
+        Assert.NotNull(w.BookLesson(w.slot,9,(int)Technique.Stepover,true));
+    }
+
     [Test]
     public void HundredSignedHandoversResumeWithoutRepeatingASeason()
     {

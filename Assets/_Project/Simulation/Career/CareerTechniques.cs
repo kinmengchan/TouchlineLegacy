@@ -152,7 +152,7 @@ namespace Touchline.Domain
                 var id=(Technique)g.lessonSkill;
                 if(g.LessonPassed) b.mentorAccess|=TechniqueBook.Bit(id);
                 last=b.feedback=TechniqueBook.Names[(int)id]+"  ·  "+(g.LessonPassed ?
-                    "Mentor trial open" : TechniqueBook.CoachCue(id));
+                    "Mentor trial open" : MentorBrief(id));
                 b.mentorSession=false;
                 b.activeSlot=-1; b.activeSession=0; b.activeSkill=-1;
                 return true;

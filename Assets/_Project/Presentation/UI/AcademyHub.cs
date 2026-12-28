@@ -202,7 +202,7 @@ namespace Touchline.Presentation
             Detail(mentor ? "MENTOR SESSION" : book.MirrorDue((Technique)index) ? "MIRRORED CHALLENGE" : "TECHNIQUE TRIAL");
             Banner(TechniqueBook.Names[index].ToUpperInvariant(),mentor ? "07   /   ONE LIVE ATTEMPT" : "07   /   TWO FROM THREE");
             DrawFilm(AcademyWeek.Demonstration((Technique)index));
-            Text(mentor ? TechniqueBook.CoachCue((Technique)index) : TechniqueBook.Hint[index],"city-name");
+            Text(mentor ? Week.MentorBrief((Technique)index) : TechniqueBook.Hint[index],"city-name");
             Text("Use the named technique on each attempt. "+(index<4 ?
                 "Beat the defender and keep possession." : "Score before the keeper recovers."),"city-beat");
             Text($"One session   ·   −{activity.cost} energy   ·   +{activity.load} fatigue","city-tag");
@@ -251,8 +251,9 @@ namespace Touchline.Presentation
                 if(w.MentorAvailable(id))
                 {
                     var story=Array.Find(catalogue.events,e=>e.id==TechniqueBook.MentorStory(id));
-                    Text(story.title+"   /   Mentor invitation","city-tag");
-                    Option("Mentor"+i,"Meet your mentor   ›",()=>TrialPreview(slot,index,true),true)
+                    bool letter=w.MentorLetter(id);
+                    Text(story.title+(letter ? "   /   Letter from your former mentor" : "   /   Mentor invitation"),"city-tag");
+                    Option("Mentor"+i,letter ? "Read the letter   ›" : "Meet your mentor   ›",()=>TrialPreview(slot,index,true),true)
                         .SetEnabled(!locked && w.Available(session));
                 }
                 bool ready=book.Ready(id);
@@ -736,6 +737,29 @@ namespace Touchline.Presentation
             Text(w.progress>=w.pledge.target ? "Target met. Reward after your next league game." : w.pledge.choice,"city-tag");
         }
 
+        void ClubVisit(AcademyWeek w,int slot,ClubInvitation invite)
+        {
+            Detail("THIS WEEK AT THE CLUB");
+            Banner(invite.title.ToUpperInvariant(),invite.speaker+"   /   "+w.Team(0));
+            Text(invite.history,"city-meta");
+            Text(invite.line,"city-beat");
+            Text("One free afternoon this week. Counts as normal training.","city-tag");
+            void Respond(int drill)
+            {
+                if(save.week!=w || !string.IsNullOrEmpty(save.fixture) || !w.AnswerClub(slot,invite.contact,drill)) return;
+                save.Store(); Draw();
+            }
+            foreach(int id in new[]{invite.first,invite.second})
+            {
+                var activity=AcademyWeek.Sessions[id];
+                Option("ClubDrill"+id,activity.name+"   /   −"+activity.cost+" energy",()=>Respond(id),true)
+                    .SetEnabled(w.Period==1 && w.Available(id));
+            }
+            if(w.Period!=1) Text("Come back in the afternoon.");
+            else if(!w.Available(invite.first) && !w.Available(invite.second)) Text("Recover before training together.");
+            Option("SkipClub","Pass this week",()=>Respond(0));
+        }
+
         void TeamConversation(TeamTalk talk)
         {
             var w=Week;
@@ -796,6 +820,7 @@ namespace Touchline.Presentation
             collected.UnionWith(Week.journal);
             Text($"Family collection   {collected.Count} of 48");
             CommitmentStatus();
+            if(!string.IsNullOrEmpty(Week.clubNote)) Text("Last club session   /   "+Week.clubNote,"city-tag");
             Option("Routes","Story paths   /   Plan a visit",StoryRoutes);
             if(Week.callbacks.Count>0 || !string.IsNullOrEmpty(Week.parentStory))
                 Option("MatchMemories","Match memories",MatchMemories);
@@ -997,6 +1022,8 @@ namespace Touchline.Presentation
             }
             if(w.last.Length>0) Text(w.last,"city-tag");
             TeamFollowUp();
+            if(string.IsNullOrEmpty(save.fixture) && w.WeeklyInvite() is ClubInvitation invite)
+                Option("ClubInvite",invite.speaker+"   /   "+invite.title,()=>ClubVisit(w,slot,invite)).AddToClassList("story-choice");
             if(w.CatchingUp) Option("CatchUp","Story week   /   Choose a visit",StoryRoutes,true);
             if(w.AwaitingReview || w.callbacks.Exists(t=>t.Resolved && t.season==w.Season && t.round==w.Round))
                 Option("RecentMemory",w.AwaitingReview ? "Story training   /   Next match" : "Match memories   /   Review",MatchMemories);

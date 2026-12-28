@@ -115,6 +115,7 @@ namespace Touchline.Domain
         {
             if(slot!=expected || !Eligible(story)) return false;
             MissInvitations(story.id);
+            MeetMentor(story.id);
             journal.Add(story.id);
             var callback=StoryCallback.From(story,played);
             if(callback!=null) callbacks.Add(callback);
