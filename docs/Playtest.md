@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Follow the summers
+
+1. Open League to see the coach's start year, club budget index and the number nine's intake. After a full season, check the previous title winner.
+2. On a Sunday aged 18 or older open Player → Family → Preview retirement. Confirm only on a career you intend to retire. The game keeps a separate pre-retirement checkpoint.
+3. Play out one summer, exit to the main menu and reopen the academy. The digest should retain that year. Continue one year at a time or skip to the academy intake.
+4. Choose your nation at age 16. Return to the same nation to sample three offers from its current bottom division. Check the family digest after signing. The new player starts with fresh chemistry.
+
 ## Family film room
 
 1. From the academy, open Techniques and choose Watch demonstration under any move. Pause and resume the replay. Watching costs no training time. With reduced motion, press Play replay to start.

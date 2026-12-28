@@ -13,6 +13,120 @@ public class CareerHonoursTests
         Assert.True(w.Sign(pack.nations,"ENG",w.offers[0]));
         return w;
     }
+    [Test]
+    public void HundredSignedHandoversResumeWithoutRepeatingASeason()
+    {
+        var pack=Pack();
+        var country=Array.Find(pack.nations,n=>n.code=="MAS");
+        var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        for(int i=0;i<100;i++)
+        {
+            Assert.True(w.Shortlist(country));
+            CollectionAssert.AllItemsAreUnique(w.offers);
+            Assert.True(w.Sign(pack.nations,country.code,w.offers[0]));
+            Assert.False(w.Sign(pack.nations,country.code,w.offers[0]));
+            // Complete two domestic calendars with supplied scores, then retire on Sunday.
+            while(w.Season<3)
+            {
+                w.slot=w.played*21+16;
+                var fixture=w.Kickoff(true);
+                fixture.finished=true;
+                fixture.goals[0]=2;
+                Assert.True(w.Complete(fixture));
+            }
+            w.slot++;
+            w.chemistry=12;
+            w.childYear=w.Year;
+            Assert.True(w.BeginHandover(w.slot));
+            Assert.False(w.BeginHandover(w.slot));
+            int year=w.Year;
+            Assert.True(w.AdvanceHandover(year));
+            Assert.Null(w.Successor(w.slot,w.ratings));
+            string json=JsonUtility.ToJson(w);
+            w=JsonUtility.FromJson<AcademyWeek>(json);
+            Assert.True(w.Upgrade());
+            Assert.False(w.AdvanceHandover(year));
+            for(int jump=1;jump<16;jump++) Assert.True(w.AdvanceHandover(year+jump));
+            Assert.False(w.AdvanceHandover(year+16));
+            var history=w.continuity.Find(country.code);
+            Assert.AreEqual((i+1)*18,history.champions.Count);
+            for(int j=history.champions.Count-18;j<history.champions.Count;j++)
+                StringAssert.StartsWith((2026+j).ToString(),history.champions[j]);
+            CollectionAssert.AllItemsAreUnique(history.champions);
+            CollectionAssert.AllItemsAreUnique(history.clubs);
+            foreach(string club in history.clubs)
+            {
+                var people=new System.Collections.Generic.HashSet<string>();
+                for(int shirt=1;shirt<=LeagueHistory.SquadSize;shirt++)
+                    Assert.True(people.Add(LeagueHistory.Member(club,year,shirt)));
+                int retained=0;
+                for(int shirt=1;shirt<=LeagueHistory.SquadSize;shirt++)
+                    if(people.Contains(LeagueHistory.Member(club,year+1,shirt))) retained++;
+                Assert.AreEqual(LeagueHistory.SquadSize-1,retained);
+            }
+            w=w.Successor(w.slot,w.ratings);
+            Assert.AreEqual(year+16,w.Year);
+            Assert.AreEqual(16,w.continuity.digest.Count);
+            Assert.Zero(w.chemistry);
+            Assert.Zero(w.continuity.formerPartners.Count);
+            CollectionAssert.AreEqual(history.clubs,Array.ConvertAll(new LeaguePyramid(country,w.Year,0,w).table,t=>t.name));
+        }
+    }
+
+    [Test]
+    public void FormerPartnerTimingFollowsThePersonAndNeverTheShirt()
+    {
+        var w=Sign(Pack());
+        w.seasonsDone=1; w.pastGames=w.played=w.SeasonGames;
+        string origin=w.Team(0);
+        w.chemistry=19;
+        Assert.True(w.AcceptDeal(w.Season,1));
+        Assert.Zero(w.chemistry);
+        Assert.AreEqual(19,w.continuity.Recall(w.PartnerAt(origin,w.Year)));
+        Assert.Zero(w.continuity.Recall(w.PartnerAt(origin,w.Year+LeagueHistory.SquadSize)));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(19,w.continuity.Recall(w.PartnerAt(origin,w.Year)));
+        // Place the old club at the next transfer destination to force a reunion.
+        int joined=w.Year;
+        w.seasonsDone++;
+        w.coachScore=0;
+        int from=Array.IndexOf(w.roster,origin);
+        int to=Array.IndexOf(w.roster,w.Choices()[1].club);
+        (w.roster[from],w.roster[to])=(w.roster[to],w.roster[from]);
+        Assert.True(w.AcceptDeal(w.Season,1));
+        Assert.AreEqual(origin,w.Team(0));
+        Assert.AreEqual(w.PartnerAt(origin,joined)==w.PartnerAt(origin,w.Year) ? 19 : 0,w.chemistry);
+        w.slot=18;
+        var next=w.Successor(w.slot,w.ratings);
+        Assert.Zero(next.chemistry);
+        Assert.Zero(next.continuity.Recall(w.PartnerAt(origin,joined)));
+    }
+
+    [Test]
+    public void RetirementPreservesPlayedResultsAndBranchesIndependently()
+    {
+        var w=Sign(Pack());
+        w.seasonsDone=2;
+        w.played=w.SeasonGames-1;
+        w.slot=w.played*21-3;
+        w.points[0]=3*w.played;
+        w.scored[0]=10*w.played;
+        string club=w.Team(0);
+        string before=JsonUtility.ToJson(w);
+        var next=w.Successor(w.slot,w.ratings);
+        Assert.AreEqual(before,JsonUtility.ToJson(w));
+        Assert.AreEqual("D2",next.continuity.digest[0].Split('/')[1].Split('·')[0].Trim());
+        var history=next.continuity.Find("ENG");
+        Assert.AreEqual(16,history.champions.Count);
+        Assert.True(Array.Exists(history.clubs,s=>s==club));
+        Assert.True(Array.Exists(history.budgets,b=>b!=LeagueHistory.OpeningBudget));
+        string stable=JsonUtility.ToJson(history);
+        next=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(next));
+        Assert.True(next.Upgrade());
+        Assert.AreEqual(stable,JsonUtility.ToJson(next.continuity.Find("ENG")));
+    }
+
     static void Finish(AcademyWeek w,int passes,int goals)
     {
         Assert.True(w.FastForward(w.slot));

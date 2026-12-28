@@ -128,10 +128,11 @@ namespace Touchline.Domain
             if(deal.loan) { loanParent=Team(0); homeChemistry=chemistry; }
             if(index!=0)
             {
+                continuity.Remember(PartnerAt(Team(0),Year),chemistry);
                 movedTo=deal.club;
                 MoveToFirst(Array.IndexOf(roster,deal.club));
                 ResetTable();
-                chemistry=0;
+                chemistry=continuity.Recall(PartnerAt(Team(0),Year));
             }
             contractNote=$"Season {Season}   /   {deal.title}   ·   {deal.club}";
             last=contractNote;
@@ -142,8 +143,11 @@ namespace Touchline.Domain
         {
             weeklyBonus=0;
             if(string.IsNullOrEmpty(loanParent)) return;
+            int year=startYear+Season-1;
+            continuity.Remember(PartnerAt(Team(0),year+1),chemistry);
             MoveToFirst(Array.IndexOf(roster,loanParent));
-            chemistry=homeChemistry; homeChemistry=0;
+            chemistry=PartnerAt(loanParent,year)==PartnerAt(loanParent,year+1) ? homeChemistry : 0;
+            homeChemistry=0;
             contractNote="Loan complete   /   Back at "+loanParent;
             loanParent="";
         }

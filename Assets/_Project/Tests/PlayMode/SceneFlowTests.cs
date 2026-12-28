@@ -1,3 +1,4 @@
+using Touchline.Domain;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -259,6 +260,34 @@ public class SceneFlowTests
                 }
                 Assert.Greater(ink,50,id+" title missing from rendered frame");
             }
+            void Submit(string name)
+            {
+                var button=doc.rootVisualElement.Q<Button>(name);
+                Assert.NotNull(button,name);
+                using var press=NavigationSubmitEvent.GetPooled();
+                press.target=button; button.SendEvent(press);
+            }
+            Submit("ExitAcademy");
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.seasonsDone=16; week.slot=18; week.childYear=week.Year-11;
+            Assert.True(week.BeginHandover(week.slot));
+            Assert.True(week.AdvanceHandover(week.Year));
+            PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(week)+"}");
+            Submit("Academy"); Submit("NextSummer");
+            Submit("ExitAcademy"); Submit("Academy");
+            Submit("AllSummers");
+            for(int frame=0;frame<10;frame++) yield return null;
+            yield return new WaitForSecondsRealtime(.5f);
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/Summer.png",pixels.EncodeToPNG());
+            Submit("Intake");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("StartAsia"));
         }
         finally
         {

@@ -45,6 +45,14 @@ namespace Touchline.Domain
         public bool FocusAvailable => Signed && Age<AcademyEndAge && focusWeek!=slot/21+1;
         public bool Upgrade()
         {
+            if(continuity==null || continuity.version==0) continuity=new SeasonContinuity();
+            if(continuity.version!=1 || continuity.leagues==null || continuity.digest==null ||
+                continuity.formerPartners==null || continuity.timing==null ||
+                continuity.formerPartners.Count!=continuity.timing.Count ||
+                PassingShirt && (continuity.checkpoint<Year || continuity.checkpoint>NextYear)) return false;
+            foreach(var h in continuity.leagues)
+                if(h==null || string.IsNullOrEmpty(h.country) || h.clubs==null || h.clubs.Length<8 ||
+                    h.budgets?.Length!=h.clubs.Length || h.champions==null) return false;
             if(version==1 || version==2) version=CurrentVersion;
             if(skillBook==null || skillBook.version==0) skillBook=new TechniqueBook();
             if(skillBook.version==1 || skillBook.version==2) skillBook.version=3;

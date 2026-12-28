@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Season continuity · VERIFY · 28 December 2026.** [Follow the summers](../Playtest.md#follow-the-summers). Domestic records, annual checkpoints and a 100-handover simulation are in place. Budget and coaching indices remain informational. Confirm on phones and verify the wider relationship and contract systems alongside TL006-B and TL009-B.
+
 **Family teaching · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#family-film-room). Check the recorded movement and choice on a phone. Only the immediate parent can unlock an early trial.
 
 **Mentor discovery · VERIFY · 28 December 2026.** [Playtest](../Playtest.md#meet-a-mentor). Three story routes share normal trial access and retain independent training.
@@ -232,7 +234,7 @@ Use dependencies to select work. Within each milestone the table is already orde
 | [TL008-S1](tickets/TL008-S1.md) | VERIFY | Family technique teaching | TL008-D, TL007-S1 |
 | [TL009-A](tickets/TL009-A.md) | OPEN | Compact league and cup | TL006-A, TL012-F |
 | [TL009-B](tickets/TL009-B.md) | OPEN | Selection, contracts and transfers | TL009-A, TL007-A, TL004-L |
-| [TL009-C](tickets/TL009-C.md) | OPEN | Season rollover and world continuity | TL009-B, TL008-S1, TL006-B |
+| [TL009-C](tickets/TL009-C.md) | VERIFY | Season rollover and world continuity | TL009-B, TL008-S1, TL006-B |
 | [TL010-A](tickets/TL010-A.md) | OPEN | Narrative and consequences | TL009-B, TL006-B |
 | [TL010-B](tickets/TL010-B.md) | OPEN | Career interface and accessibility | TL009-C, TL010-A, TL007-B, TL011-C |
 

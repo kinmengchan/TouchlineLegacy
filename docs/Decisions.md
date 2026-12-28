@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Season continuity and career saves
+
+TL009-C keeps an independently versioned continuity record inside AcademyWeek. A pre-existing v3 save starts recording at its first new rollover. Never invent old title winners. Save domestic clubs after promotion and relegation, before repositioning the user's club. During retirement, finish the remaining fixtures on the existing table, then simulate complete seasons. Checkpoint the next year after every summer. Use the same operation for one year or the entire jump.
+
+Club timing is a compact approximation. The number nine's club, nation and academy intake identify the partner. A return restores timing only for the same person. The successor receives club history, not the retired player's relationships. Prototype assumptions are a 16-person rotation with one replacement per year, four-year coaching cycles and a budget index moving halfway toward a finishing percentile scaled from 50 to 150. The latter two are informational. These models do not change match ratings, exhibition records or authored character appearances.
+
 ## Family technique archive
 
 Save a bounded sample of actual mastery play in career data. Up to 182 frames per clip capture the player, marker or keeper, ball and height. Replay reads positions directly so later match tuning cannot change the historical result. Coach examples use a separate seeded practice session. Older mastery records create a written cue at succession if footage is unavailable.

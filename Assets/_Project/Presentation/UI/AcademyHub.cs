@@ -436,6 +436,14 @@ namespace Touchline.Presentation
             if(w.Signed) Text(Country(w.national.country).leagues[w.division],"city-tag");
             if(w.lastSeason.Length>0) Text(w.lastSeason,"city-tag");
             Text("LEAGUE    /    GOAL DIFFERENCE    /    POINTS","city-meta");
+            if(w.Signed)
+            {
+                var h=w.continuity.Find(w.national.country);
+                string club=w.Team(0);
+                Text($"Coach since {LeagueHistory.CoachSince(club,w.Year)}   /   Budget index {h?.Budget(club) ?? LeagueHistory.OpeningBudget}","city-tag");
+                Text($"No. 9   /   Academy intake {LeagueHistory.Member(club,w.Year,9)}","city-tag");
+                if(h!=null && h.champions.Count>0) Text("Last title   /   "+h.champions[h.champions.Count-1],"city-tag");
+            }
             int place=1;
             foreach(int id in w.Standings())
             {
@@ -446,6 +454,52 @@ namespace Touchline.Presentation
             for(int r=w.Round;r<w.SeasonGames;r++)
                 Text($"{r+1:00}   /   {(w.AwayAt(r) ? "AWAY" : "HOME")}   /   {ClubName(w.OpponentAt(r))}");
         }
+        void Summer()
+        {
+            var w=Week;
+            body.Clear(); scroll.scrollOffset=Vector2.zero;
+            dock.style.display=DisplayStyle.None;
+            Banner("PASS THE SHIRT",$"GEN {w.generation}    →    GEN {w.generation+1}");
+            int year=w.continuity.checkpoint;
+            Text($"{year}    /    "+(year==w.NextYear ? "ACADEMY INTAKE" : "SUMMER BREAK"),"academy-title");
+            if(year<w.NextYear)
+            {
+                Text($"Your successor starts in {w.NextYear}. Each summer saves automatically.");
+                void Advance(bool all)
+                {
+                    if(save.week!=w || year!=w.continuity.checkpoint) return;
+                    do
+                    {
+                        if(!w.AdvanceHandover(w.continuity.checkpoint)) break;
+                        save.Store();
+                    } while(all);
+                    Summer();
+                }
+                Option("NextSummer","Play out "+year,()=>Advance(false),true);
+                if(year+1<w.NextYear) Option("AllSummers","Skip to "+w.NextYear,()=>Advance(true));
+            }
+            else
+            {
+                Text("Age 16    ·    A new squad and a fresh start");
+                Option("Intake","Choose your nation",()=>{
+                    if(save.week!=w) return;
+                    var next=w.Successor(w.slot,sheet.players[FullMatch.User].ratings);
+                    if(next==null) return;
+                    save.week=next; save.Store(); Draw();
+                },true);
+            }
+            Digest(w);
+        }
+
+        void Digest(AcademyWeek w)
+        {
+            var rows=w.continuity.digest;
+            if(rows.Count==0) return;
+            Text("THE YEARS BETWEEN","city-name");
+            Text("Year   /   Champions   /   Former club division","city-tag");
+            for(int i=rows.Count-1;i>=0;i--) Text(rows[i],"city-job");
+        }
+
         void Family()
         {
             var w=Week;
@@ -499,17 +553,18 @@ namespace Touchline.Presentation
                     Text(w.childYear==0 ? "A family epilogue establishes your successor." : "Your child enters the academy.");
                     if(w.films.Exists(f=>f.generation==w.generation))
                         Text("Your successor can study one signature move in the first season. Trial results and mastery start fresh.","city-tag");
-                    Text("An independent start. Keep your family record and story collection. Ratings, contacts, money and training start fresh. Intervening years are skipped.","city-beat");
+                    Text("An independent start. Keep your family record and story collection. Ratings, contacts, money and training start fresh. Follow each summer or skip to the academy intake.","city-beat");
                     Option("Handover","Retire and begin generation "+(w.generation+1),()=>{
-                        if(save.week!=w) return;
-                        var next=w.Successor(slot,sheet.players[FullMatch.User].ratings);
-                        if(next==null) return;
-                        PlayerPrefs.SetString(AcademySave.Key+".beforeHandover",JsonUtility.ToJson(save));
+                        if(save.week!=w || w.PassingShirt) return;
+                        string before=JsonUtility.ToJson(save);
+                        if(!w.BeginHandover(slot)) return;
+                        PlayerPrefs.SetString(AcademySave.Key+".beforeHandover",before);
                         PlayerPrefs.Save();
-                        save.week=next; save.Store(); Draw();
+                        save.Store(); Draw();
                     },true);
                 });
             else if(w.Age>=18) Text("Review retirement on Sundays.");
+            Digest(w);
             foreach(var entry in w.archive) Text(entry,"city-tag");
         }
 
@@ -714,6 +769,7 @@ namespace Touchline.Presentation
         void Draw(int preview=-1)
         {
             SelectTab("Today");
+            if(Week.PassingShirt) { Summer(); return; }
             if(Week.Choosing) { Opening(); return; }
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             var w=Week;

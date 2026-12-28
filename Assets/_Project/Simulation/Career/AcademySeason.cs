@@ -46,10 +46,24 @@ namespace Touchline.Domain
         public AcademyWeek Successor(int expected,int[] baseRatings)
         {
             if(slot!=expected || Age<18 || Matchday || Day!=6) return null;
+            if(PassingShirt && continuity.checkpoint!=NextYear) return null;
+            if(!PassingShirt && Signed)
+            {
+                // The direct simulation API also supports branching from the same save.
+                var copy=(AcademyWeek)MemberwiseClone();
+                copy.continuity=new SeasonContinuity();
+                foreach(var h in continuity.leagues)
+                    copy.continuity.leagues.Add(h.Copy());
+                if(!copy.BeginHandover(expected)) return null;
+                while(copy.AdvanceHandover(copy.continuity.checkpoint)) {}
+                return copy.Successor(expected,baseRatings);
+            }
             var next=new AcademyWeek { generation=generation+1,startYear=NextYear,offerSeed=NextYear^generation<<16,
                 reducedSetbacks=reducedSetbacks,
                 archive=new List<string>(archive),memories=new List<string>(memories),
                 ratings=(int[])baseRatings.Clone() };
+            next.continuity.leagues=continuity.leagues.ConvertAll(h=>h.Copy());
+            next.continuity.digest=new List<string>(continuity.digest);
             PassArchive(next);
             foreach(var entry in journal) if(!next.memories.Contains(entry)) next.memories.Add(entry);
             next.archive.Add($"{startYear}–{Year}   /   Gen {generation}   /   {played} games   /   {goals} goals   /   {journal.Count} stories");
@@ -179,7 +193,7 @@ namespace Touchline.Domain
                 conceded[table[0]]==conceded[table[1]];
             lastSeason=$"Season {Season}   /   #{Array.IndexOf(table,0)+1}   /   {points[0]} pts"+(tied ? "   ·   Title tied" : "");
             CloseCampaign(!tied && table[0]==0,nations);
-            if(Signed) { RollDivisions(); ContractEnd(); }
+            if(Signed) { RollDivisions(startYear+Season-1); ContractEnd(); }
             if(Variable) { pastGames=played+1; seasonsDone++; }
             ResetTable();
         }

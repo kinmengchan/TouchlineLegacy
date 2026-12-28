@@ -1,3 +1,43 @@
+# Season continuity · 28 December 2026
+
+TL009-C VERIFY · [Playtest](Playtest.md#follow-the-summers) · [Android league](captures/Continuity-League.png) · [Editor handover](captures/Continuity-Summer.png)
+
+Seed 872101, Malaysia. The new EditMode test completes two domestic calendars with supplied scores and simulates 16 intervening summers per generation. Across 100 signed handovers it checks 1,800 consecutive title years, reloads, unique offers, roster rotation, fixture order and fresh chemistry. Separate tests cover a forced transfer reunion, an interrupted promotion season and archive stability. These are calendar tests, not 1,800 seasons of real-time match play.
+
+Changed Simulation/Career/{SeasonContinuity,AcademySeason,AcademyWeek,CareerHonours,WorldFootball}.cs, SeasonContinuity.cs.meta, Presentation/UI/AcademyHub.cs and Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs under Assets/_Project. See Decisions.md for prototype assumptions and Touchline-v1/Backlog.md for dependencies.
+
+Unity compilation, 258 EditMode tests and seven regular PlayMode tests passed. Five explicit cases were skipped by default. Reference, fixture, specification and headless checks passed. Shot, defence, winger and attack logs match the FamilyFilm build. An initial failure exposed sorting of zero-round tables. Saved fixture order now survives. The division assertion was also corrected to read the division field.
+
+Android arm64 development build verified by checksum and signature. Offline API 35 emulator reached Asia → Malaysia → sign → League and showed 22 fixtures, budget, coach and teammate intake. No Unity or Android runtime errors were logged. The first Editor capture succeeded, then one rerun showed an empty text layer at StartAsia. Final isolated Capture and Validate passed. Asia and the five-year retirement digest were visually checked. The transient Editor rendering failure remains unexplained.
+
+The rotation is a compact club model. Coach and budget changes do not yet drive tactics or contract terms. Timing currently tracks the number nine. Full named squad histories, other post-retirement family roles and hardware checks on Android and iOS remain open. Next verify contract and relationship behaviour with named squad members.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/ContinuityRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/Continuity-$mode.log
+tail -1 Logs/Continuity-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/Continuity-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/Continuity-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/ContinuityHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/ContinuityHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/ContinuityHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+scripts/unity.sh Validate && scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Continuity-arm64.apk && cmp Touchline.apk Touchline-Legacy-Continuity-arm64.apk && shasum -a 256 Touchline-Legacy-Continuity-arm64.apk | tee Touchline-Legacy-Continuity-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Continuity-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Family teaching · 28 December 2026
 
 [Playtest](Playtest.md#family-film-room) · [Android locker](captures/Family-Locker.png) · [Android demo](captures/Family-Android.png) · [Editor demo](captures/Family-CoachDemo.png)

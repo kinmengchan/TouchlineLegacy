@@ -40,7 +40,7 @@ namespace Touchline.Domain
         public int Offset(int tier) => offsets[tier];
         public int Count(int tier) => offsets[tier+1]-offsets[tier];
 
-        public LeaguePyramid(Nation nation,int year,int rounds,AcademyWeek career=null)
+        public LeaguePyramid(Nation nation,int year,int rounds,AcademyWeek career=null,bool finishSeason=false)
         {
             bool domestic=career!=null && career.Signed && career.national.country==nation.code;
             int tiers=nation.leagues.Length;
@@ -48,22 +48,25 @@ namespace Touchline.Domain
             completed=new int[tiers];
             for(int i=0;i<=tiers;i++) offsets[i]=domestic ? career.Offset(i) : nation.Offset(i);
             table=new Team[offsets[tiers]];
+            var saved=career?.continuity.Find(nation.code);
+            if(saved!=null && (saved.nextYear>year || saved.clubs.Length!=table.Length)) saved=null;
             for(int tier=0;tier<tiers;tier++)
             for(int i=0;i<Count(tier);i++)
             {
                 int id=Offset(tier)+i;
-                table[id]=new Team {name=domestic ? career.roster[id] :
+                table[id]=new Team {name=domestic ? career.roster[id] : saved!=null ? saved.clubs[id] :
                     nation.district+" "+Districts[i]+" "+Clubs[(tier+i)%Clubs.Length]};
             }
             int source=career?.SeasonGames ?? nation.Games(0);
-            for(int season=domestic ? year : 2026;season<=year;season++)
+            for(int season=domestic ? year : saved?.nextYear ?? 2026;season<=year;season++)
             {
                 foreach(var t in table) t.points=t.goals=t.against=t.wins=0;
                 for(int tier=0;tier<tiers;tier++)
                 {
                     int offset=Offset(tier),count=Count(tier),games=2*(count-1);
                     completed[tier]=season<year || rounds>=source ? games : rounds*games/source;
-                    if(domestic && tier==career.division)
+                    bool active=domestic && tier==career.division;
+                    if(active && !finishSeason)
                     {
                         foreach(int id in career.Standings())
                             table[offset++]=new Team {name=career.Team(id),points=career.points[id],
@@ -71,6 +74,17 @@ namespace Touchline.Domain
                         continue;
                     }
                     uint state=unchecked(WorldDraw.Hash(nation.code)+(uint)(season*31+tier));
+                    int from=0;
+                    if(active)
+                    {
+                        from=AcademyWeek.CalendarDay(year==career.Year ? career.Round : 0,count);
+                        for(int i=0;i<count;i++)
+                        {
+                            var team=table[offset+i];
+                            team.points=career.points[i]; team.goals=career.scored[i];
+                            team.against=career.conceded[i]; team.wins=career.clubWins[i];
+                        }
+                    }
                     int dates=AcademyWeek.CalendarDay(completed[tier],count);
                     for(int r=0;r<dates;r++)
                     for(int i=0;i<(count+1)/2;i++)
@@ -80,11 +94,15 @@ namespace Touchline.Domain
                         var a=table[offset+home];
                         var b=table[offset+away];
                         int x=Goals(ref state),y=Goals(ref state);
+                        if(r<from) continue;
                         a.goals+=x; a.against+=y; b.goals+=y; b.against+=x;
                         if(x>y) a.wins++; else if(y>x) b.wins++;
                         a.points+=x>y ? 3 : x==y ? 1 : 0;
                         b.points+=y>x ? 3 : x==y ? 1 : 0;
                     }
+                    // A saved intake already has its fixture order. Sorting an empty
+                    // table by name would silently change the next season's draw.
+                    if(saved!=null && dates==0) continue;
                     Array.Sort(table,offset,count,Comparer<Team>.Create((a,b)=>{
                         int d=b.points-a.points;
                         if(d==0) d=b.goals-b.against-a.goals+a.against;
@@ -210,7 +228,7 @@ namespace Touchline.Domain
         public bool Shortlist(Nation nation)
         {
             if(!Choosing || Registered || slot!=0) return false;
-            var clubs=new LeaguePyramid(nation,startYear,0).table;
+            var clubs=new LeaguePyramid(nation,startYear,0,this).table;
             uint state=WorldDraw.Hash(nation.code)^unchecked((uint)offerSeed);
             offers=new string[3];
             // Partial Fisher-Yates on the bottom division. No match RNG is consumed.
@@ -230,7 +248,7 @@ namespace Touchline.Domain
             if(!Choosing || slot!=0 || offerCountry!=code || offers==null || !Array.Exists(offers,x=>x==club)) return false;
             var nation=Array.Find(nations,n=>n.code==code);
             if(nation==null) return false;
-            var teams=Array.ConvertAll(new LeaguePyramid(nation,startYear,0).table,t=>t.name);
+            var teams=Array.ConvertAll(new LeaguePyramid(nation,startYear,0,this).table,t=>t.name);
             int index=Array.IndexOf(teams,club);
             if(index<nation.Offset(nation.leagues.Length-1) || !Register(nations,code)) return false;
             roster=teams;
@@ -249,16 +267,23 @@ namespace Touchline.Domain
             (roster[first],roster[index])=(roster[index],roster[first]);
         }
 
-        void RollDivisions()
+        void RollDivisions(int year,bool finishSeason=false)
         {
             string signed=Team(0);
             int old=division;
             var country=new Nation {code=national.country,district="",sizes=sizes,leagues=new string[Variable ? sizes.Length : roster.Length/8]};
-            var final=new LeaguePyramid(country,startYear+Season-1,SeasonGames,this);
+            var final=new LeaguePyramid(country,year,SeasonGames,this,finishSeason);
             roster=Array.ConvertAll(final.table,t=>t.name);
             for(int i=Count(0),tier=1;i<roster.Length;i+=Count(tier++))
                 (roster[i-1],roster[i])=(roster[i],roster[i-1]);
+            RecordLeague(final,year);
             MoveToFirst(Array.IndexOf(roster,signed));
+            if(finishSeason) return;
+            if(PartnerAt(signed,year)!=PartnerAt(signed,year+1))
+            {
+                continuity.Remember(PartnerAt(signed,year),chemistry);
+                chemistry=0;
+            }
             if(old!=division) lastSeason+=division<old ? "   ·   Promoted" : "   ·   Relegated";
         }
 
