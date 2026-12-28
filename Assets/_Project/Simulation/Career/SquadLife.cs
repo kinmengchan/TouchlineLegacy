@@ -34,7 +34,7 @@ namespace Touchline.Domain
         public SquadRoom room=new() {version=1,morale=NeutralMood};
         void ChangeSquad() => room=new SquadRoom {version=1,morale=NeutralMood};
         void BreakWord() => room.morale=Clamp(room.morale-BrokenWord);
-        public string SquadMember(int shirt) => national.country+"/"+LeagueHistory.Member(Team(0),Year,shirt);
+        public string SquadMember(int shirt) => ActiveSquads?.Player(Team(0),shirt).id ?? national.country+"/"+LeagueHistory.Member(Team(0),Year,shirt);
         public int SquadBond(int shirt) => continuity.Recall("bond/"+SquadMember(shirt));
         public bool SquadRival(int shirt) => continuity.Recall("race/"+SquadMember(shirt))>0;
 

@@ -519,6 +519,23 @@ public class SceneFlowTests
             Assert.AreEqual(pack.lifestyle.campaigns[0].fee+styleWeek.personality.Lead(pack.personality).feeBoost,
                 JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.lifestyle.agreement.fee);
             Submit("ExitAcademy");
+            var scoutWeek=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            scoutWeek.EnableWorld(pack.worldPlayers);
+            scoutWeek.seasonsDone=3;
+            scoutWeek.pastGames=scoutWeek.played=3*scoutWeek.SeasonGames;
+            scoutWeek.slot=scoutWeek.played*21+1;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=scoutWeek}));
+            Submit("Academy"); Submit("Table"); Submit("ScoutLeague");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/WorldScouting.png",pixels.EncodeToPNG());
+            Submit("ScoutOpponent");
+            string striker=scoutWeek.ActiveSquads.Player(scoutWeek.Team(scoutWeek.Opponent),9).name;
+            Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(label=>label.text.Contains(striker)));
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/WorldSquad.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             var trip=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             trip.seasonsDone=1;
             trip.pastGames=trip.played=trip.SeasonGames;

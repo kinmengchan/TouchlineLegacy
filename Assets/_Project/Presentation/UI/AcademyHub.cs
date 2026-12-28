@@ -67,6 +67,7 @@ namespace Touchline.Presentation
         {
             this.openMatch=openMatch;
             save=AcademySave.Load(sheet);
+            Week.EnableWorld(catalogue.worldPlayers);
             page.AddToClassList("city"); page.AddToClassList("academy");
             root.Add(page);
             scroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;
@@ -304,6 +305,7 @@ namespace Touchline.Presentation
         {
             AcademySave.Legacy=!AcademySave.Legacy;
             save=AcademySave.Load(sheet);
+            Week.EnableWorld(catalogue.worldPlayers);
             Draw();
         }
         void CareerSwitch()
@@ -441,6 +443,11 @@ namespace Touchline.Presentation
             }
             var pyramid=new LeaguePyramid(nation,w.startYear+w.Season-1,w.Round,w);
             int count=pyramid.Count(tier);
+            if(w.worldVersion==1)
+                Option("CountrySquads","Scout "+nation.name,()=>{
+                    var clubs=Array.ConvertAll(pyramid.table,t=>t.name);
+                    ScoutLeague(pyramid.squads,clubs,()=>Division(nation,tier));
+                });
             Text($"ROUND {pyramid.completed[tier]} OF {2*(count-1)}    /    GD    /    PTS","city-meta");
             for(int i=0;i<count;i++)
             {
@@ -459,6 +466,7 @@ namespace Touchline.Presentation
             Text("LEAGUE    /    GOAL DIFFERENCE    /    POINTS","city-meta");
             if(w.Signed)
             {
+                Option("ScoutLeague","Scouting   /   Squads and transfers",()=>ScoutLeague(w.ActiveSquads,w.roster,League),true);
                 var h=w.continuity.Find(w.national.country);
                 string club=w.Team(0);
                 Text($"Coach since {LeagueHistory.CoachSince(club,w.Year)}   /   Budget index {h?.Budget(club) ?? LeagueHistory.OpeningBudget}","city-tag");
@@ -1108,6 +1116,7 @@ namespace Touchline.Presentation
                 if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
             if(w.RivalLive) Option("TodayBid",BidDeadline(w),Contracts);
+            if(w.RematchLine() is string rematch) Text(rematch,"city-beat");
             if(w.Signed && !w.International && w.SupporterMemory(w.Team(w.Opponent))<0)
                 Text(w.SupporterMemory(w.Team(w.Opponent))==-2 ? "The old stand remembers your broken promise." :
                     "Your former supporters are singing your name again.","city-tag");

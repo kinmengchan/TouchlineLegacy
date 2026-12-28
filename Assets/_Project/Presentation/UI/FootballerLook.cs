@@ -58,6 +58,18 @@ namespace Touchline.Presentation
             if(!PlayerPrefs.HasKey(RegisterKey)) return new ClubFaces();
             return JsonUtility.FromJson<ClubFaces>(PlayerPrefs.GetString(RegisterKey));
         }
+        public static string CareerLook(string key)
+        {
+            uint seed=17;
+            foreach(char c in key) seed=unchecked(seed*31+c);
+            var code=new char[Labels.Length];
+            for(int i=0;i<code.Length;i++)
+            {
+                seed=unchecked(seed*1664525u+1013904223u);
+                code[i]=(char)('0'+(seed>>8)%Labels[i].Length);
+            }
+            return new string(code);
+        }
         public static string ForPlayer(int id)
         {
             if(id==7)
@@ -141,12 +153,14 @@ namespace Touchline.Presentation
                 channels[name.Substring(name.LastIndexOf('.')+1)]=i;
             }
         }
-        public void Bind(int id)
+        string careerKey;
+        public void Bind(int id,string key=null)
         {
-            if(identity==id && revision==FootballerLook.Revision) return;
+            if(identity==id && careerKey==key && revision==FootballerLook.Revision) return;
+            careerKey=key;
             revision=FootballerLook.Revision;
             identity=id;
-            Apply(FootballerLook.ForPlayer(id));
+            Apply(string.IsNullOrEmpty(key) || id==7 ? FootballerLook.ForPlayer(id) : FootballerLook.CareerLook(key));
         }
         public void Set(string channel,float amount)
         {

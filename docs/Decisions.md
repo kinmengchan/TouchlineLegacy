@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Scouting and recurring players
+
+In the Unity career, country, academy club and intake year identify a player. Shirt numbers and match actor IDs remain local to each lineup. A domestic fixture stores 32 identity slots including reserves and keeps No. 7 under player control. Existing signed saves preserve incumbent preset references and begin exchanging players next summer. Older fixtures, international matches and standalone drills retain their existing registrations.
+
+Each country reconstructs active cohorts in ordinal club order from the saved version and development curve. Each summer allows up to one same-age exchange if both managers improve their squad fit. Keeper, No. 7 and No. 9 slots stay on the existing succession schedule. The two exchanged players retire together. This keeps identity reconstruction bounded to the active cohorts through generation changes. Coach tenure follows the existing four-year schedule. Names are display labels and can repeat.
+
+Career AI runners use current overall for acceleration and pace. Domestic simulated fixtures use a capped difference in starting strength while retaining the same random draw count. Foreign tables retain their historical scoring model. The Golden Meridian uses the strongest eligible starting squad member as each club’s simulated nominee and keeps the existing performance scoring. Encounter records follow opposing starters across transfers and are pruned after retirement. A successor inherits world rules and league history, with a fresh personal encounter record.
+
 ## The first shirt follows actual registrations
 
 The first club is the first signed offer for this playable career. Older saves lacking that fact retain an unknown origin and keep their existing stories. Each successor records their own first signing. Track permanent departures at registration so loans and unfulfilled pre-contracts cannot create a betrayal. The old striker uses the club and intake year from the existing squad identity system. A new shirt holder cannot answer an earlier reunion.

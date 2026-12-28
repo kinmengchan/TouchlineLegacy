@@ -57,7 +57,7 @@ namespace Touchline.Domain
             if(saga.version==0) saga=new TransferSaga {version=1};
             if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
             if(media==null || media.version==0) media=new FootballMedia();
-            if(!UpgradeJourney() || !personality.Upgrade(Season)) return false;
+            if(!UpgradeWorld() || !UpgradeJourney() || !personality.Upgrade(Season)) return false;
             if(!media.Upgrade()) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};
             if(locals.version!=1) return false;
@@ -208,6 +208,7 @@ namespace Touchline.Domain
             }
             else if(Signed)
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
+            if(Signed && !International) RegisterSquads(g);
             g.SetRunner(FullMatch.User+1,ratings[9],ratings[10]);
             g.minuteLimit=Recommended;
             g.lowEnergy=energy<35;
@@ -263,6 +264,7 @@ namespace Touchline.Domain
             lastResult=Math.Sign(g.goals[0]-g.goals[1]);
             lastScored=g.scored;
             ReviewStories(g,false);
+            RememberOpponents(g);
             RememberReunion();
             DressingRoom(g,false);
             LeagueRound(g,nations);

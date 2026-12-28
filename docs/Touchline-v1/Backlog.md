@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**World scouting · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#world-scouting). Annual exchanges, changing squads, manager reports, career match registrations, opponent memory and award nominees. VERIFY multi-generation device performance, long-term balance and physical devices. Cross-border deals, paid transfers and performance-driven manager dismissals remain outside this increment.
+
 **The first shirt · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#the-first-shirt). Coach farewells, former No. 9 reunions, broken promises, community repairs and return offers now share a club history. VERIFY longer playtest balance, alternate inputs and physical devices.
 
 **Personality consequences · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personality-consequences). Manager preferences, transfer bids, sponsorships and squad commitments use the current leading trait. VERIFY long-term balance, physical devices and full offline season accessibility.

@@ -52,6 +52,9 @@ namespace Touchline.Domain
                     var team=table[i];
                     uint state=WorldDraw.Hash(n.code+team.name);
                     string name=first[WorldDraw.Roll(ref state,first.Length)]+" "+last[WorldDraw.Roll(ref state,last.Length)];
+                    if(pyramid.squads!=null)
+                        name=pyramid.squads.Standout(team.name,career.Signed && n.code==career.national.country &&
+                            team.name==career.Team(0)).name;
                     state^=(uint)year;
                     bool international=i<3 && year%2==0;
                     bool champion=winner==n.code;

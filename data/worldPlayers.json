@@ -1,0 +1,6 @@
+{
+  "academyAge": 16, "tradeAfter": 4, "veteranAfter": 13,
+  "minimumPotential": 66, "maximumPotential": 93, "wonderkid": 86,
+  "agePenalty": [18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0, 1, 3, 5, 8, 12],
+  "styleBonus": 6, "goalLimit": 6
+}

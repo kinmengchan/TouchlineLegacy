@@ -17,12 +17,14 @@ namespace Touchline.Domain
         // One academy promotion per summer. The cohort year identifies the person,
         // even when the same shirt is handed to a different player.
         public const int SquadSize=16;
-        public static string Member(string club,int year,int shirt)
+        public static string Member(string club,int year,int shirt) => club+" / "+Intake(club,year,shirt);
+        public static int Shirt(string club,int intake) =>
+            1+(intake+(int)(WorldDraw.Hash(club)%SquadSize)+SquadSize-1)%SquadSize;
+        public static int Intake(string club,int year,int shirt)
         {
             if(shirt<1 || shirt>SquadSize) throw new ArgumentOutOfRangeException(nameof(shirt));
             int phase=(int)(WorldDraw.Hash(club)%SquadSize);
-            int intake=year-(year+phase+SquadSize-shirt)%SquadSize;
-            return club+" / "+intake;
+            return year-(year+phase+SquadSize-shirt)%SquadSize;
         }
         public static int CoachSince(string club,int year) =>
             year-(year+(int)(WorldDraw.Hash(club)%CoachTerm))%CoachTerm;

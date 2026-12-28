@@ -43,6 +43,8 @@ namespace Touchline.Domain
         const int SprintSecondsPerLoad=15;
         public int SprintLoad => Math.Min(10,sprintTicks/(Hz*SprintSecondsPerLoad));
         // Store by actor ID so substitutions and saved matches retain the correct legs.
+        public string[] footballers;
+        public int[] legacyFaces;
         public int[] pace=new int[32], burst=new int[32];
         public void SetRunner(int id,int acceleration,int speed)
         {

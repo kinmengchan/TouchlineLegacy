@@ -521,7 +521,10 @@ namespace Touchline.Presentation
                 if (!players[slot]) Footballer(slot);
                 if(i==FullMatch.User)
                     looks[slot].SetFloat("_CyanTrim",match.OnPitch && match.cyanBoots ? 1 : 0);
-                faces[slot]?.Bind(team[i].id);
+                int actorId=team[i].id;
+                int incumbent=match.legacyFaces?.Length==32 ? match.legacyFaces[actorId-1] : 0;
+                if(incumbent>0 && incumbent!=7) faces[slot]?.Bind(incumbent);
+                else faces[slot]?.Bind(actorId,match.footballers?.Length==32 ? match.footballers[actorId-1] : null);
                 if(slot!=3)
                 {
                     var reaction=match.celebrate ? ((i<11)==(match.team==0) ? Expression.Smile : Expression.Frustration)

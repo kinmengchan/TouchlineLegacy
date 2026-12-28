@@ -31,6 +31,7 @@ namespace Touchline.Domain
             public int points,goals,against,wins;
         }
         public readonly Team[] table;
+        public readonly WorldSquads squads;
         static readonly string[] Districts={"Port","Vale","Crest","Grove","Gate","Heights","Park","Bay",
             "Hill","Bridge","Cove","Dale","East","Forge","Lake","Moor","North","Oak","Pines","Quay",
             "Ridge","South","Town","Union","West","Yard","Abbey","Bluff","Cliff","Dock"};
@@ -57,6 +58,9 @@ namespace Touchline.Domain
                 table[id]=new Team {name=domestic ? career.roster[id] : saved!=null ? saved.clubs[id] :
                     nation.district+" "+Districts[i]+" "+Clubs[(tier+i)%Clubs.Length]};
             }
+            if(career?.worldVersion==1)
+                squads=domestic ? career.SquadsFor(year) :
+                    new WorldSquads(nation.code,Array.ConvertAll(table,t=>t.name),year,career.firstSummer,career.worldPlayers);
             int source=career?.SeasonGames ?? nation.Games(0);
             for(int season=domestic ? year : saved?.nextYear ?? 2026;season<=year;season++)
             {
@@ -93,7 +97,10 @@ namespace Touchline.Domain
                         if(home>=count || away>=count) continue;
                         var a=table[offset+home];
                         var b=table[offset+away];
-                        int x=Goals(ref state),y=Goals(ref state);
+                        // Remote history uses its established year-by-year results. Only the active
+                        // pyramid has persisted tables that carry a squad adjustment into next year.
+                        int edge=domestic ? squads?.Edge(a.name,b.name)??0 : 0;
+                        int x=Goals(ref state,edge),y=Goals(ref state,-edge);
                         if(r<from) continue;
                         a.goals+=x; a.against+=y; b.goals+=y; b.against+=x;
                         if(x>y) a.wins++; else if(y>x) b.wins++;
@@ -118,10 +125,10 @@ namespace Touchline.Domain
                     }
             }
         }
-        internal static int Goals(ref uint state)
+        internal static int Goals(ref uint state,int edge=0)
         {
             int n=0;
-            for(int k=0;k<6;k++) if(WorldDraw.Roll(ref state,256)<60) n++;
+            for(int k=0;k<6;k++) if(WorldDraw.Roll(ref state,256)<60+edge) n++;
             return n;
         }
     }

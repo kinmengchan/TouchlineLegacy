@@ -1,3 +1,64 @@
+# World scouting · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#world-scouting) · [Summer report](captures/WorldScouting.png) · [Next opponent](captures/WorldSquad.png)
+
+All 64 countries can be scouted. One possible same-age domestic exchange per summer and country, excluding 1, 7 and 9. The existing 16-shirt cycle means players arrive at 16 and retire at 32. Manager names and preferences follow the four-year cycle. The active domestic pyramid applies a capped strength difference in simulated results. Other nations keep their established results model. Global award nominees now come from the top-flight squads. A player’s personal memories cover opposing starters in completed domestic appearances, including transfers. Existing signed careers begin trading the following summer.
+
+Changed data/worldPlayers.json, scripts/career_data.py, Assets/_Project/Art/Resources/Glasswater/Career.json, Assets/_Project/Simulation/Career/{AcademySeason,AcademyWeek,CareerHonours,SeasonContinuity,SquadLife,WorldCareer,WorldFootball,WorldSquads}.cs, Simulation/MatchEngine/FullMatch.cs, Presentation/UI/{AcademyHub,EyeView,FootballerLook,WorldScouting}.cs, Tests/EditMode/{CareerHonoursTests,FootballerLookTests}.cs and Tests/PlayMode/SceneFlowTests.cs under Assets/_Project, new script metadata and docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md with captures.
+
+Unity compilation and validation passed. EditMode 364 passed including 20 England seasons of roster uniqueness and order independence, an exchange retaining its face code, saved rematches, incumbent face mapping and the 64-nation ballot after reload. PlayMode 9 passed and 5 skipped. Explicit capture passed 1 with a controlled Malaysia first offer at seed 872101, season four. Python reference, specification and catalogue checks and the existing headless regression and holdout runs passed. Headless regressions use the original fixture settings. New squad rules were tested in Unity. Physical devices, iOS, a long uninterrupted playthrough, visual comparison of a transferred actor in two live 3D games, performance across many generations and balance remain open.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/LivingWorldRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/LivingWorld-$mode.log
+tail -1 Logs/LivingWorld-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/LivingWorld-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/LivingWorld-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/LivingWorldHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/LivingWorldHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/LivingWorldHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-LivingWorld-arm64.apk && cmp Touchline.apk Touchline-Legacy-LivingWorld-arm64.apk && shasum -a 256 Touchline-Legacy-LivingWorld-arm64.apk | tee Touchline-Legacy-LivingWorld-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-LivingWorld-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
+ARM64 Android APK passed SHA-256 and v2 signature verification. A new offline Malaysia career on an API 35 emulator showed the [2026 transfer wire](captures/LivingScouting.png) and [Seraya Bridge United lineup](captures/LivingOpponent.png), matching the first scheduled opponent. The filtered Unity and AndroidRuntime error log was empty.
+
+```sh
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/LivingWorld-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install Builds/Android/Touchline-Legacy-LivingWorld-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Once the menu is visible
+device shell 'input swipe 922 505 922 505 300; sleep 4; for point in "525 1370" "800 810" "500 743" "500 720" "500 766"; do input swipe $point $point 350; sleep 1.3; done'; device shell 'input swipe 534 2317 534 2317 350; sleep 1.5'
+device shell input swipe 540 567 540 567 350
+sleep 1.5
+device exec-out screencap -p > Logs/LivingScouting.png
+device shell input swipe 534 999 534 999 350
+sleep 1.5
+device exec-out screencap -p > Logs/LivingOpponent.png
+device shell cmd connectivity airplane-mode
+device logcat -d -s Unity:E AndroidRuntime:E | tail -6
+device emu kill
+```
+
 # The first shirt · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#the-first-shirt) · [Broken promise](captures/FirstShirt.png) · [Homecoming](captures/Homecoming.png)

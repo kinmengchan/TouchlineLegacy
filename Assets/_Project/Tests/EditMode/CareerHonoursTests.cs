@@ -276,6 +276,108 @@ public class CareerHonoursTests
         Assert.False(w.CoachFarewell);
     }
 
+    [Test]
+    public void SummerExchangesAreStableAcrossTableOrderAndKeepEachPlayerUnique()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var clubs=(string[])w.roster.Clone();
+        Array.Reverse(clubs);
+        int moves=0,prospects=0,veterans=0;
+        for(int year=2026;year<2046;year++)
+        {
+            var a=new WorldSquads("ENG",w.roster,year,2026,pack.worldPlayers);
+            var b=new WorldSquads("ENG",clubs,year,2026,pack.worldPlayers);
+            var next=new WorldSquads("ENG",clubs,year+1,2026,pack.worldPlayers);
+            var ids=new System.Collections.Generic.HashSet<string>();
+            CollectionAssert.AreEqual(a.moves,b.moves);
+            foreach(var club in clubs)
+            for(int shirt=1;shirt<=LeagueHistory.SquadSize;shirt++)
+            {
+                var player=a.Player(club,shirt);
+                Assert.True(ids.Add(player.id));
+                Assert.AreEqual(player.id,b.Player(club,shirt).id);
+                Assert.AreEqual(shirt,LeagueHistory.Shirt(club,LeagueHistory.Intake(club,year,shirt)));
+                var later=next.Player(club,shirt);
+                if(player.origin!=club) moves++;
+                if(player.prospect) prospects++;
+                if(player.veteran) veterans++;
+                if(player.id==later.id)
+                {
+                    Assert.AreEqual(player.age+1,later.age);
+                    Assert.AreEqual(player.potential,later.potential);
+                    if(player.veteran) Assert.Less(later.overall,player.overall);
+                    if(player.prospect && later.age<pack.worldPlayers.academyAge+pack.worldPlayers.tradeAfter)
+                        Assert.Greater(later.overall,player.overall);
+                }
+            }
+        }
+        Assert.Greater(moves,0);
+        Assert.Greater(prospects,0);
+        Assert.Greater(veterans,0);
+    }
+
+    [Test]
+    public void LeagueOpponentsRememberResultsAndRegistrationsSurviveReload()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.reducedSetbacks=true;
+        w.slot=16;
+        string club=w.Team(w.Opponent);
+        var nine=w.ActiveSquads.Player(club,9);
+        var match=w.Kickoff(true);
+        Assert.AreEqual(9,match.legacyFaces[8]);
+        Assert.AreEqual(20,match.legacyFaces[19]);
+        Assert.AreEqual(nine.id,match.footballers[19]);
+        Assert.AreEqual(nine.overall,match.pace[19]);
+        Assert.AreEqual(w.ActiveSquads.Player(club,16).id,match.footballers[31]);
+        Assert.True(string.IsNullOrEmpty(match.footballers[6]));
+        var saved=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(match));
+        saved.finished=true;
+        saved.goals[0]=2;
+        Assert.True(w.Complete(saved));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(1,w.PreviousMeeting(nine.id).games);
+        w.played=w.Teams-1;
+        Assert.AreEqual(club,w.Team(w.Opponent));
+        StringAssert.Contains("0–2",w.RematchLine());
+        w.seasonsDone+=LeagueHistory.SquadSize;
+        Assert.IsNull(w.RematchLine());
+        w.worldVersion=99;
+        Assert.False(w.Upgrade());
+    }
+
+    [Test]
+    public void GlobalBallotUsesScoutedStartersAndKeepsTheSameSeedAfterReload()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        var award=new SeasonRecord {year=w.Year,club=w.Team(0)};
+        award.Vote(w,pack.nations);
+        var entries=new System.Collections.Generic.HashSet<string>();
+        foreach(var nation in pack.nations)
+        {
+            var league=new LeaguePyramid(nation,w.Year,w.SeasonGames,w);
+            for(int i=0;i<league.Count(0);i++)
+            {
+                string club=league.table[i].name;
+                var player=league.squads.Standout(club,nation.code==w.national.country && club==w.Team(0));
+                entries.Add(player.name+" · "+nation.code+" / "+club);
+            }
+        }
+        foreach(string line in award.ballot)
+            Assert.True(System.Linq.Enumerable.Any(entries,entry=>line.Contains(entry)),line);
+        var copy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(copy.Upgrade());
+        string[] original=award.ballot;
+        award.Vote(copy,pack.nations);
+        CollectionAssert.AreEqual(original,award.ballot);
+    }
+
     static AcademyWeek Sign(AcademyCatalogue pack)
     {
         var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};

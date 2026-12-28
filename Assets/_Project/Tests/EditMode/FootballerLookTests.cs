@@ -8,6 +8,31 @@ using UnityEngine;
 public class FootballerLookTests
 {
     [Test]
+    public void SummerMoveKeepsTheFootballersFace()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var country=Array.Find(pack.nations,n=>n.code=="ENG");
+        var league=new LeaguePyramid(country,2026,0);
+        var clubs=Array.ConvertAll(league.table,t=>t.name);
+        var old=new WorldSquads("ENG",clubs,2026,2027,pack.worldPlayers);
+        var next=new WorldSquads("ENG",clubs,2027,2027,pack.worldPlayers);
+        int transfers=0;
+        foreach(var club in clubs)
+        for(int shirt=1;shirt<=16;shirt++)
+        {
+            var p=next.Player(club,shirt);
+            if(p.origin==club) continue;
+            var before=old.Player(p.origin,LeagueHistory.Shirt(p.origin,p.intake));
+            Assert.AreEqual(before.id,p.id);
+            string code=FootballerLook.CareerLook(p.id);
+            Assert.True(FootballerLook.Valid(code));
+            Assert.AreEqual(FootballerLook.CareerLook(before.id),code);
+            transfers++;
+        }
+        Assert.Greater(transfers,0);
+    }
+
+    [Test]
     public void StarterAndReserveIdentitiesSurviveMatchSeedsAndSaveReload()
     {
         var looks=new HashSet<string>();

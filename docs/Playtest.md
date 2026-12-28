@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## World scouting
+
+Open League → Scouting → Next league rival. Check the manager, shirt numbers, current ratings and high-potential players. Use World → country → Scout to browse a different nation. The transfer wire lists exchanges involving active cohorts. Some summers have no exchange.
+
+Play a domestic league match, then open the same opponent’s squad to see the score alongside returning starters. When the clubs meet again, check the week for a player recalling the result. A bench-only fixture or international should not create this memory. Reload before comparing the return fixture.
+
+At a new season, check ages, manager appointments, veterans and new academy arrivals. A player who moved should retain their name and face. Existing signed careers start exchanging players the following summer.
+
 ## The first shirt
 
 Start a new career, sign and open Story → The first shirt. The first signing stays in Club history. Older careers without a recorded first club can still see manager changes.

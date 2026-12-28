@@ -33,6 +33,7 @@ namespace Touchline.Domain
         public MediaRules media;
         public TerraceRules terrace;
         public PersonalityRules personality;
+        public WorldRules worldPlayers;
         public LifestyleRules lifestyle;
         public SquadRules squadLife;
         public FamilyRules familyLife;
@@ -93,6 +94,7 @@ namespace Touchline.Domain
                 return copy.Successor(expected,baseRatings);
             }
             var next=new AcademyWeek { generation=generation+1,startYear=NextYear,offerSeed=NextYear^generation<<16,
+                worldVersion=worldVersion,worldPlayers=worldPlayers,firstSummer=firstSummer,originalSquad=originalSquad,
                 reducedSetbacks=reducedSetbacks,
                 archive=new List<string>(archive),memories=new List<string>(memories),
                 ratings=(int[])baseRatings.Clone() };
@@ -230,13 +232,14 @@ namespace Touchline.Domain
             Record(0,Opponent,g.goals[0],g.goals[1]);
             // Remote fixtures have their own stream. Never consume a playable match draw.
             uint state=(uint)Seed;
-            int Goals()
+            var squads=ActiveSquads;
+            int Goals(int edge)
             {
                 int goals=0;
                 for(int i=0;i<6;i++)
                 {
                     state=unchecked(1664525u*state+1013904223u);
-                    if((state>>24)<60) goals++;
+                    if((state>>24)<60+edge) goals++;
                 }
                 return goals;
             }
@@ -244,7 +247,9 @@ namespace Touchline.Domain
             for(int pair=1;pair<(Teams+1)/2;pair++)
             {
                 int a=Club(day,pair,false,Teams),b=Club(day,pair,true,Teams);
-                if(a<Teams && b<Teams) Record(a,b,Goals(),Goals());
+                if(a>=Teams || b>=Teams) continue;
+                int edge=squads?.Edge(Team(a),Team(b))??0;
+                Record(a,b,Goals(edge),Goals(-edge));
             }
             if(Round+1!=SeasonGames) return;
             var table=Standings();
