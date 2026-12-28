@@ -779,6 +779,17 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/TransferWindow.png",pixels.EncodeToPNG());
             Submit("PhoneRumour1");
+            Submit("MeetManager");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/ManagerMeeting.png",pixels.EncodeToPNG());
+            Submit("LaterManager"); Submit("MeetManager"); Submit("SeekBid");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/RivalBid.png",pixels.EncodeToPNG());
+            Submit("Contract3"); Submit("CompareDeals"); Submit("ExitAcademy"); Submit("Academy");
+            Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhoneBid");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("Contract3"));
             Submit("WeekBack"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneAgent");
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();

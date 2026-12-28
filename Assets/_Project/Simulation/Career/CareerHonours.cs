@@ -113,7 +113,8 @@ namespace Touchline.Domain
                     bonus=extra}
             };
             foreach(var deal in deals) Forecast(deal,Midseason ? Year+1 : Year);
-            if(CounterUsed && deals[agent.kind].club==agent.club)
+            ApplyManagerResponse(ref deals);
+            if(CounterUsed && agent.kind<deals.Length && deals[agent.kind].club==agent.club)
             {
                 var counter=deals[agent.kind];
                 counter.bonus=Math.Min(counter.room,Math.Max(counter.bonus,agent.quote));

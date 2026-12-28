@@ -20,7 +20,7 @@ namespace Touchline.Domain
                 reviewed && selectionMinutes!=0 && selectionMinutes!=30 && selectionMinutes!=60 && selectionMinutes!=90)
                 return false;
             if(!Reserved) return true;
-            return Signed && pendingDeal.season==Season+1 && pendingDeal.kind>=0 && pendingDeal.kind<=2 &&
+            return Signed && pendingDeal.season==Season+1 && pendingDeal.kind>=0 && pendingDeal.kind<=3 &&
                 pendingDeal.tier>=0 && pendingDeal.tier<(Variable ? sizes.Length : roster.Length/8) &&
                 pendingDeal.bonus>=0 && !string.IsNullOrEmpty(pendingDeal.club);
         }
@@ -163,6 +163,7 @@ namespace Touchline.Domain
             dealSeason=season;
             weeklyBonus=deal.bonus;
             agent.registrations++;
+            RecordTransfer(kind,deal,season,year);
             if(deal.loan) { loanParent=Team(0); homeChemistry=chemistry; homePractice=pairPractice; }
             if(kind!=0)
             {
@@ -193,7 +194,7 @@ namespace Touchline.Domain
             var a=pendingDeal;
             pendingDeal=null;
             var offer=new Deal {club=a.club,tier=a.tier,loan=a.kind==2,
-                title=a.kind==2 ? "Loan" : a.kind==1 ? "Transfer" : "Renew"};
+                title=a.kind==3 ? "Rival bid" : a.kind==2 ? "Loan" : a.kind==1 ? "Transfer" : "Renew"};
             Forecast(offer,year);
             offer.bonus=a.bonus;
             if(a.season!=season || !RegisterDeal(a.kind,offer,season,year))

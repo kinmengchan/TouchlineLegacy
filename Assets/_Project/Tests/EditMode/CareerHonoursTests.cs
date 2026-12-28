@@ -14,6 +14,96 @@ public class CareerHonoursTests
         return w;
     }
     [Test]
+    public void CompetingOfferExpiresWithoutRemovingTheOriginalRoutes()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        var rules=pack.lifestyle.transfers;
+        w.saga=default;
+        Assert.True(w.Upgrade());
+        Assert.False(w.AnswerManager(0,w.lifeRevision,false,rules));
+        w.played=w.SeasonGames/2;
+        w.slot=w.played*21;
+        var original=w.Choices();
+        Assert.False(w.AnswerManager(w.slot,w.lifeRevision-1,false,rules));
+        Assert.True(w.AnswerManager(w.slot,w.lifeRevision,false,rules));
+        Assert.False(w.AnswerManager(w.slot,w.lifeRevision,true,rules));
+        var bid=w.Choices()[3];
+        foreach(var d in original) Assert.AreNotEqual(d.club,bid.club);
+        Assert.LessOrEqual(bid.bonus,bid.room);
+        int quote=bid.bonus+w.AgentRaise(bid,pack.lifestyle.agent);
+        Assert.True(w.CounterOffer(w.slot,w.lifeRevision,3,bid.club,quote,pack.lifestyle.agent));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot=w.saga.deadline-1;
+        Assert.AreEqual(quote,w.Choices()[3].bonus);
+        Assert.True(w.Book(w.slot,0));
+        Assert.False(w.AcceptDeal(w.Season,3));
+        Assert.AreEqual(3,w.Choices().Length);
+        for(int i=0;i<3;i++) Assert.AreEqual(original[i].club,w.Choices()[i].club);
+        Assert.False(w.AnswerManager(w.slot,w.lifeRevision,false,rules));
+        Assert.True(w.AcceptDeal(w.Season,0));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void LoyaltyIsRememberedByTheOriginalClub(bool renew)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.played=w.pastGames=w.SeasonGames;
+        w.seasonsDone=1;
+        w.slot=w.played*21+15;
+        var rules=pack.lifestyle.transfers;
+        var club=w.Team(0);
+        var renewal=w.Choices()[0];
+        int oldTrust=w.trust;
+        Assert.True(w.AnswerManager(w.slot,w.lifeRevision,true,rules));
+        Assert.AreEqual(Math.Min(renewal.room,renewal.bonus+rules.renewalPremium),w.Choices()[0].bonus);
+        Assert.True(w.AcceptDeal(w.Season,renew ? 0 : 1));
+        Assert.AreEqual(renew ? 1 : -2,w.SupporterMemory(club));
+        if(renew) Assert.AreEqual(oldTrust+rules.keptTrust,w.trust);
+        else StringAssert.Contains("said you’d stay",w.saga.news);
+        Assert.False(w.AcceptDeal(w.Season,0));
+    }
+
+    [TestCase(false,false)]
+    [TestCase(true,false)]
+    [TestCase(false,true)]
+    public void RivalPreContractRequiresRegistrationBeforeFansReact(bool overBudget,bool promoted)
+    {
+        bool fail=overBudget || promoted;
+        var pack=Pack();
+        var w=Sign(pack);
+        w.played=w.SeasonGames/2;
+        w.slot=w.played*21+15;
+        var home=w.Team(0);
+        Assert.True(w.AnswerManager(w.slot,w.lifeRevision,false,pack.lifestyle.transfers));
+        Assert.AreEqual(w.slot+1,w.saga.deadline);
+        var buyer=w.Choices()[3].club;
+        Assert.True(w.AcceptDeal(w.Season,3));
+        Assert.True(string.IsNullOrEmpty(w.saga.news));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        if(overBudget) w.pendingDeal.bonus=10000;
+        w.played=w.SeasonGames-1;
+        w.slot=w.played*21+16;
+        for(int i=0;i<w.Teams;i++) w.points[i]=30;
+        int target=Array.IndexOf(w.roster,buyer)-w.Offset(w.division);
+        w.points[target]=45;
+        if(!promoted) w.points[target==1 ? 2 : 1]=60;
+        var g=w.Kickoff(true);
+        g.finished=true;
+        Assert.True(w.Complete(g));
+        Assert.False(w.Reserved);
+        int registeredIndex=Array.IndexOf(w.roster,buyer);
+        Assert.AreEqual(promoted,registeredIndex<w.Offset(w.division));
+        Assert.AreEqual(fail ? home : buyer,w.Team(0));
+        Assert.AreEqual(fail ? 0 : -1,w.SupporterMemory(home));
+        Assert.AreEqual(fail,string.IsNullOrEmpty(w.saga.news));
+    }
+
+    [Test]
     public void AgentCounterSurvivesReloadAndCannotExceedTheClubBudget()
     {
         var pack=Pack();

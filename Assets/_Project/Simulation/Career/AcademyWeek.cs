@@ -49,6 +49,8 @@ namespace Touchline.Domain
             if(!lifestyle.Valid) return false;
             if(agent.version==0) agent=new PersonalAgent {version=1};
             if(!agent.Valid) return false;
+            if(saga.version==0) saga=new TransferSaga {version=1};
+            if(!saga.Valid || saga.season>0 && (!Signed || !saga.loyal && saga.tier>=(Variable ? sizes.Length : roster.Length/8))) return false;
             if(media==null || media.version==0) media=new FootballMedia();
             if(!media.Valid) return false;
             if(locals.version==0) locals=new LocalHistory {version=1};

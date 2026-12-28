@@ -1,3 +1,39 @@
+# Transfer sagas · 28 December 2026
+
+TL010-B partial · [Playtest](Playtest.md#transfer-sagas) · [Manager](captures/ManagerMeeting.png) · [Competing offer](captures/RivalBid.png)
+
+A private conversation opens a loyalty route or one additional same-division offer. Prototype values in data/lifestyle.json set a six-slot limit capped at the next club kickoff, two extra weekly credits over the original transfer before budget limits, up to three extra on renewal, +3 coach trust for keeping a renewal promise and −4 for a permanent departure after giving your word. Trust is tied to the manager who heard the promise. Loans are neutral. The last registered reaction appears in Social, with opponent-specific memories in Today.
+
+Changed Assets/_Project/Simulation/Career/{AcademyWeek,CareerHonours,ClubSelection,Lifestyle,PersonalAgent,TransferSaga}.cs, Presentation/UI/{AcademyHub,CareerPhone,TransferScreen}.cs, new .meta files, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, Art/Resources/Glasswater/Career.json, data/lifestyle.json, scripts/career_data.py, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Seed 872101, first Malaysia offer at midseason with coach score 70. England tests cover a separate promoted bidder after an initial success fixture inadvertently promoted the buyer. The revised cases passed including same-tier registration and rejection for wages or promotion. Unity 6000.7.1f1 compilation and 323 EditMode tests passed. Python reference, specification and catalogue checks and .NET regression sweeps passed. Shot results matched baseline. PlayMode passed 9 with 5 explicit skips. CaptureMenu passed separately through the meeting, fourth offer, reload and Messages. Validation and ARM64 build passed, including APK v2 and SHA-256 checks. An Android 15 emulator in airplane mode reached a fresh career inbox with no premature transfer notices or filtered Unity or AndroidRuntime errors. The midseason scenario was exercised in Unity only. Physical devices, iOS and long-term balancing remain unverified.
+
+```sh
+python scripts/career_data.py --write
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/TransferSagaRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/TransferSaga-$mode.log
+tail -1 Logs/TransferSaga-$mode.log
+done
+
+cmp Logs/SeasonSweep.log Logs/TransferSaga-shot-sweep.log
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/TransferSaga-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/TransferSagaHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/TransferSagaHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/TransferSagaHold-attack.log
+
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-TransferSaga-arm64.apk && cmp Touchline.apk Touchline-Legacy-TransferSaga-arm64.apk && shasum -a 256 Touchline-Legacy-TransferSaga-arm64.apk | tee Touchline-Legacy-TransferSaga-arm64.apk.sha256)
+cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-TransferSaga-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:'
+```
+
 # Personal agent · 28 December 2026
 
 TL010-B partial · [Playtest](Playtest.md#personal-agent) · [Agent](captures/PersonalAgent.png) · [Negotiation](captures/AgentCounter.png)

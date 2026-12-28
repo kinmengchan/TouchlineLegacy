@@ -8,6 +8,7 @@ namespace Touchline.Domain
     public sealed class LifestyleRules
     {
         public AgentRules agent;
+        public TransferRules transfers;
         public int[] prices;
         public int drivingAge;
         public Campaign[] campaigns;

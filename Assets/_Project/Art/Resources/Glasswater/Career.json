@@ -2696,6 +2696,13 @@
     "goalPenalty": 2
   },
   "lifestyle": {
+    "transfers": {
+      "bidSlots": 6,
+      "bidPremium": 2,
+      "renewalPremium": 3,
+      "keptTrust": 3,
+      "brokenTrust": 4
+    },
     "agent": {
       "name": "Mara Vale",
       "startingTrust": 30,

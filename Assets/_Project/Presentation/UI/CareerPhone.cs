@@ -40,6 +40,8 @@ namespace Touchline.Presentation
         {
             int slot=w.slot;
             var items=new List<(string,string,Action)>();
+            if(w.RivalLive) items.Add(("Bid",BidDeadline(w),Contracts));
+            else if(w.Window && !w.OpenTraining && !w.ManagerAnswered) items.Add(("Manager","MANAGER    /    Your future",ManagerMeeting));
             if(w.InterviewOpen)
                 items.Add(("Interview","PRESS    /    Post-match interview",PressRoom));
             if(w.Matchday)
@@ -182,6 +184,7 @@ namespace Touchline.Presentation
                 else if(app=="Social")
                 {
                     Note($"THE TERRACE    /    REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}","phone-meta");
+                    if(!string.IsNullOrEmpty(w.saga.news)) Note(w.saga.news);
                     if(!string.IsNullOrEmpty(w.lifestyle.sponsor.news)) Note(w.lifestyle.sponsor.news);
                     if(!string.IsNullOrEmpty(w.lifestyle.news)) Note(w.lifestyle.news);
                     if(w.InterviewOpen) Card("Press","Live microphone   /   Take the interview",()=>Go(PressRoom));
@@ -224,6 +227,7 @@ namespace Touchline.Presentation
                         {
                             var deal=bids[i];
                             if(deal.club==w.Team(0)) continue;
+                            if(i==3) { Card("Rumour3",deal.club+"   /   "+BidDeadline(w),()=>Go(Contracts)); continue; }
                             Card("Rumour"+i,"RUMOUR    /    "+deal.club+(deal.loan ?
                                 " linked with loan for No. 7" : " eye move for No. 7"),()=>Go(Contracts));
                         }

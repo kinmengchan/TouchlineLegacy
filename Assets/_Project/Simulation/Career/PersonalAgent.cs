@@ -18,7 +18,7 @@ namespace Touchline.Domain
         public string club;
 
         public bool Valid => version==1 && registrations>=0 && hits>=0 && misses>=0 && season>=0 &&
-            kind>=0 && kind<=2 && (season==0 ? quote==0 : quote>0 && !string.IsNullOrEmpty(club));
+            kind>=0 && kind<=3 && (season==0 ? quote==0 : quote>0 && !string.IsNullOrEmpty(club));
     }
 
     public sealed partial class AcademyWeek

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**Transfer sagas · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#transfer-sagas). Optional manager meeting, loyalty choice, timed competing bid, registration checks and supporter memories. Full career accessibility and long-term tuning remain open.
+
 **Personal agent · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#personal-agent). Agent advice, one club counter per window, persistent professional trust and optional higher sponsor targets. The wider ticket and long-term tuning remain open.
 
 **Sponsor contracts · TL010-B partial · 28 December 2026.** [Playtest](../Playtest.md#sponsor-contracts). Optional exclusive deals with cumulative club targets, one-time payout, reputation effects and phone coverage. Requested expansion beyond GDD compact scope. Full ticket acceptance and economy balance remain open.

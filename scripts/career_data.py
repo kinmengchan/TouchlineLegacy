@@ -23,6 +23,10 @@ def positive(record, key):
 
 if not all(positive(style, key) for key in ("partnershipJobs", "partnershipRep", "repLimit")) or len(style["contracts"]) != 2:
     raise SystemExit("Invalid partnership rules")
+if not all(positive(style["transfers"], key) for key in (
+    "bidSlots", "bidPremium", "renewalPremium", "keptTrust", "brokenTrust"
+)):
+    raise SystemExit("Invalid transfer window rules")
 agent = style["agent"]
 if not agent["name"] or not all(positive(agent, key) for key in (
     "startingTrust", "jobTrust", "clubTrust", "hitTrust", "missTrust", "trusted", "raise", "trustedRaise"

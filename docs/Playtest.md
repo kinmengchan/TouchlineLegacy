@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Transfer sagas
+
+At midseason or season opening, use **Phone → Messages → Manager** or **Contracts → Manager’s office**. Choose to decide later or answer once. The renewal path offers up to three extra weekly credits. A registered renewal earns three coach trust. A permanent departure after promising to stay costs four with the original coach. Check Social after registration and Today when facing a former club.
+
+Ask to hear a competing bid. Review the fourth club through Contracts, Messages or News. Its deadline is six career slots or the next Saturday afternoon kickoff, whichever comes first. Reload while the offer is live. Try a counter and compare the other three routes. Wait past the deadline to check that only the extra bid disappears. Midseason agreements still need to clear division and budget checks at rollover.
+
+CaptureMenu uses Malaysia’s first offer, seed 872101, midseason Monday morning, coach score 70. The registration tests use the same seed in England and isolate promotion from a wage rejection.
+
 ## Personal agent
 
 After signing, use **Phone → People → Mara Vale** or the market. Check the transfer brief at midseason. Compare projected minutes and salary. Review an offer with budget left, ask Mara for a raise and cancel. Retry and confirm. Reload before signing. Check that the revised pay remains, the other two offers are available and a second counter is blocked. Signing a pre-contract does not add trust until registration succeeds.

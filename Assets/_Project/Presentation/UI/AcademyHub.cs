@@ -608,10 +608,12 @@ namespace Touchline.Presentation
                 "Stay on base pay or sign now. The coach reviews minutes after four games. Fitness limits still apply.","city-beat");
             if(w.ScoutBacked) Text(w.division>0 ? "Scout backing opens a transfer one tier up." : "Scout backing adds 5 weekly credits to the D1 transfer offer.","city-tag");
             if(w.RenewalExtra>0) Text($"Kept promises   ·   +{w.RenewalExtra} weekly credits on renewal","city-tag");
+            TransferBrief(w);
             Option("OfferAgent",w.CounterUsed ? "Negotiated   /   "+w.agent.club : "Ask your agent for advice",AgentDesk);
             var choices=w.Choices();
-            for(int i=0;i<choices.Length;i++)
+            for(int position=0;position<choices.Length;position++)
             {
+                int i=choices.Length==4 ? (position+3)%4 : position;
                 int choice=i;
                 var d=choices[i];
                 Text(d.title.ToUpperInvariant()+"    /    "+Country(w.national.country).leagues[d.tier],"city-meta");
@@ -628,6 +630,9 @@ namespace Touchline.Presentation
                     Text(d.reps>0 ? $"Keep {d.reps} rehearsals with the same striker." : "Build a partnership with your number nine.");
                     if(w.Midseason) Text("You stay here until the final whistle. A failed registration reopens your options.","city-beat");
                     Text(d.loan ? "Return to "+w.Team(0)+" at season end." : "This closes the current offer window.");
+                    if(choice==3) Text(BidDeadline(w),"city-tag");
+                    if(w.ManagerAnswered && w.saga.loyal && choice==1)
+                        Text($"Breaking your word costs {w.saga.terms.brokenTrust} trust with your old coach if the transfer goes through.","city-tag");
                     Negotiate(w,d,choice);
                     Option("AcceptDeal","Sign agreement",()=>{
                         if(!w.AcceptDeal(season,choice)) return;
@@ -1073,6 +1078,10 @@ namespace Touchline.Presentation
                 }
                 if(w.IntakeOpen) Option("IntakeTrial",w.intakeRound==0 ? "Academy trial   /   Earn your place" : "Retry trial   /   New layout",Intake,true);
             }
+            if(w.RivalLive) Option("TodayBid",BidDeadline(w),Contracts);
+            if(w.Signed && !w.International && w.SupporterMemory(w.Team(w.Opponent))<0)
+                Text(w.SupporterMemory(w.Team(w.Opponent))==-2 ? "The old stand remembers your broken promise." :
+                    "Your former supporters are singing your name again.","city-tag");
             if(w.CampaignLive) Option("TodaySponsor",w.lifestyle.agreement.name+"   /   Due Sunday afternoon",Sponsorships);
             if(w.last.Length>0) Text(w.last,"city-tag");
             if(w.media.Latest is MatchReport report && report.slot+1==slot)

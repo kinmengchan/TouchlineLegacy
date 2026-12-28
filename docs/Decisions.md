@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Transfer window conversations
+
+An optional conversation at midseason or season opening can improve renewal terms or open a fourth offer. Use a stable club, season and round hash to select a different current-division bidder. The existing offers and playable match RNG stay intact. Count calendar slots, including time advanced by skipping, with a hard stop at the next domestic kickoff. A signed pre-contract keeps the agreed terms after the bid deadline. The original wage and division checks still govern registration.
+
+Record the manager’s identity at the conversation. Apply trust to that coach on registration, even if the club has changed manager. Preserve a club-specific supporter memory in the continuity store and show the latest reaction in Social. An unregistered bid or failed pre-contract creates no departure reaction. A loan is temporary and does not break a loyalty promise.
+
 ## Personal representation
 
 Mara Vale is a single fictional representative available after club signing. The agent compares the existing projections, using wages to break ties in minutes and minutes to break ties in wages. Reviews are free. One confirmed counter per season and window type raises the weekly offer within the club’s room. The saved quote is keyed to the club and route. It cannot follow a replacement bidder or reduce a subsequent better offer. Pre-contracts still require end-of-season registration.
