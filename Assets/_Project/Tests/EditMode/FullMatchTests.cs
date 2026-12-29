@@ -2094,6 +2094,61 @@ public class FullMatchTests
     }
 
     [Test]
+    public void DefenderIdentityFollowsFootballerAcrossFixturesAndSubstitutions()
+    {
+        var a=FullMatch.Start(872101);
+        var b=FullMatch.Start(910201);
+        a.footballers=new string[32]; b.footballers=new string[32];
+        a.footballers[a.squad[14].id-1]="academy-17";
+        b.squad[15].id=29;
+        b.footballers[28]="academy-17";
+        Assert.AreNotEqual(DefenderStyle.None,a.StyleAt(14));
+        Assert.AreEqual(a.StyleAt(14),Restore(b).StyleAt(15));
+        Assert.AreEqual(DefenderStyle.None,a.StyleAt(11));
+        Assert.AreEqual(DefenderStyle.None,FullMatch.ChopDrill(872101).StyleAt(14));
+    }
+
+    [Test]
+    public void SameTouchInvitesDifferentDefenderCommitments()
+    {
+        FullMatch Play(DefenderStyle style,int pull)
+        {
+            var g=FullMatch.DefenderDrill(910201,style);
+            Assert.True(g.Choose(MatchAction.Carry,0,pull));
+            for(int i=0;i<5;i++) g.Step();
+            Assert.AreEqual(SlideResult.None,g.slideV1.result);
+            var copy=Restore(g);
+            for(int i=5;i<30;i++) { g.Step(); copy.Step(); }
+            Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+            return g;
+        }
+        var screen=Play(DefenderStyle.Screen,450);
+        var reader=Play(DefenderStyle.Read,450);
+        Assert.AreEqual(SlideResult.None,screen.slideV1.result);
+        Assert.AreEqual(SlideResult.None,reader.slideV1.result);
+        Assert.Less(screen.squad[14].x,reader.squad[14].x);
+        Assert.Greater(screen.squad[14].y,reader.squad[14].y);
+        Assert.AreEqual(SlideResult.Committed,Play(DefenderStyle.Press,450).slideV1.result);
+        Assert.AreEqual(SlideResult.Committed,Play(DefenderStyle.Read,1000).slideV1.result);
+    }
+
+    [Test]
+    public void AgileMarkerBrakesEarlierWhenBeaten()
+    {
+        int Recovery(int turn)
+        {
+            var g=FullMatch.DefenderDrill(910201,DefenderStyle.Read);
+            ref var a=ref g.squad[14];
+            a.x=g.x; a.y=g.y-1500; a.vy=-95;
+            g.SetDuelProfile(a.id,70,70,turn);
+            Assert.True(g.Choose(MatchAction.Carry,0,1000));
+            for(int i=0;i<12;i++) g.Step();
+            return a.vy;
+        }
+        Assert.Greater(Recovery(90),Recovery(30));
+    }
+
+    [Test]
     public void AgilityHelpsRedirectAnExistingStride()
     {
         int Burst(int agility,bool cut)

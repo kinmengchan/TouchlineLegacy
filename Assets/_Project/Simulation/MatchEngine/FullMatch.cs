@@ -90,6 +90,13 @@ namespace Touchline.Domain
                 if(!closing || current.SquaredDistance(default)<=60*60) rate+=90;
             }
             else if(current.SquaredDistance(default)>100*100) rate=rate*2/3;
+            if(closing && slot>=12 && ControllingTouch && lastMove==MatchAction.Carry &&
+                !GoalSide(slot) && StyleAt(slot)!=DefenderStyle.None)
+            {
+                // Agility affects the plant on recovery, never the sprint ceiling.
+                int turn=RatingOrDefault(agilityV1,actor.id);
+                if(current.X*desired.X+current.Y*desired.Y<=0) rate=rate*(130+turn)/200;
+            }
             if(slot==User && ControllingTouch && lastMove==MatchAction.Carry)
             {
                 if(tick-controlStart<ControlStrideTicks) rate=rate*(1000-settleV1)/1000;
@@ -1270,6 +1277,7 @@ namespace Touchline.Domain
                 (lastMove==MatchAction.Carry || lastMove==MatchAction.Feint && tick>=feintUntil);
             bool steering=Manual && !delegated && (steerX!=0 || steerY!=0);
             int press=Nearest(1-team,Ball);
+            bool tracking=ReadCarrier(press,out var approach);
             var landing=new Point(targetX,targetY);
             int runner=loose ? Nearest(team,landing) : -1;
             int challenger=loose ? Nearest(1-team,landing,poked ? -1 : lastKicker) : -1;
@@ -1551,6 +1559,11 @@ namespace Touchline.Domain
                     && !reacting && !ShowingFeint;
                 bool running=chasing || closing || i==User && (driving || LiveControl && shield);
                 if(chasing || closing) speed=TopSpeed(i);
+                if(closing && tracking)
+                {
+                    px=approach.X; py=approach.Y;
+                    speed=Math.Min(speed,Distance(At(a),approach)/6);
+                }
                 if(i==14 && familyLaneV1!=0 && EntranceTrial && lessonAttempt==1 && owner==User)
                 {
                     // Press into the reversed lane or drop to screen it, leaving the other exit open.

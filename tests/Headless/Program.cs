@@ -5,6 +5,23 @@ using Touchline.Gameplay;
 // Reserve a disjoint group of fixtures for checking tuning across fresh match sequences.
 int firstFixtureSeed=args.Contains("--holdout") ? 910201 : 872101;
 
+if(args.Contains("--defender-sweep"))
+{
+    foreach(var style in new[]{DefenderStyle.Press,DefenderStyle.Screen,DefenderStyle.Read})
+    foreach(int pull in new[]{450,1000})
+    {
+        var g=FullMatch.DefenderDrill(firstFixtureSeed,style);
+        if(!g.Choose(MatchAction.Carry,0,pull)) throw new InvalidOperationException();
+        for(int i=0;i<30;i++)
+        {
+            g.Step();
+            if(i==5 || i==17 || i==29)
+                Console.WriteLine($"{style} {pull} tick {g.tick} marker {g.squad[14].x},{g.squad[14].y} slide {g.slideV1.result} owner {g.owner}");
+        }
+    }
+    return;
+}
+
 if(args.Contains("--physical-sweep"))
 {
     foreach(int rating in new[]{30,65,90})

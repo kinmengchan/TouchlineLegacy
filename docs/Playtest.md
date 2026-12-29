@@ -1,5 +1,15 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-18 · Defender profiles
+
+Training Ground → Play 11 v 11 → scroll past the 18 situations → Defender Duel. Pick Press, Screen or Read. All three start in the same position. Try a half-stick forward Touch first, then repeat at full stretch.
+
+- Press goes for the ball early. Try drawing the challenge and cutting across it.
+- Screen protects the inside lane. Try going down the line.
+- Read follows your running direction. Change direction after the marker commits.
+
+Compare whether the defender can turn and recover once beaten. In a career fixture the nearest marker can change during a run. [Drill menu](captures/ME18Scroll.png) · [Screen in motion](captures/ME18Screen.png) · [Comparison](MatchLab.md#me-18--defender-profiles).
+
 ## ME-17 · Physical duels
 
 In Training Ground → Play 11 v 11, use Beat the press. Hold Shield and steer away from the nearest defender, then release and use Touch to drive out. Repeat facing the marker. Look for the difference between protecting the ball and showing it to the defender. Compare a straight carry with a sharp turn. In a match, prepare Touch before a fast pass arrives and compare with cushioning it.

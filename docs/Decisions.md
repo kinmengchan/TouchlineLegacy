@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-18 · Defender profiles
+
+During a live manual carry, the nearest outfield defender within 8.5 m uses a style derived from persistent player identity. If unavailable, club and actor ID supply a repeatable fallback. Style selects risk preference independently of rating or match RNG. No new career schema is required. A saved drill retains its selected style. CPU simulation, existing practice fixtures and dedicated feint reactions keep their existing logic.
+
+After six ticks, Press closes the visible touch, Screen shades the central route and Read projects the observed stride. The planner samples before replanning either side. A loose touch can draw any style out. Tackling and a caution change slide range. Anticipation controls projection, agility affects braking when beaten and pace caps the recovery run. Thresholds are prototype tuning. This first pass models individual on-ball marking, with existing team tactics handling cover.
+
 ## ME-17 · Physical duels
 
 Manual possession uses the existing contact normal. Relative strength and carrier balance split both overlap and closing speed, with each player yielding 15–85%. Shield gives leverage only with the ball on the protected side. Exposed touches retain normal reach. Existing slide, recovery, animation and foul paths remain in place. A profile supplies individual strength by actor ID. Career opponents currently use overall as a proxy. Missing actor data defaults to 70.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-18 · GDD §§03, 06, 22** — [Defender profiles](../Playtest.md#me-18--defender-profiles) and [same-start comparison](../MatchLab.md#me-18--defender-profiles). VERIFY human readability of the three approaches, recovery and mobile timing. Coordinated cover and handoffs are separate work.
+
 **ME-17 · GDD §§03, 06, 22** — [Physical duels](../Playtest.md#me-17--physical-duels) and [rating comparison](../MatchLab.md#me-17--physical-duels). VERIFY shielding and first-step feel on physical devices. Individual opposition strength remains approximate in career fixtures.
 
 **ME-16 · GDD §§03, 06, 22** — [Sliding tackle and Cut counter](../Playtest.md#me-16--slide-and-chop). [Attribute sweep](../MatchLab.md#me-16--slide-and-chop). VERIFY finger timing, slide recovery and foul frequency in human career play. Broader finishing, goalkeeper and passing refinements remain separate.

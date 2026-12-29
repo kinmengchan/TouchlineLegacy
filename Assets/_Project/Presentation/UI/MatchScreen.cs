@@ -243,6 +243,10 @@ namespace Touchline.Presentation
                     Button(row,s.ToString(),badge+Titles[j],()=>Start(FullMatch.Start(nextAttempt++,s)));
                 }
             }
+            Text(card,"DEFENDER DUEL     /     SAME START","kicker");
+            var duels=Box(card,"fixture-row");
+            foreach(var style in new[]{DefenderStyle.Press,DefenderStyle.Screen,DefenderStyle.Read})
+                Button(duels,"Duel"+style,style.ToString(),()=>Start(FullMatch.DefenderDrill(Seed,style)),"third");
             var links=Box(card,"fixture-row");
             Button(links,"Match2D","Winger drill",()=>navigate("Match2D"),"quiet");
 
@@ -862,7 +866,8 @@ namespace Touchline.Presentation
                 Button(panel,"ResumeHalf",game.requestChange ? "Watch second half" : "Second half",()=>{eye.EndPresentation(); presentationTime=0; game.NextHalf(); Save(); BuildControls(); Render();},"primary");
             }
             else if(game.finished && academy==null && !reviewing)
-                Button(panel,"Again","Play again",()=>Start(game.chopDrillV1 ? FullMatch.ChopDrill(Seed) : FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
+                Button(panel,"Again","Play again",()=>Start(game.defenderDrillV1!=DefenderStyle.None ?
+                    FullMatch.DefenderDrill(game.seed,game.defenderDrillV1) : game.chopDrillV1 ? FullMatch.ChopDrill(Seed) : FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
             else if(!game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
             if(reviewing && academy==null) Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
             if(academy==null) Button(panel,"Lobby","Match centre",()=>{Save(); Lobby();},"quiet");
@@ -1103,7 +1108,8 @@ namespace Touchline.Presentation
             string home=game.TeamCode(0);
             board.text=$"{home}     {goals[0]}   -   {goals[1]}     {opponent}";
             if(game.EntranceTrial) board.text=$"TRIAL   {game.lessonAttempt+1} / 3";
-            string time=game.chopDrillV1 ? "SLIDE & CHOP" : game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
+            string time=game.defenderDrillV1!=DefenderStyle.None ? "DUEL / "+game.defenderDrillV1.ToString().ToUpperInvariant() :
+                game.chopDrillV1 ? "SLIDE & CHOP" : game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
                 $"{game.period}H   {game.Minute:00}:{game.periodTick/60%60:00}"+(game.added>0 ? " +"+game.added/3600 : "");
             if(game.returnLeg && !game.penalties)
             {

@@ -1,3 +1,74 @@
+# ME-18 · Defender profiles · 29 December 2026
+
+[Menu](captures/ME18Scroll.png) · [Android](captures/ME18Android.png) · [Screen at tick 30, seed 910201](captures/ME18Screen.png) · [Results](MatchLab.md#me-18--defender-profiles) · [Playtest](Playtest.md#me-18--defender-profiles)
+
+Branch feature/me-18-defender-profiles. Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchDefence,MatchSlide}.cs and MatchDefence.cs.meta, Assets/_Project/Presentation/UI/MatchScreen.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, tests/Headless/Program.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME18{Scroll,Screen,Android}.png. See Decisions for identity and manual carry scope. Initial sweep showed all styles sliding on moderate touches. Added exposure thresholds and reran. Full touches still drew three slides in this setup.
+
+Unity 6000.7.1f1 compiled and validated. EditMode 553 passed and 1 skipped. PlayMode 34 passed and 7 skipped. MatchCapture and MatchLab ran separately. Python reference before and after, specs, career data, headless build, 20 paired matches and defender sweep passed. Nonfatal CSSM_ModuleLoad warning. Combined scripted and key goals rose from 140 to 172. Next investigate turnovers and slide frequency before tuning.
+
+Android arm64 v2 signature and SHA-256 84b79e14d4a7f32a8299172bc0cc136c0476fd3359d9c1305bd777027ff21263 verified. An unrelated Android Messages dialog interrupted launch on the API 35 emulator. After selecting Wait, offline navigation and Screen entry passed. No filtered runtime errors. Physical device timing, human perception and iOS unverified.
+
+Copy baseline once with ME-17 holdout files present. Emulator commands assume the temporary 1080 × 2400 profile and loaded menu.
+
+```sh
+cp -n Logs/MatchLab.csv Logs/ME18-before.csv && cp -n Logs/MatchStrikes.csv Logs/ME18-before-strikes.csv
+dotnet build tests/Headless -c Release -p:UseSharedCompilation=false
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME18-paired.log && grep -c "^Paired " Logs/ME18-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defender-sweep --holdout
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME18-holdout.log
+python - <<'PY'
+import csv
+before,after=[list(csv.DictReader(open('Logs/'+f+'.csv'))) for f in ('ME18-before','MatchLab')]
+assert len(before)==len(after)==160
+for p in ('cpu','script','key'):
+    pairs=[(a,b) for a,b in zip(before,after) if a['policy']==p]
+    print(p,len(pairs),sum(a!=b for a,b in pairs),'different')
+    if p=='cpu': assert all(a==b for a,b in pairs)
+PY
+cmp Logs/ME18-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME18-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+python - <<'PY'
+import csv
+for name in ('ME18-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+name+'.csv')))
+ for mode in ('script','key'):
+  print(name,mode,{f:sum(int(r[f]) for r in rows if r['policy']==mode) for f in ('carries','retained','tackles','fouls','bookings')})
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME18-Defenders-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME18-Defenders-arm64.apk && shasum -a 256 Touchline-Legacy-ME18-Defenders-arm64.apk | tee Touchline-Legacy-ME18-Defenders-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME18-Defenders-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME18-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME18-Defenders-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME18Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME18Live.png
+
+device shell 'input swipe 530 2110 530 700 520; sleep 2'
+device exec-out screencap -p > Logs/ME18Scroll.png
+device shell 'input swipe 539 2115 539 2115 230; sleep 2'
+device exec-out screencap -p > Logs/ME18Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-17 · Physical duels · 29 December 2026
 
 [Shield, seed 872101](captures/ME17Shoulder.png) · [Offline Android](captures/ME17Android.png) · [Playtest](Playtest.md#me-17--physical-duels) · [Results](MatchLab.md#me-17--physical-duels)

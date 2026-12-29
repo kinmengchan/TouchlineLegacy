@@ -67,7 +67,7 @@ namespace Touchline.Domain
         // Commit only to a visible, exposed forward stride. No access to the future exit.
         void ReadSlide()
         {
-            if(SlideVisible || !ControllingTouch || lastMove!=MatchAction.Carry || Practice && !chopDrillV1 ||
+            if(SlideVisible || !ControllingTouch || lastMove!=MatchAction.Carry || Practice && !chopDrillV1 && defenderDrillV1==DefenderStyle.None ||
                 tick-controlStart<4 || tick-controlStart>28 || tick%2!=0 || shield || inAir) return;
             var runner=squad[User];
             if(runner.vy*Direction(0)<35 || Distance(Ball,TouchPoint)<870) return;
@@ -75,7 +75,7 @@ namespace Touchline.Domain
             if(i<12 || recovery[i]>tick || !GoalSide(i)) return;
             var defender=squad[i];
             int gap=GapTo(i);
-            if(gap<3000 || gap>7500 || defender.vy*Direction(0)>85) return;
+            if(gap<3000 || gap>7500 || !RisksSlide(i,gap) || defender.vy*Direction(0)>85) return;
             // Project the observed stride into the tackling lane, including diagonal approaches.
             var target=TouchPoint;
             int lateral=Math.Abs(defender.x-x);
