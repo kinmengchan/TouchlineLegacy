@@ -458,6 +458,34 @@ namespace Touchline.Domain
             return false;
         }
 
+        const int ThroughLead=5200, OfferRange=28000, OfferRoom=2400, OfferLead=3000, OfferBonus=3200;
+        const int CallBonus=12000, RunBonus=6500, RunReadInterval=Hz/5;
+        bool PlayerOutlet => team==0 && Manual && !delegated && Containing && restart==Restart.None;
+
+        // Check the actual delivery target, but judge offside at the instant of release.
+        bool ClearOffer(bool forward,out Point target)
+        {
+            target=At(squad[User],PassDrill.Reaction);
+            if(!Available(User) || (OffsideMask(team)&(1<<User))!=0) return false;
+            if(forward) target=new Point(target.X,target.Y+Direction(team)*ThroughLead);
+            int gap=Distance(Ball,target);
+            return gap>=LinkSpace && gap<=OfferRange && Math.Abs(target.X)<34000 &&
+                Math.Abs(target.Y)<52000 && !LaneBlocked(target,gap) &&
+                Distance(target,At(squad[Nearest(1,target)]))>=OfferRoom;
+        }
+
+        bool PositiveRun(int d) => steerY*d>250 && squad[User].vy*d>0;
+
+        bool ReadRun(int d)
+        {
+            if(!PlayerOutlet || ChoosingRun || inAir || age>=ReleaseAfter || age%RunReadInterval>=6 ||
+                !PositiveRun(d) || !ClearOffer(false,out var target) || (target.Y-y)*d<OfferLead)
+                return false;
+            // Leave the existing finishing and wide-delivery decisions in charge near goal.
+            int square=SquareOption(0);
+            return square<0 || square==User;
+        }
+
         int Outlet(bool forward)
         {
             int choice=-1,best=int.MinValue,d=Direction(team);
@@ -471,7 +499,16 @@ namespace Touchline.Domain
                 int progress=d*(pos.Y-y);
                 int value=progress*(forward ? 2 : 1)-gap/2-Math.Abs(gap-12000)
                     +Math.Min(space,8000)*2+Roll(16500);
-                if(i==User && callUntil>tick && gap<36000) value+=25000;
+                if(i==User && PlayerOutlet)
+                {
+                    if((offside&(1<<User))!=0 || recovery[User]>tick) continue;
+                    if(ClearOffer(forward,out var target))
+                    {
+                        if((target.Y-y)*d>=OfferLead && target.Y*d>0)
+                            value+=PositiveRun(d) ? RunBonus : OfferBonus;
+                        if(callUntil>tick) value+=CallBonus;
+                    }
+                }
                 if(gap>35000) value-=55000;
                 if(Containing)
                 {
@@ -723,7 +760,7 @@ namespace Touchline.Domain
                 if (receiver==owner || cards[receiver]>=2) receiver=Outlet(false);
                 var goal=observedDelivery ?? At(squad[receiver],PassDrill.Reaction);
                 targetX=goal.X; targetY=goal.Y;
-                if(action==MatchAction.Through) { targetY+=d*5200; speed=345; }
+                if(action==MatchAction.Through) { targetY+=d*ThroughLead; speed=345; }
                 if(human && specified>=0 && passWeight>0) speed=passWeight==1 ? 210 : passWeight==3 ? 405 : speed;
                 if(action==MatchAction.Loft || action==MatchAction.Clear) { rise=3300; speed=310; }
                 if(action==MatchAction.Clear) targetY+=d*15000;
@@ -749,7 +786,9 @@ namespace Touchline.Domain
             returnRunUntil=link ? tick+duration+ReturnTicks : 0;
             returnCalledV1=false;
             ClearPreparedTouch();
-            readIncoming=returningV1; lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
+            readIncoming=returningV1 || PlayerOutlet && receiver==User &&
+                (action==MatchAction.Pass || action==MatchAction.Through) && PositiveRun(d);
+            lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
             Log(shot ? (human ? method.ToString()+" shot" : "Shot") : action.ToString());
         }
 
@@ -1633,6 +1672,7 @@ namespace Touchline.Domain
                 if(Containing) WideAttack();
                 else Launch(Roll(2)==0 ? MatchAction.Low : MatchAction.Loft);
             }
+            else if(!inRange && ReadRun(d)) Launch(MatchAction.Pass,User);
             else if(age>(Containing ? ReleaseBy : 215) || age>(Containing ? ReleaseAfter : 78) && (callUntil>tick && team==0 || Roll(15)==0))
                 Launch(Roll(10)==0 ? MatchAction.Through : MatchAction.Pass);
         }

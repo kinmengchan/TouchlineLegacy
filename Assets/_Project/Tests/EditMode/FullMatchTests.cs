@@ -450,6 +450,56 @@ public class FullMatchTests
         Assert.Less(g.squad[9].vy*swapped.squad[9].vy,0);
     }
 
+    static FullMatch RunOffer(int half)
+    {
+        var g=WideBall(half,0,7);
+        int d=g.Direction(0);
+        g.x=g.squad[7].x=0;
+        g.y=g.squad[7].y=17000*d;
+        g.squad[FullMatch.User].x=9000*d;
+        g.squad[FullMatch.User].y=23500*d;
+        g.steerY=1000*d;
+        g.keyMoments=true;
+        g.nextMoment=g.tick+12000;
+        return g;
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void TimedRunEarnsAnEarlyDeliveryAndARealDecision(int half)
+    {
+        var g=RunOffer(half);
+        g.Step();
+        Assert.AreEqual(FullMatch.User,g.receiver);
+        Assert.True(g.ReadingWindow && g.readIncoming);
+        Assert.Greater((g.targetY-g.squad[FullMatch.User].y)*g.Direction(0),0);
+        g.steerY=0;
+        g=Restore(g);
+        for(int i=0;i<90 && !g.pending;i++) g.Step();
+        Assert.AreEqual(FullMatch.User,g.owner);
+        Assert.True(g.pending && g.tick<g.nextMoment);
+    }
+
+    [TestCase("idle")]
+    [TestCase("blocked")]
+    [TestCase("marked")]
+    [TestCase("offside")]
+    [TestCase("delegated")]
+    [TestCase("recovering")]
+    public void CallAloneCannotForceAnEarlyDelivery(string reason)
+    {
+        var g=RunOffer(1);
+        g.Call();
+        if(reason=="idle") g.steerY=0;
+        if(reason=="blocked") { g.squad[14].x=4500; g.squad[14].y=21000; }
+        if(reason=="marked") { g.squad[14].x=9100; g.squad[14].y=24600; }
+        if(reason=="offside") for(int i=12;i<22;i++) g.squad[i].y=19000;
+        if(reason=="delegated") g.delegated=true;
+        if(reason=="recovering") g.recovery[FullMatch.User]=g.tick+90;
+        g.Step();
+        Assert.AreEqual(7,g.owner);
+    }
+
     static FullMatch ShortLink(int half)
     {
         var g=WideBall(half,0,FullMatch.User);

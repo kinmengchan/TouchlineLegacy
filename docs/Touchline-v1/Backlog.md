@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-07 · GDD §03** — [Player involvement](../Playtest.md#me-07--player-involvement). [Paired results](../MatchLab.md#me-07--player-involvement). VERIFY deliberate runs on a phone and scoring balance across more squads.
+
 **ME-06 · GDD §03** — [Central runs, defensive tracking and off-screen one-two cues](../Playtest.md#me-06--tactical-intelligence). VERIFY career role variety and cue readability in live matches on phones.
 
 **ME-05 · GDD §03** — [Continuous play](../Playtest.md#me-05--continuous-play) covers short combinations, live steering and parry recovery. VERIFY two-thumb timing on a phone and tune willingness to return under pressure.

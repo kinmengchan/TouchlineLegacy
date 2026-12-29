@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-07 · Recognising the controlled runner
+
+Teammates check the projected target at the same 12-tick lead as the pass, including the extra 5.2 m for a through ball. Offside uses current positions. An open forward offer in the opposition half earns a modest selection bonus. Calls get a smaller bonus than before and only on a clear offer. A regular pass can still be attempted under pressure. Early passes require a forward stick input, actual forward movement, at least 3 m of projected progress, 2.4 m of room and a clear lane within 28 m. These initial thresholds are grouped in FullMatch. Preserve immediate combinations, wide delivery and central shooting priority. A delivery to a deliberate runner reuses readIncoming so a Key Moments cooldown cannot silently take the touch away. No extra random draws for recognition, new save fields or changes to delegated fixtures.
+
 ## ME-06 · Central runs and cover
 
 For central open play between 16.5 and 40 m past halfway, assign complementary midfield runs when both midfielders are free and there is room before the offside line. The forward runner targets a 10.5 m channel up to 9.5 m ahead with a 0.9 m offside buffer. The opposite midfielder offers support 4.2 m behind. Preserve the existing wide attack, manual input and ball races. A free holding midfielder within 12 m shades inside and 2.2 m goal-side of the runner. Pressing and covering take priority.

@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-07 · Player involvement
+
+Choose Play 11 v 11 → Full Match. As a midfielder gains possession, steer forward on the open wing before the defensive line steps up. Look for Incoming, then scan or set a touch. Try again behind a defender and tap Call. Compare which passes arrive early. Repeat in Key moments during the quiet period after a decision. Check whether holding forward makes the pattern too predictable and whether the striker still gets good central chances.
+
 ## ME-06 · Tactical intelligence
 
 In 11v11, use the wide view during central attacks. Look for one midfielder moving ahead and the other checking short. Watch the holding midfielder track the run when another defender presses. Try a sideways one-two in the player camera. When your teammate has the ball out of view, use the shirt number and side in the cue to decide which shoulder to check. Call or move into space. Compare with the same combination when the teammate is already visible.

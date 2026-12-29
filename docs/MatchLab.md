@@ -1,5 +1,16 @@
 # ME-01 · Match simulation laboratory
 
+## ME-07 · Player involvement
+
+Compared 70099c2 with ME-07 on seeds 910201–910220, home and away. Numbers are totals. Each interactive policy covers 40 fixtures.
+
+| Policy | No. 7 possessions | Attack decisions | All goals | Pass completion |
+|---|---|---|---|---|
+| Full scripted | 3866 → 4047 | 3539 → 3754 | 87 → 71 | 84.42% → 84.34% |
+| Key moments | 2908 → 3049 | 870 → 877 | 77 → 75 | 85.62% → 85.79% |
+
+Possessions increased in 27 full and 22 key fixtures. All 80 delegated rows and 14,400 isolated strikes were unchanged. In a separate 20-fixture winger sweep that attempts to shoot inside and cross out wide, controlled open-play shots rose from 202 to 240 and crosses from 288 to 309. Both simulations leave joystick steering neutral. The scripted passes and carries generated fewer total goals, so check scoring with other teams and policies before broader balancing. The EditMode tests exercise actual steering inputs and the receiving decision. See DevelopmentStatus for reproduction commands.
+
 Use the project’s pinned Unity Editor with the interactive project closed. From the repository root run one of these commands.
 
 ```sh

@@ -1,3 +1,65 @@
+# ME-07 · Player involvement · 29 December 2026
+
+[Playtest](Playtest.md#me-07--player-involvement) · [Paired results](MatchLab.md#me-07--player-involvement) · [Offline Android](captures/ME07Match.png)
+
+Branch feature/me-07-player-involvement. Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME07Match.png. Initial tuning in Decisions. No UI or save schema changes. Reproduce timed runs in both halves with seed 872101. Comparison seeds 910201–910220.
+
+Unity 6000.7.1f1 compiled and validated. 482 EditMode and 27 PlayMode passed with 1 and 7 explicit tests skipped. MatchLab ran separately. Python checks, 20 paired headless checks and both winger sweeps passed. Nonfatal CSSM_ModuleLoad warning. Full scripted and Key Moments possessions increased, but the Key Moments attack window count barely changed. Next test scoring across more squads and check repeated forward runs against human play.
+
+Android arm64 SHA-256 9e26e19c492178752129a37bd0867bab49714a5a39d4c463cf1f8bb22de4eb81. Signature v2 verified. Offline API 35 emulator installed and reached Full Match after dismissing the Android immersive prompt and repeating navigation. No filtered Unity or AndroidRuntime errors. Deliberate forward input tested in simulation only. Physical phone and iOS unverified.
+
+Run the first command on 70099c2 before switching to this version. Allow the Android menu to load before tapping.
+
+```sh
+TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME07-baseline.log && cp Logs/MatchLab.csv Logs/ME07-holdout-before.csv && cp Logs/MatchStrikes.csv Logs/ME07-holdout-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME07-paired.log && grep -c "^Paired " Logs/ME07-paired.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME07-holdout.log
+cmp Logs/ME07-holdout-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+def load(f):
+ with open('Logs/'+f+'.csv') as data:
+  return {(r['seed'],r['away'],r['support'],r['policy']):r for r in csv.DictReader(data)}
+a,b=load('ME07-holdout-before'),load('MatchLab')
+assert a.keys()==b.keys() and len(a)==160
+assert all(a[k]==b[k] for k in a if k[-1]=='cpu')
+for policy in ('cpu','key','script'):
+ keys=[k for k in a if k[-1]==policy]
+ for src in (a,b):
+  def n(*fields): return sum(int(src[k][f]) for k in keys for f in fields)
+  print(policy,len(keys),n('shirt7Possessions'),n('attackWindows'),n('defenceWindows'),n('homeGoals','awayGoals'),round(100*n('completed')/n('passes'),2))
+ print('more possessions',sum(int(b[k]['shirt7Possessions'])>int(a[k]['shirt7Possessions']) for k in keys))
+PY
+mkdir -p Logs/ME07-control && git archive 70099c2 tests/Headless tests/Domain Assets/_Project/Core Assets/_Project/Simulation Assets/_Project/Gameplay/Movement Assets/_Project/Art/Resources/Glasswater/AfterHours.json data | tar -x -C Logs/ME07-control
+for src in Logs/ME07-control .; do
+  name=after; if [ "$src" != . ]; then name=before; fi
+  dotnet run --project "$src/tests/Headless" --configuration Release -p:UseSharedCompilation=false -- --winger-sweep --attack --holdout > "Logs/ME07-$name.txt" || exit 1
+  tail -2 "Logs/ME07-$name.txt"
+done
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME07-Player-Involvement-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME07-Player-Involvement-arm64.apk && shasum -a 256 Touchline-Legacy-ME07-Player-Involvement-arm64.apk | tee Touchline-Legacy-ME07-Player-Involvement-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME07-Player-Involvement-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME07-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME07-Player-Involvement-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME07Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME07Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME07Match.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-06 · Tactical intelligence · 29 December 2026
 
 [Playtest](Playtest.md#me-06--tactical-intelligence) · [Unity cue](captures/ME06Offscreen.png) · [Android 11v11](captures/ME06Match.png) · fixture seed 872101
