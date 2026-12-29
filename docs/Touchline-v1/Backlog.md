@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-17 · GDD §§03, 06, 22** — [Physical duels](../Playtest.md#me-17--physical-duels) and [rating comparison](../MatchLab.md#me-17--physical-duels). VERIFY shielding and first-step feel on physical devices. Individual opposition strength remains approximate in career fixtures.
+
 **ME-16 · GDD §§03, 06, 22** — [Sliding tackle and Cut counter](../Playtest.md#me-16--slide-and-chop). [Attribute sweep](../MatchLab.md#me-16--slide-and-chop). VERIFY finger timing, slide recovery and foul frequency in human career play. Broader finishing, goalkeeper and passing refinements remain separate.
 
 **ME-15 · GDD §§03, 22** — [Goal replays, reactions and near misses](../Playtest.md#me-15--cinematic-goal-review). VERIFY physical device timing and camera framing across shot angles. Local instant replays are transient.

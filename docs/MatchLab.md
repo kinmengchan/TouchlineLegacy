@@ -1,5 +1,19 @@
 # ME-01 · Match simulation laboratory
 
+## ME-17 · Physical duels
+
+Run `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --physical-sweep --holdout` for seed 910201. The first column changes one rating per experiment. Contact uses a strength 65 marker and equal opposing lateral strides. Positive velocity goes toward the marker. The separate 10 m reception uses the same prepared carry each time.
+
+| Rating | Strength test, lateral mm/tick | First touch test, extra lead mm | First touch test, travel in 200 ms |
+|---|---:|---:|---:|
+| 30 | -13 | 137 | 234 mm |
+| 65 | 0 | 76 | 252 mm |
+| 90 | 10 | 32 | 252 mm |
+
+At 65 and 90 the first 200 ms of forward travel tied. Ball separation still differed. The ratings do not guarantee possession.
+
+Across seeds 910201–910220, all 80 CPU rows and 14,400 isolated strikes matched ME-16 exactly. All 40 scripted and 40 key-moment rows changed. Scripted goals went from 80 to 66 on 900 to 873 shots. Key-moment goals went from 84 to 74 on 922 to 853 shots. These are paired replay observations. Changed trajectories also affect subsequent decisions. Check human scoring and chance creation before further tuning.
+
 ## ME-16 · Slide and chop
 
 For seed 872101, hold defender tackling and anticipation at 65 and try each flick tick from 6 through 35. Raising dribbling, agility and balance together from 25 to 65 to 95 produced 15, 19 and 22 retained chops out of 30 respectively. These counts measure a timing window, not a probability. Separate tests vary defender tackling, anticipation and recovery agility.

@@ -113,7 +113,9 @@ namespace Touchline.Domain
                 int ax=actor.faceX,ay=actor.faceY;
                 if(ax==0 && ay==0) ay=Direction(0);
                 int elapsed=Math.Max(0,tick-controlStart);
-                int lead=TrappedLead+(65-firstTouch)*3;
+                int spill=settleV1*Math.Max(0,ControlStrideTicks-elapsed)/ControlStrideTicks;
+                // Leave room for the 130 mm lateral boot offset inside the 400 mm cushion.
+                int lead=Math.Clamp(TrappedLead+(65-firstTouch)*3+spill/3,200,375);
                 if(lastMove==MatchAction.Carry || lastMove==MatchAction.Feint && tick>=feintUntil)
                 {
                     var input=steerX!=0 || steerY!=0 ? new Point(steerX,steerY) : new Point(carryX,carryY);
@@ -129,6 +131,7 @@ namespace Touchline.Domain
                     int phase=(lastMove==MatchAction.Feint ? tick-feintUntil : elapsed)%20;
                     int weight=phase<6 ? phase*1000/6 : (20-phase)*1000/14;
                     lead=CloseLead+(peak-CloseLead)*weight/1000;
+                    if(lastMove==MatchAction.Carry) lead=Math.Min(1500,lead+spill);
                 }
                 else if(shield) lead=ShieldLead;
                 int length=Math.Max(1,Distance(default,new Point(ax,ay)));
@@ -136,6 +139,30 @@ namespace Touchline.Domain
                 return new Point(Math.Clamp(actor.x+(ax*lead+ay*foot*130)/length,-34000,34000),
                     Math.Clamp(actor.y+(ay*lead-ax*foot*130)/length,-52000,52000));
             }
+        }
+
+        // Like pace, opposition strength follows the actor through substitutions.
+        public int[] strengthV1;
+        public int arrivalSpeedV1,settleV1;
+        public void SetStrength(int id,int value)
+        {
+            if(id<1 || id>32) return;
+            if(strengthV1==null || strengthV1.Length<32) Array.Resize(ref strengthV1,32);
+            strengthV1[id-1]=value;
+        }
+
+        const int BraceBonus=30,ControlStrideTicks=12;
+        int Leverage(int rival) => strength-RatingOrDefault(strengthV1,squad[rival].id)+(balance-65)/2;
+
+        // One delivery, one settling stride. A hard pass and nearby pressure amplify poor control.
+        int SettleDistance()
+        {
+            if(arrivalSpeedV1<=0) return 0;
+            int paceLoad=Math.Clamp(arrivalSpeedV1-100,0,300);
+            int gap=Distance(Ball,At(squad[Nearest(1,Ball)]));
+            int pressure=Math.Clamp(2000-gap,0,1500)/10;
+            int skill=Math.Clamp((3*firstTouch+balance)/4,0,100);
+            return (paceLoad+pressure)*(100-skill)/100;
         }
 
         const int ShoulderWidth=540,MaxSeparationStep=100;
@@ -151,6 +178,7 @@ namespace Touchline.Domain
             int fy=length==0 ? Direction(0)*1000 : a.faceY*1000/length;
             int dot=fx*a.vx+fy*a.vy,cross=fy*a.vx-fx*a.vy;
             int turn=speed>70 ? RunningTurn : PlantTurn;
+            if(lastMove==MatchAction.Carry || shield) turn=turn*(135+agility)/200;
             if(dot>0 && Math.Abs(cross)*1000<=turn*dot)
             { a.faceX=a.vx; a.faceY=a.vy; return; }
             int side=cross==0 ? (a.foot=="L" ? -1 : 1) : Math.Sign(cross);
@@ -174,17 +202,18 @@ namespace Touchline.Domain
                 if(gap==0) { dx=a.vx-b.vx; dy=a.vy-b.vy; gap=Distance(default,new Point(dx,dy)); }
                 if(gap==0) { dx=Direction(0); gap=1; }
                 int nx=dx*1000/gap,ny=dy*1000/gap;
-                int share=shield ? 3 : 2;
-                // Split displacement and braking by the same share, conserving the total.
-                int weight=165-strength;
-                int move=overlap*weight/(100*share);
+                bool braced=shield && BodyBetween(i,TouchPoint);
+                int edge=Leverage(i)+(braced ? BraceBonus : 0);
+                // Both players yield, including a strong carrier with a planted shoulder.
+                int share=Math.Clamp(50-edge/2,15,85);
+                int move=overlap*share/100;
                 a.x=Math.Clamp(a.x-nx*move/1000,-34000,34000);
                 a.y=Math.Clamp(a.y-ny*move/1000,-52000,52000);
                 b.x=Math.Clamp(b.x+nx*(overlap-move)/1000,-34000,34000);
                 b.y=Math.Clamp(b.y+ny*(overlap-move)/1000,-52000,52000);
                 int closing=((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)/1000;
                 if(closing<=0) continue;
-                int brake=closing*weight/(100*share);
+                int brake=closing*share/100;
                 a.vx-=nx*brake/1000; a.vy-=ny*brake/1000;
                 b.vx+=nx*(closing-brake)/1000; b.vy+=ny*(closing-brake)/1000;
             }

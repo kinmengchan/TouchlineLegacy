@@ -617,6 +617,19 @@ public class FixtureTests
                     if(duelMovie) yield return Frame($"ME16Film/{duelFrame++:000}",2);
                 }
             }
+            var shoulder=FullMatch.Start(872101,Situation.Escape);
+            shoulder.squad[14].x=shoulder.x+530;
+            shoulder.squad[14].y=shoulder.y;
+            shoulder.squad[14].vx=-60;
+            shoulder.squad[FullMatch.User].faceX=-100;
+            shoulder.squad[FullMatch.User].faceY=0;
+            shoulder.strength=90;
+            Assert.True(shoulder.Choose(MatchAction.Shield));
+            host.LoadControlSample(shoulder);
+            yield return null; yield return null;
+            yield return DuelTicks(7);
+            Assert.True(shoulder.shield);
+            yield return Frame("ME17Shoulder");
             var chop=FullMatch.ChopDrill(872101);
             host.LoadControlSample(chop);
             yield return null; yield return null;

@@ -2046,6 +2046,95 @@ public class FullMatchTests
         Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
     }
 
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void ShoulderDependsOnBothShirtsAndBalance(int side)
+    {
+        int Shift(int strength,int balance,int marker)
+        {
+            var g=Chase(70,70);
+            g.tick=g.age=1;
+            g.strength=strength; g.balance=balance;
+            g.strengthV1=new int[0];
+            g.SetStrength(g.squad[14].id,marker);
+            g=Restore(g);
+            ref var a=ref g.squad[FullMatch.User];
+            ref var b=ref g.squad[14];
+            b.x=a.x+side*530; b.y=a.y;
+            a.vy=b.vy=76; a.vx=side*40; b.vx=-side*40;
+            g.Step();
+            Assert.AreEqual(540,side*(b.x-a.x));
+            Assert.AreEqual(a.vx,b.vx);
+            return side*a.vx;
+        }
+        int even=Shift(65,65,65);
+        Assert.Greater(Shift(90,65,65),even);
+        Assert.Greater(Shift(65,90,65),even);
+        Assert.Less(Shift(65,65,90),even);
+    }
+
+    [Test]
+    public void OnlyProtectedShoulderGetsShieldLeverage()
+    {
+        int Shift(int facing,bool shield)
+        {
+            var g=FullMatch.Start(872101,Situation.Escape);
+            g.tick=g.age=1;
+            ref var a=ref g.squad[FullMatch.User];
+            ref var b=ref g.squad[14];
+            b.x=a.x+530; b.y=a.y;
+            a.faceX=facing*100; a.faceY=0;
+            a.vx=a.vy=b.vy=0; b.vx=-60;
+            Assert.True(g.Choose(shield ? MatchAction.Shield : MatchAction.Cushion));
+            g.Step();
+            return a.vx;
+        }
+        Assert.Greater(Shift(-1,true),Shift(-1,false));
+        Assert.AreEqual(Shift(1,true),Shift(1,false));
+    }
+
+    [Test]
+    public void AgilityHelpsRedirectAnExistingStride()
+    {
+        int Burst(int agility,bool cut)
+        {
+            var g=Chase(70,70);
+            g.agility=agility;
+            g.squad[14].x+=10000;
+            g.squad[FullMatch.User].vy=70;
+            g.steerX=cut ? 1000 : 0; g.steerY=cut ? 0 : 1000;
+            for(int i=0;i<7;i++) g.Step();
+            var a=g.squad[FullMatch.User];
+            return cut ? a.vx : a.vy;
+        }
+        Assert.Greater(Burst(90,true),Burst(35,true));
+        Assert.AreEqual(Burst(90,false),Burst(35,false));
+    }
+
+    [Test]
+    public void HarderPassCostsMoreOfTheFirstStride()
+    {
+        FullMatch Receive(int skill,int ticks,MatchAction action)
+        {
+            var g=OpenDelivery();
+            g.duration=ticks; g.firstTouch=skill;
+            Assert.True(g.PrepareTouch(action,0,1000));
+            for(int i=0;i<=ticks && g.owner<0;i++) g.Step();
+            Assert.AreEqual(FullMatch.User,g.owner);
+            Assert.Positive(g.settleV1);
+            Assert.Zero(g.arrivalSpeedV1);
+            return Restore(g);
+        }
+        var weak=Receive(30,30,MatchAction.Carry);
+        var strong=Receive(90,30,MatchAction.Carry);
+        Assert.Greater(weak.settleV1,Receive(30,60,MatchAction.Carry).settleV1);
+        Assert.Greater(weak.TouchPoint.SquaredDistance(weak.Ball),strong.TouchPoint.SquaredDistance(strong.Ball));
+        var trap=Receive(30,30,MatchAction.Cushion);
+        Assert.LessOrEqual(trap.TouchPoint.SquaredDistance(trap.Ball),400L*400);
+        for(int i=0;i<10;i++) { weak.Step(); strong.Step(); }
+        Assert.Greater(strong.squad[FullMatch.User].vy,weak.squad[FullMatch.User].vy);
+    }
+
     [Test]
     public void ReversalPlantsBeforeTheHipsTurnThroughHalfACircle()
     {

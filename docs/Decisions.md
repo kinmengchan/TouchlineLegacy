@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-17 · Physical duels
+
+Manual possession uses the existing contact normal. Relative strength and carrier balance split both overlap and closing speed, with each player yielding 15–85%. Shield gives leverage only with the ball on the protected side. Exposed touches retain normal reach. Existing slide, recovery, animation and foul paths remain in place. A profile supplies individual strength by actor ID. Career opponents currently use overall as a proxy. Missing actor data defaults to 70.
+
+Ground passes record travel in mm per tick before possession resets flight. First touch and balance reduce the effect of pace and pressure on the initial gap and acceleration during the first 12 ticks. Later decisions do not reapply the penalty. Cushion reserves space for the lateral boot offset. Agility affects hip rotation and combines with balance on cuts. Straight acceleration and sprint ceilings retain their own ratings. Additive V1 fields default to zero for old saves. These tuning values are provisional. No new timer, input or random draw.
+
 ## ME-16 · Committed slide and lateral chop
 
 Slide is appended to MatchAction to retain saved enum values. It is a separate defensive action. A neutral stick targets the current ball. A directed input commits along the camera-relative stick. Standing tackle keeps its original rules. The tackler plants then glides for up to 23 ticks along a fixed line. Test the boot against the exposed ball each tick. A clean contact knocks it loose. Illegal body contact goes through Offence, including bookings for reckless contact from behind. Misses lock out the tackler longer. A different defender can still compete.

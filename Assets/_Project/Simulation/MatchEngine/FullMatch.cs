@@ -90,6 +90,18 @@ namespace Touchline.Domain
                 if(!closing || current.SquaredDistance(default)<=60*60) rate+=90;
             }
             else if(current.SquaredDistance(default)>100*100) rate=rate*2/3;
+            if(slot==User && ControllingTouch && lastMove==MatchAction.Carry)
+            {
+                if(tick-controlStart<ControlStrideTicks) rate=rate*(1000-settleV1)/1000;
+                // Only charge for changing direction. Straight bursts still use acceleration.
+                int speed=Distance(default,current), target=Distance(default,desired);
+                if(speed>0 && target>0)
+                {
+                    int dot=current.X*desired.X+current.Y*desired.Y;
+                    int cut=Math.Clamp(100-dot*100/(speed*target),0,100);
+                    rate+=rate*(2*agility+balance-205)*cut/60000;
+                }
+            }
             if(slot==User && ControllingTouch && lastMove==MatchAction.Feint &&
                 tick>=feintUntil && tick<feintUntil+12 && dribbleMove!=DribbleMove.BodyFeint)
                 rate=rate*(95+TechniqueSkill/3+(dribbleMove==DribbleMove.StopGo ? 30 : 0))/100;
@@ -336,6 +348,7 @@ namespace Touchline.Domain
 
         void Claim(int i)
         {
+            arrivalSpeedV1=settleV1=0;
             EndMovement(i);
             finalReceiverV1=0;
             cutbackReceiptV1=false;
@@ -705,6 +718,8 @@ namespace Touchline.Domain
             {
                 if(action==MatchAction.Carry || action==MatchAction.Feint)
                     ballFoot=Math.Abs(side)<120 ? Boot.Auto : side<0 ? Boot.Left : Boot.Right;
+                settleV1=age<ControlStrideTicks ? SettleDistance() : 0;
+                arrivalSpeedV1=0;
                 controlStart=tick;
                 shield=action==MatchAction.Shield;
                 exitLane=Math.Sign(side);
@@ -1045,7 +1060,9 @@ namespace Touchline.Domain
                 Log(shot ? (winner%11==0 ? "Saved" : "Blocked") :
                     winner/11!=team ? "Intercepted" : aerial ? "Aerial duel" : "Received");
                 int contactHeight=height;
+                int delivery=winner==User && team==0 && lastKicker!=User && !collected && !shot && !aerial ? Distance(before,Ball) : 0;
                 Claim(winner); inAir=aerial && winner%11!=0;
+                arrivalSpeedV1=delivery;
                 cutbackReceiptV1=!collected && lastMove==MatchAction.Cutback && winner/11==lastKicker/11;
                 if(supplied && lastMove!=MatchAction.Clear) finalReceiverV1=squad[winner].id;
                 if(TouchPrepared)
@@ -1930,7 +1947,7 @@ namespace Touchline.Domain
                     gap<=1600*1600 && (y*Direction(0)<-26000 || steerX!=0 || steerY!=0))))
             { pending=defending=true; Log("Defensive decision"); return; }
             bool protectedSide=ControllingTouch && BodyBetween(rival,contact);
-            int radius=shield && protectedSide ? 430-(strength-65)*3 : TouchReach;
+            int radius=shield && protectedSide ? Math.Clamp(580-Leverage(rival)*3,430,TouchReach) : TouchReach;
             if(gap>radius*radius || !Practice && LiveControl && protectedSide && !GoalSide(rival)) return;
             bool contain=Containing;
             if(contain)

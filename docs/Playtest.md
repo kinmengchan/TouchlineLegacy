@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-17 · Physical duels
+
+In Training Ground → Play 11 v 11, use Beat the press. Hold Shield and steer away from the nearest defender, then release and use Touch to drive out. Repeat facing the marker. Look for the difference between protecting the ball and showing it to the defender. Compare a straight carry with a sharp turn. In a match, prepare Touch before a fast pass arrives and compare with cushioning it.
+
+[Shield capture](captures/ME17Shoulder.png) uses seed 872101 and a staged close marker with carrier strength 90. The normal scenario starts farther apart. Use the [rating comparison](MatchLab.md#me-17--physical-duels) for controlled inputs.
+
 ## ME-16 · Slide and chop
 
 Open Training Ground → Play 11 v 11 → Slide & Chop. Hold the stick forward, tap Touch and keep running. When the defender plants and the slide cue appears, flick the stick sharply left or right. Compare an early change of direction, a well-timed chop and running straight. The practice setup includes Cut. Equip Cut for a career match. A defender behind the first can still take the ball.

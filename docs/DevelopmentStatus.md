@@ -1,3 +1,67 @@
+# ME-17 · Physical duels · 29 December 2026
+
+[Shield, seed 872101](captures/ME17Shoulder.png) · [Offline Android](captures/ME17Android.png) · [Playtest](Playtest.md#me-17--physical-duels) · [Results](MatchLab.md#me-17--physical-duels)
+
+Branch feature/me-17-physical-duels. Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchControl,MatchFootwork}.cs, Assets/_Project/Simulation/Career/WorldCareer.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, tests/Headless/Program.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME17{Shoulder,Android}.png. See Decisions for contact, reception and turning rules. Existing presentation and controls retained. Career marker strength uses overall.
+
+Fixed a duplicate settling constant after the first .NET build and separated incoming deliveries from outgoing assist tracking. Python checks passed before (reference) and after. Headless build, 20 paired matches and physical sweep passed with nonfatal CSSM_ModuleLoad warning. Unity 6000.7.1f1 compiled and validated. EditMode 550 passed and 1 skipped. PlayMode 34 passed and 7 skipped. MatchCapture and MatchLab ran separately. Scripted and key-moment scoring fell from 164 to 140 goals combined. CPU and isolated strike comparisons unchanged.
+
+Android arm64 SHA-256 51d6c5382f15dc29d3992366358fc17f11af542d46c0e782745b5a30cd5e8b39 and v2 signature verified. API 35 offline launch and Beat the press entry passed after repeating navigation once the menu loaded. No filtered runtime errors. Physical multitouch, iOS and human timing unverified. Next compare chance creation and shield retention across human playtests before changing difficulty.
+
+Run baseline copies once with ME-16 holdout files present. Emulator coordinates assume the temporary 1080 × 2400 profile and a loaded menu.
+
+```sh
+cp -n Logs/MatchLab.csv Logs/ME17-before.csv && cp -n Logs/MatchStrikes.csv Logs/ME17-before-strikes.csv
+dotnet build tests/Headless -c Release -p:UseSharedCompilation=false
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME17-paired.log && grep -c "^Paired " Logs/ME17-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --physical-sweep --holdout
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME17-holdout.log
+python - <<'PY'
+import csv
+before,after=[list(csv.DictReader(open('Logs/'+f+'.csv'))) for f in ('ME17-before','MatchLab')]
+assert len(before)==len(after)==160
+for p in ('cpu','script','key'):
+    pairs=[(a,b) for a,b in zip(before,after) if a['policy']==p]
+    print(p,len(pairs),sum(a!=b for a,b in pairs),'different')
+    if p=='cpu': assert all(a==b for a,b in pairs)
+PY
+cmp Logs/ME17-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME17-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME17-Physical-Duels-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME17-Physical-Duels-arm64.apk && shasum -a 256 Touchline-Legacy-ME17-Physical-Duels-arm64.apk | tee Touchline-Legacy-ME17-Physical-Duels-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME17-Physical-Duels-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME17-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME17-Physical-Duels-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME17Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME17Live.png
+
+device shell 'input swipe 530 2110 530 700 520; sleep 2'
+device exec-out screencap -p > Logs/ME17Scroll.png
+device shell 'input swipe 780 1975 780 1975 220; sleep 2'
+device exec-out screencap -p > Logs/ME17Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-16 · Slide and chop · 29 December 2026
 
 [Playtest and captures](Playtest.md#me-16--slide-and-chop) · [Android drill](captures/ME16Android.png) · [Comparison](MatchLab.md#me-16--slide-and-chop) · seed 872101

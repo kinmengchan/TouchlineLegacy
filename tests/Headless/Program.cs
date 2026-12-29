@@ -5,6 +5,39 @@ using Touchline.Gameplay;
 // Reserve a disjoint group of fixtures for checking tuning across fresh match sequences.
 int firstFixtureSeed=args.Contains("--holdout") ? 910201 : 872101;
 
+if(args.Contains("--physical-sweep"))
+{
+    foreach(int rating in new[]{30,65,90})
+    {
+        var g=FullMatch.Start(firstFixtureSeed,Situation.Escape);
+        g.tick=g.age=1;
+        g.strength=rating; g.balance=65;
+        g.SetStrength(g.squad[14].id,65);
+        ref var a=ref g.squad[FullMatch.User];
+        ref var b=ref g.squad[14];
+        b.x=a.x+530; b.y=a.y;
+        a.vy=b.vy=76; a.vx=40; b.vx=-40;
+        if(!g.Choose(MatchAction.Carry,0,1000)) throw new InvalidOperationException();
+        g.Step();
+        Console.WriteLine($"Strength {rating}, lateral velocity after contact {a.vx} mm/tick");
+
+        var pass=FullMatch.Start(firstFixtureSeed);
+        pass.hold=0; pass.restart=Restart.None; pass.owner=-1; pass.team=0;
+        pass.lastKicker=7; pass.receiver=FullMatch.User;
+        pass.x=pass.originX=10000; pass.targetX=pass.squad[FullMatch.User].x=20000;
+        pass.y=pass.originY=pass.targetY=pass.squad[FullMatch.User].y=0;
+        pass.duration=30; pass.firstTouch=rating;
+        for(int i=0;i<22;i++) if(i!=FullMatch.User) pass.squad[i].y=-20000;
+        if(!pass.PrepareTouch(MatchAction.Carry,0,1000)) throw new InvalidOperationException();
+        for(int i=0;i<=30 && pass.owner<0;i++) pass.Step();
+        if(!pass.ControllingTouch) throw new InvalidOperationException();
+        int start=pass.y;
+        for(int i=0;i<12;i++) pass.Step();
+        Console.WriteLine($"First touch {rating}, initial extra lead {pass.settleV1} mm, forward travel {pass.y-start} mm in 200 ms");
+    }
+    return;
+}
+
 if(args.Contains("--creation-sweep"))
 {
     CreationSweep.Run(firstFixtureSeed);
