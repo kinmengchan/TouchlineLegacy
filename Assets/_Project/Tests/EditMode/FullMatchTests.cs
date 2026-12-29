@@ -1191,6 +1191,86 @@ public class FullMatchTests
         else Assert.Less(gap,3500);
     }
 
+    [TestCase(1,0,850)]
+    [TestCase(2,0,850)]
+    [TestCase(1,180,240)]
+    [TestCase(2,-600,800)]
+    public void LiveAndQueuedCarriesTravelTogether(int period,int side,int forward)
+    {
+        var queued=FullMatch.Start(872101,Situation.Escape);
+        queued.period=period;
+        int d=queued.Direction(0);
+        queued.squad[6].x=queued.x=0;
+        queued.squad[6].y=queued.y=-15000*d;
+        queued.squad[14].x=0;
+        queued.squad[14].y=queued.y-4500*d;
+        for(int i=11;i<22;i++) if(i!=14) queued.cards[i]=2;
+        var live=Restore(queued);
+        live.steerX=side*d; live.steerY=forward*d;
+        for(int i=0;i<120;i++)
+        {
+            if(queued.pending)
+            {
+                Assert.True(queued.Choose(MatchAction.Carry,side,forward));
+                Assert.True(live.Choose(MatchAction.Carry,side,forward));
+            }
+            queued.Step(); live.Step();
+            Assert.AreEqual(queued.Ball,live.Ball,$"Tick {i+1}");
+            Assert.AreEqual(queued.TouchPoint,live.TouchPoint);
+            Assert.AreEqual(queued.owner,live.owner);
+            if(queued.owner!=FullMatch.User) break;
+        }
+    }
+
+    [Test]
+    public void PaceAdvantageSurvivesTheCarryAndBetterControlPreservesSpeed()
+    {
+        int Gap(int pace,int dribbling)
+        {
+            var g=Chase(70,70);
+            g.SetRunner(7,70,pace);
+            g.dribbling=dribbling;
+            g.squad[6].y=g.y=-15000;
+            g.squad[14].y=g.y-4500;
+            for(int i=0;i<120;i++)
+            {
+                if(g.pending) Assert.True(g.Choose(MatchAction.Carry,0,1000));
+                g.Step();
+            }
+            Assert.AreEqual(FullMatch.User,g.owner);
+            return g.y-g.squad[14].y;
+        }
+        Assert.Greater(Gap(85,65),4500);
+        Assert.Less(Gap(70,65),4500);
+        Assert.Greater(Gap(85,95),Gap(85,35));
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void WrongFootedMarkerPlantsBeforeRecovering(int half)
+    {
+        var g=Chase(70,70);
+        g.period=half;
+        int d=g.Direction(0);
+        g.squad[6].y=g.y=-15000*d;
+        g.squad[14].y=g.y-4500*d;
+        g.squad[14].vy=-105*d;
+        for(int i=0;i<12;i++) g.Step();
+        Assert.LessOrEqual(g.squad[14].vy*d,-70,"A committed marker must first brake");
+        var saved=Restore(g);
+        for(int i=0;i<60;i++)
+        {
+            if(g.pending)
+            {
+                Assert.True(g.Choose(MatchAction.Carry,0,1000));
+                Assert.True(saved.Choose(MatchAction.Carry,0,1000));
+            }
+            g.Step(); saved.Step();
+        }
+        Assert.Positive(g.squad[14].vy*d);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(saved));
+    }
+
     [Test]
     public void SprintLoadCountsActualTicksAndTurningTakesTime()
     {

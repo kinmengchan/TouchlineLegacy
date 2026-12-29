@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-02 · 29 December 2026
+
+Match committed and live on-ball speed at the same input magnitude after projection into pitch space. Use the existing dribbling rating to cap sprint speed with the ball at 94–98%. The curve preserves zero at rest, rewards a decisive pull and leaves a small cost to close control. Keep off-ball sprint, loose-ball races, stamina and acceleration separate. A pressing defender moving against the new chase direction above 60 mm per tick must brake before getting the low-speed pivot bonus. Reuse current velocity and avoid consulting a hidden future input. These are provisional tuning choices pending phone tests.
+
 ## Family film trial · 29 December 2026
 
 Use the decision chosen at retirement. Capture the player, nearest eligible outfield marker and ball every two simulation ticks for up to 40 ticks following the decision. Rotate both axes for attacks in the second half. The child inherits a bounded location and the opposite defensive lane and movement tendency. The child keeps their own ratings, foot and academy scoring requirements. No extra trial or XP.

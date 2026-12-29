@@ -99,3 +99,17 @@ The chase isolates two runners in league movement using the Escape starting stat
 In FullMatch.Plan the queued carry scales speed from 43% to 93%. Live steering scales linearly from zero to 93% while in possession. That difference explains why a nearly full stick can lose ground. A winger with pace 85 and acceleration 70 still runs at 143 mm per tick after two seconds, against 145 for the defender. Raising acceleration to 85 lets the same winger earn a lead early, even though the defender still has the higher final speed.
 
 For ME-02 test matched input curves, deliberate close control at low stick magnitude, and separation after a wrong-footed defender turns. Preserve the cost of carrying the ball and test a genuinely faster defender as the counterexample.
+
+## ME-02 movement check
+
+The same 120-tick chase with a 4.5 m starting lead now gives the following results. The .NET sweep asserts agreement between queued and live inputs as well as between halves. Seeds 872101 and 910201 passed.
+
+| Acceleration / pace against 70 / 70 | Pull | Queued and live lead |
+|---|---:|---:|
+| 70 / 70 | 85% | 3.352 m |
+| 70 / 55 | 100% | 3.657 m |
+| 70 / 70 | 100% | 4.176 m |
+| 70 / 85 | 100% | 4.598 m |
+| 85 / 85 | 100% | 5.096 m |
+
+[Replay instructions and Android evidence](DevelopmentStatus.md). The 603 mm discrepancy at 85% disappeared in this comparison. The faster defender still closes the gap. This measures a straight chase, with a separate EditMode check for a reversing marker in both halves.

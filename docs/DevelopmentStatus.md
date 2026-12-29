@@ -1,3 +1,64 @@
+# ME-02 · Movement and defending · 29 December 2026
+
+[Android training capture](captures/ME02Touch.png) · seed 872101 · Training Ground → Match review → 16 Beat the Press. Steer into the space on the left and tap Touch. Compare a short movement with full stick. The capture shows the next decision on a temporary Android API 35 emulator in airplane mode. Physical two-thumb input, perceived difficulty and iOS remain unverified.
+
+Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, tests/Headless/ChaseSweep.cs, docs/{DevelopmentStatus,Decisions,MatchLab,Touchline-v1/Backlog}.md and docs/captures/ME02Touch.png. Shared speed curve, dribbling-based carry ceiling and a braking phase for a reversing marker. No save schema or random stream additions. See [movement evidence](MatchLab.md#me-02-movement-check).
+
+Five new cases failed on the previous engine. Isolated the input comparison from other markers. After the change Unity 6000.7.1f1 compiled and validated, 447 EditMode and 26 PlayMode passed, one explicit EditMode and seven explicit PlayMode checks skipped in the standard suites. Separate MatchLab export passed. All 80 CPU rows and 14,400 controlled shots matched the earlier run, while the other 80 scripted matches responded to the movement change. Full-control carry retention was 86.7% (previously 85.8%) and Key Moments retention was 96.5% (95.8%). The small sample does not establish balance. Reference, specs, catalogue, both chase seeds, 24 attribute columns, headless checks and 20 paired saves passed. The .NET build emitted a CSSM_ModuleLoad warning but succeeded.
+
+Android build, SHA-256 and v2 signature passed. Local APK checksum b7e5c7420a8fadaf4ea5b21b846d74d43a1130e46163b17744594cf5e2123b04. No Unity or AndroidRuntime errors in the filtered check. The first drag did not demonstrate movement in its capture. The repeated stick then Touch sequence advanced to the next decision. Next ME-03 should check first touches, aim and scan cues across drills and matches.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --chase-sweep > Logs/ME02-chase.csv
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --chase-sweep --holdout > Logs/ME02-holdout.csv && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --paired-matches > Logs/ME02-paired.log && grep -c "^Paired " Logs/ME02-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --attribute-sweep
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TL_FIRST=872101 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME02-lab.log
+# Comparison requires the archived ME-01 CSVs in Logs
+cmp Logs/ME01-strikes.csv Logs/MatchStrikes.csv && python3 - <<'PY'
+import csv
+def read(path):
+    with open(path) as f:
+        return {(a["seed"],a["away"],a["policy"],a["support"]):a for a in csv.DictReader(f)}
+before=read("Logs/ME01-key.csv")
+after=read("Logs/MatchLab.csv")
+assert before.keys()==after.keys()
+cpu=[k for k in before if k[2]=='cpu']
+assert len(cpu)==80 and all(before[k]==after[k] for k in cpu)
+print("All 80 CPU fixtures identical")
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME02-Movement-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME02-Movement-arm64.apk && shasum -a 256 Touchline-Legacy-ME02-Movement-arm64.apk | tee Touchline-Legacy-ME02-Movement-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME02-Movement-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME02-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME02-Movement-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 522 2132 522 2132 230; sleep .85'
+device exec-out screencap -p > Logs/ME02Training.png
+sleep 1
+device exec-out screencap -p > Logs/ME02Menu.png
+device shell input swipe 522 1529 522 1529 240; sleep 3
+device exec-out screencap -p > Logs/ME02Review.png
+device shell input swipe 533 2112 533 875 500; sleep 2
+device exec-out screencap -p > Logs/ME02Choices.png
+device shell input swipe 836 1870 836 1870 230; sleep 1.3
+device exec-out screencap -p > Logs/ME02Press.png
+device shell 'input swipe 170 2313 170 2313 250; sleep 1.4; input swipe 900 1989 590 1560 310; sleep 1.2'
+device exec-out screencap -p > Logs/ME02Carry.png
+device shell 'input swipe 170 2313 170 2313 280; sleep 1.4; input swipe 191 1950 97 1810 440; input swipe 905 1970 905 1970 230; sleep 2'
+device exec-out screencap -p > Logs/ME02Touch.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-01 · Match laboratory · 29 December 2026
 
 [Lab instructions and results](MatchLab.md) · GDD §§03, 04 and 22 · engine baseline 352a951 · feature/me-01-match-lab

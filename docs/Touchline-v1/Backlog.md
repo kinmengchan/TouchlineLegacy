@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-02 · GDD §03 · 29 December 2026** — Shared carry response, dribbling influence and braking on a defender reversal. [Chase results](../MatchLab.md#me-02-movement-check) and [Android verification](../DevelopmentStatus.md). VERIFY physical device feel. ME-03 follows with first touch and scanning.
+
 **ME-01 · DONE · GDD §§03, 04 and 22 · 29 December 2026** — [Match laboratory](../MatchLab.md). 1,020 regulation fixtures, 14,400 strikes, Key Moments comparison and a mirrored chase sweep. [Verification](../DevelopmentStatus.md). ME-02 starts with the gap between live and queued carries at partial input. Balance and device feel remain open.
 
 **GDD §02 · 29 December 2026** — [Family film trial](../Playtest.md#family-film-trial). Opposite defensive behaviour, post-trial side-by-side playback and a persistent visibility choice. Check the full retirement-to-academy flow on a physical phone.

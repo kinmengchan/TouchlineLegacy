@@ -8,14 +8,20 @@ static class ChaseSweep
         Console.WriteLine("seed,acceleration,pace,control,stick,gap40mm,gap80mm,gap120mm,runnerStride,markerStride");
         foreach(int acceleration in new[]{55,70,85})
         foreach(int pace in new[]{55,70,85})
-        foreach(bool steering in new[]{false,true})
         foreach(int pull in new[]{850,1000})
         {
-            var first=Race(seed,1,acceleration,pace,steering,pull);
-            var second=Race(seed,2,acceleration,pace,steering,pull);
-            if(first!=second)
-                throw new Exception($"End-dependent chase {acceleration}/{pace}/{steering}/{pull}: {first} vs {second}");
-            Console.WriteLine($"{seed},{acceleration},{pace},{(steering?"live":"queued")},{pull},{first}");
+            string queued=null;
+            foreach(bool steering in new[]{false,true})
+            {
+                var first=Race(seed,1,acceleration,pace,steering,pull);
+                var second=Race(seed,2,acceleration,pace,steering,pull);
+                if(first!=second)
+                    throw new Exception($"End-dependent chase {acceleration}/{pace}/{steering}/{pull}: {first} vs {second}");
+                Console.WriteLine($"{seed},{acceleration},{pace},{(steering?"live":"queued")},{pull},{first}");
+                if(steering && queued!=first)
+                    throw new Exception($"Input-dependent chase {acceleration}/{pace}/{pull}: {queued} vs {first}");
+                queued=first;
+            }
         }
     }
 

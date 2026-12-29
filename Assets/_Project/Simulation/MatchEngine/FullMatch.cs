@@ -65,7 +65,17 @@ namespace Touchline.Domain
         }
         public int SprintSpeed => TopSpeed(User);
 
-        Point Accelerate(int slot,Point desired,int elapsed)
+        // Normalised pull is shared by committed touches and live stick corrections.
+        // The curve starts at rest and leaves a small cost even for an elite dribbler.
+        const int CarryMinPercent=94, CarrySkillRange=4, PullCurve=400;
+        int CarrySpeed(int pull)
+        {
+            int response=pull+PullCurve*pull*(1000-pull)/1000000;
+            int ceiling=CarryMinPercent+Math.Clamp(dribbling,0,100)*CarrySkillRange/100;
+            return SprintSpeed*ceiling*response/100000;
+        }
+
+        Point Accelerate(int slot,Point desired,int elapsed,bool closing)
         {
             var actor=squad[slot];
             var current=new Point(actor.vx,actor.vy);
@@ -73,7 +83,12 @@ namespace Touchline.Domain
             // Strong first steps taper near top speed. Reversing spends the same vector budget.
             int rating=RatingOrDefault(burst,actor.id);
             int rate=115+rating*2;
-            if(current.X*desired.X+current.Y*desired.Y<0) rate+=90;
+            if(current.X*desired.X+current.Y*desired.Y<0)
+            {
+                // A committed marker brakes on the existing stride. Restore the usual
+                // quick pivot at low speed. Only the observed chase vector matters.
+                if(!closing || current.SquaredDistance(default)<=60*60) rate+=90;
+            }
             else if(current.SquaredDistance(default)>100*100) rate=rate*2/3;
             if(slot==User && ControllingTouch && lastMove==MatchAction.Feint &&
                 tick>=feintUntil && tick<feintUntil+12 && dribbleMove!=DribbleMove.BodyFeint)
@@ -1219,14 +1234,14 @@ namespace Touchline.Domain
                 {
                     int pull=lastMove==MatchAction.Feint && carryX==0 && carryY==0 ? 1000 :
                         Math.Min(1000,Distance(default,new Point(carryX,carryY)));
-                    speed=SprintSpeed*(43+pull*50/1000)/100;
+                    speed=CarrySpeed(pull);
                 }
                 if(i==User && steering && !ShowingFeint && !(owner==User && shield))
                 {
                     px=a.x+steerX*10; py=a.y+steerY*10;
                     int pull=Math.Min(1000,Distance(default,new Point(steerX,steerY)));
-                    int effort=owner==User ? 93 : sprinting || touchRace ? 100 : 82;
-                    speed=SprintSpeed*effort*pull/100000;
+                    int effort=sprinting || touchRace ? 100 : 82;
+                    speed=owner==User ? CarrySpeed(pull) : SprintSpeed*effort*pull/100000;
                     running=true;
                 }
                 if(penalties || restart==Restart.Penalty)
@@ -1237,7 +1252,7 @@ namespace Touchline.Domain
                 int vx=next.X-a.x, vy=next.Y-a.y;
                 if(running)
                 {
-                    var stride=Accelerate(i,new Point(vx,vy),elapsed);
+                    var stride=Accelerate(i,new Point(vx,vy),elapsed,closing);
                     vx=stride.X; vy=stride.Y;
                 }
                 else if(i==User && Manual && heavyLegs)
