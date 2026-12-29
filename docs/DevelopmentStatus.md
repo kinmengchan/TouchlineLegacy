@@ -1,3 +1,53 @@
+# ME-06 · Tactical intelligence · 29 December 2026
+
+[Playtest](Playtest.md#me-06--tactical-intelligence) · [Unity cue](captures/ME06Offscreen.png) · [Android 11v11](captures/ME06Match.png) · fixture seed 872101
+
+Branch feature/me-06-tactical-intelligence. Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/MatchScreen.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, Assets/_Project/Tests/PlayMode/{FixtureTests,SceneFlowTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the two captures above. Decisions records the assumed midfield tendencies and limits. The off-screen cue covers the one-two partner in possession only.
+
+Unity 6000.7.1f1 compiled and validated. 474 EditMode and 27 PlayMode passed with 1 and 7 explicit tests skipped. Capture and MatchLab passed separately. The original league replay assumed a ground touch. A temporary headless probe reproduced an aerial receipt at tick 2078 and ground decision at 2093. Both replay paths now verify career isolation. Python checks and 20 headless paired checks passed with a CSSM_ModuleLoad warning.
+
+MatchLab seeds 872101–872120 compared with ME-05. 160 matches including 80 CPU, 40 key and 40 scripted. Goals rose from 313 to 344, shots from 3064 to 3133. No. 7 possessions fell from 13744 to 12762 and Key Moments attack windows from 846 to 829. The 14,400 isolated strike rows matched exactly. Next measure winger involvement on fresh seeds before tuning. These fixtures do not establish season balance.
+
+Android arm64 SHA-256 4f376077a3509e79e12226ed309fa7444ca867bc67f30039e3efa97637246104. Signature v2 verified. Installed offline on a temporary API 35 emulator and opened Full Match. No filtered Unity or AndroidRuntime errors. Cue verified separately in Unity. Physical phone controls and iOS unverified.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME06-before.csv && cp Logs/MatchStrikes.csv Logs/ME06-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME06-paired.log && grep -c "^Paired " Logs/ME06-paired.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=872101 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME06-lab.log
+cmp Logs/ME06-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for file in ('ME06-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+file+'.csv')))
+ for policy in sorted(set(r['policy'] for r in rows)):
+  subset=[r for r in rows if r['policy']==policy]
+  def total(*keys): return sum(int(r[k]) for k in keys for r in subset)
+  print(file,policy,len(subset),total('homeGoals','awayGoals'),total('homeShots','awayShots'),round(100*total('completed')/total('passes'),2),total('shirt7Possessions'))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME06-Tactics-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME06-Tactics-arm64.apk && shasum -a 256 Touchline-Legacy-ME06-Tactics-arm64.apk | tee Touchline-Legacy-ME06-Tactics-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME06-Tactics-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME06-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME06-Tactics-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME06Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME06Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME06Match.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-05 · Continuous play · 29 December 2026
 
 [Playtest](Playtest.md#me-05--continuous-play) · [Run](captures/OneTwoRun.png) · [Return](captures/OneTwoReturn.png) · [Android rebound](captures/ME05Rebound.png) · seed 872101

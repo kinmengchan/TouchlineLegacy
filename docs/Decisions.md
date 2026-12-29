@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-06 · Central runs and cover
+
+For central open play between 16.5 and 40 m past halfway, assign complementary midfield runs when both midfielders are free and there is room before the offside line. The forward runner targets a 10.5 m channel up to 9.5 m ahead with a 0.9 m offside buffer. The opposite midfielder offers support 4.2 m behind. Preserve the existing wide attack, manual input and ball races. A free holding midfielder within 12 m shades inside and 2.2 m goal-side of the runner. Pressing and covering take priority.
+
+Pace and acceleration determine run preference with a stable career ID adjustment of ±12 on the combined score. Career teammates currently use overall for both values. The adjustment is an initial tendency, independent of match randomness, and never changes speed. Anonymous rosters use ratings alone with a far-side tie break. No save fields added.
+
+During a one-two only the known recipient in possession gets a left or right cue outside the player camera. No lane assessment is revealed. Scanning still provides that information.
+
 ## ME-05 · Continuous play
 
 FullMatch.LinkedPlay keeps the camera and clock together through an active exchange, a loose ball and the tick between recovery and a decision. The run belongs to the intended outfield receiver. Old overlap saves default to slot 1. A pass up to 18 m or the existing wide overlap allows 1.2 seconds after expected arrival. After a third of a second the partner can respond to a forward run ahead of the ball or a fresh Call. A teammate in shooting range keeps the existing finishing logic. The projected lane must be open with 1.8 m of space and a 2–18 m pass to an onside player. These are initial tuning choices. Return passes use existing delivery and interception physics. A successful return can open the next decision during the Key Moments cooldown. The player still has to win a rebound and choose the next action.

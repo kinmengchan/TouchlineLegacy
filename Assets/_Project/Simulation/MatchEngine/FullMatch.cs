@@ -1089,6 +1089,36 @@ namespace Touchline.Domain
             return -1;
         }
 
+        const int ChannelWidth=10500, ChannelLead=9500, CheckBehind=4200, LineBuffer=900;
+        const int TrackRadius=12000, TrackLead=2200;
+
+        const int RunBias=12;
+        int RunPreference(int slot)
+        {
+            int id=squad[slot].id;
+            int ability=RatingOrDefault(burst,id)+RatingOrDefault(pace,id);
+            if(footballers==null || id<1 || id>footballers.Length || string.IsNullOrEmpty(footballers[id-1]))
+                return ability;
+            // Career identities survive transfers. Never use platform string hashes or consume a match roll.
+            int tendency=0;
+            foreach(char c in footballers[id-1]) tendency=(tendency*31+c)%(2*RunBias+1);
+            return ability+tendency-RunBias;
+        }
+
+        // Allocate once before moving either side. Keep a short outlet if one midfielder is missing.
+        int ChannelRunner()
+        {
+            if(Practice || owner<0 || owner%11==0 || restart!=Restart.None || Math.Abs(x)>WideChannel)
+                return -1;
+            int d=Direction(team), progress=y*d;
+            if(progress<RunStart || progress>=FinishDepth || OnsideLimit(team)<=progress+LineBuffer) return -1;
+            int left=team*11+7,right=team*11+9;
+            if(!Available(left) || !Available(right)) return -1;
+            int preference=RunPreference(left)-RunPreference(right);
+            if(preference==0) return x*d>=0 ? left : right;
+            return preference>0 ? left : right;
+        }
+
         void Plan()
         {
             int elapsed=Math.Clamp(tick-lastPlanTick,1,6);
@@ -1104,6 +1134,7 @@ namespace Touchline.Domain
             int interceptor=ReadGroundPass(out var meet);
             bool wideFlight=!Practice && !shot && !loose && owner<0 && launchRestart==Restart.None &&
                 Math.Abs(originX)>WideChannel && originY*Direction(team)>BoxThreatLine;
+            int channel=ChannelRunner();
             bool contain=Containing;
             // Capture the incoming stride before either side is replanned.
             int leadX=contain ? squad[owner].vx*6 : 0;
@@ -1160,6 +1191,18 @@ namespace Touchline.Domain
                     py=d*Math.Min(FarPostDepth,OnsideLimit(side)-900);
                 }
                 if(attack && k==8 && Math.Abs(x)>18000 && y*d>22000) { px=Math.Sign(x)*3400; py=d*44400; }
+                if(channel>=0 && attack && (k==7 || k==9))
+                {
+                    px=Math.Sign(Width[k])*d*ChannelWidth;
+                    py=i==channel ? d*Math.Min(OnsideLimit(side)-LineBuffer,y*d+ChannelLead) : y-d*CheckBehind;
+                }
+                if(channel>=0 && !attack && k==5 && i!=press && i!=cover &&
+                    Distance(At(a),At(squad[channel]))<=TrackRadius)
+                {
+                    // Stay inside the runner and goal-side. Press and cover retain priority.
+                    px=squad[channel].x*4/5;
+                    py=squad[channel].y-d*TrackLead;
+                }
                 bool markBox=!attack && (wideFlight ||
                     contain && Math.Abs(x)>WideChannel && y*d< -BoxThreatLine);
                 int flank=wideFlight ? originX : x;

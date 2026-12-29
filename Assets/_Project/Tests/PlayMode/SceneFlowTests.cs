@@ -464,7 +464,12 @@ public class SceneFlowTests
     }
 
     [UnityTest]
-    public IEnumerator RehearseLeagueDecisionWithoutChangingCareer()
+    public IEnumerator RehearseLeagueDecisionWithoutChangingCareer() => RehearseLeagueContact(false);
+
+    [UnityTest]
+    public IEnumerator RehearseAerialDecisionWithoutChangingCareer() => RehearseLeagueContact(true);
+
+    IEnumerator RehearseLeagueContact(bool aerial)
     {
         const string key="Touchline.Academy.Offers.v1";
         string prior=PlayerPrefs.GetString(key,"");
@@ -503,12 +508,14 @@ public class SceneFlowTests
                 if(game.interval) game.NextHalf();
                 if(game.pending)
                 {
-                    if(!game.defending && game.owner==FullMatch.User && game.restart==Restart.None) break;
+                    if(!game.defending && game.owner==FullMatch.User && game.restart==Restart.None &&
+                        game.inAir==aerial) break;
                     game.Timeout();
                 }
                 game.Step();
             }
             Assert.True(game.pending);
+            Assert.AreEqual(aerial,game.inAir);
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week,lookV1="112211334",fixture=JsonUtility.ToJson(game)}));
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -534,7 +541,12 @@ public class SceneFlowTests
             var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
             host.ManualPlayback=true;
             yield return null;
-            Touch(0);
+            if(aerial)
+            {
+                Assert.NotNull(Root().Q("Head"));
+                Tap("Cushion");
+            }
+            else Touch(0);
             for(int i=0;i<480;i++) host.MatchTick();
             Tap("ReplayMemory"); Tap("PauseFixture"); Tap("BackToWeek");
             yield return WaitForScene("MainMenu");

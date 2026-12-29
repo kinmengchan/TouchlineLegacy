@@ -1048,6 +1048,18 @@ namespace Touchline.Presentation
             if(live && field.contentRect.width>0 && field.contentRect.height>0)
                 eye.ShowFixture(game,!player || broadcast || picking,windup,method,effort,goalSeconds,goalMove,reduced,contactLead);
             else eye.Hide();
+            if(game.ChoosingRun && eye.Active && !broadcast && eye.Shoulder==0 && game.owner>=0)
+            {
+                // Only cue the known recipient. A shoulder check still reveals the passing lane.
+                var point=eye.PlayerPoint(game.owner);
+                if(point.z<=0 || point.x<0 || point.x>1)
+                {
+                    bool left=(point.x<.5f)!=(point.z<0);
+                    string side=left ? "LEFT" : "RIGHT";
+                    string action=game.returnCalledV1 ? "Find space" : "Run or call";
+                    report.text=$"#{RunnerNumber(game.owner)} {side}   /   {action}";
+                }
+            }
             Show(hud,!paused && !game.finished && !game.interval && !game.celebrate && contactLead<=0);
             if(eye.Shoulder!=0 && !paused && eye.Active && !game.DefensiveView)
                 eye.ReadShoulder(game);

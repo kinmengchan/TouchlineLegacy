@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-06 · GDD §03** — [Central runs, defensive tracking and off-screen one-two cues](../Playtest.md#me-06--tactical-intelligence). VERIFY career role variety and cue readability in live matches on phones.
+
 **ME-05 · GDD §03** — [Continuous play](../Playtest.md#me-05--continuous-play) covers short combinations, live steering and parry recovery. VERIFY two-thumb timing on a phone and tune willingness to return under pressure.
 
 **ME-04 · GDD §03 · 29 December 2026** — [Finishing, keeper response and rated deliveries](../MatchLab.md#me-04-finishing). [Android playtest](../Playtest.md#me-04--finishing). VERIFY scoring balance on more squads and physical controls. ME-05 continues into linked 3D actions.

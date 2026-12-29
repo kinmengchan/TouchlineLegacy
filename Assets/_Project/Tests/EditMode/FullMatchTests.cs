@@ -400,6 +400,56 @@ public class FullMatchTests
         Assert.AreEqual(5000,g.targetX);
     }
 
+    [TestCase(1,0,7)]
+    [TestCase(2,0,9)]
+    [TestCase(1,1,9)]
+    [TestCase(2,1,7)]
+    public void CentralSupportSplitsByActorAndDrawsHoldingMidfielder(int half,int side,int fast)
+    {
+        var g=WideBall(half,side,6);
+        g.delegated=true; g.age=0;
+        int d=g.Direction(side),start=side*11,opposite=(1-side)*11;
+        g.x=g.squad[g.owner].x=0;
+        g.y=g.squad[g.owner].y=23000*d;
+        for(int k=7;k<=9;k+=2)
+        {
+            g.squad[start+k].x=(k==7 ? -10500 : 10500)*d;
+            g.squad[start+k].y=23000*d;
+            g.SetRunner(g.squad[start+k].id,k==fast ? 90 : 50,70);
+        }
+        g.squad[opposite+3].y=27000*d;
+        g.squad[opposite+4].y=29000*d;
+        g.squad[opposite+5].y=23000*d;
+        g.squad[opposite+5].x=(fast==7 ? -8000 : 8000)*d;
+        g=Restore(g);
+        g.Step();
+        Assert.Greater(g.squad[start+fast].vy*d,0);
+        Assert.Less(g.squad[start+16-fast].vy*d,0);
+        Assert.Greater(g.squad[opposite+5].vy*d,0);
+        Assert.Greater(g.squad[opposite+5].vx*d*(fast==7 ? -1 : 1),0);
+        Assert.Less(g.squad[opposite+3].vy*d,0);
+    }
+
+    [Test]
+    public void EqualPaceRunPreferenceTravelsWithTheFootballer()
+    {
+        var g=WideBall(1,0,6);
+        g.delegated=true; g.age=0;
+        g.x=g.squad[g.owner].x=0;
+        g.y=g.squad[g.owner].y=g.squad[7].y=g.squad[9].y=23000;
+        g.footballers=new string[32];
+        int left=g.squad[7].id-1,right=g.squad[9].id-1;
+        g.footballers[left]="club-a";
+        g.footballers[right]="club-n";
+        var swapped=Restore(g);
+        swapped.footballers[right]=g.footballers[left];
+        swapped.footballers[left]=g.footballers[right];
+        g.Step(); swapped.Step();
+        Assert.Less(g.squad[7].vy*g.squad[9].vy,0);
+        Assert.Less(g.squad[7].vy*swapped.squad[7].vy,0);
+        Assert.Less(g.squad[9].vy*swapped.squad[9].vy,0);
+    }
+
     static FullMatch ShortLink(int half)
     {
         var g=WideBall(half,0,FullMatch.User);

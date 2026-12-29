@@ -649,6 +649,7 @@ public class FixtureTests
             Assert.AreEqual(7,link.owner);
             Assert.AreEqual("WIDE",root.Q<Button>("CameraMode").text);
             yield return Frame("OneTwoRun");
+            StringAssert.Contains("LEFT",root.Q<Label>("MatchCue").text);
             Tap("Signal");
             Assert.True(link.returnCalledV1);
             for(int i=0;i<40 && link.owner==7;i++) host.MatchTick();
