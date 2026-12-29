@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-22 · Career squad differentiation
+
+Derive individual specialties from a local draw keyed by identity. The existing style bonus sets the range. Use acceleration, strength, anticipation, agility, tackling, passing, finishing and keeper offsets while retaining the overall bases for pace, through passes and keeper ratings. A given identity retains its tendencies on transfer. Never refill registered players with exhibition defaults. Derive national profiles from the selection threshold and country/shirt where a world and country catalogue exist. These are fictional team profiles, not a simulated national selection pool. Existing saves without those profiles use their previous values.
+
 ## ME-21 · Opportunity review
 
 Use §18 weights for winger and holding midfield, omit unobserved categories and blend two neutral samples per category. Keep the role report provisional alongside the established career result. The active No. 7 UI uses winger weights. No new selection consequence or goalkeeper grade. Passes migrate from distribution to creation or assists. Carries count on commitment, including lost possession. Missed pokes and missed chances enter their denominators. Discipline uses relevant offside and overlap episodes. Offered movement retains its independent process score.

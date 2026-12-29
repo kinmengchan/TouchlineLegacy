@@ -1,5 +1,21 @@
 # ME-01 · Match simulation laboratory
 
+## ME-22 · Career squads
+
+Run `dotnet run --project tests/Headless -c Release -- --squad-sweep --holdout`. Simulate every scheduled home and away opponent with the starting squad and fixed player development. This is a fixture sweep, not a career progression simulation.
+
+| League | Matches | Goals | Shots | Catches | Parries |
+|---|---:|---:|---:|---:|---:|
+| MAS | 22 | 52 | 508 | 129 | 72 |
+| ENG | 46 | 106 | 1004 | 236 | 119 |
+| FRA | 34 | 51 | 738 | 207 | 96 |
+| USA | 46 | 94 | 1013 | 253 | 124 |
+| SGP | 14 | 25 | 282 | 77 | 40 |
+
+In four separate finals against France, Malaysia finished 2–2 before the shootout, Japan 1–2, England 1–0 and the USA 2–1. Each registered one cap and no club game. The separate three-season progression check uses controlled results, not these scores.
+
+The open 10 m contact sweep scored 60, 90 and 190 of 400 attempts at finishing 35, 65 and 90 against reflexes 65. At finishing 65 the keeper reflex sweep allowed 108, 90 and 50 goals. In 20 manual duel fixtures there were 33 AI slides across 627 carries, 19 chops and 5 clean wins. A fixed drill produced 15, 19 and 22 successful timings out of 30 at skill 25, 65 and 95. These samples do not establish real-world scoring balance.
+
 ## ME-19 · Coordinated defending
 
 Across seeds 910201–910220 (20 paired fixtures per policy), 40 scripted matches produced 52 handoffs, 80 double-team entries, 46 opponent slides and 1,213 quick outlets after losses. Fourteen outlets preceded an opposition shot inside ten seconds without an intervening recovery by our team or restart. The 40 key-moment matches produced 15 handoffs, zero double teams, 34 slides, 544 outlets and three such shots. These are phase counts, not causal claims. Test the wide trap manually with Shield near the line and a free central runner as a negative control.

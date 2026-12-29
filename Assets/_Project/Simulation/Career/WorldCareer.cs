@@ -71,7 +71,7 @@ namespace Touchline.Domain
                 if(id==FullMatch.User+1) continue;
                 if(side==1 && visitors==null) continue;
                 var player=side==0 ? squads.Player(Team(0),shirt) : visitors.Player(rival,shirt);
-                match.footballers[id-1]=player.id;
+                match.SetSquadProfile(id,player.id,player.overall,player.style,worldPlayers.styleBonus);
                 if(match.legacyFaces!=null && player.intake<firstSummer)
                 {
                     // Earlier saves used fixture slots for looks. Follow the incumbent, even on a move.
@@ -79,15 +79,24 @@ namespace Touchline.Domain
                     int oldShirt=LeagueHistory.Shirt(player.origin,player.intake);
                     match.legacyFaces[id-1]=oldShirt<=11 ? oldSide*11+oldShirt : 23+oldSide*5+oldShirt-12;
                 }
-                match.SetRunner(id,player.overall,player.overall);
-                match.SetStrength(id,player.overall);
-                match.SetThroughPassing(id,player.overall);
-                match.SetDuelProfile(id,player.overall,player.overall,player.overall);
-                // World squads have one overall rating until specialist keeper profiles exist.
-                if(shirt==1)
+            }
+        }
+
+        void InternationalSquads(FullMatch match,Nation[] nations)
+        {
+            if(nations==null || worldVersion!=1) return;
+            for(int side=0;side<2;side++)
+            {
+                string country=match.squad[side*11].team;
+                var nation=Array.Find(nations,n=>n.code==country);
+                if(nation==null) continue;
+                for(int shirt=1;shirt<=16;shirt++)
                 {
-                    match.keeperRatings??=new int[8];
-                    for(int k=0;k<4;k++) match.keeperRatings[4*side+k]=player.overall;
+                    int id=shirt<=11 ? side*11+shirt : 23+side*5+shirt-12;
+                    string key="national/"+country+"/"+shirt;
+                    uint draw=WorldDraw.Hash(key);
+                    int level=NationalCareer.Required(nation.strength,false)+WorldDraw.Roll(ref draw,11);
+                    match.SetSquadProfile(id,key,Math.Clamp(level,1,99),WorldDraw.Roll(ref draw,3),worldPlayers.styleBonus);
                 }
             }
         }

@@ -1795,6 +1795,8 @@ namespace Touchline.Domain
             settled=!inAir && channels==3 && room>=PlacedSpace && depth<=PlacedRange &&
                 Math.Abs(x)<=Math.Max(3500,depth*19/20);
             int spread=1850+depth/10+Math.Max(0,3000-room)/2+(inAir ? 600 : 0);
+            int skill=Specialist(finishingV1,owner);
+            if(skill>0) spread=spread*(270-skill)/200;
             int error=(Math.Abs(draw)-3250)*spread/3250;
             return side*GoalChannel*d+error;
         }

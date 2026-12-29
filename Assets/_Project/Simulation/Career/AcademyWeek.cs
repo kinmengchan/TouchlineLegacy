@@ -237,6 +237,7 @@ namespace Touchline.Domain
                 g.homeSupportV1=Support;
                 RegisterSquads(g,nations);
             }
+            if(International) InternationalSquads(g,nations);
             PrepareLineup(g);
             if(Signed && !International)
             {

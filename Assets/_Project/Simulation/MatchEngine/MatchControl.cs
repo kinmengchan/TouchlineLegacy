@@ -11,6 +11,48 @@ namespace Touchline.Domain
         public int firstTouch=65,shortPass=65,longPass=65,crossing=65,tackling=65,heading=65,
             strength=65,stamina=65,anticipation=65,positioning=65,scanning=65,communication=65;
         public int[] keeperRatings,throughPassingV1;
+        public int[] finishingV1,passingV1,keeperStyleV1;
+
+        // World ratings are the base. Specialisms are stable across clubs and seasons.
+        public void SetSquadProfile(int id,string identity,int overall,int style,int range)
+        {
+            if(id<1 || id>32 || id==User+1 || string.IsNullOrEmpty(identity)) return;
+            if(footballers==null || footballers.Length<32) Array.Resize(ref footballers,32);
+            footballers[id-1]=identity;
+            uint draw=WorldDraw.Hash("skills/"+identity);
+            int Skill(int affinity) => Math.Clamp(overall+WorldDraw.Roll(ref draw,2*range+1)-range+
+                (style==affinity ? range/2 : -range/4),1,99);
+            SetRunner(id,Skill(1),overall);
+            SetStrength(id,Skill(2));
+            SetThroughPassing(id,overall);
+            SetDuelProfile(id,Skill(2),Skill(1),Skill(0));
+            if(finishingV1==null || finishingV1.Length<32) Array.Resize(ref finishingV1,32);
+            if(passingV1==null || passingV1.Length<32) Array.Resize(ref passingV1,32);
+            finishingV1[id-1]=Skill(1);
+            passingV1[id-1]=Skill(0);
+            if(id!=1 && id!=12) return;
+            if(keeperRatings==null || keeperRatings.Length<8) Array.Resize(ref keeperRatings,8);
+            if(keeperStyleV1==null || keeperStyleV1.Length<8) Array.Resize(ref keeperStyleV1,8);
+            for(int k=0;k<4;k++)
+            {
+                int index=(id==1 ? 0 : 4)+k;
+                keeperRatings[index]=overall;
+                keeperStyleV1[index]=Skill(k%3)-overall;
+            }
+        }
+
+        public void SetFallbackProfile(int id,int[] ratings)
+        {
+            if(id==User+1 || id>0 && id<=(footballers?.Length??0) &&
+                !string.IsNullOrEmpty(footballers[id-1])) return;
+            SetProfile(id,ratings);
+        }
+
+        int Specialist(int[] ratings,int slot)
+        {
+            int id=squad[slot].id;
+            return id>0 && id<=(ratings?.Length??0) ? ratings[id-1] : 0;
+        }
         public void SetThroughPassing(int id,int value)
         {
             if(id<1 || id>32) return;
@@ -44,7 +86,9 @@ namespace Touchline.Domain
         int KeeperDelta(int slot,int attribute)
         {
             int index=slot/11*4+attribute;
-            return keeperRatings?.Length==8 && keeperRatings[index]>0 ? keeperRatings[index]-65 : 0;
+            int bonus=keeperStyleV1?.Length==8 ? keeperStyleV1[index] : 0;
+            return keeperRatings?.Length==8 && keeperRatings[index]>0 ?
+                Math.Clamp(keeperRatings[index]+bonus,1,99)-65 : 0;
         }
         public int ScanTicks => ratedPlayer ? 40+scanning/2 : 90;
         public bool Remembers(ScanMemory sample) => sample.Tick<=tick && sample.Remaining(tick)>0 &&
@@ -90,6 +134,8 @@ namespace Touchline.Domain
                 if(cards[i]<2 && recovery[i]<=tick)
                     pressure=Math.Max(pressure,ThroughPressure-GapTo(i));
             int skill=RatingOrDefault(throughPassingV1,squad[owner].id);
+            int touch=Specialist(passingV1,owner);
+            if(touch>0) skill=(skill+touch)/2;
             int difficulty=Math.Max(0,distance-ComfortableThrough)+pressure*3;
             return difficulty*(110-skill)/300;
         }
@@ -106,6 +152,12 @@ namespace Touchline.Domain
                 deliverySpread=distance*(35-KeeperDelta(owner,2))/1200;
             else if(!human && !Practice && owner%11!=0 && action==MatchAction.Through &&
                 restart==Restart.None) deliverySpread=ThroughError(distance);
+            else if(!human && !Practice && restart==Restart.None && action==MatchAction.Pass &&
+                owner%11!=0 && Specialist(passingV1,owner)>0)
+            {
+                int pressure=Math.Max(0,ThroughPressure-GapTo(Nearest(1-team,Ball)));
+                deliverySpread=(Math.Max(0,distance-8000)+pressure*2)*(100-Specialist(passingV1,owner))/1200;
+            }
             if(deliverySpread==0) return;
             // Apply one seeded contact error, keeping receiver intent and interception physics intact.
             targetX+=(Roll(1001)-500)*deliverySpread/500;

@@ -340,6 +340,44 @@ public class CareerHonoursTests
     }
 
     [Test]
+    public void GeneratedTeamKeepsIndividualSkillsAfterDefaultRosterLoad()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.EnableWorld(pack.worldPlayers);
+        w.slot=16;
+        var g=w.Kickoff(false,pack.nations);
+        var saved=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(g));
+        for(int id=1;id<=22;id++) saved.SetFallbackProfile(id,new int[24]);
+        CollectionAssert.AreEqual(g.pace,saved.pace);
+        CollectionAssert.AreEqual(g.keeperRatings,saved.keeperRatings);
+        CollectionAssert.AreEqual(g.strengthV1,saved.strengthV1);
+        Assert.True(Array.Exists(g.keeperStyleV1,v=>v!=0));
+        Assert.AreNotEqual(0,g.passingV1[19]);
+        int actor=20;
+        saved.SetSquadProfile(29,g.footballers[actor-1],g.pace[actor-1],
+            w.ActiveSquads.Player(w.Team(w.Opponent),9).style,pack.worldPlayers.styleBonus);
+        Assert.AreEqual(g.strengthV1[19],saved.strengthV1[28]);
+        Assert.AreEqual(g.finishingV1[19],saved.finishingV1[28]);
+    }
+
+    [Test]
+    public void NationalTeamsUseTheirOwnProfilesWhenWorldIsEnabled()
+    {
+        var pack=Pack();
+        var w=new AcademyWeek {ratings=new int[24]};
+        w.EnableWorld(pack.worldPlayers);
+        Assert.True(w.Register(pack.nations,"MAS"));
+        w.national.draw=new[]{"MAS","JPN"};
+        w.national.selected=true; w.slot=w.national.nextSlot;
+        var g=w.Kickoff(true,pack.nations);
+        Assert.AreEqual("national/MAS/9",g.footballers[8]);
+        Assert.AreEqual("national/JPN/9",g.footballers[19]);
+        Assert.IsNull(g.footballers[6]);
+        CollectionAssert.AreEqual(g.keeperStyleV1,w.Kickoff(true,pack.nations).keeperStyleV1);
+    }
+
+    [Test]
     public void LeagueOpponentsRememberResultsAndRegistrationsSurviveReload()
     {
         var pack=Pack();

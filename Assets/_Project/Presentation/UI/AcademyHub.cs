@@ -358,7 +358,7 @@ namespace Touchline.Presentation
                 {
                     if(i==FullMatch.User) continue;
                     var stats=sheet.players[i].ratings;
-                    game.SetProfile(i+1,stats);
+                    game.SetFallbackProfile(i+1,stats);
                 }
                 save.crowdV1=CrowdProfile.For(Week,game);
                 save.fixture=JsonUtility.ToJson(game);
@@ -563,7 +563,7 @@ namespace Touchline.Presentation
                 var game=w.StartFarewell(w.slot);
                 if(game==null) return;
                 for(int i=0;i<sheet.players.Length;i++)
-                    if(i!=FullMatch.User) game.SetProfile(i+1,sheet.players[i].ratings);
+                    if(i!=FullMatch.User) game.SetFallbackProfile(i+1,sheet.players[i].ratings);
                 save.crowdV1=CrowdProfile.For(w,game);
                 save.fixture=JsonUtility.ToJson(game);
                 save.Store();

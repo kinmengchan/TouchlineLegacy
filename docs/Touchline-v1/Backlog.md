@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-22** · [Club and international fixtures, skill calibration](../MatchLab.md#me-22--career-squads). Addresses ME-04, 07–11, 13 and 16–18 rating and squad variation checks. VERIFY balance, including the lower French scoring sample. No league-specific tuning.
+
 **ME-21** · [Role review and possible alternatives](../Playtest.md#me-21--review-a-run) from ME-08, ME-12 and ME-13. VERIFY coaching interpretation and calibration with human play. The role report is provisional and the alternative clip is session-only.
 
 **ME-20** · [Ground pass and strike queue, defensive scans](../Playtest.md#me-20--first-time-kicks-and-defensive-scanning) from ME-03. VERIFY two-finger timing. ME-18 and ME-16 now preserve the selected drill on Restart.

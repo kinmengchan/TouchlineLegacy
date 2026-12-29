@@ -411,6 +411,54 @@ if(args.Contains("--city-sweep"))
 }
 
 // Controlled performances isolate calendar effects from differences in match AI.
+if(args.Contains("--squad-sweep"))
+{
+    T Data<T>(string name) => JsonSerializer.Deserialize<T>(File.ReadAllText(
+        Path.Combine(AppContext.BaseDirectory,name+".json")),new JsonSerializerOptions { IncludeFields=true })!;
+    var countries=Data<Nation[]>("nations");
+    var rules=Data<WorldRules>("worldPlayers");
+    void Play(FullMatch g)
+    {
+        for(int n=0;n<FullMatch.Half*3 && !g.finished;n++)
+        {
+            if(g.interval) g.NextHalf();
+            g.Step();
+        }
+        Check(g.finished && g.footballers[19]!=null,"Generated fixture completes");
+    }
+    foreach(string code in new[]{"MAS","ENG","FRA","USA","SGP"})
+    {
+        var seasonTeam=new AcademyWeek {offerSeed=firstFixtureSeed,ratings=Enumerable.Repeat(70,24).ToArray()};
+        seasonTeam.EnableWorld(rules);
+        seasonTeam.Shortlist(countries.Single(n=>n.code==code));
+        Check(seasonTeam.Sign(countries,code,seasonTeam.offers[0]),"Sign");
+        int goals=0,shots=0,catches=0,parries=0,passes=0;
+        var opponents=new HashSet<(string,bool)>();
+        for(int i=0;i<seasonTeam.SeasonGames;i++)
+        {
+            seasonTeam.played=i; seasonTeam.slot=i*21+16;
+            var g=seasonTeam.Kickoff(true,countries);
+            Check(opponents.Add((g.squad[11].team,g.awayFixture)),"Duplicate home or away opponent");
+            Play(g);
+            goals+=g.goals.Sum(); shots+=g.shots.Sum(); catches+=g.catches; parries+=g.parries;
+            passes+=g.passes.Sum();
+        }
+        Console.WriteLine($"{code} {opponents.Count} games {goals} goals {shots} shots {catches} catches {parries} parries {passes} passes");
+    }
+    foreach(string code in new[]{"MAS","JPN","ENG","USA"})
+    {
+        var seasonTeam=new AcademyWeek {ratings=Enumerable.Repeat(70,24).ToArray()};
+        seasonTeam.EnableWorld(rules);
+        Check(seasonTeam.Register(countries,code),"Register");
+        seasonTeam.national.draw=new[]{code,"FRA"}; seasonTeam.national.selected=true; seasonTeam.slot=seasonTeam.national.nextSlot;
+        var g=seasonTeam.Kickoff(true,countries);
+        Play(g);
+        Check(seasonTeam.Complete(g,countries) && seasonTeam.national.caps==1 && seasonTeam.campaign.games==0,"Independent cap");
+        Console.WriteLine($"Final {code} {g.goals[0]}-{g.goals[1]} FRA, cap {seasonTeam.national.caps}");
+    }
+    return;
+}
+
 if(args.Contains("--season-sweep"))
 {
     var world=JsonSerializer.Deserialize<Nation[]>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")),
