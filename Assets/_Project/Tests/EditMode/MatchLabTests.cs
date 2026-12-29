@@ -15,7 +15,7 @@ public class MatchLabTests
         return rules.homeSupport;
     }
 
-    const string Header="seed,away,support,policy,homeGoals,awayGoals,homeShots,awayShots,projectedOnFrame,catches,parries,passes,completed,intercepted,homePossessionTicks,awayPossessionTicks,tackles,fouls,bookings,dismissals,shirt7Possessions,attackWindows,defenceWindows,carries,retained,finalRandom";
+    const string Header="seed,away,support,policy,homeGoals,awayGoals,homeShots,awayShots,projectedOnFrame,catches,parries,passes,completed,intercepted,homePossessionTicks,awayPossessionTicks,tackles,fouls,bookings,dismissals,shirt7Possessions,attackWindows,defenceWindows,carries,retained,finalRandom,handoffs,doubles,breaks,slides,breakShots";
 
     static string Fixture(int seed,bool away,HomeSupport support,bool interactive,bool key=false)
     {
@@ -26,6 +26,7 @@ public class MatchLabTests
         int home=away ? 1 : 0, visitor=1-home;
         int completions=0,interceptions=0,tackles=0,fouls=0,bookings=0,reds=0;
         int touches=0,attack=0,defence=0,carries=0,retained=0;
+        int slides=0,breakShots=0,breakUntil=0;
         bool carrying=false;
         int passTeam=-1,onFrame=0;
         int[] cards=new int[22];
@@ -48,7 +49,12 @@ public class MatchLabTests
             int owner=g.owner;
             var restart=g.restart;
             bool advantage=g.Advantage;
+            int breaks=g.breaksV1,slide=g.slideV1.start,opponentShots=g.shots[1];
             g.Step();
+            if(g.slideV1.start!=slide && g.slideV1.slot>=12) slides++;
+            if(g.breaksV1>breaks) breakUntil=g.tick+10*FullMatch.Hz;
+            if(g.team==0 || g.restart!=Restart.None || g.interval) breakUntil=0;
+            if(g.shots[1]>opponentShots && g.tick<breakUntil) { breakShots++; breakUntil=0; }
             // Where the unimpeded kick would finish, even if a defender blocks it.
             if(g.shots[0]+g.shots[1]>shots && !g.underhit && Math.Abs(g.targetX)<3550 && g.rise<2330)
                 onFrame++;
@@ -90,7 +96,7 @@ public class MatchLabTests
         return string.Join(",",seed,away?1:0,support.receiveMillimetres,key?"key":interactive?"script":"cpu",
             g.goals[home],g.goals[visitor],g.shots[home],g.shots[visitor],onFrame,g.catches,g.parries,
             g.passes[0]+g.passes[1],completions,interceptions,g.possession[home],g.possession[visitor],
-            tackles,fouls,bookings,reds,touches,attack,defence,carries,retained,g.random);
+            tackles,fouls,bookings,reds,touches,attack,defence,carries,retained,g.random,g.handoffsV1,g.doublesV1,g.breaksV1,slides,breakShots);
     }
 
     static string Strike(int seed,int metres,int finishing,int power,int side,bool pressed=false)

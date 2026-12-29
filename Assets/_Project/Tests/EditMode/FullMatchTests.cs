@@ -2132,6 +2132,56 @@ public class FullMatchTests
         Assert.AreEqual(SlideResult.Committed,Play(DefenderStyle.Read,1000).slideV1.result);
     }
 
+    static FullMatch WideTrap(int d,bool runner)
+    {
+        var g=FullMatch.Start(910201,Situation.Escape);
+        g.scenario=Situation.League; g.period=d==1 ? 1 : 2;
+        for(int i=0;i<22;i++) { g.squad[i].x=-18000*d; g.squad[i].y=0; }
+        g.x=g.squad[6].x=22800*d; g.y=g.squad[6].y=18000*d;
+        g.squad[14].x=23000*d; g.squad[14].y=20500*d;
+        g.squad[15].x=18000*d; g.squad[15].y=21000*d;
+        if(runner) { g.squad[9].x=15000*d; g.squad[9].y=22000*d; }
+        Assert.True(g.Choose(MatchAction.Shield));
+        for(int i=0;i<6;i++) g.Step();
+        return g;
+    }
+
+    [TestCase(1)]
+    [TestCase(-1)]
+    public void CoverTrapsOnlyWithNoRunnerAndTakesOverWhenBeaten(int d)
+    {
+        Assert.False(WideTrap(d,true).doublingV1);
+        var g=WideTrap(d,false);
+        Assert.True(g.doublingV1);
+        Assert.AreEqual(g.squad[14].id,g.presserV1);
+        Assert.AreEqual(g.squad[15].id,g.coverV1);
+        g.squad[14].y=g.y-3000*d;
+        g.squad[15].x=g.x-2200*d;
+        g.squad[15].y=g.y+1800*d;
+        var copy=Restore(g);
+        for(int i=0;i<6;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(g.squad[15].id,g.presserV1);
+        Assert.AreEqual(1,g.handoffsV1);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void CounterReleaseNeedsAnOpenLane(bool blocked)
+    {
+        var g=FullMatch.Start(910201);
+        g.team=1; g.owner=14; g.hold=0; g.restart=Restart.None;
+        g.breakActorV1=g.squad[14].id;
+        g.age=30; g.tick=5;
+        for(int i=0;i<22;i++) { g.squad[i].x=23000; g.squad[i].y=12000; }
+        g.x=g.squad[14].x=0; g.y=g.squad[14].y=12000;
+        g.squad[19].x=0; g.squad[19].y=4000;
+        if(blocked) { g.squad[3].x=0; g.squad[3].y=8000; }
+        g.Step();
+        Assert.AreEqual(blocked ? 0 : 1,g.breaksV1);
+        if(!blocked) Assert.AreEqual(19,g.receiver);
+    }
+
     [Test]
     public void AgileMarkerBrakesEarlierWhenBeaten()
     {

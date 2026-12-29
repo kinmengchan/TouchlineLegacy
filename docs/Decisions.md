@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-19 · Coordinated defending
+
+Live user possession assigns one marker with a 900 mm retention margin and a goal-side preference. Cover protects the inside and only joins a wide trap when a central runner would not be abandoned. A covered screening defender stays upright. A live regain may launch a quick, onside outlet with a clear lane and receiving space. Existing contact, flight and offside checks resolve it. No simulation RNG is spent on assignment.
+
 ## ME-18 · Defender profiles
 
 During a live manual carry, the nearest outfield defender within 8.5 m uses a style derived from persistent player identity. If unavailable, club and actor ID supply a repeatable fallback. Style selects risk preference independently of rating or match RNG. No new career schema is required. A saved drill retains its selected style. CPU simulation, existing practice fixtures and dedicated feint reactions keep their existing logic.

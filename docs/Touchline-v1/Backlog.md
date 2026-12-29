@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-19** · [Cover, handoffs and counters](../MatchLab.md#me-19--coordinated-defending). VERIFY opportunity frequency in human play. The key-moment sample had no double teams.
+
 **ME-18 · GDD §§03, 06, 22** — [Defender profiles](../Playtest.md#me-18--defender-profiles) and [same-start comparison](../MatchLab.md#me-18--defender-profiles). VERIFY human readability of the three approaches, recovery and mobile timing. Coordinated cover and handoffs are separate work.
 
 **ME-17 · GDD §§03, 06, 22** — [Physical duels](../Playtest.md#me-17--physical-duels) and [rating comparison](../MatchLab.md#me-17--physical-duels). VERIFY shielding and first-step feel on physical devices. Individual opposition strength remains approximate in career fixtures.

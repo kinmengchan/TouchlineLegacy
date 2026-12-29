@@ -1,5 +1,11 @@
 # ME-01 · Match simulation laboratory
 
+## ME-19 · Coordinated defending
+
+Across seeds 910201–910220 (20 paired fixtures per policy), 40 scripted matches produced 52 handoffs, 80 double-team entries, 46 opponent slides and 1,213 quick outlets after losses. Fourteen outlets preceded an opposition shot inside ten seconds without an intervening recovery by our team or restart. The 40 key-moment matches produced 15 handoffs, zero double teams, 34 slides, 544 outlets and three such shots. These are phase counts, not causal claims. Test the wide trap manually with Shield near the line and a free central runner as a negative control.
+
+Scripted scoring went from 94 to 69 combined goals, key moments from 78 to 73. All 80 CPU rows matched ME-18 on all historical columns. The five appended columns are handoffs, doubles, breaks, slides and breakShots. All isolated strikes were identical. The changes warrant human balance checks.
+
 ## ME-18 · Defender profiles
 
 Run `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defender-sweep --holdout`. Seed 910201 starts a single marker from the same coordinates for every run. At tick 30 (0.5 s) on a 45% forward carry, Press had committed to a slide. Screen was 263 mm farther inside and 208 mm deeper than Read. Neither had slid. On a full carry all three had committed by tick 30. Commitment does not establish who wins possession.

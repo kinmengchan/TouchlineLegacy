@@ -61,11 +61,93 @@ namespace Touchline.Domain
             return true;
         }
 
+        // IDs survive substitutions. Zero means no assignment in older snapshots.
+        public int presserV1,coverV1,breakActorV1,handoffsV1,doublesV1,breaksV1;
+        public bool doublingV1;
+        const int SwitchMargin=900,SupportRange=12500,TrapRange=6500;
+
+        bool CanMark(int i) => i>=12 && i<22 && cards[i]<2 && recovery[i]<=tick &&
+            !(SlideVisible && slideV1.slot==i);
+
+        bool Coordinate(ref int press,ref int cover,out Point help)
+        {
+            help=default;
+            if(!ControllingTouch || press==11 || GapTo(press)>SupportRange)
+            {
+                presserV1=coverV1=0; doublingV1=false;
+                return false;
+            }
+            if(Practice || lastMove==MatchAction.Feint || tick-controlStart<ReadDelay) return false;
+            int lead=-1,best=int.MaxValue;
+            for(int i=12;i<22;i++)
+            {
+                if(!CanMark(i)) continue;
+                int cost=GapTo(i)+(GoalSide(i) ? 0 : 2600)-(squad[i].id==presserV1 ? SwitchMargin : 0);
+                if(cost<best) { best=cost; lead=i; }
+            }
+            if(lead<0 || GapTo(lead)>DuelRange)
+            {
+                presserV1=coverV1=0; doublingV1=false;
+                return false;
+            }
+            if(presserV1!=0 && presserV1!=squad[lead].id) handoffsV1++;
+            presserV1=squad[lead].id;
+            press=lead;
+            int d=Direction(0);
+            int inside=Math.Clamp(x/4,-3600,3600);
+            help=new Point(x-inside,y+d*3500);
+            best=int.MaxValue; cover=-1;
+            for(int i=12;i<22;i++)
+            {
+                if(i==lead || !CanMark(i) || GapTo(i)>SupportRange) continue;
+                int cost=Distance(At(squad[i]),help)-(squad[i].id==coverV1 ? SwitchMargin : 0);
+                if(cost<best) { best=cost; cover=i; }
+            }
+            coverV1=cover<0 ? 0 : squad[cover].id;
+            // Never abandon a central runner to send a second man to the touchline.
+            bool trap=cover>=0 && Math.Abs(x)>22000 && GapTo(cover)<TrapRange &&
+                GapTo(lead)<3500 && GoalSide(lead) && (shield || Distance(Ball,TouchPoint)>1050);
+            for(int i=1;trap && i<11;i++)
+                if(i!=User && Available(i) && Math.Abs(squad[i].x)<16000 &&
+                    (squad[i].y-y)*d>0 && Distance(At(squad[cover]),At(squad[i]))<8000) trap=false;
+            if(trap)
+            {
+                if(!doublingV1) doublesV1++;
+                help=new Point(x-Math.Sign(x)*1250,y+d*800);
+            }
+            doublingV1=trap;
+            return cover>=0;
+        }
+
+        bool QuickOutlet()
+        {
+            if(breakActorV1==0 || team!=1 || owner<12 || squad[owner].id!=breakActorV1 ||
+                age<PassDrill.Reaction || age>Hz || inAir) return false;
+            int d=Direction(team),mask=OffsideMask(team),best=-1,value=0;
+            for(int i=12;i<22;i++)
+            {
+                if(!Available(i) || (mask&(1<<i))!=0) continue;
+                var target=At(squad[i],PassDrill.Reaction);
+                int gain=(target.Y-y)*d,gap=Distance(Ball,target);
+                if(gain<OfferLead || gap>OfferRange || LaneBlocked(target,gap)) continue;
+                int room=Distance(target,At(squad[Nearest(0,target)]));
+                if(room<OfferRoom || gain+Math.Min(6000,room)<=value) continue;
+                value=gain+Math.Min(6000,room); best=i;
+            }
+            if(best<0) return false;
+            breakActorV1=0; breaksV1++;
+            Launch(MatchAction.Pass,best);
+            return true;
+        }
+
         bool RisksSlide(int slot,int gap)
         {
             var style=StyleAt(slot);
             if(style==DefenderStyle.None) return true;
             if(tick-controlStart<ReadDelay) return false;
+            // In match play a covered fullback can stay upright. Preserve isolated drills.
+            if(!Practice && (presserV1!=0 && squad[slot].id!=presserV1 ||
+                style==DefenderStyle.Screen && coverV1!=0 || doublingV1)) return false;
             int tackle=RatingOrDefault(tacklingV1,squad[slot].id);
             int exposure=Distance(Ball,TouchPoint);
             if(style==DefenderStyle.Screen && exposure<1250 ||

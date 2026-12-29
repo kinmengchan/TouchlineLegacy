@@ -355,6 +355,10 @@ namespace Touchline.Domain
 
         void Claim(int i)
         {
+            breakActorV1=!Practice && Manual && !delegated && restart==Restart.None &&
+                team==0 && i>=12 && !shot && (owner==User || owner<0 && (lastKicker==User || poked)) ?
+                squad[i].id : 0;
+            presserV1=coverV1=0; doublingV1=false;
             arrivalSpeedV1=settleV1=0;
             EndMovement(i);
             finalReceiverV1=0;
@@ -1277,11 +1281,12 @@ namespace Touchline.Domain
                 (lastMove==MatchAction.Carry || lastMove==MatchAction.Feint && tick>=feintUntil);
             bool steering=Manual && !delegated && (steerX!=0 || steerY!=0);
             int press=Nearest(1-team,Ball);
-            bool tracking=ReadCarrier(press,out var approach);
             var landing=new Point(targetX,targetY);
             int runner=loose ? Nearest(team,landing) : -1;
             int challenger=loose ? Nearest(1-team,landing,poked ? -1 : lastKicker) : -1;
             int cover=Nearest(1-team,Ball,press);
+            bool supporting=Coordinate(ref press,ref cover,out var help);
+            bool tracking=ReadCarrier(press,out var approach);
             int interceptor=ReadGroundPass(out var meet);
             int marker=TrackThrough(interceptor,out var mark);
             bool wideFlight=!Practice && !shot && !loose && owner<0 && launchRestart==Restart.None &&
@@ -1559,6 +1564,12 @@ namespace Touchline.Domain
                     && !reacting && !ShowingFeint;
                 bool running=chasing || closing || i==User && (driving || LiveControl && shield);
                 if(chasing || closing) speed=TopSpeed(i);
+                if(supporting && i==cover)
+                {
+                    px=help.X; py=help.Y;
+                    speed=Math.Min(TopSpeed(i),Distance(At(a),help)/6);
+                    running=true;
+                }
                 if(closing && tracking)
                 {
                     px=approach.X; py=approach.Y;
@@ -1861,6 +1872,7 @@ namespace Touchline.Domain
             }
             if(scenario==Situation.ScreenPass && owner==18 && age==30 && passes[1]==0)
             { Launch(MatchAction.Pass,11); return; }
+            if(!inRange && QuickOutlet()) return;
             if(!inRange && CanReturn(d)) { Launch(MatchAction.Pass,User); return; }
             if(Containing && cutbackReceiptV1 && (owner!=User || !Manual || delegated) && !inAir && age>=PassDrill.Reaction &&
                 age<PassDrill.Reaction+6 && CutbackFinish(Ball,GapTo(Nearest(1-team,Ball)),d))
