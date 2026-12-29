@@ -632,6 +632,132 @@ public class SceneFlowTests
             PlayerPrefs.Save();
         }
     }
+    [UnityTest, Explicit("Use scripts/unity.sh MilestoneCapture with graphics")]
+    public IEnumerator CaptureMilestones()
+    {
+        const string key="Touchline.Academy.Offers.v1",motion="Touchline.Menu.ReduceMotion";
+        var prior=PlayerPrefs.GetString(key,"");
+        int savedMotion=PlayerPrefs.GetInt(motion,-1);
+        var panel=UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/_Project/Settings/MobilePanel.asset");
+        var old=panel.targetTexture;
+        var target=new RenderTexture(780,1688,24);
+        var pixels=new Texture2D(780,1688,TextureFormat.RGB24,false);
+        VisualElement Root()=>Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        void Tap(string id)
+        {
+            var button=Root().Q<Button>(id);
+            Assert.NotNull(button,id);
+            using var submit=NavigationSubmitEvent.GetPooled();
+            submit.target=button; button.SendEvent(submit);
+        }
+        IEnumerator Watch(string id,bool movie=false)
+        {
+            var mark=Root().Q("Milestone");
+            Assert.NotNull(mark,id);
+            Assert.True(mark.ClassListContains(id));
+            var before=PlayerPrefs.GetString(key);
+            bool record=movie && System.Environment.GetEnvironmentVariable("TOUCHLINE_MILESTONE_CLIP")=="1";
+            var award=GameObject.Find("Prize "+id);
+            if(id!="Retirement" && id!="Transfer") Assert.NotNull(award);
+            float start=Time.realtimeSinceStartup;
+            for(int i=0;i<70;i++)
+            {
+                if(!record && i!=4 && i!=33 && i!=69) continue;
+                while(Time.realtimeSinceStartup-start<(i+1)*.05f) yield return null;
+                var previous=RenderTexture.active;
+                RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0,0,780,1688),0,0);
+                pixels.Apply();
+                RenderTexture.active=previous;
+                File.WriteAllBytes($"Logs/Prize{id}{i:00}.png",pixels.EncodeToPNG());
+                if(i==33)
+                {
+                    var title=mark.Q<Label>(className:"medal-title").worldBound;
+                    float scale=target.width/Root().panel.visualTree.worldBound.width;
+                    int ink=0,total=0;
+                    for(int x=(int)(title.xMin*scale);x<title.xMax*scale;x+=2)
+                    for(int y=(int)(title.yMin*scale);y<title.yMax*scale;y+=2)
+                    {
+                        var c=pixels.GetPixel(x,target.height-1-y);
+                        if(c.r>.82f && c.g>.65f && c.b<.78f) ink++;
+                        total++;
+                    }
+                    Assert.That((float)ink/total,Is.InRange(.015f,.42f),id+" title ink");
+                    if(award)
+                    {
+                        Assert.Greater(award.transform.localPosition.y,1.85f);
+                        var skin=award.transform.parent.GetComponentInChildren<SkinnedMeshRenderer>();
+                        foreach(string side in new[]{"L","R"})
+                        {
+                            var upper=skin.bones.Single(b=>b.name=="GW_Arm"+side);
+                            var elbow=skin.bones.Single(b=>b.name=="GW_Elbow"+side);
+                            Assert.Greater((upper.position.x-award.transform.position.x)*(elbow.position.x-award.transform.position.x),0,
+                                "Raised arms must stay on their own sides");
+                        }
+                    }
+                }
+            }
+            Assert.False(GameObject.Find("Portrait camera").GetComponent<Camera>().enabled);
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+        }
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(w.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(w.Sign(pack.nations,"MAS",w.offers[0]));
+            w.honours.Add(new SeasonRecord {year=w.Year,club=w.Team(0),rank=1,leagueTitle=true,cup=true,
+                risingStar=true,tier=1,games=26,goals=32,wins=24,caps=6,internationalGoals=4,ratingTotal=2880});
+            w.seasonsDone=1; w.pastGames=w.played=w.SeasonGames; w.slot=w.played*21;
+            w.national.Schedule(w.startYear,294);
+            PlayerPrefs.SetInt(motion,0);
+            void Load()
+            {
+                PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=w}));
+                Tap("Academy");
+            }
+            target.Create(); panel.targetTexture=target;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return new WaitForSecondsRealtime(.6f);
+            Load(); Tap("Ceremony");
+            yield return Watch("Meridian",true);
+            Tap("NextPrize"); yield return Watch("League",true);
+            Tap("NextPrize"); yield return Watch("International");
+            Tap("NextPrize"); yield return Watch("RisingStar");
+            Tap("AllYears"); yield return null;
+            Assert.Null(GameObject.Find("Prize RisingStar"));
+            Tap("ExitAcademy");
+            var record=w.honours[0];
+            record.rank=2; record.risingStar=record.leagueTitle=record.cup=false;
+            Load(); Tap("Ceremony");
+            Assert.Null(Root().Q("Milestone"));
+            Assert.Null(Root().Q("NextPrize"));
+            Tap("ExitAcademy");
+            Assert.True(w.AcceptDeal(w.Season,1));
+            Load(); Tap("ClubGoodbye"); yield return Watch("Transfer");
+            Tap("GoodbyeDone"); Tap("ExitAcademy");
+            w.seasonsDone=17; w.slot=w.played*21+18;
+            w.childYear=w.Year-10;
+            Assert.True(w.BeginHandover(w.slot));
+            Load(); yield return Watch("Retirement",true);
+            Assert.NotNull(Root().Q<Button>("AllSummers"));
+            Tap("ExitAcademy");
+            PlayerPrefs.SetInt(motion,1);
+            Load();
+            yield return new WaitForSecondsRealtime(.5f);
+            Assert.False(GameObject.Find("Portrait camera").GetComponent<Camera>().enabled);
+            Tap("ExitAcademy");
+        }
+        finally
+        {
+            panel.targetTexture=old;
+            Object.Destroy(target); Object.Destroy(pixels);
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            if(savedMotion<0) PlayerPrefs.DeleteKey(motion); else PlayerPrefs.SetInt(motion,savedMotion);
+            PlayerPrefs.Save();
+        }
+    }
+
     [UnityTest, Explicit("Use scripts/unity.sh MatchdayCapture with graphics")]
     public IEnumerator CaptureMatchday()
     {
@@ -1246,8 +1372,9 @@ public class SceneFlowTests
             Assert.True(cupWeek.Complete(cupFinal));
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=cupWeek}));
             Submit("Academy");
-            yield return new WaitForSecondsRealtime(.8f);
+            yield return new WaitForSecondsRealtime(1.8f);
             WeatherPixels();
+            Assert.True(doc.rootVisualElement.Q("Milestone").ClassListContains("ClubCup"));
             File.WriteAllBytes("Logs/CupLift.png",pixels.EncodeToPNG());
             Submit("CupContinue"); Submit("ExitAcademy");
             var busy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
@@ -1980,6 +2107,7 @@ public class SceneFlowTests
                     id+" crest overlaps the button label");
             }
             Submit("Contract1"); Submit("AcceptDeal");
+            Assert.Null(doc.rootVisualElement.Q<Button>("ClubGoodbye"),"A pending transfer is not a registration");
             Assert.Null(doc.rootVisualElement.Q<Button>("Contracts"));
             Submit("OpenPhone"); Submit("PhoneNews");
             Assert.Null(doc.rootVisualElement.Q<Button>("PhoneRumour1"));

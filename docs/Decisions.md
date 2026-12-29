@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Trophy presentations and farewells · 29 December 2026
+
+Read completed season records directly. First place alone earns the Golden Meridian. League titles, international cup wins and Rising Star use their own flags. The national panel and club cup history use their existing trophy totals and records. Do not rescore a season, allocate XP, change ownership or consume match randomness during a replay.
+
+Build the prize from original geometry under the portrait root. Solve both elbows against the handles after checking which shoulder is on each side in portrait space. Stop rendering after the held pose and discard props and materials when leaving. Archived season views derive age from the recorded year and use the current customised look. No historic kit or face snapshots were introduced.
+
+A registered change of club supplies the departing club and destination. The Today card uses the registered season and opening rounds. Offer previews and deferred agreements cannot create a new departure. Retirement appears on the first handover screen, after confirmation and before advancing summers.
+
 ## Career matchday · 29 December 2026
 
 A fresh playable career fixture requests a one-use walkout when crossing scenes. The saved fixture contains only football state. Simulating, resuming, replaying a memory and Reduce Motion bypass the tunnel. No live ticks, decision time or match randomness are consumed while walking out. The coach briefing sits on the stadium page so the player can launch immediately.

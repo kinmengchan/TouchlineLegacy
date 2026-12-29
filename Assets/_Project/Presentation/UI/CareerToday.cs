@@ -123,6 +123,8 @@ namespace Touchline.Presentation
                         "You promised an evening together. Make it tonight?","Review plans");
                 Offer("CoachDoor",District.Ground,"A word before you go","The coach waves you over. "+w.breakthrough.name+" is still by the lockers.","Talk to them");
                 Offer("MediaRequest",District.Stadium,"Still in your kit","The cameras are waiting. What will you say about the match?","Meet the press");
+                Offer("ClubGoodbye",District.Stadium,"One last lap","Say goodbye to "+w.formerClub+".","Watch the farewell");
+                Offer("Ceremony",District.Stadium,"The season in lights","The awards have been announced.","See the results");
                 if(w.ReturnDue) Session(1,"The physio needs to clear you before full training.");
                 if(moment!=null && AcademyWeek.IsArc(moment.id))
                 {

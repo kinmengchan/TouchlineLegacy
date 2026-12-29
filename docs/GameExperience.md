@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Career milestones
+
+After the final league game, look for The season in lights on Today. Return to a year in the trophy room to see every prize earned that season. A confirmed move gives you one last lap in front of the old supporters. At retirement the final wave leads into the summers before your successor starts.
+
 ## Career matchday
 
 On a matchday, open the stadium for the manager’s briefing. Walk out alongside the opponents or tap Kick off to play immediately. At half-time check the plan and decide whether to ask for a replacement. The match clock waits while you read. At the whistle, your team reacts to the result before you return to your career.

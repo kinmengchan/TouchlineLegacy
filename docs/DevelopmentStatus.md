@@ -1,3 +1,43 @@
+# Career milestones · 29 December 2026
+
+[Playtest](Playtest.md#career-milestones) · [Golden Meridian](captures/PrizeMeridian33.png) · [League](captures/PrizeLeague33.png) · [Club](captures/PrizeClubCup.png) · [International](captures/PrizeInternational33.png) · [Rising Star](captures/PrizeRisingStar33.png) · [Transfer](captures/PrizeTransfer33.png) · [Retirement](captures/PrizeRetirement33.png) · [Android](captures/MilestoneAndroid.png)
+
+ART014 and TL010-B partial. Assets/_Project/Presentation/UI/MilestoneStage.cs and its meta, AcademyHub.cs, CareerLegacyUI.cs, CareerToday.cs, ClubStoryScreen.cs, CupScreen.cs and Foundation.uss add trophy lifts, award replays and farewells. No changes to simulation, award rules or saves. See Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, scripts/unity.sh, docs/Decisions.md, GameExperience.md, Playtest.md, Touchline-v1/Backlog.md and captures above.
+
+CaptureMilestones uses Malaysia seed 872101 and the first offer. Stage four honours in year one, then rank two with no other wins, accept offer 1 and begin handover after 17 seasons. This checks presentation and replay integrity. It does not test voting. Replays use recorded age and current appearance. Historical faces and kits are not archived.
+
+Unity 6000.7.1f1 compiled and validated. 414 EditMode and 19 PlayMode passed. Seven explicit graphics tests skipped in the normal run. MilestoneCapture, Capture and CityCapture passed separately. Corrected the rig arm mapping after seeing crossed arms. Intermittent missing Editor glyphs were absent in final captures. Review video contains 210 distinct frames across 10.5 seconds. ARM64 APK checksum and v2 signature verified. Offline API 35 emulator reached Player → Honours with all counters zero on a fresh career. No Unity or Android runtime errors logged in the filtered check. Earned ceremonies verified in Unity only. Physical Android and iOS untested.
+
+Run from root with fresh output paths and a disposable emulator. Tap coordinates assume 1080 × 2400 and first launch.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && TOUCHLINE_MILESTONE_CLIP=1 scripts/unity.sh MilestoneCapture && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh CityCapture
+ffmpeg -loglevel error -n -framerate 20 -i Logs/PrizeMeridian%02d.png -framerate 20 -i Logs/PrizeLeague%02d.png -framerate 20 -i Logs/PrizeRetirement%02d.png -filter_complex '[0:v][1:v][2:v]concat=n=3:v=1:a=0' -frames:v 210 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart Builds/Review/Touchline-Milestones.mp4 && ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,duration Builds/Review/Touchline-Milestones.mp4 && ffmpeg -v error -i Builds/Review/Touchline-Milestones.mp4 -f framemd5 - | awk '!/^#/ {print $NF}' | sort -u | wc -l
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Milestones-arm64.apk && cmp Touchline.apk Touchline-Legacy-Milestones-arm64.apk && shasum -a 256 Touchline-Legacy-Milestones-arm64.apk | tee Touchline-Legacy-Milestones-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Milestones-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Milestones-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Milestones-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 5; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/MilestoneLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85; input swipe 935 2310 935 2310 230; sleep .85'
+device exec-out screencap -p > Logs/MilestonePlayer.png
+device shell 'input swipe 767 1460 767 1460 230; sleep .85'
+device exec-out screencap -p > Logs/MilestoneAndroid.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career matchday · 29 December 2026
 
 [Playtest](Playtest.md#career-matchday) · [Arrival](captures/MatchdayArrival.png) · [Tunnel](captures/MatchdayTunnel12.png) · [Half-time](captures/MatchdayBreak12.png) · [Win](captures/MatchdayWin12.png) · [Draw](captures/MatchdayDraw.png) · [Defeat](captures/MatchdayLoss.png)

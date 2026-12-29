@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Career milestones
+
+- Open Player → Honours and select a completed year. Compare each Next prize view with that year’s recorded results. A season with no wins keeps its results screen. The Golden Meridian is reserved for rank one.
+- Win a club cup and return to the week. Reopen the cup history and replay the lift. Check the national team page after an international title. Trophy counts should stay fixed.
+- Accept a transfer, then use One last lap on Today or replay the farewell in the first shirt story. A midseason agreement must wait for registration. Check the old and new clubs.
+- Preview retirement on Sunday. Backing out must leave the player active. In a disposable career, confirm the handover and watch the final wave. Summer and intake controls should work immediately.
+- Enable Reduce Motion to hold a single pose. Run scripts/unity.sh MilestoneCapture for staged examples without playing through a career. Set TOUCHLINE_MILESTONE_CLIP=1 to export review frames.
+
 ## Career matchday
 
 - Advance to a fixture as a starter. Open the stadium from Today. Check the coach, opponent, home or away order, workload and Play / Simulate buttons.

@@ -6,6 +6,21 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
+        static bool HasDeparture(AcademyWeek w) => w.Signed && !string.IsNullOrEmpty(w.formerClub)
+            && w.formerClub!=w.Team(0);
+
+        void ClubGoodbye()
+        {
+            var w=Week;
+            if(!HasDeparture(w)) { Draw(); return; }
+            LegacyHeader("Today",()=>Draw());
+            MilestoneStage(Milestone.Transfer,w.formerClub,w.Age);
+            Text("The stand starts your song. You turn back to sing the last line with them.","city-beat");
+            Text(string.IsNullOrEmpty(w.loanParent) ? "You leave your locker key on the hook." :
+                "The kit man keeps your name on the locker until you return.","city-tag");
+            Option("GoodbyeDone","Back to "+w.Team(0),()=>Draw(),true);
+        }
+
         void ClubStory()
         {
             var w=Week;
@@ -16,6 +31,7 @@ namespace Touchline.Presentation
             Detail("THE FIRST SHIRT");
             Banner(string.IsNullOrEmpty(j.firstClub) ? w.Team(0) : j.firstClub,
                 "CLUB STORIES   /   "+w.Year,District.Stadium);
+            if(HasDeparture(w)) Option("ReplayDeparture","Your farewell   /   "+w.formerClub,ClubGoodbye);
             void Commit(Func<bool> change)
             {
                 if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !change()) return;

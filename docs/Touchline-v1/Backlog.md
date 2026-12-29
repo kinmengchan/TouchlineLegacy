@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ART014 and TL010-B partial · 29 December 2026** — [Career milestones](../Playtest.md#career-milestones). League, club and international celebrations, individual presentations, transfer farewells and retirement. Historic kits and appearance snapshots remain open.
+
 **ART014 and TL010-B partial · 29 December 2026** — [Career matchday](../Playtest.md#career-matchday). Stadium briefing, skippable tunnel walkout, half-time adjustments, match reports and result-dependent celebrations. Device performance and competition-specific ceremonies remain open.
 
 **ART014 and TL010-B partial · 29 December 2026** — [Football conversations](../Playtest.md#football-conversations). Four live training previews, weekly club invitation, squad and team conversations, and the press interview use location-specific drawings and gestures. Full-body interaction and voice remain outside this pass.

@@ -30,6 +30,13 @@ namespace Touchline.Presentation
             var n=w.national;
             Banner(Country(n.country).name,"NATIONAL TEAM   /   "+n.country,District.Stadium);
             Figures(("Caps",n.caps),("Goals",n.goals),("Trophies",n.trophies));
+            if(n.trophies>0)
+                Option("NationalLift","Relive an international trophy lift",()=>{
+                    LegacyHeader("National team",World);
+                    MilestoneStage(Milestone.International,Country(n.country).name,w.Age);
+                    Text(n.trophies+" international trophies","city-meta");
+                    Option("NationalReturn","Back to the national team",World,true);
+                });
             int gap=n.Cutoff-w.Selection;
             Text(n.selected ? "Squad place secured" : gap>0 ? $"{gap} points short of selection" : "On track for selection","city-name");
             var status=new Label($"Selection {w.Selection}    /    Cutoff {n.Cutoff}") {name="SelectionScore"};
@@ -174,10 +181,33 @@ namespace Touchline.Presentation
             Text($"Form {h.FormPoints}   ·   Goals {h.GoalPoints}   ·   Team {h.TeamPoints}   ·   Tier {h.LevelPoints}","city-tag");
         }
 
-        void Ceremony(SeasonRecord h)
+        void Ceremony(SeasonRecord h,int selected=0)
         {
             LegacyHeader("Today",()=>Draw());
-            Banner("Golden Meridian",$"{h.year}   /   WORLD PLAYER OF THE YEAR",District.Stadium);
+            var prizes=new System.Collections.Generic.List<Milestone>();
+            if(h.rank==1) prizes.Add(Milestone.Meridian);
+            if(h.leagueTitle) prizes.Add(Milestone.League);
+            if(h.cup) prizes.Add(Milestone.International);
+            if(h.risingStar) prizes.Add(Milestone.RisingStar);
+            if(prizes.Count==0)
+                Banner("Golden Meridian",$"{h.year}   /   WORLD PLAYER OF THE YEAR",District.Stadium);
+            else
+            {
+                var kind=prizes[selected];
+                string context=kind switch {
+                    Milestone.International=>Week.national?.country??"INTERNATIONAL CUP",
+                    Milestone.League=>$"D{h.tier}   /   {h.club}",
+                    Milestone.Meridian=>"WORLD PLAYER OF THE YEAR",
+                    _=>"UNDER 21   /   "+h.club
+                };
+                MilestoneStage(kind,h.year+"   /   "+context,Math.Max(16,16+h.year-Week.startYear));
+                if(prizes.Count>1)
+                {
+                    int next=(selected+1)%prizes.Count;
+                    Option("NextPrize",$"{selected+1} / {prizes.Count}    ·    Next   /   "+PrizeName(prizes[next])+"   ›",
+                        ()=>Ceremony(h,next));
+                }
+            }
             Text(h.rank==0 ? "Not nominated" : h.rank==1 ? "World player of the year!" : $"World rank #{h.rank}","city-name");
             if(h.rank==0) Text(h.reason);
             if(h.risingStar) Text("RISING STAR   /   Under 21","city-tag");

@@ -67,55 +67,11 @@ namespace Touchline.Presentation
             var w=Week;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             dock.style.display=DisplayStyle.None;
-            Banner("CHAMPIONS","FULL TIME    /    TROPHY NIGHT",District.Stadium);
-            var stage=new VisualElement();
-            stage.style.height=230; stage.style.flexShrink=0; stage.style.alignItems=Align.Center;
-            stage.style.overflow=Overflow.Hidden;
-            body.Add(stage);
-            var cup=new VisualElement();
-            cup.style.width=164; cup.style.height=210;
-            stage.Add(cup);
-            Color gold=new Color32(255,193,53,255),light=new Color32(255,239,164,255),shade=new Color32(195,102,21,255);
-            void Bar(int x,int y,int width,int height,Color tint)
-            {
-                var bar=new VisualElement();
-                bar.style.position=Position.Absolute;
-                bar.style.left=x; bar.style.top=y; bar.style.width=width; bar.style.height=height;
-                bar.style.backgroundColor=tint; cup.Add(bar);
-            }
-            Bar(4,48,156,62,gold); Bar(13,57,138,44,new Color32(11,28,49,255));
-            Bar(72,121,20,51,gold); Bar(51,164,62,12,light); Bar(35,176,94,18,shade);
-            for(int row=0;row<10;row++)
-            {
-                int edge=26+row*row/2;
-                Bar(edge,34+10*row,164-2*edge,10,gold);
-                Bar(edge+7,34+10*row,9,10,light);
-                Bar(150-edge,34+10*row,14,10,shade);
-            }
-            Bar(21,25,122,12,light);
-            var flecks=new VisualElement[32];
-            for(int i=0;i<flecks.Length;i++)
-            {
-                var f=flecks[i]=new VisualElement();
-                f.style.position=Position.Absolute; f.style.width=5; f.style.height=11;
-                f.style.backgroundColor=i%2==0 ? gold : Color.cyan;
-                f.style.left=Length.Percent(i*37%100); f.style.top=i*47%230;
-                stage.Add(f);
-            }
-            if(PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)==0)
-            {
-                float start=Time.realtimeSinceStartup;
-                stage.schedule.Execute(()=>{
-                    float t=Time.realtimeSinceStartup-start;
-                    cup.style.top=110*Mathf.Pow(Mathf.Max(0,1-t*2),3);
-                    for(int i=0;i<flecks.Length;i++) flecks[i].style.top=(i*47+t*(85+i))%250-15;
-                }).Every(33);
-            }
-            Text(w.clubTrophies[w.clubTrophies.Count-1],"city-name");
+            MilestoneStage(Milestone.ClubCup,w.clubTrophies[w.clubTrophies.Count-1],w.Age);
             if(w.cupCelebration) Text(w.cupResult,"city-tag");
             Option("CupContinue","Back to the week",()=>{
-                w.cupCelebration=false;
-                save.Store(); Draw();
+                if(w.cupCelebration) { w.cupCelebration=false; save.Store(); }
+                Draw();
             },true);
         }
     }

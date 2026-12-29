@@ -538,7 +538,13 @@ namespace Touchline.Presentation
             var w=Week;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             dock.style.display=DisplayStyle.None;
-            Banner("PASS THE SHIRT",$"GEN {w.generation}    →    GEN {w.generation+1}");
+            if(w.continuity.digest.Count==0)
+            {
+                MilestoneStage(Milestone.Retirement,$"GEN {w.generation}    →    GEN {w.generation+1}",w.Age);
+                Text(w.childYear>0 ? "One last wave to the stand. Your child is waiting by the tunnel, wearing your number." :
+                    "You stay on the pitch until the last flags come down. Tonight the shirt goes home.","city-beat");
+            }
+            else Banner("PASS THE SHIRT",$"GEN {w.generation}    →    GEN {w.generation+1}");
             int year=w.continuity.checkpoint;
             Text($"{year}    /    "+(year==w.NextYear ? "ACADEMY INTAKE" : "SUMMER BREAK"),"academy-title");
             if(year<w.NextYear)
@@ -1347,6 +1353,8 @@ namespace Touchline.Presentation
             var moment=w.Offer(catalogue.Moments);
             if(ShowMoment(w,moment))
                 Option("TurningPoint","TURNING POINT    /    "+moment.title+"   ›",()=>TurningPoint(moment)).AddToClassList("turning-point");
+            if(HasDeparture(w) && w.movedTo==w.Team(0) && w.dealSeason==w.Season && w.Round<=2)
+                Option("ClubGoodbye","One last lap   /   "+w.formerClub,ClubGoodbye);
             if(w.Round==0 && w.honours!=null && w.honours.Count>0)
             {
                 var h=w.honours[w.honours.Count-1];

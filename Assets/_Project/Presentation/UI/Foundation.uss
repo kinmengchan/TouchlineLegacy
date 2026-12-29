@@ -866,3 +866,10 @@
 .fixture #MatchdayReport { max-height: 146px; flex-grow: 0; }
 .fixture #MatchdayReport .description { margin-bottom: 5px; }
 .fixture #MatchdayReport .role { height: auto; min-height: 29px; white-space: normal; }
+
+.academy #Milestone { height: 328px; margin: 6px 0; flex-shrink: 0; overflow: hidden; background-color: #0c2141; border-radius: 12px; }
+.academy #Milestone.Meridian, .academy #Milestone.RisingStar { background-color: #23192e; }
+.academy #Milestone #Reaction { position: absolute; left: 0; right: 0; width: 100%; top: 0; bottom: 0; -unity-background-scale-mode: scale-to-fit; }
+.academy #MilestoneTitle { position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 12px 10px; background-color: rgba(3,15,32,.94); border-top-width: 2px; border-top-color: #ffd365; }
+.academy #MilestoneTitle .medal-title { color: #ffe28b; font-size: 23px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; }
+.academy #MilestoneTitle .medal-detail { color: #edfbff; font-size: 13px; white-space: normal; -unity-text-align: middle-center; }
