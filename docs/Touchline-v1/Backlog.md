@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**TL010-B partial · 29 December 2026** — Club transfer shortcut, comparable contract terms, agent and manager conversations, match coverage and interview presentation updated.
+
 **TL010-B partial · 29 December 2026** — Inbox previews, grouped invitations, conversation portraits, letter replies and turning-point decisions updated. Career state continues to determine which events appear.
 
 **TL010-B partial · 29 December 2026** — Activity chooser, drill preview, dressing room and matchday stadium updated. Preserve the existing selection and progression rules.

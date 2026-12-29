@@ -25,7 +25,28 @@ namespace Touchline.Presentation
             content.Add(cover);
             FeedText(content,item.Title,"paper-lead");
             FeedText(content,item.Year+"   /   "+item.Section+"\n"+item.Detail,"paper-score");
-            if(item.match!=null) FeedText(content,item.Analysis,"phone-copy");
+            if(item.match is MatchReport match)
+            {
+                if(match.bench) FeedText(content,item.Analysis,"phone-copy");
+                else
+                {
+                    var strip=new VisualElement {name="NewsStats"};
+                    strip.AddToClassList("prep-stats"); content.Add(strip);
+                    void Metric(string value,string title)
+                    {
+                        var cell=new VisualElement(); strip.Add(cell);
+                        ProfileText(cell,value,"prep-number");
+                        ProfileText(cell,title,"prep-caption");
+                    }
+                    Metric("07","Player");
+                    Metric(match.goals.ToString(),"Goals");
+                    Metric(match.passes.ToString(),"Passes made");
+                    if(!string.IsNullOrEmpty(match.outcome))
+                        FeedText(content,$"{match.outcome}   ·   Media {match.change:+0;-0;0}","phone-copy");
+                }
+                FeedText(content,"FROM THE STANDS","phone-meta");
+                FeedText(content,match.Fan,"fan-line");
+            }
             if(!string.IsNullOrEmpty(item.match?.quote))
                 FeedText(content,"No. 7 on record   /   “"+item.match.quote+"”","phone-quote");
         }

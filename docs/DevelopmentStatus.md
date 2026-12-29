@@ -1,3 +1,49 @@
+# Transfers, negotiations and press · 29 December 2026
+
+[Playtest](Playtest.md#transfer-and-media-review) · [Offers](captures/MarketComparison.png) · [Manager](captures/MarketMeeting.png) · [Review](captures/MarketReview.png) · [Agent](captures/MarketCounter.png) · [Overseas](captures/MarketAbroad.png) · [News](captures/PostMatchNews.png) · [Press](captures/PostMatchPress.png)
+
+TL010-B partial. Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,AgentScreen.cs,CareerPhone.cs,Foundation.uss,MarketScreen.cs,PhoneFeed.cs,TransferScreen.cs}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the eleven linked PNGs. Total weekly income includes the base allowance. No changes to negotiation rules, match outcomes or save schema.
+
+Compilation, validation, reference, catalogue and specs passed. EditMode passed 404. PlayMode passed 13 with 5 skipped. Capture and CityCapture each passed separately. Replay CaptureMenu with Malaysia first offer, seed 872101. Midseason coach score 70. Tested transfer shortcut, matching rival pay, read-only comparison, manager responses, agent counter, signing, news and interview.
+
+Offline Android API 35 simulator, signed ARM64 development APK, checksum verified. [Full time](captures/MarketResult.png) showed a 1–0 win and 12 of 14 passes. [Article](captures/MarketArticle.png) and fan reaction matched. [Interview](captures/MarketQuestion.png) produced [a public promise](captures/MarketPromise.png). Transfer flows were verified in the Unity Editor only. Physical phones and iOS unverified. Check the window on a short phone next.
+
+Android replay assumes a fresh disposable 1080×2400 emulator with fullscreen notice. Allow time for boot, launch and simulation. Offers and results can vary.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-TransferMedia-arm64.apk && cmp Touchline.apk Touchline-Legacy-TransferMedia-arm64.apk && shasum -a 256 Touchline-Legacy-TransferMedia-arm64.apk | tee Touchline-Legacy-TransferMedia-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-TransferMedia-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/TransferMedia-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-TransferMedia-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep 1.6; input swipe 525 1810 525 1810 230; sleep 1.6; input swipe 790 796 790 796 230; sleep 1.6; input swipe 537 747 537 747 230; sleep 1.6; input swipe 540 728 540 728 230; sleep 1.6; input swipe 545 760 545 760 230; sleep 1.6; input swipe 526 76 526 76 230; sleep 1.6'
+device exec-out screencap -p > Logs/MarketSchedule.png
+device shell 'input swipe 525 1550 525 1550 230; sleep .85; input swipe 530 877 530 877 230; sleep .85; input swipe 540 2155 540 2155 230; sleep .85; input swipe 540 2155 540 2155 230; sleep .85'
+device exec-out screencap -p > Logs/MarketMatch.png
+sleep 22
+device exec-out screencap -p > Logs/MarketResult.png
+device shell 'input swipe 533 2285 533 2285 230; sleep 1.6; input swipe 918 75 918 75 230; sleep 1.6; input swipe 874 1190 874 1190 230; sleep 1.6'
+device exec-out screencap -p > Logs/MarketArticle.png
+device shell 'input swipe 535 1660 535 1660 230; sleep .85'
+device exec-out screencap -p > Logs/MarketQuestion.png
+device shell 'input swipe 525 1745 525 1745 230; sleep .85; input swipe 905 74 905 74 230; sleep .85; input swipe 874 1190 874 1190 230; sleep .85'
+device exec-out screencap -p > Logs/MarketPromise.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career inbox · 29 December 2026
 
 [Playtest](Playtest.md#career-inbox) · [Inbox](captures/InboxHome.png) · [List](captures/InboxList.png) · [Event](captures/InboxDecision.png) · [After accepting](captures/InboxAfter.png) · [Coach](captures/InboxCoach.png) · [Letter](captures/InboxLetter.png)

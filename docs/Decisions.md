@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Transfer and press presentation · 29 December 2026
+
+Use the same weekly income calculation for domestic and international offers, manager previews and contract reviews. Show the difference from current weekly income separately from the fee paid between clubs. The transfer window and rival bid have separate deadlines. News draws the supporter reaction and performance figures from the displayed match. Interviews use the existing rules for eligibility, rewards and penalties.
+
 ## Career inbox · 29 December 2026
 
 Derive both previews and the full list from current career state. The count reflects live actions, so opening a preview has no effect on a save. Preserve the nine phone apps and the existing calendar, offer eligibility, relationship and commitment rules. Reuse established portraits, venue art and club crests. Show deadlines only when supported by career data.

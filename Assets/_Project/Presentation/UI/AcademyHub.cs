@@ -130,6 +130,8 @@ namespace Touchline.Presentation
                 NextFixture(w);
             }
             Option("Table","League, fixtures & cups    ›",League,true);
+            if(w.Window && !w.OpenTraining)
+                Option("ClubOffers",w.RivalLive ? BidDeadline(w) : "Transfer window   /   Compare offers    ›",Contracts);
             var links=HubLinks();
             if(w.Signed) HubLink(links,"ClubRoom","Dressing room","Squad & coach",SquadDesk);
             HubLink(links,"WorldFootball","World football","National team",World);
@@ -667,35 +669,24 @@ namespace Touchline.Presentation
         void Contracts()
         {
             var w=Week;
-            Detail(w.Midseason ? "MIDSEASON" : "CONTRACT WINDOW");
-            Banner("YOUR NEXT MOVE",w.Midseason ? "PRE-CONTRACT    /    SEASON "+(w.Season+1) : "SIGN NOW    /    SEASON "+w.Season);
             int season=w.Season;
-            Text("RIGHT WING    /    ONE SEASON","city-meta");
-            Text(w.Midseason ? "Finish the season here. Your move depends on the final division and wage budget." :
-                "Stay on base pay or sign now. The coach reviews minutes after four games. Fitness limits still apply.","city-beat");
+            MarketHeader(w.Midseason ? "Pre-contracts" : "Transfer window",
+                $"SEASON {(w.Midseason ? season+1 : season)}   /   {w.WindowSlots} PERIODS LEFT");
             if(w.ScoutBacked) Text(w.division>0 ? "Scout backing opens a transfer one tier up." : "Scout backing adds 5 weekly credits to the D1 transfer offer.","city-tag");
             if(w.RenewalExtra>0) Text($"Kept promises   ·   +{w.RenewalExtra} weekly credits on renewal","city-tag");
-            MarketBrief();
-            if(!w.Midseason && w.Age>=w.marketRules.minimumAge)
-                Option("OverseasOffers",w.DeadlineDay ? "Deadline day   /   Late offers" : "Compare overseas offers",InternationalMarket,true);
             TransferBrief(w);
-            if(w.Homecoming()!=null) Option("ReviewHomecoming","Your first club   /   Review offer",ClubStory,true);
-            Option("OfferAgent",w.CounterUsed ? "Negotiated   /   "+w.agent.club : "Ask your agent for advice",AgentDesk);
+            Text("OFFERS   /   WEEKLY PAY & EXPECTED MINUTES","city-meta");
             var choices=w.Choices();
             for(int position=0;position<choices.Length;position++)
             {
                 int i=choices.Length==4 ? (position+3)%4 : position;
                 int choice=i;
                 var d=choices[i];
-                Text(d.title.ToUpperInvariant()+"    /    "+Country(w.ClubCountry).leagues[d.tier],"city-meta");
-                Text(d.club,"city-name");
-                Text($"{60+d.bonus} CR / WEEK    ·    "+(d.minutes==0 ? "RESERVES" : $"{d.minutes} MIN"),"city-tag");
-                Text("Coach wants "+AcademyWeek.Sessions[d.drill].name+"   /   No. 9 drills "+d.reps+" of 3");
-                if(d.loan) Text($"Return after match {2*(w.Count(d.tier)-1)}   /   "+w.Team(0),"city-tag");
-                var review=Option("Contract"+i,choice==0 ? "Review renewal" : "Review "+d.title.ToLowerInvariant(),()=>{
+                DealCard("Contract"+i,d,d.title,Country(w.ClubCountry).leagues[d.tier],()=>{
                     Detail(d.title.ToUpperInvariant());
-                    Text(d.club,"city-name");
-                    Text($"Season {(w.Midseason ? season+1 : season)}   /   {60+d.bonus} credits per week","city-meta");
+                    Banner(d.club,$"SEASON {(w.Midseason ? season+1 : season)}   /   RIGHT WING",District.Ground);
+                    Terms(d);
+                    Text("One season. The coach reviews minutes after four games. Fitness limits still apply.");
                     if(d.fee>0) Text($"Club fee   /   {d.fee} CR   ·   Buyer funds {w.TransferFunds(w.ClubCountry,d.club)} CR");
                     Text($"Weekly bonus   +{d.bonus}   /   Budget limit   +{d.room}","city-tag");
                     Text($"Coach focus   /   {AcademyWeek.Sessions[d.drill].name}");
@@ -711,10 +702,14 @@ namespace Touchline.Presentation
                         save.Store(); Draw();
                     },true).SetEnabled(w.CanFund(d));
                     Option("CompareDeals","Compare offers",Contracts);
-                });
-                review.AddToClassList("offer-choice");
-                review.Add(Crest(d.club));
+                },choice==3);
             }
+            if(!w.Midseason && w.Age>=w.marketRules.minimumAge)
+                Option("OverseasOffers",w.DeadlineDay ? "Deadline day   /   Late offers" : "Compare overseas offers",InternationalMarket,true);
+            if(w.Homecoming()!=null) Option("ReviewHomecoming","Your first club   /   Review offer",ClubStory,true);
+            Option("OfferAgent",w.CounterUsed ? "Negotiated   /   "+w.agent.club : "Ask your agent for advice",AgentDesk);
+            Text(w.Midseason ? "Finish the season here. Your move depends on the final division and wage budget." :
+                "Stay on base pay or sign for one season. Minutes depend on fitness and form.");
         }
 
         void Honours()

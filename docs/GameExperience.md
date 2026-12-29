@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Transfer windows and the press
+
+Club shows a transfer shortcut while offers are available. Use the club crests to compare playing time and weekly pay. Review the contract for the pay change and any fee between clubs. A manager conversation or agent counteroffer alone never signs a deal. Open Inbox → News after a match to see supporter reactions and speak to the press.
+
 ## Inbox and conversations
 
 Inbox previews two current invitations above the phone apps. All messages groups time-sensitive items first, followed by football, personal invitations and city events. An invitation remains available until answered or its opportunity passes. A returning letter includes the player's earlier words. Each turning-point decision puts the target, cost and reward together.

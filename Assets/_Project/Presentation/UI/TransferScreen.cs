@@ -34,8 +34,8 @@ namespace Touchline.Presentation
             var rival=w.RivalPreview(rules);
             Detail("MANAGER’S OFFICE");
             Banner(w.Team(0),"PRIVATE TALK   /   RIGHT WING",District.Ground);
-            Text(w.ClubMinutes==0 ? "“I can’t promise a start. Are you willing to fight for your place here?”" :
-                "“I’m planning next season’s attack. Can I count on you, or is your agent taking calls?”","city-beat");
+            Dialogue(w.ClubMinutes==0 ? "“I can’t promise a start. Are you willing to fight for your place here?”" :
+                "“I’m planning next season’s attack. Can I count on you, or is your agent taking calls?”");
             Text("Manager preference   /   "+favourite.name,"city-meta");
             if(lead==favourite)
                 Text($"You’re my kind of player. Keep your word and earn {catalogue.personality.managerTrust} extra trust.","city-tag");
@@ -43,21 +43,21 @@ namespace Touchline.Presentation
             int raise=System.Math.Min(renewal.room-renewal.bonus,rules.renewalPremium);
             if(raise>catalogue.lifestyle.transfers.renewalPremium)
                 Text($"Your style adds {raise-catalogue.lifestyle.transfers.renewalPremium} CR to the weekly raise.");
-            Text($"Give your word   /   Renewal +{raise} CR per week","city-tag");
-            Text($"Renew to gain {rules.keptTrust} coach trust. A permanent move costs {rules.brokenTrust} trust with this coach. Loans are neutral.");
             void Answer(bool loyal)
             {
                 if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.AnswerManager(slot,revision,loyal,rules)) return;
                 save.Store(); Draw(); Contracts();
             }
-            Option("PromiseStay","“I want to build something here.”",()=>Answer(true));
+            ChoiceCard(Option("PromiseStay","I want to build something here",()=>Answer(true)),
+                $"Renewal   ·   {WeeklyPay(renewal)+raise} CR / week",
+                $"Renew for +{rules.keptTrust} trust. A permanent move costs {rules.brokenTrust} trust. Loans are neutral.");
             if(rival!=null)
             {
                 Text(catalogue.lifestyle.agent.name.ToUpperInvariant()+"   /   "+rival.club,"city-meta");
                 int extra=rival.bonus-w.RivalPreview(catalogue.lifestyle.transfers).bonus;
-                Text($"Rival offer   /   {rival.bonus} CR per week"+(extra>0 ? $"   ·   Includes +{extra} for your style" : ""),"city-tag");
-                Text($"A second buyer is ready. Their bid lasts {System.Math.Min(w.WindowSlots,rules.bidSlots)} calendar slots. You can still renew.");
-                Option("SeekBid","“I want to hear their offer.”",()=>Answer(false),true);
+                ChoiceCard(Option("SeekBid","I want to hear their offer",()=>Answer(false)),
+                    $"Rival bid   ·   {WeeklyPay(rival)} CR / week"+(extra>0 ? $"   ·   Includes +{extra} for your style" : ""),
+                    $"Open for {System.Math.Min(w.WindowSlots,rules.bidSlots)} periods. You can still renew.");
             }
             Text("You can answer once this window. Neither answer signs a contract.");
             Option("LaterManager","Decide later",Contracts);

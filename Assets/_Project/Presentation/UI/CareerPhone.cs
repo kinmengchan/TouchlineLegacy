@@ -207,6 +207,7 @@ namespace Touchline.Presentation
                 back.text=app=="Reply" ? "‹    THREAD" : app=="Discussion" ? "‹    "+source.ToUpperInvariant() : "‹    HOME";
                 content.Clear(); list.scrollOffset=Vector2.zero;
                 phone.EnableInClassList("inbox-view",app=="Home" || app=="Messages");
+                phone.EnableInClassList("news-view",app=="News");
                 back.style.visibility=app=="Home" ? Visibility.Hidden : Visibility.Visible;
                 Note($"{Days[w.Day].ToUpperInvariant()}   /   {Times[w.Period].ToUpperInvariant()}   ·   WEEK {w.Week}","phone-meta");
                 Note(app=="Home" ? "Inbox" : app=="Circle" ? "Social" : app,"phone-title");
@@ -331,6 +332,7 @@ namespace Touchline.Presentation
                     else
                     {
                         var bids=w.Choices();
+                        if(bids.Length>1) Note("TRANSFER WATCH","phone-meta");
                         for(int i=1;i<bids.Length;i++)
                         {
                             var deal=bids[i];
@@ -415,21 +417,29 @@ namespace Touchline.Presentation
             var report=w.media.Latest;
             var rules=catalogue.media;
             int slot=w.slot;
-            Detail("POST-MATCH INTERVIEW");
-            Banner("THE GLASSWATER POST",report.competition,District.Stadium);
-            Text(report.score,"city-meta");
-            Text("“"+report.Question+"”","city-beat");
+            body.Clear(); scroll.scrollOffset=Vector2.zero;
+            Option("WeekBack","‹   Today",()=>Draw());
+            Banner("Post-match interview",report.competition,District.Stadium);
+            Text(report.score,"city-name");
+            Text("THE GLASSWATER POST   /   LIVE","city-meta");
+            Dialogue(report.Question);
             Text($"Reputation {w.Reputation}   ·   Media {w.media.reputation:+0;-0;0}   ·   Limit ±{rules.reputationLimit}","city-tag");
-            Text("Next appearance for club or country. Unused substitute games don’t count. Answering takes no time. The microphone closes after this slot.");
+            Text("Answer before time advances. Your next club or national appearance counts. Unused substitutes are exempt.");
             void Answer(PressAnswer answer)
             {
                 if(Week!=w || !w.Interview(slot,answer,rules)) return;
                 save.Store();
                 Draw();
             }
-            Option("PressScore",$"I’ll score    /    +{rules.goalReward} or −{rules.goalPenalty} REP",()=>Answer(PressAnswer.Score));
-            Option("PressCreate",$"I’ll complete {rules.passTarget} passes    /    +{rules.passReward} or −{rules.passPenalty} REP",()=>Answer(PressAnswer.Create));
-            Option("PressDecline","No comment    /    No change",()=>Answer(PressAnswer.Decline));
+            void Promise(string id,string line,PressAnswer answer,int reward,int penalty)
+            {
+                var reply=Option(id,line,()=>Answer(answer));
+                reply.AddToClassList("press-reply");
+                ChoiceCard(reply,$"Keep it  +{reward} REP     ·     Miss it  −{penalty} REP",null);
+            }
+            Promise("PressScore","I’ll score",PressAnswer.Score,rules.goalReward,rules.goalPenalty);
+            Promise("PressCreate",$"I’ll complete {rules.passTarget} passes",PressAnswer.Create,rules.passReward,rules.passPenalty);
+            Option("PressDecline","No comment   ·   No change",()=>Answer(PressAnswer.Decline));
         }
 
         // Seven-bit rows keep the icons crisp without a platform emoji font.

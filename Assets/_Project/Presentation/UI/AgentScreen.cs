@@ -57,8 +57,10 @@ namespace Touchline.Presentation
             Option("AskAgent",$"Ask {a.name} for +{raise} CR per week",()=>{
                 Detail("COUNTEROFFER");
                 Banner(d.club,$"{d.title}   /   ONE SEASON",District.Market);
-                Text($"{AcademyWeek.Allowance+d.bonus} → {AcademyWeek.Allowance+quote} CR per week","city-name");
-                Text($"Your projected minutes stay at {d.minutes}. You can negotiate once this window. All offers remain open until you sign.");
+                Text($"Current offer   ·   {WeeklyPay(d)} CR / week","city-meta");
+                Text($"Ask for {AcademyWeek.Allowance+quote} CR / week","city-name");
+                Text($"+{raise} CR per week   ·   {PlayingTime(d.minutes)}","city-tag");
+                Text($"This uses your one counteroffer for the window. Your minutes stay the same. Deadlines still apply.");
                 if(w.Midseason) Text("Your final division and the club’s budget still need to clear at season end.","city-tag");
                 Option("SendCounter","Negotiate this offer",()=>{
                     if(w!=Week || !string.IsNullOrEmpty(save.fixture) ||

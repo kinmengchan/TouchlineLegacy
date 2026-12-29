@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Transfer and media review
+
+- During a transfer window, open Club → Compare offers or use the agent in Inbox → People. Check the weekly pay and forecast minutes for a renewal, a move and a loan. The review shows the difference against your current pay. Returning to the list should leave the terms unchanged.
+- Ask the manager for a rival bid. Compare the weekly total shown in the meeting with the rival card. Check the shorter bid deadline. Open a counteroffer, cancel, then negotiate once. Compare again before signing. Check overseas offers when eligible.
+- After playing a match, open Inbox → News before advancing time. Check the score, goals, completed passes and supporter reaction. Review the two press promises or decline. A promise is assessed on the next appearance for club or country.
+
 ## Career inbox
 
 Open Inbox after signing. The first two invitations open directly. All messages groups current items by deadline, football, personal and city. The counter shows available actions, including turning points. Opening a preview does not mark an invitation complete.

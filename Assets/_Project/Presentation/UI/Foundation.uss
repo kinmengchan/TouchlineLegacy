@@ -786,3 +786,26 @@
 .handset .mail-crest { width: 42px; height: 42px; margin: 0 15px 0 3px; }
 .handset .mail-copy Label { -unity-text-align: middle-left; }
 .handset #PhoneAlert { -unity-text-align: middle-center; }
+
+.academy Button.deal-card {
+    flex-direction: row; align-items: center; min-height: 86px; margin: 4px 0; padding: 9px 12px;
+    background-color: #10324e; border-radius: 12px;
+}
+.academy Button.deal-card.urgent { border-left-color: #efff28; border-left-width: 4px; }
+.academy Button.deal-card:active { background-color: #1c5372; }
+.academy .deal-card .club-crest { width: 40px; height: 40px; margin-right: 12px; }
+.academy .deal-copy { flex-grow: 1; flex-basis: 0; }
+.academy .deal-copy Label { white-space: normal; -unity-text-align: middle-left; }
+.academy .deal-kind { color: #93c7db; font-size: 13px; -unity-font-style: bold; }
+.academy .deal-name { color: white; font-size: 18px; -unity-font-style: bold-and-italic; }
+.academy .deal-terms { color: #74f2d7; font-size: 15px; -unity-font-style: bold; }
+.academy .deal-arrow { color: #8affdf; font-size: 24px; }
+.handset.news-view .phone-tint { background-color: rgba(3,15,39,.82); }
+.handset.news-view .phone-bar { margin-bottom: 0; }
+.handset.news-view .phone-title { font-size: 30px; margin-bottom: 7px; }
+.handset.news-view .post-cover { height: 106px; }
+.handset.news-view .paper-lead { font-size: 23px; padding: 8px 12px; }
+.handset.news-view .paper-score { padding: 8px 12px; }
+.handset .fan-line { font-size: 16px; color: white; padding: 10px 12px; background-color: #113453; white-space: normal; border-radius: 9px; }
+.handset #PhoneReporter { background-color: #ecff29; color: #071b34; border-left-width: 0; }
+.academy .decision-panel Button.press-reply { margin-top: 6px; }

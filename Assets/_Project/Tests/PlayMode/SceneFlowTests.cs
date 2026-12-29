@@ -1259,6 +1259,8 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/FootballNews.png",pixels.EncodeToPNG());
+            Assert.NotNull(doc.rootVisualElement.Q("NewsStats"));
+            Assert.AreEqual(week.media.Latest.Fan,doc.rootVisualElement.Q<Label>(className:"fan-line").text);
             var readOnlyNews=PlayerPrefs.GetString(key);
             Submit("PhoneDiscuss");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("@RowSeven")));
@@ -1389,7 +1391,19 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/RivalBid.png",pixels.EncodeToPNG());
-            Submit("Contract3"); Submit("CompareDeals"); Submit("ExitAcademy"); Submit("Academy");
+            var priorBid=PlayerPrefs.GetString(key);
+            var rivalOffer=JsonUtility.FromJson<MemorySave>(priorBid).week.Choices()[3];
+            StringAssert.Contains((AcademyWeek.Allowance+rivalOffer.bonus)+" CR / week",
+                doc.rootVisualElement.Q<Button>("Contract3").Q<Label>(className:"deal-terms").text);
+            Submit("Contract3");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/BidReview.png",pixels.EncodeToPNG());
+            Submit("CompareDeals");
+            Assert.AreEqual(priorBid,PlayerPrefs.GetString(key));
+            Submit("ClubTab"); Submit("ClubOffers");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("Contract3"));
+            Submit("ExitAcademy"); Submit("Academy");
             Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhoneBid");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("Contract3"));
             Submit("WeekBack"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneAgent");
