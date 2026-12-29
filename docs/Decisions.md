@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Career preparation · 29 December 2026
+
+Use one activity per eligible session. Several techniques share a session, so building a tile per technique would duplicate drills. The preview and stadium reuse the Today action bar. Its owner clears the buttons on navigation. The stadium uses the existing matchday rules and handlers for simulation, playing, recovery, rotation, bench and resume. Only the presentation changes.
+
 ## Career storage · 29 December 2026
 
 Keep the original Offers.v1 key for slot 1. Suffix it with .slot2 or .slot3 for additional careers. Each loaded object retains its storage key outside the serialized payload. ActiveSlot selects the last saved career on launch. Preserve Glasswater and per-key handover backups. Preview copies undergo existing upgrade checks without writing. Disable unreadable entries. Browsing an empty slot alone does not change the last saved selection.

@@ -1068,9 +1068,30 @@ namespace Touchline.Presentation
             Option("SimShort","Simulate short shift",()=>Fixture(true,true));
         }
 
-        void MatchdayActions(AcademyWeek w,int slot)
+        void MatchdayActions(AcademyWeek w,int slot,bool stadium=false)
         {
-            if(w.CupToday is CupDraw tie)
+            VisualElement owner=null;
+            if(stadium)
+            {
+                var cup=w.CupToday;
+                string title=cup!=null ? cup.title+"   /   "+cup.Stage :
+                    w.International ? w.national.Title+"   /   "+w.national.Stage : $"League   /   Round {w.Round+1}";
+                Banner(title,"MATCHDAY   /   "+Days[w.Day].ToUpperInvariant(),District.Stadium);
+                owner=body.Q(className:"career-banner");
+                if(w.International && cup==null)
+                    Versus(body,Country(w.national.country).name,Country(w.national.Rival).name,"VS");
+                else
+                {
+                    bool away=cup?.Away??w.Away;
+                    string team=ClubName(0),rival=cup?.Rival??ClubName(w.Opponent);
+                    Versus(body,away ? rival : team,away ? team : rival,away ? "AWAY" : "HOME");
+                    if(cup?.second==true) Text(FirstScore(cup),"city-tag");
+                }
+                Meters();
+                if(!w.MustWatch && string.IsNullOrEmpty(save.fixture))
+                    Text($"RIGHT WING    /    {w.Recommended} MIN    /    READY {w.Readiness}","city-meta");
+            }
+            else if(w.CupToday is CupDraw tie)
             {
                 Text(tie.title+"   /   "+tie.Stage,"city-meta");
                 Text((tie.Away ? "Away   /   " : "Home   /   ")+tie.Rival,"city-name");
@@ -1128,6 +1149,13 @@ namespace Touchline.Presentation
                 Option("CareerSim","Simulate match",()=>Fixture(true));
             }
             else Option("CareerContinue","Resume match",()=>Fixture(false),true);
+            if(stadium)
+            {
+                var primary=body.Q<Button>("CareerPlay")??body.Q<Button>("CareerContinue")??body.Q<Button>("Bench");
+                PinAdvance(primary,owner);
+                var simulation=body.Q<Button>("CareerSim");
+                if(simulation!=null) advanceBar.Add(simulation);
+            }
         }
 
         void Draw(int preview=-1)
@@ -1192,20 +1220,25 @@ namespace Touchline.Presentation
                 }
                 if(next.family>w.family) Text($"Family bond   {w.family} → {next.family}");
                 if(next.chemistry>w.chemistry) Text($"Chemistry   {w.chemistry} → {next.chemistry}");
+                Button live=null;
                 if(Array.IndexOf(TechniqueBook.Session,preview)>=0 && string.IsNullOrEmpty(save.fixture))
                 {
                     string cue=preview==2 ? "Score past the keeper" : preview==9 ? "Hold Shield for a beat and release away from pressure" :
                         preview==5 ? "Look over a shoulder and complete a pass" : "Carry forward into the open lane";
-                    Text(cue+" twice in three live attempts to progress. Simulating gives regular training only.");
-                    Option("LiveTraining","Play the drill   /   "+a.name,()=>OpenLesson(slot,preview));
+                    Text("LIVE DRILL   /   2 OF 3","city-meta");
+                    Text(cue+".","city-name");
+                    Text("Simulating awards regular practice only.");
+                    live=Option("LiveTraining","Play drill    ›",()=>OpenLesson(slot,preview),true);
                 }
-                bool playable=body.Q("LiveTraining")!=null;
+                bool playable=live!=null;
                 var book=Option("Book",(playable ? "Simulate" : "Confirm")+"   →   "+NextPeriod(w),()=>{
                     if(!w.Book(slot,preview)) return;
                     save.Store(); Draw();
-                },true);
+                },!playable);
+                if(w.Signed && !w.ReturnDue) Option("ChangeActivity","Change activity",ChooseActivity);
                 Option("Rethink","‹   Back to Today",()=>Draw());
-                PinAdvance(book,body.Q<Label>("DayTitle"));
+                PinAdvance(live??book,body.Q<Label>("DayTitle"));
+                if(playable) advanceBar.Add(book);
                 return;
             }
             string day=Days[w.Day].ToUpperInvariant();

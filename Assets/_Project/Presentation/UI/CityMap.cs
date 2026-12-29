@@ -25,8 +25,13 @@ namespace Touchline.Presentation
             scroll.scrollOffset=Vector2.zero;
             if(!inside) DistrictGuide(w,guide,area);
             else Option("BackToCity","‹    GLASSWATER     /     City map",()=>Explore(area));
+            if(w.Matchday && area==District.Stadium)
+            {
+                MatchdayActions(w,slot,true);
+                return;
+            }
             Meters();
-            if(w.Matchday && area!=District.Stadium)
+            if(w.Matchday)
             {
                 Text("MATCHDAY","academy-title");
                 Text("Finish your fixture before making other plans.");
@@ -49,12 +54,6 @@ namespace Touchline.Presentation
                 Text("Tap a marker   ·   Swipe to explore   ·   Pull down for city","map-key");
             }
             else Banner(title,Times[w.Period].ToUpperInvariant(),area);
-            if(w.Matchday)
-            {
-                MatchdayActions(w,slot);
-                if(inside) Furnish(room,area);
-                return;
-            }
             string hours=area switch {
                 District.Ground=>"Morning duties   ·   Afternoon drills",
                 District.Stadium=>"Fixture days   ·   Archive open daily",

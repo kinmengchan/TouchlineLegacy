@@ -646,6 +646,23 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/CareerToday.png",pixels.EncodeToPNG());
+            Submit("OtherPlans");
+            foreach(int id in new[]{2,4,5,9})
+                Assert.AreEqual(1,doc.rootVisualElement.Query<Button>("Plan"+id).ToList().Count);
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/TrainingChoice.png",pixels.EncodeToPNG());
+            Submit("Plan2");
+            Assert.NotNull(doc.rootVisualElement.Q("AdvanceBar").Q<Button>("LiveTraining"));
+            Assert.NotNull(doc.rootVisualElement.Q("AdvanceBar").Q<Button>("Book"));
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/TrainingPreview.png",pixels.EncodeToPNG());
+            Submit("ChangeActivity");
+            Assert.Null(doc.rootVisualElement.Q("LiveTraining"));
+            Submit("Plan2");
+            Submit("Rethink");
+            Assert.AreEqual(beforeBrowse,PlayerPrefs.GetString(key));
             Submit("TodayOpen");
             Submit("StreetOther");
             yield return new WaitForSecondsRealtime(.5f);
@@ -787,6 +804,8 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/WingPlace.png",pixels.EncodeToPNG());
+            Assert.NotNull(doc.rootVisualElement.Q("AdvanceBar").Q<Button>("CareerPlay"));
+            Assert.NotNull(doc.rootVisualElement.Q("AdvanceBar").Q<Button>("CareerSim"));
             Submit("ExitAcademy");
             breakIn.EnableRotation(pack.rotation);
             var audition=breakIn.Kickoff(true,pack.nations);

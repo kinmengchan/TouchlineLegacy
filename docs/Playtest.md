@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Preparing for a match
+
+- On a free afternoon, open Today → Choose another activity → Finishing. Check the cost and the preview. Choose Change activity to browse without advancing the clock. Play drill starts the live challenge. Simulate advances one period and awards regular practice.
+- Open Club → Dressing room. Check morale, trust and chemistry. When a teammate asks for a commitment, compare both outcomes before choosing. Scroll down for news, relationships and captaincy progress.
+- On matchday, use Today → Go to stadium. Compare both clubs and check the minutes offered. Look for rotation options when the schedule is congested. Play key moments and Simulate match stay above the dock. After saving a match, return here and check that only Resume match is offered. An unavailable player can watch from the bench.
+
 ## Club, City and three careers · 29 December 2026
 
 [Career slots](captures/TwoCareers.png) · [Club](captures/ClubSlots.png) · [City](captures/CitySlots.png)

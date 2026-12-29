@@ -46,20 +46,42 @@ namespace Touchline.Presentation
         {
             var w=Week;
             int slot=w.slot;
-            Detail("CHOOSE AN ACTIVITY");
-            Text(Days[w.Day]+" "+Times[w.Period]+"    →    "+NextPeriod(w),"city-name");
-            Text("Review your plan before time moves on.");
-            foreach(int id in new[]{1,0,12,2,3,4,5,6,7,8,9,10,11,13})
+            body.Clear(); scroll.scrollOffset=Vector2.zero;
+            Option("WeekBack","‹   Today",()=>Draw());
+            var drills=new[]{2,3,4,5,6,7,8,9,10,13};
+            bool training=Array.Exists(drills,w.Offered);
+            Banner(training ? "Training ground" : "Choose an activity",
+                Days[w.Day].ToUpperInvariant()+"   /   "+Times[w.Period].ToUpperInvariant(),
+                training ? District.Ground : District.Home);
+            Meters();
+            Text("Preview any available activity before booking.","city-job");
+            void Group(string heading,params int[] ids)
             {
-                if(!w.Offered(id)) continue;
-                var a=AcademyWeek.Sessions[id];
-                string name=w.ReturnDue ? "Return session" : a.name;
-                string cost=a.cost==0 ? "Free" : $"{-a.cost:+0;-0} energy";
-                bool available=w.Available(id);
-                Option("Plan"+id,name+"    /    "+(available ? cost : "Rest needed"),()=>{
-                    if(w==Week && slot==w.slot && w.Available(id)) Draw(id);
-                }).SetEnabled(available);
+                VisualElement grid=null;
+                foreach(int id in ids)
+                {
+                    if(!w.Offered(id)) continue;
+                    if(grid==null)
+                    {
+                        Text(heading,"city-meta");
+                        grid=HubLinks();
+                        grid.AddToClassList("session-grid");
+                    }
+                    var a=AcademyWeek.Sessions[id];
+                    bool available=w.Available(id);
+                    string cost=a.cost==0 ? "Free" : $"{-a.cost:+0;-0} energy";
+                    var button=new Button(()=>{
+                        if(w==Week && slot==w.slot && w.Available(id)) Draw(id);
+                    }) {name="Plan"+id};
+                    grid.Add(button);
+                    ProfileText(button,w.ReturnDue ? "Return session" : a.name,"link-title");
+                    ProfileText(button,available ? cost : "Rest needed","link-sub");
+                    button.SetEnabled(available);
+                }
             }
+            Group("LIVE DRILLS   /   PLAY OR SIMULATE",Array.FindAll(drills,id=>Array.IndexOf(TechniqueBook.Session,id)>=0));
+            Group("PRACTICE",Array.FindAll(drills,id=>Array.IndexOf(TechniqueBook.Session,id)<0));
+            Group("RECOVERY & LIFE",1,0,11,12);
         }
 
         // Use the schedule's enabled routes so the two views share eligibility and confirmations.

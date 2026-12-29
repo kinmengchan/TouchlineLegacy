@@ -55,24 +55,21 @@ namespace Touchline.Presentation
             var r=w.RoomTerms(catalogue);
             var topic=w.RoomTopic(r);
             int slot=w.slot,revision=w.lifeRevision;
-            Detail("DRESSING ROOM");
-            Banner(w.Team(0),w.room.captain ? "CAPTAIN   /   07" : w.Reserve ? "RESERVES" : $"RIGHT WING   /   {w.Recommended} MIN",District.Ground);
-            Text($"MORALE {w.room.morale}    /    COACH TRUST {w.trust}    /    CHEMISTRY {w.chemistry}","city-meta");
-            var track=new VisualElement();
-            track.AddToClassList("squad-mood");
-            var fill=new VisualElement();
-            fill.style.width=Length.Percent(w.room.morale);
-            track.Add(fill); body.Add(track);
-            Text(w.room.morale<AcademyWeek.NeutralMood ? "The room falls quiet. The squad needs someone to follow through." :
-                w.room.morale>AcademyWeek.NeutralMood ? "The lads are singing before the coach even walks in." :
-                "Boots on. Everyone’s waiting for the team sheet.");
-            Text("Coach focus   /   "+AcademyWeek.Sessions[w.CoachDrill(w.Team(0),w.Year)].name,"city-tag");
-            Text($"Right wing   /   No. 14 {w.WingName}   ·   "+
-                (w.WingDaysOut>0 ? $"{w.WingDaysOut} days out" : $"{w.WingMinutes} min in {catalogue.rotation.windowDays} days"),"city-beat");
-            if(w.CoachWaiting) Option("RoomCoach","Speak to the coach",CoachDoor);
-            else if(!string.IsNullOrEmpty(w.breakthrough.reply)) Text(w.breakthrough.reply,"city-beat");
-            if(!string.IsNullOrEmpty(w.wingReport)) Text(w.wingReport,"city-tag");
-            if(!string.IsNullOrEmpty(w.room.report)) Text(w.room.report,"city-beat");
+            body.Clear(); scroll.scrollOffset=UnityEngine.Vector2.zero;
+            SelectTab("ClubTab");
+            Option("WeekBack","‹   Club",ClubHome);
+            Banner("Dressing room",w.room.captain ? "CAPTAIN   /   07" : w.Reserve ? "RESERVES" : $"RIGHT WING   /   {w.Recommended} MIN",District.Ground);
+            Text(w.Team(0),"city-name");
+            var numbers=new VisualElement {name="RoomStats"};
+            numbers.AddToClassList("prep-stats"); body.Add(numbers);
+            void Stat(string title,int value)
+            {
+                var cell=new VisualElement(); numbers.Add(cell);
+                ProfileText(cell,value.ToString(),"prep-number");
+                ProfileText(cell,title,"prep-caption");
+            }
+            Stat("Morale",w.room.morale); Stat("Coach trust",w.trust); Stat("Chemistry",w.chemistry);
+            if(w.CoachWaiting) Option("RoomCoach","Speak to the coach",CoachDoor,true);
 
             void Answer(bool together)
             {
@@ -123,13 +120,30 @@ namespace Touchline.Presentation
                 Option("RoomTogether","Together   /   "+AcademyWeek.Sessions[w.RoomDrill(topic)].name,()=>Answer(true),true);
                 Option("RoomCompete",$"Compete   /   Complete {r.passTarget} passes",()=>Answer(false));
             }
-            Text("SQUAD TIES","city-name");
+            Text("TEAM NEWS","city-meta");
+            Text(w.room.morale<AcademyWeek.NeutralMood ? "The room falls quiet. The squad needs someone to follow through." :
+                w.room.morale>AcademyWeek.NeutralMood ? "The lads are singing before the coach even walks in." :
+                "Boots on. Everyone’s waiting for the team sheet.");
+            Text("Coach focus   /   "+AcademyWeek.Sessions[w.CoachDrill(w.Team(0),w.Year)].name,"city-tag");
+            Text($"Right wing   /   No. 14 {w.WingName}   ·   "+
+                (w.WingDaysOut>0 ? $"{w.WingDaysOut} days out" : $"{w.WingMinutes} min in {catalogue.rotation.windowDays} days"),"city-beat");
+            if(!w.CoachWaiting && !string.IsNullOrEmpty(w.breakthrough.reply)) Text(w.breakthrough.reply,"city-beat");
+            if(!string.IsNullOrEmpty(w.wingReport)) Text(w.wingReport,"city-tag");
+            if(!string.IsNullOrEmpty(w.room.report)) Text(w.room.report,"city-beat");
+
+            Text("SQUAD TIES","city-meta");
             foreach(int shirt in new[]{9,14,6})
             {
                 int bond=w.SquadBond(shirt);
                 string role=shirt==9 ? "Striker" : shirt==14 ? "Winger" : "Midfielder";
-                Text($"#{shirt}   {role}   /   Bond {bond}   ·   "+(bond>=r.friendAt ? "Friend" : "Teammate")+
-                    (w.SquadRival(shirt) ? "   ·   Rival" : ""),"city-meta");
+                var row=new VisualElement();
+                row.AddToClassList("squad-player"); body.Add(row);
+                ProfileText(row,$"#{shirt:00}","prep-number");
+                var identity=new VisualElement(); row.Add(identity);
+                ProfileText(identity,w.ActiveSquads?.Player(w.Team(0),shirt).name??role,"link-title");
+                ProfileText(identity,role+"   ·   "+(bond>=r.friendAt ? "Friend" : "Teammate")+
+                    (w.SquadRival(shirt) ? "   ·   Rival" : ""),"prep-caption");
+                ProfileText(row,"Bond "+bond,"link-sub");
             }
             Text(w.room.captain ? $"Captain   /   Missed commitments {w.room.misses} of {r.captainMisses}" :
                 $"Captaincy   /   {w.room.appearances} of {r.captainGames} appearances   ·   {w.room.kept} of {r.captainPromises} shared sessions. Be selected with morale at least {AcademyWeek.NeutralMood}.");

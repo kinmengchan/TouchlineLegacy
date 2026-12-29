@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Before kick-off
+
+Choose another activity on Today to browse the available drills and recovery options. Open a drill for its forecast, then choose live play or simulation. Club → Dressing room puts current decisions above team news and squad relationships. Go to stadium on matchday for the fixture, energy, fatigue, sharpness and expected minutes.
+
 ## Club, City and three careers · 29 December 2026
 
 [Career slots](captures/TwoCareers.png) · [Club](captures/ClubSlots.png) · [City](captures/CitySlots.png)

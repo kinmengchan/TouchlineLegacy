@@ -688,8 +688,6 @@
 .academy .style-grid Button:active { border-bottom-color: #ebff38; opacity: .8; }
 .academy .style-grid Label { width: 100%; color: white; background-color: rgba(3,20,41,.93); font-size: 13px; padding: 6px; }
 
-.academy .squad-mood { height: 6px; flex-shrink: 0; margin: 3px 0 8px; background-color: #153c53; border-radius: 3px; }
-.academy .squad-mood > VisualElement { height: 6px; background-color: #ebff38; border-radius: 3px; }
 
 .academy .today-clock { color: #71efdc; font-size: 13px; -unity-font-style: bold; margin: 4px 0; }
 .academy .today-scene { height: 186px; overflow: hidden; border-top-left-radius: 14px; border-top-right-radius: 14px; background-color: #113652; }
@@ -743,3 +741,18 @@
 .academy #Destination Button { min-height: 48px; }
 .academy .explorer .place-detail { font-size: 14px; color: #a1dfe9; -unity-text-align: middle-center; }
 .academy .explorer #CityGuide { width: 52%; }
+
+.academy .session-grid Button { min-height: 68px; padding: 8px 10px; }
+.academy .session-grid .link-title { font-size: 16px; white-space: normal; }
+.academy .session-grid .link-sub { color: #79ede0; }
+.academy .prep-stats, .academy .squad-player {
+    flex-direction: row; border-radius: 10px; background-color: #0e304c;
+    padding: 10px 8px; margin: 6px 0; align-items: center;
+}
+.academy .prep-stats > VisualElement { flex-basis: 0; flex-grow: 1; align-items: center; }
+.academy .prep-number { font-size: 23px; -unity-font-style: bold-and-italic; color: #ecff29; }
+.academy .prep-caption { font-size: 13px; color: #b1d8e5; }
+.academy .squad-player > VisualElement { flex-grow: 1; flex-shrink: 1; margin: 0 10px; }
+.academy .squad-player .link-title { white-space: normal; }
+.academy .squad-player .link-sub { color: #70f7de; }
+.academy #AdvanceBar #CareerSim, .academy #AdvanceBar #Book { min-height: 46px; }
