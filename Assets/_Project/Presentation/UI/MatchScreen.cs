@@ -612,7 +612,10 @@ namespace Touchline.Presentation
             contactLead=game.owner<0 && game.lastKicker==FullMatch.User && !game.loose &&
                 game.lastMove!=MatchAction.Head ?
                 (game.shot || game.launchRestart==Restart.FreeKick ? EyeView.ApproachTicks(game.launchRestart) : 10) : 0;
-            windup=0; aiming=picking=false; budget=0; Save(); BuildControls(game.ControllingTouch); Render();
+            // Keep the left finger captured across a short pass. Shot aim must never drive a run.
+            bool run=game.ChoosingRun && steer>=0 && !aiming;
+            if(run) SteerWorld();
+            windup=0; aiming=picking=false; budget=0; Save(); BuildControls(game.ControllingTouch || run); Render();
         }
 
         void Back()
@@ -861,8 +864,8 @@ namespace Touchline.Presentation
                 return;
             }
             bool reading=game.ReadingWindow;
-            bool close=reading || game.ChoosingRun || game.Practice || game.challenged && !game.delegated && game.tick-game.challengeStart<60 || !game.delegated && (game.loose || game.owner<0 && game.lastKicker==FullMatch.User ||
-                game.owner==FullMatch.User && game.carryUntil>game.tick || game.duelUntil>game.tick);
+            bool close=reading || game.LinkedPlay || game.Practice ||
+                !game.delegated && (game.challenged && game.tick-game.challengeStart<60 || game.duelUntil>game.tick);
             budget+=Math.Min(.1f,dt)*FullMatch.Hz*(close || steer>=0 || eye.Shoulder!=0 ? 1 : speed);
             int steps=Math.Min(1800,(int)budget);
             budget-=steps;
@@ -1005,11 +1008,13 @@ namespace Touchline.Presentation
             if(game.ControllingTouch && game.lastMove==MatchAction.Feint && game.feintRead!=MarkerRead.None)
                 report.text=game.feintRead==MarkerRead.Shift ? "BITES    /    Break away" :
                     game.feintRead==MarkerRead.Step ? "STEPS IN    /    Protect the ball" : "HOLDS    /    Find another lane";
-            if(game.ChoosingRun) report.text="OVERLAP   /   Steer your run";
+            if(game.ChoosingRun) report.text=game.returnPartnerV1<=1 ? "OVERLAP   /   Steer your run" :
+                game.returnCalledV1 ? "CALLED   /   Find space" : "ONE-TWO   /   Run or call";
             if(game.ReadingWindow) report.text=game.TouchPrepared ?
                 (game.firstTouchV1==MatchAction.Cushion ? "CUSHION" : game.firstTouchV1==MatchAction.Push ? "PUSH" : "CARRY")+
                 (game.firstSideV1<0 ? " LEFT" : game.firstSideV1>0 ? " RIGHT" : "")+
                 " SET   /   Touch to change" :
+                game.returningV1 ? "RETURN   /   Scan or set your touch" :
                 game.CanPrepareTouch && incomingTouch!=null ? "INCOMING   /   Scan or set your touch" :
                 game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
@@ -1036,8 +1041,7 @@ namespace Touchline.Presentation
                 clock.text="GOAL   /   "+game.TeamCode(game.team)+"   ·   "+time;
                 report.text=hosts ? "The home end erupts!" : "The away end roars over the boos!";
             }
-            bool player=eye.Shoulder!=0 || game.celebrate && !game.delegated || game.pending || game.DefensiveView && !game.delegated || game.scenario==Situation.Rebound || !game.delegated && (game.loose || game.owner<0 && game.lastKicker==FullMatch.User ||
-                game.owner==FullMatch.User && game.carryUntil>game.tick);
+            bool player=eye.Shoulder!=0 || game.celebrate && !game.delegated || game.pending || game.DefensiveView && !game.delegated || game.scenario==Situation.Rebound || game.LinkedPlay;
             bool live=player || broadcast!=game.Practice;
             angle.SetEnabled(!aiming && !picking);
             angle.text=player ? (broadcast ? "BACK" : "WIDE") : live ? "2D" : "3D";

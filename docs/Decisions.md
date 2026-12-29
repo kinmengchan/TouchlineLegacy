@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-05 · Continuous play
+
+FullMatch.LinkedPlay keeps the camera and clock together through an active exchange, a loose ball and the tick between recovery and a decision. The run belongs to the intended outfield receiver. Old overlap saves default to slot 1. A pass up to 18 m or the existing wide overlap allows 1.2 seconds after expected arrival. After a third of a second the partner can respond to a forward run ahead of the ball or a fresh Call. A teammate in shooting range keeps the existing finishing logic. The projected lane must be open with 1.8 m of space and a 2–18 m pass to an onside player. These are initial tuning choices. Return passes use existing delivery and interception physics. A successful return can open the next decision during the Key Moments cooldown. The player still has to win a rebound and choose the next action.
+
 ## ME-04 · 29 December 2026
 
 For open shots within 14 m of goal centre, update the keeper’s lateral step on each 60 Hz simulation tick once the reaction interval expires. Use observed ball positions to estimate where the ball crosses the keeper’s line. Save the difference between recent and average lateral travel in observedTurnV1. Older saves start at zero and refresh it on the next shot step. A changing path limits the step until the estimate settles. Use the existing seed and strike tick for readiness. Keep the penalty and longer-range response separate.

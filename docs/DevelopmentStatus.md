@@ -1,3 +1,42 @@
+# ME-05 · Continuous play · 29 December 2026
+
+[Playtest](Playtest.md#me-05--continuous-play) · [Run](captures/OneTwoRun.png) · [Return](captures/OneTwoReturn.png) · [Android rebound](captures/ME05Rebound.png) · seed 872101
+
+Branch feature/me-05-continuous-play. Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Presentation/UI/MatchScreen.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the three captures above. Short passes extend the existing overlap. The camera and clock stay linked through a return or rebound. See Decisions for initial distances and timing.
+
+Unity 6000.7.1f1 compilation and validation passed. 469 EditMode and 26 PlayMode passed, with 1 and 7 explicit tests skipped respectively. Corrected an offside fixture that left the runner level with the ball. MatchCapture passed including Call and camera checks. Repeated capture after missing text in the first render. MatchLab passed with 160 matches and 14,400 strikes byte-identical to the previous CSVs. Python checks and 20 paired headless checks passed. CSSM_ModuleLoad warning during dotnet execution.
+
+Android arm64 APK SHA-256 6db99c16658e72d6ad142cd2aef47a5f281e830c4ca311f327910bbc12e556a9. Verified v2 signature, offline install, launch and Rebound prompt on a temporary API 35 emulator. No filtered Unity or AndroidRuntime errors. One-two verified in Unity only. Physical two-thumb timing and iOS unverified. The partner can be outside the view on a lateral pass. Next check off-screen teammate awareness and pressure tuning.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME05-before.csv; cp Logs/MatchStrikes.csv Logs/ME05-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=872101 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME05-lab.log
+cmp Logs/ME05-before.csv Logs/MatchLab.csv && cmp Logs/ME05-before-strikes.csv Logs/MatchStrikes.csv
+scripts/unity.sh MatchCapture
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME05-paired.log && grep -c "^Paired " Logs/ME05-paired.log
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME05-Linked-Play-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME05-Linked-Play-arm64.apk && shasum -a 256 Touchline-Legacy-ME05-Linked-Play-arm64.apk | tee Touchline-Legacy-ME05-Linked-Play-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME05-Linked-Play-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME05-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME05-Linked-Play-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2; input swipe 522 1529 522 1529 240; sleep 3; input swipe 533 2112 533 875 500; sleep 2'
+device exec-out screencap -p > Logs/ME05Menu.png
+device shell 'input swipe 280 1530 280 1530 230; sleep 1.3'
+device exec-out screencap -p > Logs/ME05Rebound.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-04 · Finishing, passing and crossing · 29 December 2026
 
 [Results](MatchLab.md#me-04-finishing) · [Playtest](Playtest.md#me-04--finishing) · [Goal](captures/ME04Result.png) · [Save](captures/ME04Central.png) · seed 872101

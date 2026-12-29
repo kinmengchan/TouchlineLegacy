@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-05 · Continuous play
+
+In a live 11v11 match, make a short ground pass to a teammate outside shooting range. Keep steering into space ahead of the ball or tap **Call** once your teammate receives it. Stay onside. Watch for **ONE-TWO** or **OVERLAP**, then **RETURN**. Try setting a touch before it arrives. Repeat with a defender in the lane. A blocked run should leave the teammate free to keep the ball.
+
+After a parry, steer to the loose ball. Win it and choose whether to shoot again. Training Ground → Match review → 13 Rebound isolates the chase. The one-two needs a live match.
+
 ## ME-04 · Finishing
 
 Open Training Ground → Match review → 01 One on One. Use Retry to repeat seed 872101. Compare a central normal shot with one aimed into the corner at similar power. The offline Android run produced a [goal](captures/ME04Result.png) and a [save](captures/ME04Central.png). In 04 Cross compare a low ball, loft and cutback. For player ratings and pressure effects use a rated career player. The default exhibition roster does not supply all career ratings.

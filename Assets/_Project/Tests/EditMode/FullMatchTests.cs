@@ -400,6 +400,81 @@ public class FullMatchTests
         Assert.AreEqual(5000,g.targetX);
     }
 
+    static FullMatch ShortLink(int half)
+    {
+        var g=WideBall(half,0,FullMatch.User);
+        int d=g.Direction(0);
+        g.x=g.squad[FullMatch.User].x=8000*d;
+        g.y=g.squad[FullMatch.User].y=g.squad[7].y=20000*d;
+        g.pending=g.keyMoments=true;
+        Assert.True(g.Deliver(7,MatchAction.Pass,75));
+        Assert.True(g.ChoosingRun);
+        for(int i=0;i<60 && g.owner<0;i++) g.Step();
+        Assert.AreEqual(7,g.owner);
+        return g;
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void ForwardRunLinksThroughTheMomentCooldown(int half)
+    {
+        var g=Restore(ShortLink(half));
+        g.steerY=g.Direction(0)*1000;
+        for(int i=0;i<40 && g.owner==7;i++) { Assert.True(g.LinkedPlay); g.Step(); }
+        Assert.True(g.returningV1 && g.ReadingWindow);
+        g.steerY=0;
+        g=Restore(g);
+        for(int i=0;i<80 && !g.pending;i++) { Assert.True(g.LinkedPlay); g.Step(); }
+        Assert.AreEqual(FullMatch.User,g.owner);
+        Assert.True(g.pending && g.tick<g.nextMoment);
+        Assert.True(g.Choose(MatchAction.Carry));
+        Assert.True(g.LinkedPlay);
+    }
+
+    [TestCase("idle")]
+    [TestCase("blocked")]
+    [TestCase("offside")]
+    public void PartnerCanDeclineTheReturn(string reason)
+    {
+        var g=ShortLink(1);
+        if(reason!="idle") g.Call();
+        for(int n=0;n<40;n++)
+        {
+            if(reason=="blocked")
+            {
+                g.squad[14].x=(g.x+g.squad[FullMatch.User].x)/2;
+                g.squad[14].y=(g.y+g.squad[FullMatch.User].y)/2;
+            }
+            if(reason=="offside")
+            {
+                int d=g.Direction(0);
+                for(int i=12;i<22;i++) g.squad[i].y=10000*d;
+                g.squad[FullMatch.User].y=g.y+4000*d;
+                Assert.AreNotEqual(0,g.OffsideMask(0)&(1<<FullMatch.User));
+            }
+            g.Step();
+            Assert.AreEqual(7,g.owner);
+        }
+    }
+
+    [Test]
+    public void ParryToShooterKeepsControlUntilNewShot()
+    {
+        var g=IncomingStrike(1,480,true,980);
+        g.rise=1300;
+        g.Step();
+        Assert.True(g.FollowingShot);
+        for(int i=0;i<22;i++) if(i!=FullMatch.User) g.recovery[i]=g.tick+150;
+        g.squad[FullMatch.User].x=g.targetX;
+        g.squad[FullMatch.User].y=g.targetY;
+        for(int n=0;n<120 && !g.pending;n++) { Assert.True(g.LinkedPlay); g.Step(); }
+        Assert.True(g.pending && g.secondChance);
+        int shots=g.shots[0];
+        Assert.True(g.Choose(MatchAction.Shoot));
+        Assert.AreEqual(shots+1,g.shots[0]);
+        Assert.True(g.LinkedPlay);
+    }
+
     static FullMatch OpenDelivery()
     {
         var g=FullMatch.Start(872101);

@@ -336,13 +336,14 @@ namespace Touchline.Domain
                 int lateral=(x-squad[i].x)*Direction(0);
                 if(Math.Abs(lateral)>90) ballFoot=lateral<0 ? Boot.Left : Boot.Right;
             }
+            returningV1=returningV1 && i==User && receiver==User && !loose && restart==Restart.None;
             regathered=touchRace && i==User;
             if(regathered) wonTouches++;
             secondChance=loose && !touchRace && !poked && i/11==team;
             counter=challenged && i==User;
             nextChallenge=0; feintUntil=0; touchRace=poked=challenged=followUp=false; duelUntil=0;
             loose=false; reboundShooter=-1;
-            if(i!=1 || receiver!=1 || team!=0) returnRunUntil=0;
+            if(i!=ReturnPartner || receiver!=i || team!=0 || restart!=Restart.None) returnRunUntil=0;
             if(i!=User || receiver!=User || team!=0 || restart!=Restart.None) readIncoming=false;
             owner=i; team=i/11; age=flight=height=offside=duration=0;
             x=squad[i].x; y=squad[i].y; receiver=-1; shot=shield=inAir=false;
@@ -524,8 +525,16 @@ namespace Touchline.Domain
         }
 
         public int returnRunUntil;
+        public int returnPartnerV1;
+        public bool returnCalledV1, returningV1;
+        // Earlier saves only opened a run for the overlapping fullback.
+        int ReturnPartner => returnPartnerV1>0 ? returnPartnerV1 : 1;
+        public bool LinkedPlay => Manual && !delegated && !interval && !finished &&
+            (ChoosingRun || loose || owner<0 && (lastKicker==User || returningV1 && IncomingPass) ||
+             owner==User && (carryUntil>tick || regathered || secondChance || counter || returningV1 && readIncoming));
+
         public bool ChoosingRun => returnRunUntil>tick && !delegated && Manual && !interval && !finished &&
-            restart==Restart.None && team==0 && !loose && (owner==1 || owner<0 && receiver==1);
+            restart==Restart.None && team==0 && !loose && (owner==ReturnPartner || owner<0 && lastKicker==User && receiver==ReturnPartner);
 
         // Intent belongs to this incoming delivery only. Looking never changes pass accuracy.
         public bool readIncoming;
@@ -579,7 +588,12 @@ namespace Touchline.Domain
             return GapTo(Nearest(1,Ball))<=(age==0 ? ReceivePressure : LatePressure);
         }
 
-        public void Call() { if (Manual) callUntil=tick+4*Hz+(communication-65)*2; }
+        public void Call()
+        {
+            if(!Manual) return;
+            callUntil=tick+4*Hz+(communication-65)*2;
+            if(ChoosingRun) returnCalledV1=true;
+        }
         public bool Choose(MatchAction action,int side=0,int level=0,int power=75,ShotMethod type=ShotMethod.Normal) =>
             ChooseCore(action,side,level,power,type,DribbleMove.BodyFeint);
 
@@ -612,7 +626,7 @@ namespace Touchline.Domain
             if (restart==Restart.Indirect && (action==MatchAction.Shoot || action==MatchAction.Head)) return false;
             if (restart!=Restart.None && (action==MatchAction.Carry || action==MatchAction.Shield)) return false;
             nextMoment=tick+4*60*Hz;
-            pending=counter=false; decisions++; hold=0;
+            returningV1=false; pending=counter=false; decisions++; hold=0;
             shotSide=Math.Clamp(side,-1000,1000); shotLevel=Math.Clamp(level,-1000,1200);
             decisionElapsed=0;
             shotSelected=false; kickDraft=default;
@@ -726,11 +740,16 @@ namespace Touchline.Domain
             }
             duration=Math.Max(1,(Distance(Ball,new Point(targetX,targetY))+speed-1)/speed);
             if(airLoss>0) duration=duration*1000/(1000-airLoss);
-            returnRunUntil=!Practice && human && receiver==1 && restart==Restart.None &&
-                (action==MatchAction.Pass || action==MatchAction.Through) &&
-                (targetX-x)*d>1000 && (targetY-y)*d>1000 && x*d>WideChannel ? tick+ReturnTicks : 0;
+            returningV1=ChoosingRun && owner==ReturnPartner && receiver==User && action==MatchAction.Pass;
+            bool overlap=receiver==1 && (action==MatchAction.Pass || action==MatchAction.Through) &&
+                (targetX-x)*d>1000 && (targetY-y)*d>1000 && x*d>WideChannel;
+            bool shortPass=action==MatchAction.Pass && receiver>0 && receiver<11 && GapTo(receiver)<=LinkRange;
+            bool link=!Practice && human && restart==Restart.None && (shortPass || overlap);
+            returnPartnerV1=link ? receiver : 0;
+            returnRunUntil=link ? tick+duration+ReturnTicks : 0;
+            returnCalledV1=false;
             ClearPreparedTouch();
-            readIncoming=false; lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
+            readIncoming=returningV1; lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
             Log(shot ? (human ? method.ToString()+" shot" : "Shot") : action.ToString());
         }
 
@@ -1527,6 +1546,17 @@ namespace Touchline.Domain
             return true;
         }
 
+        const int LinkRange=18000, LinkSpace=1800, SettleTicks=Hz/3;
+        bool CanReturn(int d)
+        {
+            if(!ChoosingRun || owner!=ReturnPartner || age<SettleTicks || inAir) return false;
+            var target=At(squad[User],PassDrill.Reaction);
+            if(!returnCalledV1 && (steerY*d<=250 || (target.Y-y)*d<=0)) return false;
+            int gap=Distance(Ball,target);
+            return gap>=2000 && gap<=LinkRange && (OffsideMask(team)&(1<<User))==0 &&
+                Distance(target,At(squad[Nearest(1,target)]))>=LinkSpace && !LaneBlocked(target,gap);
+        }
+
         void AI()
         {
             int d=Direction(team);
@@ -1548,6 +1578,7 @@ namespace Touchline.Domain
             }
             if(scenario==Situation.ScreenPass && owner==18 && age==30 && passes[1]==0)
             { Launch(MatchAction.Pass,11); return; }
+            if(!inRange && CanReturn(d)) { Launch(MatchAction.Pass,User); return; }
             if (age<44 || carryUntil>tick) return;
             if(inRange)
             {

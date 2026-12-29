@@ -636,6 +636,31 @@ public class FixtureTests
             host.MatchTick();
             Assert.True(approach.ChoosingRun);
             yield return Frame("OutsideRun");
+            var link=FullMatch.Start(872101);
+            link.hold=0; link.restart=Restart.None; link.team=0; link.owner=FullMatch.User;
+            link.pending=link.keyMoments=true;
+            for(int i=0;i<22;i++) link.squad[i].y=i<11 ? 0 : 44000;
+            link.x=link.squad[FullMatch.User].x=8000;
+            link.squad[7].x=0;
+            link.y=link.squad[FullMatch.User].y=link.squad[7].y=20000;
+            Assert.True(link.Deliver(7,MatchAction.Pass,75));
+            host.LoadControlSample(link);
+            for(int i=0;i<60 && link.owner<0;i++) host.MatchTick();
+            Assert.AreEqual(7,link.owner);
+            Assert.AreEqual("WIDE",root.Q<Button>("CameraMode").text);
+            yield return Frame("OneTwoRun");
+            Tap("Signal");
+            Assert.True(link.returnCalledV1);
+            for(int i=0;i<40 && link.owner==7;i++) host.MatchTick();
+            Assert.True(link.returningV1);
+            yield return Frame("OneTwoReturn");
+            for(int i=0;i<80 && !link.pending;i++)
+            {
+                host.MatchTick();
+                Assert.AreEqual("WIDE",root.Q<Button>("CameraMode").text);
+            }
+            Assert.True(link.pending);
+            Assert.AreEqual(FullMatch.User,link.owner);
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;
