@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Touch, scanning and finishing
+
+Use **Match review** on a new attempt. Seed 872101 repeats the same situation on Retry.
+
+- In **Beat the press**, point the stick left, then tap Touch. Keep holding through the decision. Try a longer right-thumb drag in the opposite direction. The stick sets direction and the drag sets weight. A neutral stick leaves directional swipes available. A neutral tap cushions. Repeat on the right and watch the foot used on the next shot or pass.
+- Hold **SCAN** toward a teammate. [Watch the run and the marker](captures/ScanAssist.png). Release and tap the highlighted Pass button to use the remembered runner. A screened route can still be intercepted. Deliberately steer to choose another teammate.
+- In **One on one** or **Penalty**, select Shoot. The [amber area](captures/ShotArea.png) shows typical scatter, not a hard limit. Compare an aim just inside the post with an extreme corner. Try Finesse and Power. At over 100% the attempt is still lost.
+- For comparisons between ratings use the attribute and placement sweeps in DevelopmentStatus. The review player uses the exhibition profile. Start a new career fixture to pick up current training ratings. A saved match retains its original profile.
+
 ## Star review
 
 For the playable controls, launch **Match review → Play all 18** or choose a specific situation. [Full scenario list](#review-the-match). Use the left stick, choose a shot type, hold the kick pad and release at the desired power. HOLD means the charge has not begun. Overcharging still costs the attempt. Selecting Shoot locks that decision.

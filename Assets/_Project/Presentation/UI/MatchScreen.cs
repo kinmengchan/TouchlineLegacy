@@ -122,7 +122,7 @@ namespace Touchline.Presentation
             });
             field.RegisterCallback<PointerCaptureOutEvent>(e=>{if(spinId==e.pointerId) spinId=-1;});
             field.RegisterCallback<GeometryChangedEvent>(_=>Render());
-            field.Add(sight); Show(sight,false);
+            field.Add(dispersion); field.Add(sight); Show(sight,false); Show(dispersion,false);
             field.Add(hud); hud.StretchToParentSize();
             skipGoal=Button(field,"SkipGoal","Skip",SkipGoal,"mini");
             skipGoal.style.position=Position.Absolute;
@@ -301,7 +301,7 @@ namespace Touchline.Presentation
         void Studio(int slot)
         {
             preview=-1;
-            Show(hud,false); Show(sight,false);
+            Show(hud,false); Show(sight,false); Show(dispersion,false);
             studio=true; studioSlot=slot;
             Show(lobby,false); Show(wrapper,true); Show(top,false);
             Show(panel,false); Show(review,false); Show(controls,true);
@@ -465,11 +465,8 @@ namespace Touchline.Presentation
                 for(int i=0;i<records.roster.Length;i++)
                 {
                     var stats=records.roster[i].ratings;
-                    game.SetRunner(i+1,stats[9],stats[10]);
+                    game.SetProfile(i+1,stats);
                 }
-                var ratings=records.roster[FullMatch.User].ratings;
-                game.dribbling=ratings[5]; game.agility=ratings[11];
-                game.finishing=ratings[4]; game.balance=ratings[12]; game.composure=ratings[18];
             }
             if(game.celebrate) SelectGoalMove();
             else if(resume && game.shot && game.flight==0 && game.lastKicker==FullMatch.User &&
@@ -577,7 +574,7 @@ namespace Touchline.Presentation
             contactLead=game.owner<0 && game.lastKicker==FullMatch.User && !game.loose &&
                 game.lastMove!=MatchAction.Head ?
                 (game.shot || game.launchRestart==Restart.FreeKick ? EyeView.ApproachTicks(game.launchRestart) : 10) : 0;
-            windup=0; aiming=picking=false; budget=0; Save(); BuildControls(); Render();
+            windup=0; aiming=picking=false; budget=0; Save(); BuildControls(game.ControllingTouch); Render();
         }
 
         void Back()
@@ -586,14 +583,24 @@ namespace Touchline.Presentation
             Save(); BuildControls(); Render();
         }
 
-        void BuildControls()
+        void BuildControls(bool keepStick=false)
         {
-            StopSteering();
+            // Removing a captured stick loses the live finger until it is lifted.
+            keepStick=keepStick && steer>=0 && !paused && !game.finished && !game.interval &&
+                game.Manual && !game.delegated && thumb?.parent?.parent==hud;
+            if(!keepStick) { StopSteering(); direction=Vector2.zero; }
+            else if(game.pending) game.steerX=game.steerY=0;
             passFinger=shieldFinger=-1;
             chargeId=-1; defenceSteps=0; eye.Shoulder=0; game.sprinting=false;
-            direction=Vector2.zero; leftLook=rightLook=null;
+            leftLook=rightLook=null;
             callPad=null;
-            hud.Clear(); controls.Clear(); panel.Clear();
+            if(keepStick)
+            {
+                for(int i=hud.childCount-1;i>=0;i--)
+                    if(hud[i]!=thumb.parent) hud.RemoveAt(i);
+            }
+            else hud.Clear();
+            controls.Clear(); panel.Clear();
             bool modal=paused || game.finished || game.interval;
             Show(panel,modal); Show(controls,false); Show(hud,!modal);
             if(!modal)
@@ -602,7 +609,7 @@ namespace Touchline.Presentation
                 {
                     foreach(int side in new[]{-1,1})
                     {
-                        var glance=Text(hud,side<0 ? "‹‹" : "››","glance");
+                        var glance=Text(hud,side<0 ? "‹ SCAN" : "SCAN ›","glance");
                         if(side<0) { leftLook=glance; glance.style.left=8; }
                         else { rightLook=glance; glance.style.right=8; }
                         glance.name=side<0 ? "ScanLeft" : "ScanRight";
@@ -819,7 +826,7 @@ namespace Touchline.Presentation
                 {
                     budget=0; aiming=false;
                     shotX=shotY=0; effort=75; method=ShotMethod.Normal;
-                    Save(); BuildControls(); break;
+                    Save(); BuildControls(game.pending); break;
                 }
             }
             if (!game.Practice && game.Minute!=saveMinute && game.Minute%5==0) Save();
@@ -870,7 +877,7 @@ namespace Touchline.Presentation
             if(setbackFrame!=null && !paused)
             {
                 angle.SetEnabled(false);
-                Show(panel,false); Show(hud,false); Show(sight,false);
+                Show(panel,false); Show(hud,false); Show(sight,false); Show(dispersion,false);
                 foreach(var target in targets) Show(target,false);
                 report.text=SetbackLabel();
                 clock.text=game.Practice ? Titles[(int)game.scenario].ToUpperInvariant() : $"{game.Minute:00}′";

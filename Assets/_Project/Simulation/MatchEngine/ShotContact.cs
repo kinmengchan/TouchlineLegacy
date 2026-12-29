@@ -10,14 +10,19 @@ namespace Touchline.Domain
         public int shotSpread,airLoss,requestedX,requestedHeight;
         public bool underhit;
 
-        void StrikeContact(ref int speed)
+        // Ball side is relative to the player, independent of the target or camera.
+        public Boot ballFoot, strikeFoot;
+        public int weakFoot=50;
+        Boot Preferred => squad[User].foot=="L" ? Boot.Left : Boot.Right;
+        public Boot ContactFoot => restart!=Restart.None || ballFoot==Boot.Auto ? Preferred : ballFoot;
+        int WeakPenalty => ContactFoot==Preferred ? 0 : (100-Math.Clamp(weakFoot,0,100))/3;
+
+        // Typical horizontal error in mm. Previewing must never consume replay draws.
+        public int PlacementSpread(int side,int level,int power,ShotMethod style)
         {
-            requestedX=targetX;
-            requestedHeight=rise;
-            int range=Distance(Ball,new Point(targetX,targetY));
-            int metres=range/1000;
+            int metres=Distance(Ball,new Point(side*4*Direction(0),52111*Direction(0)))/1000;
             int beyond=Math.Max(0,metres-12);
-            int over=Math.Max(0,shotPower-80);
+            int over=Math.Max(0,power-80);
             int pressure=0;
             if(restart==Restart.None)
                 for(int i=11;i<22;i++)
@@ -27,20 +32,39 @@ namespace Touchline.Domain
             int contact=pressure*(120-composure)/120+moving*(110-balance)/12;
             int difficulty=beyond*(26+2*beyond)+over*over*(metres+5)/32
                 +contact*metres/25
-                +Math.Max(0,Math.Abs(originX)/1000-6)*28;
-            // Fine placement still needs execution at close range, especially at both extremes.
-            int edge=Math.Max(0,Math.Abs(shotSide)-550)+Math.Max(0,shotLevel-700);
-            difficulty=Math.Max(difficulty,edge*Math.Min(metres,20)/30);
-            if(method==ShotMethod.Power) difficulty=difficulty*6/5;
-            if(method==ShotMethod.Finesse) difficulty=difficulty*4/5;
-            // A stationary ball and a clear approach leave only the final overcharge band.
-            if(restart==Restart.Penalty) difficulty=Math.Max(0,shotPower-95)*45;
-            shotSpread=Math.Clamp(difficulty*(155-finishing)/100,0,12000);
+                +Math.Max(0,Math.Abs(x)/1000-6)*28;
+            if(restart==Restart.Penalty) difficulty=Math.Max(0,power-95)*45;
+            int skill=Math.Clamp(finishing-WeakPenalty,0,100);
+            int gap=100-skill;
+            // Simultaneous height and width demand a cleaner strike than either alone.
+            int width=Math.Clamp(Math.Abs(side)-400,0,450);
+            int high=style==ShotMethod.LowDriven ? 0 : Math.Clamp(level-500,0,500);
+            int risk=180+width+high/2+width*high/300;
+            int placement=risk*gap/(32+gap/2)*Math.Min(metres,20)/12;
+            // Less flight time for angular error on point-blank rebounds.
+            if(metres<8) placement=placement*metres/8;
+            int spread=difficulty*(155-skill)/100+placement;
+            if(style==ShotMethod.Power) spread=spread*6/5;
+            if(style==ShotMethod.Finesse) spread=spread*4/5;
+            return Math.Clamp(spread,0,12000);
+        }
+
+        void StrikeContact(ref int speed)
+        {
+            requestedX=targetX;
+            requestedHeight=rise;
+            int range=Distance(Ball,new Point(targetX,targetY));
+            int metres=range/1000;
+            int beyond=Math.Max(0,metres-12);
+            int over=Math.Max(0,shotPower-80);
+            shotSpread=PlacementSpread(shotSide,shotLevel,shotPower,method);
             int Error() => (Roll(2001)+Roll(2001)-2000)*shotSpread/1000;
             if(shotSpread>0)
             {
                 int lift=Error()*2/3+over*beyond;
-                targetX+=Error()*(squad[owner].foot=="L" ? -1 : 1)*Direction(team);
+                // Sample inwards/outwards relative to aim. Changing feet changes
+                // precision and bend, never which corner benefits from a fixed replay seed.
+                targetX+=Error()*(shotSide<0 ? -1 : 1)*Direction(team);
                 rise=Math.Max(110,rise+(method==ShotMethod.LowDriven ? lift/5 : lift));
             }
 

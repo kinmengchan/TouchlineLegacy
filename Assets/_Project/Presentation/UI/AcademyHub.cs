@@ -286,7 +286,7 @@ namespace Touchline.Presentation
                 {
                     if(i==FullMatch.User) continue;
                     var stats=sheet.players[i].ratings;
-                    game.SetRunner(i+1,stats[9],stats[10]);
+                    game.SetProfile(i+1,stats);
                 }
                 save.fixture=JsonUtility.ToJson(game);
                 save.Store();

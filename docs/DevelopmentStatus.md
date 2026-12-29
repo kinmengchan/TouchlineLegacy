@@ -1,3 +1,67 @@
+# Player controls and attribute checks · 29 December 2026
+
+[Playtest guide](Playtest.md#touch-scanning-and-finishing) · seed 872101 · [Scan](captures/ScanAssist.png) · [Placement](captures/ShotArea.png). In the 18 FullMatch scenarios and playable fixtures, Touch now follows the stick in camera space. The right thumb supplies weight. Shots and passes use ball side and retain the striking foot in the animation. The amber area previews typical execution error. A remembered runner improves pass placement. Profiles now apply in matches, academy assessments and lessons. The separate original winger prototype shares the stick priority fix and retains its own FirstContact model.
+
+Each of 24 single-column checks changed its measurement when moving from 35 to 90. First touch and dribbling affect ball separation. Short pass, long pass, crossing and heading affect placement. Finishing, balance, composure and weak foot affect the strike. Acceleration, speed, agility, stamina and strength affect movement, technique and shoulder duels. Tackling, positioning and anticipation change poke, contain and interception reach. Communication changes how long a call lasts. Scanning changes pass accuracy and memory duration. Keeper handling, reflexes, distribution and goal positioning affect catching, reaction delay, release and movement. These are isolated checks of effects, not a human balance assessment. The tests use the appropriate position for keeper ratings.
+
+Normal shots, unmarked, 12 m, 75% power, aim (800,900), seeds 872101–872300. Each row totals 200.
+
+| Finishing | Goals | Saves | Misses |
+|---|---:|---:|---:|
+| 35 | 38 | 41 | 121 |
+| 55 | 50 | 35 | 115 |
+| 75 | 77 | 21 | 102 |
+| 90 | 137 | 3 | 60 |
+
+During development the old exact penalty and scan targets conflicted with the requested dispersion. The technique test retains exact coordinates with a synthetic clean strike. Scan tests verify exact projected intent and bounded actual error. A rebound regression and a penalty drill hanging after a parry were corrected and retested. Unity compilation, validation, 404 EditMode tests, nine standard PlayMode tests, MatchCapture (18 situations) and EyeCapture passed. Five graphics suites were skipped in the regular PlayMode run. Only the two relevant graphics suites were rerun explicitly. Python checks, headless sweeps including holdout fixtures and paired match replays passed.
+
+Changed paths under Assets/_Project include Presentation/UI/{AcademyHub,EyeView,MatchPad,MatchScreen,ReceiveControls,ShoulderScan,WingerGestures}.cs, Presentation/UI/Foundation.uss, Simulation/Career/{AcademyEntrance,AcademyWeek,CareerTechniques}.cs, Simulation/MatchEngine/{FullMatch,MatchControl,MatchFootwork,ShotContact}.cs and Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs. Also tests/Headless/Program.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and docs/captures/{ShotArea,ScanAssist}.png.
+
+Android development build passed SHA-256 and APK signature verification. Installed offline on a temporary Android API 35 emulator. Drill 01, opposite drag after steering, [left](captures/TouchLeft.png) and [right](captures/TouchRight.png). Both new images are in docs/captures. These were sequential touch injections. Next verify simultaneous two-thumb play and balance on physical hardware. iOS untested. Replay commands assume 1080×2400 and a fresh emulator. Dismiss the fullscreen prompt only if present and wait for the menu. Use a fresh APK filename when rebuilding.
+
+```sh
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false > Logs/TouchAccuracyRun.log
+for mode in moments season-sweep paired-matches shot-sweep city-sweep defence-sweep winger-sweep; do
+dotnet run --no-build --project tests/Headless --configuration Release -- --$mode > Logs/TouchAccuracy-$mode.log
+tail -1 Logs/TouchAccuracy-$mode.log
+done
+
+dotnet run --project tests/Headless -c Release -p:UseSharedCompilation=false -- --placement-sweep
+
+dotnet run --no-build --project tests/Headless --configuration Release -- --winger-sweep --attack > Logs/TouchAccuracy-attack.log
+set -e
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --defence-sweep --holdout > Logs/TouchAccuracyHold-defence-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --holdout > Logs/TouchAccuracyHold-winger-sweep.log
+dotnet run --project tests/Headless --configuration Release --no-build -- --winger-sweep --attack --holdout > Logs/TouchAccuracyHold-attack.log
+
+dotnet run --project tests/Headless -c Release -p:UseSharedCompilation=false -- --attribute-sweep
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh EyeCapture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-TouchAccuracy-arm64.apk && cmp Touchline.apk Touchline-Legacy-TouchAccuracy-arm64.apk && shasum -a 256 Touchline-Legacy-TouchAccuracy-arm64.apk | tee Touchline-Legacy-TouchAccuracy-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-TouchAccuracy-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/TouchAccuracy-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-TouchAccuracy-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 12
+device shell input swipe 920 508 920 508 350; sleep 1.5
+device shell input swipe 530 1530 530 1530 350; sleep 1.5
+device shell 'input swipe 270 880 270 880 200; sleep 1.2; input swipe 188 1957 44 1957 280; sleep .2; screencap -p /data/local/tmp/Stick.png; input swipe 910 1978 989 1950 215; sleep 1.1; screencap -p /data/local/tmp/Carry.png; input swipe 910 1734 910 1734 170; sleep .55; input swipe 188 1957 352 1780 270; sleep .35'
+sleep 12
+device shell 'input swipe 180 2280 180 2280 200; sleep 1; input swipe 188 1957 44 1957 280; input swipe 910 1978 989 1950 215; sleep 1.2; input swipe 910 1734 910 1734 170; sleep .5; screencap -p /data/local/tmp/Left.png; input swipe 180 2280 180 2280 200; sleep 1; input swipe 188 1957 337 1957 280; input swipe 910 1978 832 1950 215; sleep 1.2; input swipe 910 1734 910 1734 170; sleep .5; screencap -p /data/local/tmp/Right.png'
+device pull /data/local/tmp/Left.png Logs/TouchLeft.png; device pull /data/local/tmp/Right.png Logs/TouchRight.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Match control review · 28 December 2026
 
 TL011-B partial · [Playtest route](Playtest.md#star-review) · seed 872101. Pause and resume preserve [aim, method](captures/ResumeAim.png), receiver and remaining decision time. Shirt numbers follow substitutions. HOLD distinguishes an idle pad from active charging. A shot stays committed. A high penalty previously showed Over the bar in flight and Shot wide after the goal kick. Both now use height at the line.

@@ -112,13 +112,13 @@ namespace Touchline.Domain
                 int ax=actor.faceX,ay=actor.faceY;
                 if(ax==0 && ay==0) ay=Direction(0);
                 int elapsed=Math.Max(0,tick-controlStart);
-                int lead=TrappedLead;
+                int lead=TrappedLead+(65-firstTouch)*3;
                 if(lastMove==MatchAction.Carry || lastMove==MatchAction.Feint && tick>=feintUntil)
                 {
                     var input=steerX!=0 || steerY!=0 ? new Point(steerX,steerY) : new Point(carryX,carryY);
                     int pull=Math.Min(1000,Distance(default,input));
                     if(lastMove==MatchAction.Feint && pull==0) pull=1000;
-                    int peak=CloseLead+(FullLead-CloseLead)*pull/1000;
+                    int peak=CloseLead+(FullLead-CloseLead+(65-dribbling)*6)*pull/1000;
                     if(lastMove==MatchAction.Feint && dribbleMove!=DribbleMove.BodyFeint)
                     {
                         // Lower control leaves the ball farther from the foot on the first stride.
@@ -131,7 +131,7 @@ namespace Touchline.Domain
                 }
                 else if(shield) lead=ShieldLead;
                 int length=Math.Max(1,Distance(default,new Point(ax,ay)));
-                int foot=actor.foot=="L" ? -1 : 1;
+                int foot=ContactFoot==Boot.Left ? -1 : 1;
                 return new Point(Math.Clamp(actor.x+(ax*lead+ay*foot*130)/length,-34000,34000),
                     Math.Clamp(actor.y+(ay*lead-ax*foot*130)/length,-52000,52000));
             }
@@ -174,14 +174,16 @@ namespace Touchline.Domain
                 if(gap==0) { dx=Direction(0); gap=1; }
                 int nx=dx*1000/gap,ny=dy*1000/gap;
                 int share=shield ? 3 : 2;
-                int move=overlap/share;
+                // Split displacement and braking by the same share, conserving the total.
+                int weight=165-strength;
+                int move=overlap*weight/(100*share);
                 a.x=Math.Clamp(a.x-nx*move/1000,-34000,34000);
                 a.y=Math.Clamp(a.y-ny*move/1000,-52000,52000);
                 b.x=Math.Clamp(b.x+nx*(overlap-move)/1000,-34000,34000);
                 b.y=Math.Clamp(b.y+ny*(overlap-move)/1000,-52000,52000);
                 int closing=((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)/1000;
                 if(closing<=0) continue;
-                int brake=closing/share;
+                int brake=closing*weight/(100*share);
                 a.vx-=nx*brake/1000; a.vy-=ny*brake/1000;
                 b.vx+=nx*(closing-brake)/1000; b.vy+=ny*(closing-brake)/1000;
             }

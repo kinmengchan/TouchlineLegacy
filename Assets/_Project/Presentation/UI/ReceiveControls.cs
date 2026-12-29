@@ -308,7 +308,7 @@ namespace Touchline.Presentation
             if (action==FirstAction.Shield) return default;
             if(!TapMode && (action==FirstAction.Touch || action==FirstAction.Dribble || action==FirstAction.Pass))
             {
-                var vector=WingerGestures.Touch(new Vector2(delta.x,-delta.y),steering);
+                var vector=WingerGestures.Touch(new Vector2(delta.x,-delta.y),steering,action!=FirstAction.Pass);
                 return new Point(Mathf.RoundToInt(vector.x*1000),Mathf.RoundToInt(vector.y*1000));
             }
             if(action==FirstAction.Shoot && shotReady && (held>=WingerGestures.HoldSeconds || delta.magnitude<WingerGestures.Tap)) return aim;

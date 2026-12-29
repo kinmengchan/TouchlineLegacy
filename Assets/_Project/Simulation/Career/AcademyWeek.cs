@@ -217,7 +217,7 @@ namespace Touchline.Domain
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
             if(Signed && !International) RegisterSquads(g,nations);
             PrepareLineup(g);
-            g.SetRunner(FullMatch.User+1,ratings[9],ratings[10]);
+            g.SetProfile(FullMatch.User+1,ratings);
             g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;
             g.lowEnergy=energy<35;
             g.heavyLegs=fatigue>=70;
@@ -226,8 +226,6 @@ namespace Touchline.Domain
             g.careerLoadout=true;
             g.cyanBoots=lifestyle.Wears(LifestyleItem.Boots);
             g.equippedMoves=skillBook.equipped&skillBook.learned;
-            g.dribbling=ratings[5]; g.agility=ratings[11];
-            g.finishing=ratings[4]; g.balance=ratings[12]; g.composure=ratings[18];
             return g;
         }
         int ApplyMatchLoad(FullMatch g)

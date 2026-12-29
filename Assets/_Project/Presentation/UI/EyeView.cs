@@ -25,6 +25,14 @@ namespace Touchline.Presentation
         public bool Replay { get; set; }
         public FirstContact Contact { get; set; }
         float manualYaw;
+        public Vector2 PitchForward
+        {
+            get
+            {
+                var f=camera.transform.forward;
+                return new Vector2(f.x,f.z).normalized;
+            }
+        }
         public int Shoulder { get; set; }
         public Vector3 GoalPoint(int direction,int side,int level,ShotMethod style) =>
             camera.WorldToViewportPoint(new Vector3(direction*side*.004f,
@@ -540,7 +548,8 @@ namespace Touchline.Presentation
                         ? match.stridePhase[i]/(float)FullMatch.StrideUnits : -1);
                 if(match.owner<0 && match.lastKicker==i && !match.celebrate && !match.loose)
                 {
-                    int foot=team[i].foot=="R" ? 1 : 0;
+                    int foot=match.strikeFoot==Boot.Auto ? (team[i].foot=="R" ? 1 : 0) :
+                        match.strikeFoot==Boot.Right ? 1 : 0;
                     float side=foot*2-1;
                     float age=match.flight-leadTicks;
                     float settle=Mathf.SmoothStep(0,1,(age-18)/16f);
@@ -584,7 +593,8 @@ namespace Touchline.Presentation
                     var facing=new Vector3(-pivot.position.x,0,match.Direction(0)*52.111f-pivot.position.z);
                     if (facing.sqrMagnitude>.1f) pivot.rotation=Quaternion.LookRotation(facing);
                 }
-                int foot=team[match.owner].foot=="R" ? 1 : 0;
+                int foot=match.owner==FullMatch.User ? (match.ContactFoot==Boot.Right ? 1 : 0) :
+                    team[match.owner].foot=="R" ? 1 : 0;
                 if(match.pending && match.owner==FullMatch.User && !match.inAir && windup>0)
                     StrikePose(slot,foot,-15+windup,true,style,power,match.restart==Restart.Penalty);
                 var offset=pivot.rotation*new Vector3((2*foot-1)*.15f,0,.47f);

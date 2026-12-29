@@ -597,6 +597,15 @@ public class FixtureTests
             Pointer("Carry",EventType.MouseUp,Vector2.zero);
             for(int i=0;i<15;i++) host.MatchTick();
             Assert.IsNotNull(root.Q("Carry"),"Neutral touch settles in 15 ticks");
+            var touch=FullMatch.Start(872101,Situation.Escape);
+            host.LoadControlSample(touch);
+            yield return null; yield return null;
+            Aim(-44,0);
+            Pointer("Carry",EventType.MouseDown,Vector2.zero);
+            Pointer("Carry",EventType.MouseUp,new Vector2(18,-8));
+            Assert.Less(touch.carryX,0,"Joystick must beat opposite thumb drift");
+            Assert.Greater(touch.carryX*touch.carryX+touch.carryY*touch.carryY,200*200);
+            Assert.AreEqual(Boot.Left,touch.ContactFoot);
             var approach=FullMatch.Start(872101);
             approach.hold=0; approach.restart=Restart.None;
             approach.owner=-1; approach.lastKicker=7; approach.receiver=FullMatch.User;
@@ -646,8 +655,11 @@ public class FixtureTests
             StringAssert.Contains("#8",root.Q<Button>("Pass").text);
             Pointer("Pass",EventType.MouseDown,Vector2.zero);
             Pointer("Pass",EventType.MouseUp,Vector2.zero);
+            Assert.True(read.scannedPass);
             Assert.AreEqual(7,read.receiver);
-            Assert.AreEqual(read.originX-10500-30*PassDrill.Reaction,read.targetX);
+            Assert.AreEqual(read.originX-10500-30*PassDrill.Reaction,read.requestedPassX);
+            Assert.LessOrEqual(Mathf.Abs(read.targetX-read.requestedPassX),read.deliverySpread);
+            Assert.Less(read.deliverySpread,read.DeliveryError(MatchAction.Pass,10000,false));
             foreach(var move in new[]{MatchAction.Shield,MatchAction.Carry,MatchAction.Tackle})
             {
                 bool tackle=move==MatchAction.Tackle;

@@ -625,6 +625,118 @@ public class FullMatchTests
 
     static FullMatch Restore(FullMatch game) => JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
 
+    [Test]
+    public void FinishingChangesBothPlacementAndKeeperOutcomes()
+    {
+        (int goals,int saves,int misses) Sweep(int rating)
+        {
+            int goals=0,saves=0,misses=0;
+            for(int seed=872101;seed<872301;seed++)
+            {
+                var g=FullMatch.Start(seed,Situation.Penalty);
+                g.finishing=rating;
+                int random=g.random,preview=g.PlacementSpread(800,900,75,ShotMethod.Normal);
+                Assert.AreEqual(random,g.random);
+                Assert.True(g.Choose(MatchAction.Shoot,800,900,75));
+                Assert.AreEqual(preview,g.shotSpread);
+                Assert.AreEqual(3200,g.requestedX);
+                for(int i=0;i<100 && g.shot;i++) g.Step();
+                goals+=g.goals[0];
+                saves+=g.catches+g.parries;
+                if(g.keeperOutcome==KeeperOutcome.Wide) misses++;
+            }
+            return (goals,saves,misses);
+        }
+        var low=Sweep(35); var high=Sweep(90);
+        Assert.Less(high.goals,200,"Even an elite finisher can miss");
+        Assert.Greater(high.goals,low.goals);
+        Assert.Greater(low.misses,high.misses);
+        Assert.Greater(low.saves,high.saves);
+    }
+
+    [TestCase(-900,Boot.Left)]
+    [TestCase(900,Boot.Right)]
+    [TestCase(0,Boot.Left)]
+    public void CarrySetsTheFootForBothReleases(int side,Boot foot)
+    {
+        var g=FullMatch.Start(872101,Situation.Finish);
+        g.squad[FullMatch.User].foot="L";
+        for(int i=11;i<22;i++) g.recovery[i]=200;
+        Assert.True(g.Choose(MatchAction.Carry,side,500));
+        for(int i=0;i<45 && !g.pending;i++) g.Step();
+        Assert.True(g.pending);
+        var pass=Restore(g);
+        Assert.True(g.Choose(MatchAction.Shoot,-side,700,75,ShotMethod.Finesse));
+        Assert.True(pass.Choose(MatchAction.Pass));
+        Assert.AreEqual(foot,g.strikeFoot);
+        Assert.AreEqual(foot,pass.strikeFoot);
+        Assert.AreEqual(foot==Boot.Left ? -1 : 1,System.Math.Sign(g.bend));
+    }
+
+    [Test]
+    public void PassSkillsAndScanChangeTheCommittedBall()
+    {
+        var g=FullMatch.Start(872101,Situation.ThroughBall);
+        var stats=new int[24]; System.Array.Fill(stats,55);
+        g.SetProfile(FullMatch.User+1,stats);
+        int basic=g.DeliveryError(MatchAction.Pass,12000,false);
+        foreach(var pair in new[]{(1,MatchAction.Pass),(2,MatchAction.Through),(3,MatchAction.Loft)})
+        {
+            stats[pair.Item1]=95; g.SetProfile(FullMatch.User+1,stats);
+            Assert.Less(g.DeliveryError(pair.Item2,12000,false),basic);
+            stats[pair.Item1]=55;
+        }
+        g.SetProfile(FullMatch.User+1,stats);
+        var scanned=Restore(g);
+        var memory=new ScanMemory();
+        for(int i=0;i<22;i++) if(i!=8 && i!=FullMatch.User) scanned.cards[i]=2;
+        memory.ObserveSquad(scanned,8,true);
+        Assert.True(scanned.PassFromScan(8,memory,75));
+        Assert.True(g.Deliver(8,MatchAction.Pass,75));
+        Assert.True(scanned.scannedPass);
+        Assert.Less(scanned.deliverySpread,g.deliverySpread);
+        Assert.AreNotEqual(g.targetX,scanned.targetX);
+    }
+
+    [Test]
+    public void DefendingAndReadingSkillsAffectDifferentDecisions()
+    {
+        FullMatch Profile(int rating)
+        {
+            var g=FullMatch.Start(872101,Situation.Press);
+            var stats=new int[24]; System.Array.Fill(stats,rating);
+            g.SetProfile(FullMatch.User+1,stats);
+            g.tired[FullMatch.User]=6000000;
+            g.Call();
+            return Restore(g);
+        }
+        var rookie=Profile(35); var veteran=Profile(85);
+        Assert.Greater(veteran.TackleReach,rookie.TackleReach);
+        Assert.Greater(veteran.ContainReach,rookie.ContainReach);
+        Assert.Greater(veteran.ScanTicks,rookie.ScanTicks);
+        Assert.Greater(veteran.callUntil,rookie.callUntil);
+        Assert.Greater(veteran.SprintSpeed,rookie.SprintSpeed);
+        Assert.Greater(veteran.TechniqueSkill,rookie.TechniqueSkill);
+    }
+
+    [Test]
+    public void HeadingAndWeakFootAreIndependentOfFinishing()
+    {
+        var g=FullMatch.Start(872101,Situation.Aerial);
+        for(int i=0;i<180 && !g.pending;i++) g.Step();
+        Assert.True(g.inAir);
+        var stats=new int[24]; System.Array.Fill(stats,60);
+        g.SetProfile(FullMatch.User+1,stats);
+        g.ballFoot=Boot.Right; g.squad[FullMatch.User].foot="L";
+        var strong=Restore(g);
+        strong.weakFoot=95; strong.heading=95;
+        Assert.Less(strong.PlacementSpread(800,900,80,ShotMethod.Normal),
+            g.PlacementSpread(800,900,80,ShotMethod.Normal));
+        Assert.True(g.Choose(MatchAction.Head,600,600));
+        Assert.True(strong.Choose(MatchAction.Head,600,600));
+        Assert.Less(System.Math.Abs(strong.targetX-2400),System.Math.Abs(g.targetX-2400));
+    }
+
     static FullMatch IsolatedShot(int seed,int metres,int effort)
     {
         var game=FullMatch.Start(seed,Situation.Finish);
@@ -689,6 +801,8 @@ public class FullMatchTests
         foreach(ShotMethod style in System.Enum.GetValues(typeof(ShotMethod)))
         {
             var game=FullMatch.Start(872101,Situation.Penalty);
+            // Isolate the technique curve with a clean stationary strike.
+            game.finishing=100;
             Assert.True(game.Choose(MatchAction.Shoot,850,1000,91,style));
             Assert.AreEqual(3400,game.targetX*game.Direction(0));
             Assert.AreEqual(style==ShotMethod.LowDriven ? 400 : 2290,game.rise);

@@ -16,11 +16,13 @@ namespace Touchline.Presentation
         public static Point Aim(Vector2 raw) => new Point(
             Mathf.Clamp(Mathf.RoundToInt(Horizontal*raw.x),-1000,1000),
             Mathf.Clamp(Mathf.RoundToInt(Vertical*raw.y),-1000,1200));
-        public static Vector2 Touch(Vector2 drag,Vector2 stick)
+        public static Vector2 Touch(Vector2 drag,Vector2 stick,bool steerTouch=true)
         {
             if(drag.magnitude<Tap) return stick.magnitude>.12f ? stick : Vector2.zero;
-            if(drag.magnitude>Push) return drag.normalized;
-            return drag.normalized*Mathf.Lerp(.15f,.85f,(drag.magnitude-Tap)/(Push-Tap));
+            // The right thumb supplies weight. Only aim with it when the left stick is neutral.
+            Vector2 lane=steerTouch && stick.magnitude>.12f ? stick.normalized : drag.normalized;
+            if(drag.magnitude>Push) return lane;
+            return lane*Mathf.Lerp(.15f,.85f,(drag.magnitude-Tap)/(Push-Tap));
         }
     }
 }

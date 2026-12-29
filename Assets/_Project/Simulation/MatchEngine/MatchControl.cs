@@ -7,6 +7,64 @@ namespace Touchline.Domain
 
     public sealed partial class FullMatch
     {
+        // Indexed as SquadRecords.labels. Missing profiles keep legacy save behaviour.
+        public int firstTouch=65,shortPass=65,longPass=65,crossing=65,tackling=65,heading=65,
+            strength=65,stamina=65,anticipation=65,positioning=65,scanning=65,communication=65;
+        public int[] keeperRatings;
+        public bool ratedPlayer,scannedPass;
+        public int deliverySpread,requestedPassX,requestedPassY;
+        public void SetProfile(int id,int[] ratings)
+        {
+            if(ratings==null || ratings.Length<24 || id<1 || id>32) return;
+            SetRunner(id,ratings[9],ratings[10]);
+            if(id==1 || id==12)
+            {
+                keeperRatings??=new int[8];
+                Array.Copy(ratings,20,keeperRatings,id==1 ? 0 : 4,4);
+            }
+            if(id!=User+1) return;
+            ratedPlayer=true;
+            firstTouch=ratings[0]; shortPass=ratings[1]; longPass=ratings[2]; crossing=ratings[3];
+            finishing=ratings[4]; dribbling=ratings[5]; tackling=ratings[6]; heading=ratings[7];
+            weakFoot=ratings[8]; agility=ratings[11]; balance=ratings[12]; strength=ratings[13];
+            stamina=ratings[14]; anticipation=ratings[15]; positioning=ratings[16];
+            scanning=ratings[17]; composure=ratings[18]; communication=ratings[19];
+        }
+        int KeeperDelta(int slot,int attribute)
+        {
+            int index=slot/11*4+attribute;
+            return keeperRatings?.Length==8 && keeperRatings[index]>0 ? keeperRatings[index]-65 : 0;
+        }
+        public int ScanTicks => ratedPlayer ? 40+scanning/2 : 90;
+        public bool Remembers(ScanMemory sample) => sample.Tick<=tick && sample.Remaining(tick)>0 &&
+            tick-sample.Tick<ScanTicks;
+        public int InterceptionReach => 650+(anticipation-65)*3;
+        public int TackleReach => PokeReach+(tackling-65)*3;
+        public int ContainReach => 1600+(positioning-65)*5;
+        public int DeliveryError(MatchAction action,int distance,bool seen)
+        {
+            bool cross=action==MatchAction.Low || action==MatchAction.Loft || action==MatchAction.Cutback;
+            int skill=cross ? crossing : action==MatchAction.Through || action==MatchAction.Clear ||
+                distance>18000 ? longPass : shortPass;
+            int error=distance*Math.Clamp(100-skill+WeakPenalty,1,120)/1000;
+            return seen ? error*(120-scanning)/150 : error;
+        }
+        void PlaceDelivery(MatchAction action,bool human)
+        {
+            requestedPassX=targetX; requestedPassY=targetY;
+            scannedPass=observedDelivery.HasValue;
+            deliverySpread=0;
+            int distance=Distance(Ball,new Point(targetX,targetY));
+            if(human && ratedPlayer && restart!=Restart.Throw)
+                deliverySpread=DeliveryError(action,distance,scannedPass);
+            else if(owner%11==0 && keeperRatings?.Length==8 && keeperRatings[owner/11*4+2]>0)
+                deliverySpread=distance*(35-KeeperDelta(owner,2))/1200;
+            if(deliverySpread==0) return;
+            // Apply one seeded contact error, keeping receiver intent and interception physics intact.
+            targetX+=(Roll(1001)-500)*deliverySpread/500;
+            targetY+=(Roll(1001)-500)*deliverySpread/500;
+        }
+
         public bool touchRace, regathered;
         public int shownLean, feintUntil, exitLane, passWeight, targetSlot=-1;
         public int advantageUntil, foulX, foulY, foulTeam, fouled, bookingMask, callbacks;
@@ -20,7 +78,7 @@ namespace Touchline.Domain
         public bool PassFromScan(int slot,ScanMemory sight,int power)
         {
             if(slot<0 || slot>=11 || slot==User || !pending || owner!=User || defending ||
-                cards[slot]>=2 || sight.Tick>tick || sight.Remaining(tick)==0 ||
+                cards[slot]>=2 || !Remembers(sight) ||
                 sight.Last.id!=squad[slot].id || shotSelected || restart!=Restart.None) return false;
             observedDelivery=Meeting.At(sight.Last,PassDrill.Reaction);
             targetSlot=slot; passWeight=2; deliveryPower=Math.Clamp(power,1,100);

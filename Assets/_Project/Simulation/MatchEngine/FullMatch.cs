@@ -54,12 +54,13 @@ namespace Touchline.Domain
         static int RatingOrDefault(int[] values,int id) =>
             values!=null && id>0 && id<=values.Length && values[id-1]>0 ? Math.Min(99,values[id-1]) : 70;
 
-        // Millimetres per 60 Hz tick. Distance fatigue costs up to 6% over 10 km.
+        // Millimetres per 60 Hz tick. Stamina delays distance fatigue (9% cap).
         int TopSpeed(int slot)
         {
             int rating=RatingOrDefault(pace,squad[slot].id);
             int top=145+(rating-70)*3/5;
-            top=top*(100-Math.Min(6,tired[slot]/1600000))/100;
+            int endurance=slot==User && Manual ? 1600000+(stamina-65)*15000 : 1600000;
+            top=top*(100-Math.Min(9,tired[slot]/endurance))/100;
             return slot==User && Manual && lowEnergy && SprintLoad>0 ? top*90/100 : top;
         }
         public int SprintSpeed => TopSpeed(User);
@@ -278,6 +279,12 @@ namespace Touchline.Domain
 
         void Claim(int i)
         {
+            ballFoot=Boot.Auto;
+            if(i==User && owner<0 && flight>0 && restart==Restart.None)
+            {
+                int lateral=(x-squad[i].x)*Direction(0);
+                if(Math.Abs(lateral)>90) ballFoot=lateral<0 ? Boot.Left : Boot.Right;
+            }
             regathered=touchRace && i==User;
             if(regathered) wonTouches++;
             secondChance=loose && !touchRace && !poked && i/11==team;
@@ -496,7 +503,7 @@ namespace Touchline.Domain
             return GapTo(Nearest(1,Ball))<=(age==0 ? ReceivePressure : LatePressure);
         }
 
-        public void Call() { if (Manual) callUntil=tick+4*Hz; }
+        public void Call() { if (Manual) callUntil=tick+4*Hz+(communication-65)*2; }
         public bool Choose(MatchAction action,int side=0,int level=0,int power=75,ShotMethod type=ShotMethod.Normal) =>
             ChooseCore(action,side,level,power,type,DribbleMove.BodyFeint);
 
@@ -539,6 +546,8 @@ namespace Touchline.Domain
             if(action==MatchAction.Push) { lastMove=action; PushAhead(side,level); return true; }
             if(action==MatchAction.Carry || action==MatchAction.Shield || action==MatchAction.Cushion || action==MatchAction.Feint)
             {
+                if(action==MatchAction.Carry || action==MatchAction.Feint)
+                    ballFoot=Math.Abs(side)<120 ? Boot.Auto : side<0 ? Boot.Left : Boot.Right;
                 controlStart=tick;
                 shield=action==MatchAction.Shield;
                 exitLane=Math.Sign(side);
@@ -561,7 +570,9 @@ namespace Touchline.Domain
             secondChance=false;
             keeperOutcome=KeeperOutcome.None;
             bool human=owner==User && Manual && !delegated && (Practice || !keyMoments || tick<nextMoment);
+            strikeFoot=human && action!=MatchAction.Head && restart!=Restart.Throw ? ContactFoot : Boot.Auto;
             shot=action==MatchAction.Shoot || action==MatchAction.Head;
+            scannedPass=false; deliverySpread=0;
             underhit=false;
             airLoss=shotSpread=0;
             chipped=human && shot && method==ShotMethod.Chip;
@@ -579,16 +590,23 @@ namespace Touchline.Domain
                 speed=(style==ShotMethod.Power ? 505 : style==ShotMethod.Finesse ? 345 :
                     style==ShotMethod.Chip ? 275 : style==ShotMethod.LowDriven ? 470 : 390)*
                     (75+(human ? shotPower : Roll(55)+45))/150;
+                bool leftFoot=strikeFoot==Boot.Auto ? squad[owner].foot=="L" : strikeFoot==Boot.Left;
                 bend=(style==ShotMethod.Trivela ? -1400 : style==ShotMethod.Finesse ? 1700 : 0)*d*
-                    (squad[owner].foot=="L" ? -1 : 1);
+                    (leftFoot ? -1 : 1);
                 rise=human ? GoalHeight(shotLevel,style) : 150+Roll(restart==Restart.Penalty ? 2100 : 3100);
+                if(human && action==MatchAction.Head && ratedPlayer)
+                {
+                    int error=(100-heading)*Distance(Ball,new Point(targetX,targetY))/650;
+                    targetX+=(Roll(1001)-500)*error/500;
+                    rise=Math.Max(110,rise+(Roll(1001)-500)*error/750);
+                }
                 if(human && action==MatchAction.Shoot)
                 {
                     StrikeContact(ref speed);
                     if(overhit)
                     {
                         // Carry the miss through normal flight, including blocks and restarts.
-                        int side=shotSide==0 ? (squad[owner].foot=="L" ? -1 : 1) : Math.Sign(shotSide);
+                        int side=shotSide==0 ? (leftFoot ? -1 : 1) : Math.Sign(shotSide);
                         targetX=d*side*5350;
                         targetY=d*52111;
                         underhit=false;
@@ -622,8 +640,10 @@ namespace Touchline.Domain
                     int drop=Practice || restart!=Restart.None ? 6500 : Math.Clamp((y-targetY)*d,BackMin,BackMax);
                     targetY=y-d*drop;
                 }
+                if(strikeFoot!=Boot.Auto) speed=speed*(200-WeakPenalty)/200;
                 if(human && specified>=0 && deliveryPower>0)
                     speed=speed*(50+deliveryPower)/125;
+                PlaceDelivery(action,human);
             }
             duration=Math.Max(1,(Distance(Ball,new Point(targetX,targetY))+speed-1)/speed);
             if(airLoss>0) duration=duration*1000/(1000-airLoss);
@@ -650,7 +670,7 @@ namespace Touchline.Domain
         // leave a set keeper in the same pose through the reaction interval.
         void ReadShot(int i,ref int px,ref int py,ref int speed)
         {
-            if (flight<=PassDrill.Reaction)
+            if (flight<=PassDrill.Reaction-KeeperDelta(i,1)/12)
             {
                 px=squad[i].x;
                 py=squad[i].y;
@@ -666,6 +686,10 @@ namespace Touchline.Domain
             // Footwork varies by fixture and contact, independent of hidden aim or power.
             int readiness=(int)((uint)unchecked(seed*2654435761L+(tick-flight)*7919L)%41);
             speed=lastKicker==User && airLoss>0 ? 34+readiness : 74;
+            // A set keeper can push off explosively late in a close-range flight.
+            // Use observed closing speed, never the requested goal coordinates.
+            if(lastKicker==User && airLoss>0 && ticksLeft<=14 && flight<=35)
+                speed+=readiness*3/2;
         }
 
         bool TryParry(int i,Point before)
@@ -676,8 +700,9 @@ namespace Touchline.Domain
             keeperIndex=i;
             saveTick=tick; saveHeight=height; saveOffset=lateral;
             keeperSide=Math.Sign(lateral);
-            bool stretched=Math.Abs(lateral)>740 || height>1850;
-            if (!stretched && pace<=435)
+            int hands=KeeperDelta(i,0);
+            bool stretched=Math.Abs(lateral)>740+hands*4 || height>1850+hands*5;
+            if (!stretched && pace<=435+hands*2)
             {
                 keeperOutcome=KeeperOutcome.Caught;
                 catches++;
@@ -756,10 +781,11 @@ namespace Touchline.Domain
                 bool keeper=i%11==0 && Math.Abs(squad[i].x)<20160 && squad[i].y*Direction(i/11)<-35500;
                 if (height>(keeper ? 2350 : 1910)) continue;
                 int reach=keeper ? 1260 : 650;
+                if(i==User && Manual && team!=0 && !keeper) reach=InterceptionReach;
                 if(keeper && shot && !Practice)
                 {
                     // Until he can react, only contact within his set stance counts.
-                    int extension=Math.Clamp(flight-PassDrill.Reaction,0,10);
+                    int extension=Math.Clamp(flight-PassDrill.Reaction+KeeperDelta(i,1)/12,0,10);
                     reach=650+61*extension;
                 }
                 if(keeper && shot && (airLoss>0 || !Practice))
@@ -772,6 +798,15 @@ namespace Touchline.Domain
                 var closest=new Point(before.X+dx*t/1024,before.Y+dy*t/1024);
                 if (closest.SquaredDistance(pos)>(long)reach*reach || t>=earliest) continue;
                 earliest=t; winner=i;
+            }
+            // A single-kick drill stops after the keeper pushes the ball clear.
+            // League penalties still allow a live follow-up and shootouts use EndKick.
+            if(scenario==Situation.Penalty && loose && keeperOutcome==KeeperOutcome.Parried &&
+                (winner>=0 || flight>=duration))
+            {
+                finished=true;
+                Log("Parried");
+                return;
             }
             if(winner>=0)
             {
@@ -1028,8 +1063,9 @@ namespace Touchline.Domain
                 if(k==0)
                 {
                     px=Math.Clamp(x/4,-3250,3250);
+                    px=px*(100+KeeperDelta(i,3)/2)/100;
                     py=-d*(Math.Abs(y)>37000 ? 49700 : 45900);
-                    speed=65;
+                    speed=65+KeeperDelta(i,3)/3;
                 }
                 if (!attack && k==0 && owner>=0 && d*y< -44000) { px=x; py=y; speed=100; }
                 if(k==0 && !attack && shot) ReadShot(i,ref px,ref py,ref speed);
@@ -1078,7 +1114,7 @@ namespace Touchline.Domain
                     }
                     // A goal-side jockey slows the carrier only inside the closing lane.
                     if(challenged && !delegated && lastMove==MatchAction.Contain &&
-                        ChallengeGap<=1600 && (y-squad[User].y)*Direction(0)>0) speed=28;
+                        ChallengeGap<=ContainReach && (y-squad[User].y)*Direction(0)>0) speed=28;
                     if (i==User && carryUntil>=tick)
                     {
                         if (shield)
@@ -1376,7 +1412,7 @@ namespace Touchline.Domain
             {
                 if(tick<duelUntil) return false;
                 duelUntil=0;
-                if(lastMove==MatchAction.Contain && ChallengeGap<=1600 &&
+                if(lastMove==MatchAction.Contain && ChallengeGap<=ContainReach &&
                     (y-squad[User].y)*Direction(0)>0 && !followUp)
                 {
                     delays++;
@@ -1387,9 +1423,9 @@ namespace Touchline.Domain
                 return false;
             }
             int gap=ChallengeGap;
-            if(gap>PokeReach && tick<duelUntil) return false;
+            if(gap>TackleReach && tick<duelUntil) return false;
             duelUntil=0;
-            if(gap>PokeReach || shield || height>550)
+            if(gap>TackleReach || shield || height>550)
             {
                 Signal(Setback.MissedTackle,owner);
                 recovery[User]=tick+MissTicks; missedPokes++;
@@ -1439,7 +1475,7 @@ namespace Touchline.Domain
                     gap<=1600*1600 && (y*Direction(0)<-26000 || steerX!=0 || steerY!=0))))
             { pending=defending=true; Log("Defensive decision"); return; }
             bool protectedSide=ControllingTouch && BodyBetween(rival,contact);
-            int radius=shield && protectedSide ? 430 : TouchReach;
+            int radius=shield && protectedSide ? 430-(strength-65)*3 : TouchReach;
             if(gap>radius*radius || !Practice && LiveControl && protectedSide && !GoalSide(rival)) return;
             bool contain=Containing;
             if(contain)

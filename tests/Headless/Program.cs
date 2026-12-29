@@ -297,6 +297,107 @@ if (args.Contains("--award-sweep"))
 }
 
 // Fixed setup, no defenders other than the keeper. Compare execution, not team tactics.
+if(args.Contains("--attribute-sweep"))
+{
+    // Change a single column of SquadRecords at a time, leaving all other inputs fixed.
+    int Probe(int column,int rating)
+    {
+        var stats=Enumerable.Repeat(65,24).ToArray();
+        stats[column]=rating;
+        var g=FullMatch.Start(872101,column==22 ? Situation.GoalKick :
+            column==20 || column==21 ? Situation.Penalty : Situation.Finish);
+        g.SetProfile(column<20 ? FullMatch.User+1 : column==22 ? 1 : 12,stats);
+        ref var user=ref g.squad[FullMatch.User];
+        switch(column)
+        {
+            case 0: case 5:
+                Check(g.Choose(column==0 ? MatchAction.Cushion : MatchAction.Carry,0,1000),"touch");
+                g.tick+=6;
+                return g.TouchPoint.Y-user.y;
+            case 1: return g.DeliveryError(MatchAction.Pass,10000,false);
+            case 2: return g.DeliveryError(MatchAction.Through,25000,false);
+            case 3: return g.DeliveryError(MatchAction.Loft,22000,false);
+            case 4: case 8: case 12: case 18:
+                if(column==8) g.ballFoot=Boot.Right;
+                if(column==12) user.vx=95;
+                if(column==18) { g.squad[14].x=g.x+700; g.squad[14].y=g.y; }
+                return g.PlacementSpread(800,900,75,ShotMethod.Normal);
+            case 6: return g.TackleReach;
+            case 7:
+                g.inAir=true;
+                Check(g.Choose(MatchAction.Head,450,0),"header");
+                return Math.Abs(g.targetX-1800);
+            case 9:
+                Check(g.Choose(MatchAction.Carry,0,1000),"accelerate");
+                g.Step(); return user.vy;
+            case 10: return g.SprintSpeed;
+            case 11: return g.TechniqueSkill;
+            case 13:
+                g.squad[14].x=g.x-400; g.squad[14].y=g.y;
+                Check(g.Choose(MatchAction.Shield),"shield");
+                int start=g.x;
+                g.Step(); return user.x-start;
+            case 14: g.tired[FullMatch.User]=6000000; return g.SprintSpeed;
+            case 15: return g.InterceptionReach;
+            case 16: return g.ContainReach;
+            case 17: return g.DeliveryError(MatchAction.Pass,15000,true);
+            case 19: g.Call(); return g.callUntil;
+            case 20: case 21:
+                Check(g.Choose(MatchAction.Shoot,column==20 ? 0 : 800,0,95),"keeper");
+                if(column==20) { g.targetX=0; g.rise=700; g.duration=27; }
+                for(int i=0;i<(column==21 ? 13 : 50) && g.shot;i++) g.Step();
+                return column==21 ? g.squad[11].x : g.catches;
+            case 22:
+                for(int i=0;i<120 && g.owner>=0;i++) g.Step();
+                return g.deliverySpread;
+            case 23:
+                Check(g.Choose(MatchAction.Carry,0,500),"keeper stance");
+                g.Step(); return g.squad[11].x;
+            default: throw new ArgumentOutOfRangeException(nameof(column));
+        }
+    }
+    for(int column=0;column<24;column++)
+    {
+        int low=Probe(column,35),high=Probe(column,90);
+        Console.WriteLine($"column {column}: {low} -> {high}");
+        Check(low!=high,$"no change in column {column}");
+    }
+    return;
+}
+
+if (args.Contains("--placement-sweep"))
+{
+    var rebound=FullMatch.Start(872101,Situation.Rebound);
+    for(int i=0;i<160 && !rebound.pending;i++) rebound.Step();
+    Check(rebound.Choose(MatchAction.Shoot,850,1000),"rebound contact");
+    Console.WriteLine($"Rebound {rebound.strikeFoot} {rebound.originX},{rebound.originY} spread {rebound.shotSpread} aim {rebound.targetX},{rebound.rise}");
+    foreach(var scenario in new[]{Situation.Finish,Situation.Penalty})
+    foreach(int rating in new[]{35,55,75,90})
+    foreach(var (side,level) in new[]{(800,900),(850,1000)})
+    {
+        int scored=0,missed=0,saves=0;
+        for(int seed=872101;seed<872301;seed++)
+        {
+            var g=FullMatch.Start(seed,scenario);
+            for(int i=0;i<22;i++) if(i!=FullMatch.User && i!=11) g.cards[i]=2;
+            if(scenario==Situation.Finish)
+            {
+                g.x=g.squad[FullMatch.User].x=0;
+                g.y=g.squad[FullMatch.User].y=40111;
+            }
+            g.finishing=rating;
+            Check(g.Choose(MatchAction.Shoot,side,level,75),"strike");
+            for(int tick=0;tick<120 && g.shot;tick++) g.Step();
+            scored+=g.goals[0];
+            saves+=g.catches+g.parries;
+            if(g.keeperOutcome==KeeperOutcome.Wide) missed++;
+        }
+        Console.WriteLine($"{scenario} skill {rating} aim {side},{level}: {scored} goals {saves} saves {missed} misses");
+        Check(scored+missed+saves==200,"all attempts resolved");
+    }
+    return;
+}
+
 if (args.Contains("--shot-sweep"))
 {
     foreach (var style in new[] { ShotMethod.Normal, ShotMethod.Power })

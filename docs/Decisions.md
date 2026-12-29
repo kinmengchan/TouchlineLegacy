@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Touch and execution · 29 December 2026
+
+Preserve a held stick through reception and close control. Freeze the pitch basis when the gesture begins so a camera glance cannot change the lane. Use the incoming ball side or last directional touch for the striking foot. A centred ball and restarts use the preferred foot. Keep heading and throws separate. Stick and charge remain the playtest controls following player feedback.
+
+Copy the relevant SquadRecords ratings into each new fixture. Outfield actions use the controlled player's 20 outfield attributes. Keep handling, reflexes, distribution and goal positioning with the keeper on each side. Legacy fixtures without a full profile keep the old exact delivery until the next match. Commit seeded execution errors once at release and preserve both intent and outcome. Previewing the spread never advances the random stream. Saturating the aim at the bar leaves little room for error. The goalkeeper reacts to observed ball travel.
+
+A scan measures the last visible run and reduces pass error for that runner. Retain the estimated point even if the target moves out of view. Preserve the warning for a screened lane. An expired or substituted runner loses the assist. Pending decisions pause simulation ticks, and the decision countdown continues. No automatic completion, clearance of defenders or extension of decision time.
+
 ## Pending kick decisions
 
 Keep the selected action, shot method, aim coordinates and runner slot in an additive saved draft alongside the existing decision clock. Check target eligibility and equipped methods on restore. Preserve the irreversible shot flag from earlier saves. Do not persist pointer IDs or let a player bank charged power. Restore the stick indicator from the same axes used by the gesture. Look up the shirt by actor ID while keeping receiver selection attached to the frozen player slot. Reuse the torso mesh and update the number only on identity changes.

@@ -10,6 +10,7 @@ namespace Touchline.Presentation
         readonly Label runnerTag=new Label { name="ScanRunner",pickingMode=PickingMode.Ignore };
         readonly Label dangerTag=new Label { name="ScanPressure",pickingMode=PickingMode.Ignore };
         int highlighted=-1;
+        public string ReadLane { get; private set; }
         public float ScanAngle=74;
 
         void SetupScan()
@@ -47,7 +48,7 @@ namespace Touchline.Presentation
             if(highlighted<0 || match.team!=0 || match.restart!=Restart.None || match.cards[highlighted]>=2)
                 return -1;
             var sample=sightings[highlighted];
-            return sample.Remaining(match.tick)>0 && sample.Last.id==match.squad[highlighted].id ? highlighted : -1;
+            return match.Remembers(sample) && sample.Last.id==match.squad[highlighted].id ? highlighted : -1;
         }
         public ScanMemory RunnerMemory(int slot) => sightings[slot];
         public void ForgetRunner() => highlighted=-1;
@@ -93,7 +94,8 @@ namespace Touchline.Presentation
             if(danger>=0 && Mathf.Abs(runnerPoint.x-pressurePoint.x)*field.layout.width<110 &&
                 Mathf.Abs(runnerPoint.y-pressurePoint.y)*field.layout.height<38)
                 runnerPoint.y-=40/field.layout.height;
-            Tag(runnerTag,runnerPoint,$"#{runner+1}   {run}");
+            ReadLane=run;
+            Tag(runnerTag,runnerPoint,$"#{FullMatch.ShirtNumber(target.id)}   {run}");
         }
 
         static bool Closing(BreakActor user,BreakActor actor)

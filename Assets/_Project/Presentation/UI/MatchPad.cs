@@ -8,13 +8,24 @@ namespace Touchline.Presentation
     internal sealed partial class MatchScreen
     {
         readonly VisualElement hud=new() { name="MatchPad", pickingMode=PickingMode.Ignore };
+        readonly VisualElement dispersion=new() { name="ShotArea", pickingMode=PickingMode.Ignore };
         readonly Label sight=new() { name="GoalSight", pickingMode=PickingMode.Ignore };
         MatchAction intent;
         int selected,chargeId=-1,defenceSteps;
         double charging;
         bool ChargingShot => chargeId>=0 && aiming && intent==MatchAction.Shoot;
         Vector2 direction;
-        int steerSide=1;
+        Vector2 stickForward=Vector2.up;
+        Vector2 ViewForward => eye.Active && eye.Shoulder==0 ? eye.PitchForward :
+            eye.Active ? Vector2.up*game.Direction(0) : Vector2.up;
+        static Vector2 PitchVector(Vector2 v,Vector2 forward) =>
+            new Vector2(forward.y,-forward.x)*v.x+forward*v.y;
+        void SteerWorld()
+        {
+            var v=PitchVector(direction,stickForward);
+            game.steerX=Mathf.RoundToInt(v.x*1000);
+            game.steerY=Mathf.RoundToInt(v.y*1000);
+        }
         Label charge;
         int displayPower;
         VisualElement thumb,leftLook,rightLook;
@@ -141,9 +152,10 @@ namespace Touchline.Presentation
 
         void Steering()
         {
+            if(thumb?.parent?.parent==hud) return;
             var pad=Box(hud,"stick");
             pad.name="Stick";
-            steerSide=1;
+            stickForward=Vector2.up;
             pad.generateVisualContent+=ctx=>{
                 var pen=ctx.painter2D;
                 pen.lineWidth=2;
@@ -183,13 +195,12 @@ namespace Touchline.Presentation
                 }
                 else if(!game.pending)
                 {
-                    int d=steerSide;
-                    game.steerX=(int)(direction.x*d*1000); game.steerY=(int)(direction.y*d*1000);
+                    SteerWorld();
                 }
             }
             pad.RegisterCallback<PointerDownEvent>(e=>{
                 if(steer>=0 || !game.Manual || game.delegated) return;
-                steerSide=eye.Active && eye.Shoulder==0 ? game.Direction(0) : 1;
+                stickForward=ViewForward;
                 steer=e.pointerId; pad.CapturePointer(steer); Move(e.position);
             });
             pad.RegisterCallback<PointerMoveEvent>(e=>{ if(steer==e.pointerId) Move(e.position); });
@@ -346,14 +357,19 @@ namespace Touchline.Presentation
             }
         }
 
-        void ExitTouch(MatchAction action,Vector2 v)
+        void ExitTouch(MatchAction action,Vector2 v,Vector2? basis=null)
         {
             if(!game.pending || passFinger>=0) return;
             if(v.sqrMagnitude<.01f && action!=MatchAction.Push) v=Vector2.up;
+            var boot=Mathf.Abs(v.x)<.12f ? Boot.Auto : v.x<0 ? Boot.Left : Boot.Right;
+            if(action==MatchAction.Push || action==MatchAction.Carry)
+                v=PitchVector(v,basis??stickForward)*game.Direction(0);
             int level=Mathf.RoundToInt(v.y*1000);
             // Zero level is reserved for legacy lane-only push commands.
             if(action==MatchAction.Push && level==0) level=1;
-            if(game.Choose(action,Mathf.RoundToInt(v.x*1000),level)) Committed();
+            if(!game.Choose(action,Mathf.RoundToInt(v.x*1000),level)) return;
+            if(action==MatchAction.Carry) game.ballFoot=boot;
+            Committed();
         }
 
         void TouchPad()
@@ -363,10 +379,11 @@ namespace Touchline.Presentation
             pad.AddToClassList("hero-action");
             pad.generateVisualContent+=ctx=>ActionSymbol(ctx,pad,"Carry");
             int finger=-1;
-            Vector2 start=default;
+            Vector2 start=default,forward=default;
             Vector2 Drag(Vector2 pos) => new Vector2(pos.x-start.x,start.y-pos.y);
             pad.RegisterCallback<PointerDownEvent>(e=>{
                 if(finger>=0 || !game.pending || passFinger>=0) return;
+                forward=ViewForward;
                 pad.AddToClassList("held"); finger=e.pointerId; start=e.position; pad.CapturePointer(finger);
             });
             pad.RegisterCallback<PointerMoveEvent>(e=>{
@@ -390,7 +407,7 @@ namespace Touchline.Presentation
                 if(v==Vector2.zero) { Resolve(MatchAction.Cushion); return; }
                 bool push=drag.magnitude>WingerGestures.Push;
                 if(push) v*=Mathf.Max(.02f,Mathf.InverseLerp(WingerGestures.Push,WingerGestures.Cancel,drag.magnitude));
-                ExitTouch(push ? MatchAction.Push : MatchAction.Carry,v);
+                ExitTouch(push ? MatchAction.Push : MatchAction.Carry,v,direction.magnitude>.12f ? stickForward : forward);
             });
             pad.RegisterCallback<PointerCancelEvent>(e=>Cancel(e.pointerId));
             pad.RegisterCallback<PointerCaptureOutEvent>(e=>Cancel(e.pointerId));
@@ -445,14 +462,22 @@ namespace Touchline.Presentation
         {
             var line=passDrag.magnitude>=WingerGestures.Tap ? Vector2.ClampMagnitude(passDrag/56,1) : direction;
             selected=eye.ScannedRunner(game);
-            useScan=selected>=0 && line.sqrMagnitude<=.0144f;
-            if(line.sqrMagnitude>.0144f) { selected=-1; SelectRunner(line); }
-            else if(!useScan)
+            int scanned=selected;
+            // A released stick can leave its direction latched. A fresh scanned tap
+            // takes priority, while a held stick or deliberate pass drag still overrides.
+            if(line.sqrMagnitude>.0144f && (scanned<0 || steer>=0 || passDrag.magnitude>=WingerGestures.Tap))
+            {
+                selected=-1;
+                var basis=passDrag.magnitude>=WingerGestures.Tap ? ViewForward : stickForward;
+                SelectRunner(PitchVector(line,basis)*game.Direction(0));
+            }
+            else if(selected<0)
             {
                 int nearest=int.MaxValue;
                 for(int i=0;i<11;i++)
                     if(game.CanTarget(i) && game.GapTo(i)<nearest) { selected=i; nearest=game.GapTo(i); }
             }
+            useScan=selected>=0 && selected==scanned;
             passPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
                 $"#{RunnerNumber(selected)}\n{WingerGestures.PassPower(passTime)}%";
         }
@@ -462,9 +487,7 @@ namespace Touchline.Presentation
             button.RegisterCallback<PointerDownEvent>(e=>{
                 e.StopImmediatePropagation();
                 if(shieldFinger>=0 || passFinger>=0 || !game.Choose(MatchAction.Shield)) return;
-                int d=steerSide;
-                game.steerX=(int)(direction.x*d*1000);
-                game.steerY=(int)(direction.y*d*1000);
+                SteerWorld();
                 shieldFinger=e.pointerId;
                 button.CapturePointer(shieldFinger);
                 button.text="HOLD";
@@ -656,6 +679,7 @@ namespace Touchline.Presentation
                 Show(leftLook,canLook); Show(rightLook,canLook);
             }
             Show(sight,aiming && !paused && eye.Active);
+            Show(dispersion,aiming && !paused && eye.Active && intent==MatchAction.Shoot);
             if(shieldFinger>=0) report.text="SHIELD    /    Release to exit";
             if(paused || !game.pending) return;
             if(aiming)
@@ -664,23 +688,39 @@ namespace Touchline.Presentation
                 Vector3 point=eye.GoalPoint(game.Direction(0),shotX,shotY,method);
                 sight.style.left=point.x*field.contentRect.width-10;
                 sight.style.top=(1-point.y)*field.contentRect.height-10;
+                if(intent==MatchAction.Shoot)
+                {
+                    int spread=game.PlacementSpread(shotX,shotY,effort,method);
+                    var edge=eye.GoalPoint(game.Direction(0),shotX+spread/4,shotY,method);
+                    float radius=Mathf.Abs(edge.x-point.x)*field.contentRect.width;
+                    float vertical=radius*(method==ShotMethod.LowDriven ? 2f/15 : 2f/3);
+                    dispersion.style.width=2*radius; dispersion.style.height=2*vertical;
+                    dispersion.style.left=point.x*field.contentRect.width-radius;
+                    dispersion.style.top=(1-point.y)*field.contentRect.height-vertical;
+                }
                 bool outside=Mathf.Abs(shotX)*4>=3550 || FullMatch.GoalHeight(shotY,method)>=2330;
                 sight.EnableInClassList("outside",outside);
                 report.text=ChargingShot && effort>=85 ? "RELEASE NOW    /    Over 100% misses" :
                     outside ? "Outside frame    /    Adjust aim" :
                     chargeId>=0 && effort>(game.restart==Restart.Penalty ? 95 : 80) && intent==MatchAction.Shoot ?
                     "High power    /    Less control" : chargeId>=0 ? "Release to strike    /    Power locks on release" :
-                    "Aim left stick   /   Hold to charge   /   Release";
+                    intent==MatchAction.Shoot ? (game.ContactFoot==Boot.Left ? "Left foot" : "Right foot")+
+                    "   /   Aim with stick   /   Hold to charge" : "Aim left stick   /   Hold to charge   /   Release";
             }
             if(passFinger<0 && passPad!=null && passPad.parent==hud)
             {
                 int runner=eye.ScannedRunner(game);
+                passPad.EnableInClassList("equipped",runner>=0);
+                if(runner>=0 && !aiming && !picking && shieldFinger<0)
+                    report.text=$"#{RunnerNumber(runner)}  {eye.ReadLane}   /   "+
+                        (eye.ReadLane=="SCREENED" ? "Lane blocked" : "Tap PASS for a measured ball");
                 passPad.text=runner<0 ? "PASS" : $"PASS #{RunnerNumber(runner)}";
             }
             if(passFinger>=0)
             {
                 PreviewPass();
-                report.text="Aim with stick or drag   /   Release to pass";
+                report.text=(game.ContactFoot==Boot.Left ? "Left foot" : "Right foot")+
+                    (useScan ? "   /   Scanned pass" : "   /   Aim and release to pass");
             }
             if(picking) report.text=$"Aim at #{RunnerNumber(selected)}    /    Hold to charge";
             if(aiming || picking)
