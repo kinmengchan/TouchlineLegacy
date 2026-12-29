@@ -329,6 +329,7 @@ namespace Touchline.Domain
 
         void Claim(int i)
         {
+            if(i!=User || receiver!=User || restart!=Restart.None) ClearPreparedTouch();
             ballFoot=Boot.Auto;
             if(i==User && owner<0 && flight>0 && restart==Restart.None)
             {
@@ -534,6 +535,31 @@ namespace Touchline.Domain
         public bool ReadingWindow => IncomingPass && duration-flight<=ReadingTicks &&
             (!keyMoments || callUntil>tick || readIncoming || tick>=nextMoment && targetY*Direction(0)>13500);
 
+        // One instruction for the current ground delivery. Pass is the zero value
+        // in older saves and therefore never means a prepared touch.
+        public MatchAction firstTouchV1;
+        public int firstSideV1,firstLevelV1;
+        public bool TouchPrepared => firstTouchV1==MatchAction.Carry ||
+            firstTouchV1==MatchAction.Cushion || firstTouchV1==MatchAction.Push;
+        public bool CanPrepareTouch => ReadingWindow && lastMove!=MatchAction.Loft && restart==Restart.None;
+
+        public bool PrepareTouch(MatchAction action,int side,int level)
+        {
+            if(!CanPrepareTouch || action!=MatchAction.Carry && action!=MatchAction.Push &&
+                action!=MatchAction.Cushion) return false;
+            firstTouchV1=action;
+            firstSideV1=action==MatchAction.Cushion ? 0 : Math.Clamp(side,-1000,1000);
+            firstLevelV1=action==MatchAction.Cushion ? 0 : Math.Clamp(level,-1000,1000);
+            RequestReception();
+            return true;
+        }
+
+        void ClearPreparedTouch()
+        {
+            firstTouchV1=default;
+            firstSideV1=firstLevelV1=0;
+        }
+
         public void RequestReception()
         {
             if(IncomingPass)
@@ -700,6 +726,7 @@ namespace Touchline.Domain
             returnRunUntil=!Practice && human && receiver==1 && restart==Restart.None &&
                 (action==MatchAction.Pass || action==MatchAction.Through) &&
                 (targetX-x)*d>1000 && (targetY-y)*d>1000 && x*d>WideChannel ? tick+ReturnTicks : 0;
+            ClearPreparedTouch();
             readIncoming=false; lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
             Log(shot ? (human ? method.ToString()+" shot" : "Shot") : action.ToString());
         }
@@ -883,6 +910,18 @@ namespace Touchline.Domain
                     winner/11!=team ? "Intercepted" : aerial ? "Aerial duel" : "Received");
                 int contactHeight=height;
                 Claim(winner); inAir=aerial && winner%11!=0;
+                if(TouchPrepared)
+                {
+                    // The swept contact chose the winner first. Keep the normal
+                    // aerial decision if the delivery arrived above boot height.
+                    if(!inAir && Manual && !delegated && readIncoming)
+                    {
+                        pending=true;
+                        readIncoming=false;
+                        Choose(firstTouchV1,firstSideV1,firstLevelV1);
+                    }
+                    ClearPreparedTouch();
+                }
                 if(inAir) height=contactHeight;
                 if(screened) Log("Return intercepted");
                 if(fromTouch) Log(regathered ? "Touch recovered" : "Race lost");
@@ -1567,6 +1606,7 @@ namespace Touchline.Domain
 
         void StepPlay()
         {
+            if(TouchPrepared && !CanPrepareTouch) ClearPreparedTouch();
             if(finished || interval || pending && !delegated) return;
             if (pending) { pending=defending=false; duelUntil=tick+Hz; }
             if (celebrate)

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-03 · 29 December 2026
+
+Reuse the current reading window for optional ground touches. The two thumb controls share WingerGestures.Touch with the winger drill. The stick chooses the lane and Touch controls weight. Save the resulting attack-relative vector with the current delivery. The default action in old saves does not prepare a touch. Resolve after actual ball contact through the existing Choose path. Interceptions, delegated play and restarts invalidate the instruction. Aerial arrivals retain the normal decision.
+
+Keep the captured Scan control through an ordinary reception. Remember a visible marker’s side relative to the attack and distance at observation for the existing scan lifetime. Show this as a past observation in the match report line. No hidden position updates, automatic success or extra decision time. The pressure cue is transient and does not survive loading.
+
 ## ME-02 · 29 December 2026
 
 Match committed and live on-ball speed at the same input magnitude after projection into pitch space. Use the existing dribbling rating to cap sprint speed with the ball at 94–98%. The curve preserves zero at rest, rewards a decisive pull and leaves a small cost to close control. Keep off-ball sprint, loose-ball races, stamina and acceleration separate. A pressing defender moving against the new chase direction above 60 mm per tick must brake before getting the low-speed pivot bonus. Reuse current velocity and avoid consulting a hidden future input. These are provisional tuning choices pending phone tests.

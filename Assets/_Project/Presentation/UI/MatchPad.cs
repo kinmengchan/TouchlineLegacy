@@ -208,7 +208,11 @@ namespace Touchline.Presentation
             {
                 if(id!=steer) return;
                 StopSteering();
-                if(!game.pending) thumb.style.left=thumb.style.top=38;
+                if(!game.pending && !game.CanPrepareTouch)
+                {
+                    direction=Vector2.zero;
+                    thumb.style.left=thumb.style.top=38;
+                }
                 if(pad.HasPointerCapture(id)) pad.ReleasePointer(id);
             }
             pad.RegisterCallback<PointerUpEvent>(e=>Release(e.pointerId));
@@ -359,7 +363,7 @@ namespace Touchline.Presentation
 
         void ExitTouch(MatchAction action,Vector2 v,Vector2? basis=null)
         {
-            if(!game.pending || passFinger>=0) return;
+            if(!(game.pending || game.CanPrepareTouch) || passFinger>=0) return;
             if(v.sqrMagnitude<.01f && action!=MatchAction.Push) v=Vector2.up;
             var boot=Mathf.Abs(v.x)<.12f ? Boot.Auto : v.x<0 ? Boot.Left : Boot.Right;
             if(action==MatchAction.Push || action==MatchAction.Carry)
@@ -367,22 +371,30 @@ namespace Touchline.Presentation
             int level=Mathf.RoundToInt(v.y*1000);
             // Zero level is reserved for legacy lane-only push commands.
             if(action==MatchAction.Push && level==0) level=1;
-            if(!game.Choose(action,Mathf.RoundToInt(v.x*1000),level)) return;
+            int side=Mathf.RoundToInt(v.x*1000);
+            if(game.CanPrepareTouch)
+            {
+                if(game.PrepareTouch(action,side,level)) Save();
+                return;
+            }
+            if(!game.Choose(action,side,level)) return;
             if(action==MatchAction.Carry) game.ballFoot=boot;
             Committed();
         }
 
-        void TouchPad()
+        Label incomingTouch;
+        void TouchPad(bool incoming=false)
         {
             var pad=Text(hud,"TOUCH","touch-disc");
-            pad.name="Carry";
+            pad.name=incoming ? "ReceiveTouch" : "Carry";
+            if(incoming) incomingTouch=pad;
             pad.AddToClassList("hero-action");
             pad.generateVisualContent+=ctx=>ActionSymbol(ctx,pad,"Carry");
             int finger=-1;
             Vector2 start=default,forward=default;
             Vector2 Drag(Vector2 pos) => new Vector2(pos.x-start.x,start.y-pos.y);
             pad.RegisterCallback<PointerDownEvent>(e=>{
-                if(finger>=0 || !game.pending || passFinger>=0) return;
+                if(finger>=0 || !(incoming ? game.CanPrepareTouch : game.pending) || passFinger>=0) return;
                 forward=ViewForward;
                 pad.AddToClassList("held"); finger=e.pointerId; start=e.position; pad.CapturePointer(finger);
             });
@@ -404,7 +416,13 @@ namespace Touchline.Presentation
                 Cancel(finger);
                 if(drag.magnitude>WingerGestures.Cancel) return;
                 var v=WingerGestures.Touch(drag,direction);
-                if(v==Vector2.zero) { Resolve(MatchAction.Cushion); return; }
+                if(incoming && !game.CanPrepareTouch) return;
+                if(v==Vector2.zero)
+                {
+                    if(!incoming) Resolve(MatchAction.Cushion);
+                    else if(game.PrepareTouch(MatchAction.Cushion,0,0)) Save();
+                    return;
+                }
                 bool push=drag.magnitude>WingerGestures.Push;
                 if(push) v*=Mathf.Max(.02f,Mathf.InverseLerp(WingerGestures.Push,WingerGestures.Cancel,drag.magnitude));
                 ExitTouch(push ? MatchAction.Push : MatchAction.Carry,v,direction.magnitude>.12f ? stickForward : forward);
@@ -653,6 +671,7 @@ namespace Touchline.Presentation
             if(game.Manual && !game.delegated)
             {
                 Steering();
+                if(!game.Practice && revisit==null) TouchPad(true);
                 callPad=ActionPad("Signal","CALL",12,12,92,()=>game.Call());
                 var sprint=Text(hud,"SPRINT","sprint");
                 Hold(sprint,active=>{ if(game!=null) game.sprinting=active; });
@@ -672,6 +691,7 @@ namespace Touchline.Presentation
 
         void DrawPad()
         {
+            if(incomingTouch!=null) Show(incomingTouch,game.CanPrepareTouch);
             if(leftLook!=null)
             {
                 bool canLook=!broadcast && !game.DefensiveView && !game.celebrate && game.Manual &&

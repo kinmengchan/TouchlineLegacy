@@ -1,3 +1,40 @@
+# ME-03 · First touch and pressure · 29 December 2026
+
+[How to play](Playtest.md#me-03--first-touch-and-pressure) · [Prepared carry](captures/PreparedTouch.png) · [Pressure and passing option](captures/LastPressure.png) · [Android scan](captures/ME03LongVerified.png)
+
+On feature/me-03-first-touch changed Assets/_Project/Presentation/UI/{MatchPad,MatchScreen,ShoulderScan}.cs, Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and the three captures above. Seed 872101. Ground touch commands apply only after winning the incoming delivery. No change to the normal unqueued decision, live rating rules or the separate winger drill. This pass covers Touch and scan continuity. First-time pass and shot queuing in league play, manual foot selection, defensive scanning and physical two-thumb testing remain outside this change.
+
+Unity 6000.7.1f1 compiled and validated. 451 EditMode and 26 PlayMode passed. One explicit EditMode and seven explicit PlayMode checks skipped in standard runs. MatchCapture passed separately. Confirmed replacement, reload, interception, delegation, held Scan through reception and the near pressure cue after a longer glance. Some Metal batch captures had oversized glyphs, including with direct graphics. Kept the original command and verified the final clean images visually. Headless checks and 20 paired saves passed. Chase CSV matched ME-02. The .NET tool emitted its CSSM_ModuleLoad warning and succeeded. Reference, specs and catalogue passed.
+
+A first Android build showed a 13.6 m marker replacing the nearer threat. Fixed and retested with the second APK below. SHA-256 941e2345b915026d1df80413aa75755f4ced6dd061322a39eb58d99cac7343e7 and v2 signature verified. Both 230 ms and 650 ms right scans on Beat the Press reported the 2.2 m marker on an offline Android API 35 emulator. Filtered AndroidRuntime and Unity error check was empty. Incoming contact verified in Unity. No physical device or iOS verification. Next ME-04 should investigate close-range saves, pass weight and crosses.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME03-paired.log && grep -c "^Paired " Logs/ME03-paired.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --chase-sweep > Logs/ME03-chase.csv && cmp Logs/ME02-chase.csv Logs/ME03-chase.csv
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME03-Touch-Scan-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME03-Touch-Scan-arm64.apk && shasum -a 256 Touchline-Legacy-ME03-Touch-Scan-arm64.apk | tee Touchline-Legacy-ME03-Touch-Scan-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME03-Touch-Scan-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME03-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME03-Touch-Scan-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 5; device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2; input swipe 522 1529 522 1529 240; sleep 3; input swipe 533 2112 533 875 500; sleep 2'
+device shell 'input swipe 836 1870 836 1870 230; sleep 2; input swipe 949 449 949 449 650; sleep .8'
+device exec-out screencap -p > Logs/ME03LongVerified.png
+device shell 'input swipe 170 2313 170 2313 280; sleep 1.4; input swipe 950 448 950 448 230; sleep .75'
+device exec-out screencap -p > Logs/ME03QuickVerified.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-02 · Movement and defending · 29 December 2026
 
 [Android training capture](captures/ME02Touch.png) · seed 872101 · Training Ground → Match review → 16 Beat the Press. Steer into the space on the left and tap Touch. Compare a short movement with full stick. The capture shows the next decision on a temporary Android API 35 emulator in airplane mode. Physical two-thumb input, perceived difficulty and iOS remain unverified.

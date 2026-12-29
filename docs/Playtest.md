@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-03 · First touch and pressure
+
+In a live 11v11 match, wait for a ground pass to No. 7. When Touch replaces Call, tap with a centred stick to cushion, or aim with the stick and tap to carry. Drag Touch farther to push into space. A deliberate stick direction sets the lane even when the right thumb drifts. Release before the pass arrives. Repeat to change the instruction. If you leave Touch alone the ordinary match rules still decide when to stop for input. [Prepared carry](captures/PreparedTouch.png).
+
+In Training Ground → Match review → 16 Beat the Press, use either Scan control to check a shoulder. Only a visible opponent can produce a pressure reading. Release Scan and check the last observed side and distance. A teammate found on the same scan keeps their pass target. [Staged example](captures/LastPressure.png). The drill starts with possession so it does not offer a pre-reception touch.
+
+Unity replay seed 872101. Run `scripts/unity.sh MatchCapture` for the incoming pass, held Scan at reception, opposing joystick and drag, and the hidden-player test. The test moves the marker after the scan to check that the new position stays unknown. Physical two-thumb play and readability at phone scale still need feedback.
+
 ## Family film trial
 
 [Two generations](captures/TwoGenerations.png) · The graphics fixture uses Malaysia, first offer and seed 872101. It stages an escape with a closing marker, samples a carry, then plays receive, move and recover. Check the shared replay controls, hide comparisons, leave and reopen the save, then show comparisons from Club → Journal → Match memories. Reduced motion starts paused.

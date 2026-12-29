@@ -51,7 +51,24 @@ namespace Touchline.Presentation
             return match.Remembers(sample) && sample.Last.id==match.squad[highlighted].id ? highlighted : -1;
         }
         public ScanMemory RunnerMemory(int slot) => sightings[slot];
-        public void ForgetRunner() => highlighted=-1;
+        int markerSlot=-1;
+        string pressureRead;
+        float markerDistance;
+        public void BeginScan() => markerSlot=-1;
+        public void ForgetRunner()
+        {
+            highlighted=markerSlot=-1;
+            pressureRead=null;
+        }
+
+        public string LastPressure(FullMatch match)
+        {
+            if(markerSlot<0 || match.team!=0 || match.restart!=Restart.None ||
+                match.cards[markerSlot]>=2) return null;
+            var snapshot=sightings[markerSlot];
+            return match.Remembers(snapshot) && snapshot.Last.id==match.squad[markerSlot].id ?
+                pressureRead : null;
+        }
 
         public void ReadShoulder(FullMatch match)
         {
@@ -80,6 +97,17 @@ namespace Touchline.Presentation
             {
                 var marker=sightings[danger].Last;
                 string cue=nearest<2 ? "TIGHT" : Closing(viewer,marker) ? "CLOSING" : "MARKER";
+                // Retain the observed side. Never follow a marker through occlusion.
+                int across=(marker.x-viewer.x)*match.Direction(0);
+                string side=Mathf.Abs(across)<600 ? "CENTRE" : across<0 ? "LEFT" : "RIGHT";
+                // A longer sweep may reveal a distant player after the close
+                // challenger leaves the frame. Keep the near threat until it expires.
+                if(markerSlot==danger || nearest<markerDistance || LastPressure(match)==null)
+                {
+                    markerSlot=danger;
+                    markerDistance=nearest;
+                    pressureRead=$"{side} {cue}  {nearest:0.0}m";
+                }
                 Tag(dangerTag,pressurePoint,$"{cue}   {nearest:0.0}m");
             }
             if(runner<0) return;

@@ -424,6 +424,48 @@ public class FullMatchTests
         Assert.AreEqual(!intercepted,g.pending);
     }
 
+    [TestCase(MatchAction.Carry)]
+    [TestCase(MatchAction.Push)]
+    [TestCase(MatchAction.Cushion)]
+    public void PrepareGroundContactOnceAcrossReload(MatchAction action)
+    {
+        var g=OpenDelivery();
+        Assert.True(g.PrepareTouch(MatchAction.Cushion,0,0));
+        Assert.True(g.PrepareTouch(action,-600,800));
+        Assert.False(g.PrepareTouch(MatchAction.Shoot,0,0));
+        Assert.AreEqual(-1,g.owner);
+        Assert.Zero(g.decisions);
+        var loaded=Restore(g);
+        for(int i=0;i<42 && g.decisions==0;i++) { g.Step(); loaded.Step(); }
+        Assert.AreEqual(1,g.decisions);
+        Assert.AreEqual(action,g.lastMove);
+        Assert.False(g.pending || g.TouchPrepared || g.readIncoming);
+        if(action==MatchAction.Push) Assert.True(g.touchRace && g.targetX<g.originX);
+        if(action==MatchAction.Carry) Assert.AreEqual(-600,g.carryX);
+        for(int i=0;i<10;i++) { g.Step(); loaded.Step(); }
+        Assert.AreEqual(1,g.decisions);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(loaded));
+    }
+
+    [Test]
+    public void NoPreparedTouchAfterInterceptionOrDelegation()
+    {
+        var g=OpenDelivery();
+        g.lastMove=MatchAction.Loft;
+        Assert.False(g.PrepareTouch(MatchAction.Carry,-500,0));
+        g.lastMove=MatchAction.Pass;
+        Assert.True(g.PrepareTouch(MatchAction.Carry,-500,0));
+        var sim=Restore(g);
+        sim.delegated=true;
+        sim.Step();
+        Assert.False(sim.TouchPrepared);
+        g.squad[14].x=g.x; g.squad[14].y=g.y;
+        g.Step();
+        Assert.AreEqual(14,g.owner);
+        Assert.False(g.TouchPrepared || g.readIncoming);
+        Assert.Zero(g.decisions);
+    }
+
     [Test]
     public void ReadingWindowHonoursTheClockModeAndPlayerCall()
     {

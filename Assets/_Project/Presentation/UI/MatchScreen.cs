@@ -132,6 +132,7 @@ namespace Touchline.Presentation
             skipGoal.style.bottom=8; skipGoal.style.right=8;
             Show(skipGoal,false);
             report=Text(wrapper,"","news");
+            report.name="MatchCue";
             controls=Box(wrapper,"match-controls");
             panel=Box(wrapper,"sheet");
             review=Box(wrapper,"fixture-row");
@@ -623,18 +624,25 @@ namespace Touchline.Presentation
         void BuildControls(bool keepStick=false)
         {
             // Removing a captured stick loses the live finger until it is lifted.
+            bool keepScan=keepStick && game.pending && game.owner==FullMatch.User &&
+                game.restart==Restart.None && eye.Shoulder!=0 && !aiming && !picking &&
+                !paused && !game.finished && !game.interval && leftLook?.parent==hud && rightLook?.parent==hud;
             keepStick=keepStick && steer>=0 && !paused && !game.finished && !game.interval &&
                 game.Manual && !game.delegated && thumb?.parent?.parent==hud;
             if(!keepStick) { StopSteering(); direction=Vector2.zero; }
             else if(game.pending) game.steerX=game.steerY=0;
             passFinger=shieldFinger=-1;
-            chargeId=-1; defenceSteps=0; eye.Shoulder=0; game.sprinting=false;
-            leftLook=rightLook=null;
-            callPad=null;
-            if(keepStick)
+            chargeId=-1; defenceSteps=0; game.sprinting=false;
+            if(!keepScan) { eye.Shoulder=0; leftLook=rightLook=null; }
+            callPad=null; incomingTouch=null;
+            if(keepStick || keepScan)
             {
                 for(int i=hud.childCount-1;i>=0;i--)
-                    if(hud[i]!=thumb.parent) hud.RemoveAt(i);
+                {
+                    if(keepStick && hud[i]==thumb.parent) continue;
+                    if(keepScan && (hud[i]==leftLook || hud[i]==rightLook)) continue;
+                    hud.RemoveAt(i);
+                }
             }
             else hud.Clear();
             controls.Clear(); panel.Clear();
@@ -647,7 +655,7 @@ namespace Touchline.Presentation
             }
             if(!modal)
             {
-                if(!aiming && !picking)
+                if(!keepScan && !aiming && !picking)
                 {
                     foreach(int side in new[]{-1,1})
                     {
@@ -656,7 +664,7 @@ namespace Touchline.Presentation
                         else { rightLook=glance; glance.style.right=8; }
                         glance.name=side<0 ? "ScanLeft" : "ScanRight";
                         Hold(glance,held=>{
-                            if(held) { eye.Shoulder=side; scanSeconds=0; eye.ScanAngle=reduced ? 74 : 47; }
+                            if(held) { eye.BeginScan(); eye.Shoulder=side; scanSeconds=0; eye.ScanAngle=reduced ? 74 : 47; }
                             else if(eye.Shoulder==side) eye.Shoulder=0;
                         });
                     }
@@ -863,9 +871,18 @@ namespace Touchline.Presentation
             while(steps-->0)
             {
                 if(eye.Shoulder!=0) game.RequestReception();
+                bool prepared=game.TouchPrepared;
                 game.Step();
+                if(game.team!=0 || game.restart!=Restart.None) eye.ForgetRunner();
                 if(academy!=null && revisit==null && !game.Practice)
                     (game.testimonialV1 ? academy.farewellMomentV1 : academy.recordedMomentV1)?.SampleMoment(game);
+                if(prepared && !game.TouchPrepared && (game.ControllingTouch || game.touchRace))
+                {
+                    eye.ForgetRunner();
+                    budget=0;
+                    Save();
+                    break;
+                }
                 if(revisit!=null && (game.pending || game.interval || game.tick-revisitTick>=FullMatch.Hz*6 ||
                     game.restart!=Restart.None || game.celebrate))
                 {
@@ -989,7 +1006,12 @@ namespace Touchline.Presentation
                 report.text=game.feintRead==MarkerRead.Shift ? "BITES    /    Break away" :
                     game.feintRead==MarkerRead.Step ? "STEPS IN    /    Protect the ball" : "HOLDS    /    Find another lane";
             if(game.ChoosingRun) report.text="OVERLAP   /   Steer your run";
-            if(game.ReadingWindow) report.text=game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
+            if(game.ReadingWindow) report.text=game.TouchPrepared ?
+                (game.firstTouchV1==MatchAction.Cushion ? "CUSHION" : game.firstTouchV1==MatchAction.Push ? "PUSH" : "CARRY")+
+                (game.firstSideV1<0 ? " LEFT" : game.firstSideV1>0 ? " RIGHT" : "")+
+                " SET   /   Touch to change" :
+                game.CanPrepareTouch && incomingTouch!=null ? "INCOMING   /   Scan or set your touch" :
+                game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
             if(game.EntranceTrial && game.pending) report.text=game.EntranceCue;
             else if(game.Lesson && game.pending) report.text=(game.mentorAttempt ? "MENTOR   ·   " : $"{game.lessonAttempt+1}/3   ·   ")+game.LessonCue;
@@ -1026,6 +1048,16 @@ namespace Touchline.Presentation
             if(eye.Shoulder!=0 && !paused && eye.Active && !game.DefensiveView)
                 eye.ReadShoulder(game);
             DrawPad();
+            if(eye.Shoulder==0 && !aiming && !picking && !paused && passFinger<0 && shieldFinger<0 &&
+                !game.TouchPrepared && (game.ReadingWindow || game.pending && !game.defending && !game.inAir))
+            {
+                string pressure=eye.LastPressure(game);
+                if(pressure!=null)
+                {
+                    int option=eye.ScannedRunner(game);
+                    report.text="SAW "+pressure+(option<0 ? "" : $"  /  #{RunnerNumber(option)} {eye.ReadLane}");
+                }
+            }
             for(int i=0;i<targets.Length;i++)
             {
                 bool visible=picking && !paused && eye.Active && game.CanTarget(i);
