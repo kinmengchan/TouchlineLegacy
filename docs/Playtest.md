@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Match crowds
+
+- Compare the tunnel attendance and empty seats before and after building reputation at the same club. The count is capped by the host ground. A derby or cup tie attracts more supporters.
+- Check the home welcome, away boos and louder reception on a hostile return. Listen for the away cheers under home boos when the visitors score. The scoring end raises scarves. Check both halves, pause, resume and replay.
+- Turn off effects. Verify the goal caption remains readable. Reduce Motion keeps the crowd wave still. Simulated fixtures and drills should have no new crowd sounds.
+- Run scripts/unity.sh MatchdayCapture. Check MatchdayHomeRoar and MatchdayAwayRoar, plus the tunnel and interval captures. These inject goals and high reputation for review.
+
 ## Home grounds
 
 - Play a league game at home and one away. Look for the ground name at stadium arrival and again in the tunnel. Compare the roof, floodlights, banners and scarves. The visiting supporters have a corner of the ground.

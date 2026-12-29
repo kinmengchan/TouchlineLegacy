@@ -1,3 +1,44 @@
+# Dynamic match crowds · 29 December 2026
+
+[Playtest](Playtest.md#match-crowds) · [Home goal](captures/CrowdHomeRoar.png) · [Away goal](captures/CrowdAwayRoar.png) · [Home walkout](captures/CrowdTunnel12.png) · [Away walkout](captures/CrowdAwayTunnel12.png) · [Home crowd](captures/CrowdBreak12.png) · [Away crowd](captures/CrowdAwayBreak12.png)
+
+GDD §07. Assets/_Project/Presentation/UI/{AcademyHub,EyeView,FoundationScreen,MatchAudio,MatchCrowd,MatchScreen,MatchdaySequence}.cs, MatchCrowd.cs.meta, Presentation/Resources/Stadium.shader and Resources/Audio/{Terrace,Roar,Jeer}.wav with metadata implement turnout, goal reactions and crowd audio. Assets/_Project/Simulation/Career/WorldFootball.cs identifies local derbies. No match physics or scoring changes. Updated Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, scripts/crowd_audio.py, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and captures above.
+
+Unity 6000.7.1f1 compiled and validated. 417 EditMode and 25 PlayMode passed, seven explicit graphics tests skipped in the standard run. MatchdayCapture passed separately. Malaysia seed 872101, first offer, slots 16 and 37. First home game drew 10,800 of 20,000. Staging 34 career goals raised turnout to 25,480 of 28,000 away. Both goal sequences were staged. The film test initially attempted to record a kickoff. Fixed the setup to enter open play. Tests cover attendance, derby pairings, hostile returns, film retention, audio asset loading, reaction decay, side changes and duplicate suppression.
+
+The nine-second preview mixes the generated effects offline. It is not captured gameplay. The peak was −4.4 dB. In-game sound on device speakers, iOS and performance on physical devices are unverified. Old saves without crowd profiles fall back to current career data.
+
+ARM64 development APK checksum, signature and ZIP integrity passed. A disposable API 35 emulator in airplane mode reached career signing and the opening week. No errors appeared in the filtered runtime logs. For the preview and APK copy, use fresh output paths.
+
+```sh
+python scripts/crowd_audio.py
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh MatchdayCapture && scripts/unity.sh PlayMode && scripts/unity.sh EditMode && scripts/unity.sh Validate
+a=Assets/_Project/Presentation/Resources/Audio
+ffmpeg -v error -n -stream_loop 1 -i "$a/Terrace.wav" -i "$a/Roar.wav" -i "$a/Jeer.wav" -filter_complex '[0:a]volume=0.14,afade=t=out:st=8:d=1[bed];[1:a]asplit=2[h][v];[h]volume=0.74,adelay=1250[home];[v]volume=0.26,adelay=5400[away];[2:a]volume=0.40,adelay=5400[boos];[bed][home][away][boos]amix=inputs=4:normalize=0' -t 9 Builds/Review/Stadium-Preview.wav
+ffmpeg -hide_banner -i Builds/Review/Stadium-Preview.wav -af volumedetect -f null - 2>&1 | grep -E 'duration|mean_volume|max_volume'
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Match-Crowds-arm64.apk && cmp Touchline.apk Touchline-Legacy-Match-Crowds-arm64.apk && shasum -a 256 Touchline-Legacy-Match-Crowds-arm64.apk | tee Touchline-Legacy-Match-Crowds-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Match-Crowds-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/MatchCrowds-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Match-Crowds-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 3; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/CrowdLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/CrowdSigned.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Home grounds · 29 December 2026
 
 [Playtest](Playtest.md#home-grounds) · [Home arrival](captures/GroundArrival.png) · [Away arrival](captures/GroundAwayArrival.png) · [Home tunnel](captures/GroundTunnel12.png) · [Away tunnel](captures/GroundAwayTunnel12.png) · [Home stands](captures/GroundBreak12.png) · [Away stands](captures/GroundAwayBreak12.png) · [Victory](captures/GroundWin12.png)

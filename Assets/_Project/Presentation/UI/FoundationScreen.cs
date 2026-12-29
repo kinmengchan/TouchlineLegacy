@@ -67,7 +67,7 @@ namespace Touchline.Presentation
             }
             if (scene=="InteractiveMoment3D")
             {
-                match=new MatchScreen(root,Camera.main,Navigate);
+                match=new MatchScreen(root,Camera.main,Navigate,sound);
                 return;
             }
             if (scene == "Match2D")

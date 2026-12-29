@@ -10,6 +10,8 @@ namespace Touchline.Presentation
         internal static bool OpenReview;
         readonly SquadRecords records=new();
         readonly AcademySave academy;
+        readonly MatchAudio audio;
+        MatchCrowd crowd;
         readonly string revisit;
         int revisitTick;
         const string FixtureKey="Touchline.Exhibition.Active.v1";
@@ -70,8 +72,9 @@ namespace Touchline.Presentation
         static void Show(VisualElement element,bool on) =>
             element.style.display=on ? DisplayStyle.Flex : DisplayStyle.None;
 
-        public MatchScreen(VisualElement root,Camera camera,Action<string> navigate)
+        public MatchScreen(VisualElement root,Camera camera,Action<string> navigate,MatchAudio sound)
         {
+            audio=sound;
             checkedMask=PlayerPrefs.GetInt(ReviewKey+".seen",0);
             flagMask=PlayerPrefs.GetInt(ReviewKey+".flag",0);
             this.navigate=navigate;
@@ -475,6 +478,16 @@ namespace Touchline.Presentation
             if(academy!=null && !match.Practice && (!match.knockout || match.clubCup))
             {
                 eye.SetClubs(match.squad[0].team,match.squad[11].team,match.awayFixture,reduced);
+                var profile=revisit==null ? academy.crowdV1 :
+                    revisit==academy.parentPlay ? academy.parentCrowdV1 : academy.recordedCrowdV1;
+                if(profile.capacity==0) profile=CrowdProfile.For(academy.week,match);
+                crowd=new MatchCrowd(profile,match);
+                eye.CrowdFrame(crowd.Frame(0));
+                if(!match.delegated)
+                {
+                    audio.StartCrowd(profile);
+                    if(walkout) audio.Respond(match.awayFixture ? CrowdCue.Boos : CrowdCue.Welcome,profile);
+                }
                 board.style.borderLeftColor=eye.OurStrip.shirt;
                 board.style.borderRightColor=eye.TheirStrip.shirt;
             }
@@ -749,6 +762,8 @@ namespace Touchline.Presentation
 
         public void Advance(float dt)
         {
+            if(crowd!=null && !paused && !game.delegated)
+                eye.CrowdFrame(crowd.Frame(dt));
             if(studio)
             {
                 if(preview>=0 && reduced) return;
@@ -912,6 +927,16 @@ namespace Touchline.Presentation
 
         void Render()
         {
+            if(crowd!=null && game!=null)
+            {
+                audio.SuspendCrowd(paused || game.interval || game.finished || game.delegated);
+                var cue=crowd.Observe(game);
+                if(cue!=CrowdCue.Quiet)
+                {
+                    audio.Respond(cue,crowd.Profile);
+                    eye.CrowdFrame(crowd.Frame(0));
+                }
+            }
             Show(skipGoal,!studio && game!=null && game.celebrate && !paused && !game.delegated && (!game.finished || goalSeconds<2));
             if(studio)
             {
@@ -976,6 +1001,12 @@ namespace Touchline.Presentation
 
             if (game.pending && game.penalties) report.text="Your kick   /   Round "+(game.penKicks[0]+1);
             if(contactLead>0 && game.shot) report.text=game.overhit ? "OVERHIT    /    WIDE" : contactLead>10 ? "RUN-UP" : "STRIKE";
+            if(crowd!=null && game.celebrate && !game.delegated)
+            {
+                bool hosts=game.team==(game.awayFixture ? 1 : 0);
+                clock.text="GOAL   /   "+game.TeamCode(game.team)+"   ·   "+time;
+                report.text=hosts ? "The home end erupts!" : "The away end roars over the boos!";
+            }
             bool player=eye.Shoulder!=0 || game.celebrate && !game.delegated || game.pending || game.DefensiveView && !game.delegated || game.scenario==Situation.Rebound || !game.delegated && (game.loose || game.owner<0 && game.lastKicker==FullMatch.User ||
                 game.owner==FullMatch.User && game.carryUntil>game.tick);
             bool live=player || broadcast!=game.Practice;

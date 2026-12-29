@@ -41,9 +41,16 @@ namespace Touchline.Presentation
             string arrival=string.IsNullOrEmpty(eye.Ground) ? "IN THE TUNNEL    /    07" :
                 (game.awayFixture ? "AWAY   /   " : "HOME   /   ")+eye.Ground;
             clock.text=walkout ? arrival : time+(game.finished ? "    /    FULL TIME" : "    /    BREAK");
-            report.text=walkout ? (game.homeSupportV1.receiveMillimetres==0 ? "Walk out with the team" :
-                game.awayFixture ? "Away • Hosts have the crowd behind them" : "Home • Better control on passes") : game.interval ? "Half-time team talk" :
+            report.text=walkout ? "Walk out with the team" : game.interval ? "Half-time team talk" :
                 Margin>0 ? "Celebrate with the team" : Margin<0 ? "The final whistle" : "Honours even";
+            if(walkout && crowd!=null)
+            {
+                var fans=crowd.Profile;
+                string label=fans.derby ? "DERBY" : fans.hostile ? "HOSTILE RETURN" : "CROWD";
+                string support=game.homeSupportV1.receiveMillimetres==0 ? "" :
+                    game.awayFixture ? "   /   Hosts have the edge" : "   /   Home passing boost";
+                report.text=$"{label}  {fans.attendance:N0}"+support;
+            }
             eye.Matchday(game,walkout,reduced ? 2.15f : presentationTime,Margin);
         }
     }

@@ -634,6 +634,94 @@ public class SceneFlowTests
         }
     }
     [Test]
+    public void AttendanceGrowsAndLocalRivalriesSurviveTheReturnLeg()
+    {
+        var week=new AcademyWeek();
+        var game=FullMatch.Start(872101);
+        game.squad[0].team="Seraya Heights Wanderers";
+        game.squad[11].team="Seraya Bridge United";
+        var quiet=CrowdProfile.For(week,game);
+        Assert.False(quiet.derby);
+        week.goals=34;
+        var famous=CrowdProfile.For(week,game);
+        Assert.Greater(famous.attendance,quiet.attendance);
+        Assert.Greater(famous.Volume,quiet.Volume);
+        game.squad[11].team="Seraya Gate Sporting";
+        var derby=CrowdProfile.For(week,game);
+        Assert.True(derby.derby);
+        Assert.AreEqual(derby.capacity,derby.attendance);
+        Assert.Greater(derby.Volume,famous.Volume);
+        Assert.True(LeaguePyramid.Derby(game.squad[11].team,game.squad[0].team));
+        Assert.False(LeaguePyramid.Derby("Other Gate Sporting",game.squad[0].team));
+        Assert.True(LeaguePyramid.Derby("Glasswater Assembly","Kilnbridge Works"));
+        Assert.True(LeaguePyramid.Derby("Vesper Foundry","Orchard Row"));
+        game.knockout=true;
+        Assert.Zero(CrowdProfile.For(week,game).attendance);
+        Assert.Zero(CrowdProfile.For(week,FullMatch.Start(71,Situation.Finish)).attendance);
+        foreach(string name in new[]{"Terrace","Roar","Jeer"})
+        {
+            var clip=Resources.Load<AudioClip>("Audio/"+name);
+            Assert.NotNull(clip,name);
+            Assert.Greater(clip.length,2f,name);
+        }
+    }
+
+    [Test]
+    public void AwayFansRememberTransfersAndSavedFilmsKeepTheirOriginalCrowd()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+        Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+        Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+        week.played=1; week.slot=37;
+        var game=week.Kickoff(false,pack.nations);
+        string rival=game.squad[11].team;
+        Assert.True(game.awayFixture);
+        var normal=CrowdProfile.For(week,game);
+        Assert.False(normal.hostile);
+        week.continuity.Remember("supporters/"+week.ClubCountry+"/"+rival,-2);
+        var hostile=CrowdProfile.For(week,game);
+        Assert.True(hostile.hostile);
+        Assert.Greater(hostile.attendance,normal.attendance);
+        week.callbacks.Add(new StoryCallback());
+        var saved=new AcademySave {week=week,crowdV1=hostile};
+        game.restart=Restart.None; game.hold=0;
+        game.pending=true; game.owner=FullMatch.User; game.team=0;
+        saved.CaptureDecision(game);
+        Assert.AreEqual(hostile.attendance,saved.recordedCrowdV1.attendance);
+        week.goals=34;
+        var loaded=JsonUtility.FromJson<AcademySave>(JsonUtility.ToJson(saved));
+        Assert.Greater(CrowdProfile.For(loaded.week,game).attendance,loaded.recordedCrowdV1.attendance);
+        Assert.True(loaded.recordedCrowdV1.hostile);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void EachGoalLiftsOnlyTheScoringEndOnce(bool away)
+    {
+        var match=FullMatch.Start(872101,awayFixture:away);
+        var profile=CrowdProfile.For(new AcademyWeek(),match);
+        var crowd=new MatchCrowd(profile,match);
+        int host=away ? 1 : 0;
+        match.goals[host]++;
+        string before=JsonUtility.ToJson(match);
+        Assert.AreEqual(CrowdCue.HomeGoal,crowd.Observe(match));
+        Assert.AreEqual(CrowdCue.Quiet,crowd.Observe(match));
+        var home=crowd.Frame(0);
+        Assert.Greater(home.y,home.z);
+        Assert.AreEqual(before,JsonUtility.ToJson(match));
+        Assert.AreEqual(CrowdCue.Quiet,new MatchCrowd(profile,match).Observe(match));
+        match.goals[1-host]++;
+        Assert.AreEqual(CrowdCue.AwayGoal,crowd.Observe(match));
+        var visitors=crowd.Frame(0);
+        Assert.Greater(visitors.z,visitors.y);
+        var calm=crowd.Frame(3);
+        Assert.AreEqual(calm.y,calm.z);
+        match.delegated=true; match.goals[host]++;
+        Assert.AreEqual(CrowdCue.Quiet,crowd.Observe(match));
+    }
+
+    [Test]
     public void ClubsKeepTheirColoursAndChangeForClashes()
     {
         var clubs=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).clubs;
@@ -992,6 +1080,9 @@ public class SceneFlowTests
                 .Any(s=>s.sharedMaterial && s.sharedMaterial.GetVector("_ClubShirt")== (Vector4)ours.shirt.linear));
             Assert.NotNull(GameObject.Find(ClubStrip.Ground(week.Team(0))));
             Assert.Positive(sample.homeSupportV1.receiveMillimetres);
+            var crowdRecord=JsonUtility.FromJson<AcademySave>(original).crowdV1;
+            Assert.Positive(crowdRecord.attendance);
+            StringAssert.Contains(crowdRecord.attendance.ToString("N0"),Root().Q<Label>(className:"news").text);
             Assert.AreEqual(original,PlayerPrefs.GetString(key));
             Tap("SkipWalkout");
             Assert.Null(Root().Q("SkipWalkout"));
@@ -1022,6 +1113,14 @@ public class SceneFlowTests
             Assert.AreEqual(2,sample.period);
             Assert.Null(Root().Q("HalfTalk"));
             sample.minuteLimit=90;
+            sample.goals[0]=1;
+            sample.team=0; sample.celebrate=true; sample.hold=FullMatch.Hz*2;
+            sample.lastKicker=FullMatch.User;
+            for(int i=0;i<32;i++) host.MatchTick();
+            yield return null; yield return null;
+            StringAssert.Contains("home end",Root().Q<Label>(className:"news").text);
+            Capture("HomeRoar");
+            Tap("SkipGoal");
             sample.periodTick=FullMatch.Half+60*FullMatch.Hz-1;
             sample.tick=2*sample.periodTick; sample.added=60*FullMatch.Hz;
             sample.timeline[2]="54′    Equaliser"; sample.timeline[3]="83′    Winner"; sample.entries=4;
@@ -1073,6 +1172,7 @@ public class SceneFlowTests
             Tap("ExitAcademy");
             PlayerPrefs.SetInt(motion,0);
             week.played=1; week.slot=37;
+            week.goals=34; // Staged high-reputation away crowd.
             Assert.True(week.Away);
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
             Tap("Academy"); Tap("TodayOpen");
@@ -1084,6 +1184,8 @@ public class SceneFlowTests
             host.ManualPlayback=true;
             yield return Sequence("AwayTunnel");
             var awayGame=JsonUtility.FromJson<FullMatch>(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).fixture);
+            var visitingFans=JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(key)).crowdV1;
+            Assert.Greater(visitingFans.Fill,crowdRecord.Fill);
             Assert.True(awayGame.awayFixture);
             Assert.NotNull(GameObject.Find(ClubStrip.Ground(week.Team(week.Opponent))));
             Assert.True(awayGame.HomeSide(1));
@@ -1095,7 +1197,15 @@ public class SceneFlowTests
             host.MatchTick();
             Assert.True(awayGame.interval);
             yield return Sequence("AwayBreak");
-            Tap("ResumeHalf"); Tap("PauseFixture"); Tap("BackToWeek");
+            Tap("ResumeHalf");
+            awayGame.goals[0]=1; awayGame.team=0;
+            awayGame.celebrate=true; awayGame.hold=FullMatch.Hz*2;
+            awayGame.lastKicker=FullMatch.User;
+            for(int i=0;i<32;i++) host.MatchTick();
+            yield return null; yield return null;
+            StringAssert.Contains("away end",Root().Q<Label>(className:"news").text);
+            Capture("AwayRoar");
+            Tap("SkipGoal"); Tap("PauseFixture"); Tap("BackToWeek");
             yield return WaitForScene("MainMenu");
         }
         finally

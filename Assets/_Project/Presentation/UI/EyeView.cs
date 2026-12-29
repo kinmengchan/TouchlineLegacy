@@ -82,6 +82,15 @@ namespace Touchline.Presentation
         ClubStrip host;
         Material terrace;
         public string Ground { get; private set; }
+        Vector4 crowdFrame;
+        public void CrowdFrame(Vector4 frame)
+        {
+            if(terrace && crowdFrame!=frame)
+            {
+                terrace.SetVector("_Crowd",frame);
+                crowdFrame=frame;
+            }
+        }
         public void SetClubs(string ours,string theirs,bool away,bool reduced)
         {
             var home=ClubStrip.Home(away ? theirs : ours);

@@ -34,6 +34,7 @@ namespace Touchline.Presentation
         [NonSerialized] string storageKey;
         public AcademyWeek week;
         public string fixture="";
+        public CrowdProfile crowdV1,recordedCrowdV1,parentCrowdV1;
         public string recordedPlay,parentPlay,playLabel,parentLabel;
         public int playVersion,playGame;
         public PlayerIdentity identityV1,parentIdentityV1;
@@ -52,6 +53,7 @@ namespace Touchline.Presentation
                 playGame==week.played+1) return;
             playVersion=1;
             playGame=week.played+1;
+            recordedCrowdV1=crowdV1;
             recordedStyleV1=identityV1.style;
             recordedLookV1=Look; recordedAge=week.Age;
             recordedPlay=JsonUtility.ToJson(match);
@@ -322,6 +324,7 @@ namespace Touchline.Presentation
                     var stats=sheet.players[i].ratings;
                     game.SetProfile(i+1,stats);
                 }
+                save.crowdV1=CrowdProfile.For(Week,game);
                 save.fixture=JsonUtility.ToJson(game);
                 save.Store();
             }
@@ -550,6 +553,8 @@ namespace Touchline.Presentation
                     if(next==null) return;
                     save.parentIdentityV1=save.identityV1;
                     save.identityV1=default; save.wardrobeV1=false;
+                    save.parentCrowdV1=save.recordedCrowdV1;
+                    save.crowdV1=save.recordedCrowdV1=default;
                     save.parentFilmStyleV1=save.recordedStyleV1;
                     save.recordedStyleV1=default;
                     save.parentLookV1=save.Look;

@@ -37,6 +37,27 @@ namespace Touchline.Domain
             "Ridge","South","Town","Union","West","Yard","Abbey","Bluff","Cliff","Dock"};
         static readonly string[] Clubs={"Rovers","United","City","Athletic","Sporting","Wanderers","Stars","Olympic"};
         readonly int[] offsets;
+        // Generated districts have permanent neighbours, independent of table order or promotion.
+        public static bool Derby(string a,string b)
+        {
+            if(string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a==b) return false;
+            bool Pair(string left,string right) => a==left && b==right || a==right && b==left;
+            if(Pair("Glasswater Assembly","Kilnbridge Works") || Pair("Glasswater","Kilnbridge") ||
+                Pair("Glasswater","Kilnbridge Works") || Pair("Glasswater Assembly","Kilnbridge") ||
+                Pair("Orchard Row","Vesper Foundry")) return true;
+            int District(string team,out string city)
+            {
+                city="";
+                int end=team.LastIndexOf(' ');
+                if(end<=0) return -1;
+                int start=team.LastIndexOf(' ',end-1);
+                if(start<1) return -1;
+                city=team.Substring(0,start);
+                return Array.IndexOf(Districts,team.Substring(start+1,end-start-1));
+            }
+            int first=District(a,out string host),second=District(b,out string visitor);
+            return first>=0 && second>=0 && host==visitor && (first^1)==second;
+        }
         public readonly int[] completed;
         public int Offset(int tier) => offsets[tier];
         public int Count(int tier) => offsets[tier+1]-offsets[tier];

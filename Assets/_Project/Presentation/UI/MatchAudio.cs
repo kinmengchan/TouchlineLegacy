@@ -9,6 +9,51 @@ namespace Touchline.Presentation
         const string MusicKey = "Touchline.Sound.Music";
         const string EffectsKey = "Touchline.Sound.Effects";
         readonly AudioSource music, effects;
+        AudioSource stands,reaction;
+        AudioClip roar,jeer;
+        bool suspended;
+
+        public void StartCrowd(CrowdProfile profile)
+        {
+            if(!Effects || profile.capacity==0) return;
+            if(!stands)
+            {
+                stands=effects.gameObject.AddComponent<AudioSource>();
+                reaction=effects.gameObject.AddComponent<AudioSource>();
+                stands.playOnAwake=reaction.playOnAwake=false;
+                stands.loop=true;
+                stands.clip=Resources.Load<AudioClip>("Audio/Terrace");
+                roar=Resources.Load<AudioClip>("Audio/Roar");
+                jeer=Resources.Load<AudioClip>("Audio/Jeer");
+            }
+            suspended=false;
+            stands.volume=profile.Volume;
+            stands.pitch=profile.derby ? 1.06f : 1;
+            stands.Play();
+        }
+
+        public void SuspendCrowd(bool pause)
+        {
+            if(!stands || pause==suspended) return;
+            suspended=pause;
+            if(pause) { stands.Pause(); reaction.Pause(); }
+            else { stands.UnPause(); reaction.UnPause(); }
+        }
+
+        public void Respond(CrowdCue cue,CrowdProfile profile)
+        {
+            if(!reaction || suspended || cue==CrowdCue.Quiet || !Effects) return;
+            float strength=(.52f+.25f*profile.Fill)*(profile.derby ? 1.17f : 1);
+            reaction.Stop();
+            if(cue==CrowdCue.HomeGoal) reaction.PlayOneShot(roar,strength);
+            if(cue==CrowdCue.Welcome) reaction.PlayOneShot(roar,.52f*strength);
+            if(cue==CrowdCue.AwayGoal)
+            {
+                reaction.PlayOneShot(roar,.35f*strength);
+                reaction.PlayOneShot(jeer,.54f*strength);
+            }
+            if(cue==CrowdCue.Boos) reaction.PlayOneShot(jeer,(profile.hostile ? .92f : .50f)*strength);
+        }
         readonly AudioClip tap, open, call;
         public bool Music => PlayerPrefs.GetInt(MusicKey,1) != 0;
         public bool Effects => PlayerPrefs.GetInt(EffectsKey,1) != 0;
@@ -56,6 +101,8 @@ namespace Touchline.Presentation
         public void Detach(VisualElement root)
         {
             root.UnregisterCallback<PointerDownEvent>(Sound,TrickleDown.TrickleDown);
+            if(stands) Object.Destroy(stands);
+            if(reaction) Object.Destroy(reaction);
             if (music) Object.Destroy(music);
             if (effects) Object.Destroy(effects);
         }

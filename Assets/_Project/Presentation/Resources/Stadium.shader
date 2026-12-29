@@ -6,6 +6,7 @@ Shader "Touchline/Stadium"
         [HideInInspector] _ClubShirt("Club shirt", Vector)=(0,0,0,0)
         [HideInInspector] _ClubTrim("Club trim", Vector)=(0,0,0,0)
         [HideInInspector] _ClubNumber("Club number", Vector)=(0,0,0,0)
+        [HideInInspector] _Crowd("Turnout and reactions", Vector)=(1,0,0,0)
         [HideInInspector] _Ground("Stand design and motion", Vector)=(0,0,0,0)
         [HideInInspector] _Visitors("Away supporters", Vector)=(0,0,0,0)
         _Everyday("Casual palette", Float)=0
@@ -22,7 +23,7 @@ Shader "Touchline/Stadium"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber, _Ground, _Visitors;
+            float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber, _Ground, _Visitors, _Crowd;
             float _Player, _CyanTrim, _Everyday, _PearlTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
@@ -140,9 +141,14 @@ Shader "Touchline/Stadium"
                     {
                         crowd=lerp(primary,accent,step(.68,pick));
                         crowd*=.58+.42*frac(pick*7);
-                        float wave=sin(.38*id.x+_Time.y*_Ground.y*(2+.13*_Ground.x));
-                        c.y-=.08*wave;
-                        scarf=step(.78,pick)*step(abs(c.y-.38),.055)*step(abs(c.x),.45);
+                        // Stable seat assignment, independent of shirt colour and animation.
+                        float seat=frac(31.27*frac(dot(id,float2(.371,.719))));
+                        if(seat>=_Crowd.x) return float4(.009,.031,.065,1);
+                        float lift=guests ? _Crowd.z : _Crowd.y;
+                        float wave=sin(.38*id.x+_Time.y*_Ground.y*(2+.13*_Ground.x+1.2*_Crowd.w));
+                        c.y-=(.05+.075*lift)*wave;
+                        scarf=step(.92-.8*lift,pick)*step(abs(c.y-.36),.048+.035*lift)*step(abs(c.x),.45);
+                        crowd=lerp(crowd,accent,.26*lift);
                     }
                     float3 base=float3(.008,.029,.061);
                     float body=step(abs(c.x),.33)*step(c.y,.04);

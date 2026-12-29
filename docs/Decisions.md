@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Match crowds · 29 December 2026
+
+Store stadium capacity, attendance, derby and hostile return flags alongside the active fixture and both film generations. A missing profile falls back to current career data. Use the GDD §07 pairs for Glasswater and Kilnbridge, Orchard and Vesper. In generated leagues, pair adjacent entries in the stable district list within one city. These pairs are a presentation convention and do not alter rivalry or transfer outcomes.
+
+The initial presentation tuning ranges from 12,000 to 40,000 seats by ground motif. Fill starts at 54%, with up to 37 percentage points from player reputation, 18 for a derby, 6 for a club cup and 5 for a hostile return. Cap at capacity. The seat pattern is stable and independent of simulation randomness. Crowd size does not multiply the separate home support bonus.
+
+Use the score on entry as a baseline. A score increase raises scarves in the scoring section and triggers one response. Visitors get their own cheer under home boos. Pause the two scene-owned crowd audio sources on pause and at the break. Keep the existing Effects setting. All new non-musical sounds are synthesized offline by scripts/crowd_audio.py using only the Python standard library.
+
 ## Home grounds and home support · 29 December 2026
 
 Resolve the host from the recorded teams and awayFixture. The player remains on side zero in both legs. Use the home club's colours and motif for the tunnel, canopy, floodlights and terrace banners. A shared stadium material draws supporters and scarves without objects per spectator. Reduce Motion freezes the wave. International fixtures and drills retain the neutral presentation.

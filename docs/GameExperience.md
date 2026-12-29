@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Match crowds
+
+The walkout shows how many people came to watch. Bigger crowds follow your rise in reputation. Local derbies and cup nights draw extra fans, and a former club can remember a difficult departure. The home end roars for its own goals. When you score away, your travelling supporters celebrate over the home crowd’s boos. Turn off Effects to silence the stands while keeping goal captions.
+
 ## Home grounds
 
 On club matchdays, the host colours fill the ground and the away fans gather in one corner. Watch for the ground name in the tunnel. The host has a little more room to control a pass, and your own passes have a tighter spread at home. The advantage belongs to your opponent when you travel. It leaves your shooting controls, decision time and running speed unchanged.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**GDD §07 · 29 December 2026** — [Match crowds](../Playtest.md#match-crowds). Reputation-based turnout, derbies, supporter memory, goal reactions and original stadium effects. Check the mix on physical phone speakers.
+
 **GDD §07 · 29 December 2026** — [Home grounds](../Playtest.md#home-grounds). Host stadium presentation and configurable reception and simulation advantages. Review live win rates and physical device performance before final tuning.
 
 **ART014 partial · 29 December 2026** — [Club colours](../Playtest.md#club-colours). Home, away and clash shirts, eight GDD badge motifs, generated club identities, matchday and recorded club replays. Club-specific embroidered shirt artwork and physical device review remain open.
