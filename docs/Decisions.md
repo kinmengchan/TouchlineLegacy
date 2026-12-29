@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Career history and honours · 29 December 2026
+
+Read the saved ballot for completed seasons. The current award race uses the simulation's eligibility and score properties and never runs a fresh vote. Show projected selection separately from a confirmed call-up. Keep past squad decisions labelled as historical. Group completed commitments by their recorded season. Family collection progress uses the catalogue size.
+
 ## Transfer and press presentation · 29 December 2026
 
 Use the same weekly income calculation for domestic and international offers, manager previews and contract reviews. Show the difference from current weekly income separately from the fee paid between clubs. The transfer window and rival bid have separate deadlines. News draws the supporter reaction and performance figures from the displayed match. Interviews use the existing rules for eligibility, rewards and penalties.

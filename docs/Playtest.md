@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Career history and awards
+
+- Open Club → My story → Career timeline. Check the current commitment and open a completed season to inspect its saved vote. Back from My story returns to Today.
+- Open Player → Honours. Compare team and individual totals, open the award race and check what is still needed to qualify. An eligible player can still lose the vote. Check a past season for the ballot, score breakdown and awards.
+- Open Club → World football. Compare your selection score and the cutoff, then check the tournament draw. A score above the cutoff before selection should say On track. A confirmed selection should say Squad place secured. Inspect a past decision without changing time.
+
 ## Transfer and media review
 
 - During a transfer window, open Club → Compare offers or use the agent in Inbox → People. Check the weekly pay and forecast minutes for a renewal, a move and a loan. The review shows the difference against your current pay. Returning to the list should leave the terms unchanged.

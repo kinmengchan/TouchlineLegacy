@@ -682,6 +682,42 @@ public class SceneFlowTests
             var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
             Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
             Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            var legacy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
+            var record=new SeasonRecord {year=legacy.Year,club=legacy.Team(0),tier=1,strength=1,
+                games=legacy.SeasonGames,goals=legacy.SeasonGames,wins=legacy.SeasonGames,
+                ratingTotal=90*legacy.SeasonGames,leagueTitle=true};
+            record.Vote(legacy,pack.nations);
+            Assert.True(record.risingStar);
+            legacy.honours.Add(record);
+            legacy.goals=record.goals; legacy.wins=record.wins;
+            legacy.chapters.Add(new CareerChapter {season=1,round=2,club=record.club,title="The spare shirt",
+                choice="Feed the forwards",outcome="Six passes completed.",kept=true});
+            legacy.seasonsDone=1;
+            legacy.pastGames=legacy.played=legacy.SeasonGames;
+            legacy.slot=legacy.played*21;
+            legacy.national.Schedule(legacy.startYear,294);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=legacy}));
+            Submit("Academy");
+            string beforeHistory=PlayerPrefs.GetString(key);
+            Submit("ClubTab"); Submit("Journal"); Submit("Timeline");
+            Assert.NotNull(doc.rootVisualElement.Q(className:"chapter-card"));
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/LegacyTimeline.png",pixels.EncodeToPNG());
+            Submit("Year"+record.year);
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/LegacyVote.png",pixels.EncodeToPNG());
+            Submit("AllYears");
+            Assert.AreEqual(2,doc.rootVisualElement.Query(className:"medal-row").ToList().Count);
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/LegacyHonours.png",pixels.EncodeToPNG());
+            Submit("AwardRace"); Submit("WeekBack"); Submit("NationalHonours");
+            StringAssert.Contains("Cutoff "+legacy.national.Cutoff,doc.rootVisualElement.Q<Label>("SelectionScore").text);
+            Submit("Bracket"); Submit("BackWorld");
+            Assert.AreEqual(beforeHistory,PlayerPrefs.GetString(key));
+            Submit("ExitAcademy");
             var life=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
             life.slot=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");

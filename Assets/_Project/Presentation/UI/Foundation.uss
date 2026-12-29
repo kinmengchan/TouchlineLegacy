@@ -809,3 +809,17 @@
 .handset .fan-line { font-size: 16px; color: white; padding: 10px 12px; background-color: #113453; white-space: normal; border-radius: 9px; }
 .handset #PhoneReporter { background-color: #ecff29; color: #071b34; border-left-width: 0; }
 .academy .decision-panel Button.press-reply { margin-top: 6px; }
+
+.academy .medal-row, .academy .chapter-card { background-color: #103250; border-radius: 12px; margin: 5px 0; padding: 10px 12px; }
+.academy .medal-row { flex-direction: row; align-items: center; min-height: 74px; }
+.academy .medal-row.won { background-color: #23415b; border-left-width: 4px; border-left-color: #ffc945; }
+.academy .medal { width: 44px; height: 44px; margin-right: 12px; }
+.academy .medal-copy { flex-grow: 1; flex-basis: 0; }
+.academy .medal-total { font-size: 22px; color: #98bacc; -unity-font-style: bold-and-italic; }
+.academy .won .medal-total { color: #ffdc74; }
+.academy .chapter-card { border-left-width: 4px; border-left-color: #5fe9d3; }
+.academy .chapter-card.missed { border-left-color: #ffa78c; }
+.academy .chapter-title { font-size: 18px; color: white; -unity-font-style: bold-and-italic; white-space: normal; }
+.academy .chapter-meta { font-size: 14px; color: #83f3df; -unity-font-style: bold; white-space: normal; }
+.academy .missed .chapter-meta { color: #ffb697; }
+.academy .chapter-copy { font-size: 14px; color: #c4dfed; white-space: normal; margin-top: 2px; }

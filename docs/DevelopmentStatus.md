@@ -1,3 +1,47 @@
+# Career history and awards · 29 December 2026
+
+[Playtest](Playtest.md#career-history-and-awards) · [Timeline](captures/LegacyTimeline.png) · [Vote](captures/LegacyVote.png) · [Trophy room](captures/LegacyHonours.png) · [Selection](captures/LegacySelection.png) · [New player](captures/HonoursNew.png) · [Award race](captures/HonoursRace.png) · [My story](captures/HonoursStory.png) · [First season](captures/HonoursFirst.png)
+
+TL010-B partial. Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,CareerLegacyUI.cs,CareerLegacyUI.cs.meta,Foundation.uss}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the eight linked PNGs. No simulation or save schema changes.
+
+Initial tests caught a changed journal return destination and split family readout. Restored both. Final compilation, validation, reference, catalogue and specs passed. EditMode 404 passed. PlayMode 13 passed, 5 skipped. Capture and CityCapture passed separately. CaptureMenu uses seed 872101 and Malaysia first offer. A synthetic completed season with 22 wins, 22 goals and 9.0 average ran the real vote, won Rising Star and placed third in the world. Reading history preserved the save. Intermittent missing letters occurred in the initial Editor capture. Final inspected captures rendered correctly. Root cause unverified.
+
+The ARM64 APK passed checksum and signature checks. Offline API 35 emulator opened the new career trophy room, award race, national selection, journal and first season. Selection showed 48 of 52. Completed seasons verified in Editor only. Physical Android and iOS unverified. Next check long careers on smaller screens.
+
+Replay on a disposable 1080×2400 emulator with the fullscreen notice. Allow time for boot and launch. New offers vary.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Honours-arm64.apk && cmp Touchline.apk Touchline-Legacy-Honours-arm64.apk && shasum -a 256 Touchline-Legacy-Honours-arm64.apk | tee Touchline-Legacy-Honours-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Honours-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Honours-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Honours-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 545 760 545 760 230; sleep .85; input swipe 943 2324 943 2324 230; sleep .85; input swipe 802 1449 802 1449 230; sleep .85'
+device exec-out screencap -p > Logs/HonoursNew.png
+device shell 'input swipe 520 1755 520 1755 230; sleep .85'
+device exec-out screencap -p > Logs/HonoursRace.png
+device shell 'input swipe 530 224 530 224 230; sleep .85; input swipe 796 1010 796 1010 230; sleep .85'
+device exec-out screencap -p > Logs/HonoursNation.png
+device shell 'input swipe 406 2309 406 2309 230; sleep .85; input swipe 479 1482 479 1482 230; sleep .85'
+device exec-out screencap -p > Logs/HonoursStory.png
+device shell 'input swipe 524 868 524 868 230; sleep .85'
+device exec-out screencap -p > Logs/HonoursFirst.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Transfers, negotiations and press · 29 December 2026
 
 [Playtest](Playtest.md#transfer-and-media-review) · [Offers](captures/MarketComparison.png) · [Manager](captures/MarketMeeting.png) · [Review](captures/MarketReview.png) · [Agent](captures/MarketCounter.png) · [Overseas](captures/MarketAbroad.png) · [News](captures/PostMatchNews.png) · [Press](captures/PostMatchPress.png)

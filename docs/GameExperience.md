@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Building a legacy
+
+Club → My story → Career timeline groups commitments and results by season, newest first. Player → Honours shows titles and individual awards for the current player. The award race explains nomination progress. Club → World football shows selection, the upcoming opponent and tournament history.
+
 ## Transfer windows and the press
 
 Club shows a transfer shortcut while offers are available. Use the club crests to compare playing time and weekly pay. Review the contract for the pay change and any fee between clubs. A manager conversation or agent counteroffer alone never signs a deal. Open Inbox → News after a match to see supporter reactions and speak to the press.

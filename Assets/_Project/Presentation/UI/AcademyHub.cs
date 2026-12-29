@@ -427,30 +427,15 @@ namespace Touchline.Presentation
 
         void World()
         {
-            Detail("WORLD FOOTBALL");
             var w=Week;
-            Text($"OVR {w.Overall}     /     REP {w.Reputation}     /     SELECTION {w.Selection}","city-meta");
-            Text("70% overall + 30% reputation. Appearances, wins, goals, coach trust and public promises affect reputation.");
-            if(w.Registered)
+            SelectTab("ClubTab");
+            LegacyHeader("Club",ClubHome);
+            if(w.Registered) NationalPanel(w);
+            else
             {
-                var n=w.national;
-                Text($"{Country(n.country).name}    /    {n.caps} caps    /    {n.goals} goals    /    {n.trophies} cups","city-name");
-                Text($"{n.year} · {n.Title} · {n.Stage}","city-tag");
-                Text($"Week {n.nextSlot/21%14+1}   /   Wednesday vs {Country(n.Rival).name}");
-                Text(n.selected ? "Squad place secured" : $"Monday selection cutoff   {n.Cutoff}","city-tag");
-                if(n.verdict.Length>0) Text(n.verdict);
-                Option("Bracket","Tournament draw",()=>{
-                    Detail(n.Title);
-                    Text(n.Stage,"city-meta");
-                    for(int i=0;i<n.draw.Length;i+=2)
-                        Text(Country(n.draw[i]).name+"   v   "+Country(n.draw[i+1]).name,
-                            n.draw[i]==n.country || n.draw[i+1]==n.country ? "city-tag" : "city-job");
-                    Text("INTERNATIONAL RECORD","city-meta");
-                    for(int i=n.history.Count-1;i>=0;i--) Text(n.history[i]);
-                    Option("BackWorld","World football",World);
-                });
+                Banner("World football","SELECT YOUR COUNTRY",District.Stadium);
+                Text("National duty is optional. Regional cups and the World Pinnacle Cup alternate every two years.","city-beat");
             }
-            else Text("Choose your country below. Regional cups and the World Pinnacle Cup alternate every two years. National duty is optional.","city-beat");
             Text("LEAGUES BY REGION","city-meta");
             string prior="";
             foreach(var nation in catalogue.nations)
@@ -712,48 +697,6 @@ namespace Touchline.Presentation
                 "Stay on base pay or sign for one season. Minutes depend on fitness and form.");
         }
 
-        void Honours()
-        {
-            Detail("GOLDEN MERIDIAN");
-            Option("CupHonours","Club cups    /    "+Week.clubTrophies.Count+" won",Cups);
-            var w=Week;
-            Text($"WORLD PLAYER OF THE YEAR    /    {w.GoldenMeridians} WON","city-meta");
-            Text("Club and international performances count. Results are announced after the final league match. Face the leading player from every top-flight club in 64 nations. Play ten league games at a 7.5 average. Below D1 you also need a world title, four caps and an 8.5 average.");
-            Text("Rising Star rewards an average of 7.5 or higher in a season with at least ten club games before age 21.","city-job");
-            var current=w.campaign;
-            if(current!=null && current.games+current.caps>0)
-            {
-                Text($"{current.year}    /    IN PROGRESS    ·    {current.Score} pts","city-tag");
-                SeasonStats(current);
-            }
-            if(w.honours!=null)
-                for(int i=w.honours.Count-1;i>=0;i--)
-                {
-                    var h=w.honours[i];
-                    Option("Year"+h.year,$"{h.year}    /    {(h.rank==0 ? "Unranked" : "#"+h.rank)}    ·    {h.club}",()=>Ceremony(h),h.rank==1);
-                }
-            if(w.coach.Length>0) Text(w.coach,"city-beat");
-        }
-        void SeasonStats(SeasonRecord h)
-        {
-            Text($"{h.games} club matches   ·   {h.goals} goals   ·   {h.wins} wins");
-            Text($"{h.caps} caps   ·   {h.internationalGoals} international goals   ·   {h.Average/10f:0.0} avg");
-            Text($"Form  {h.FormPoints}    Goals  {h.GoalPoints}    Team  {h.TeamPoints}    Tier  {h.LevelPoints}","city-tag");
-        }
-        void Ceremony(SeasonRecord h)
-        {
-            Detail("GOLDEN MERIDIAN");
-            Text($"{h.year}   /   WORLD PLAYER OF THE YEAR","city-meta");
-            Text(h.rank==0 ? "Not nominated. "+h.reason : h.rank==1 ? "You won the Golden Meridian!" : $"You finished #{h.rank} with {h.Score} points.","city-beat");
-            Text($"FINAL FIVE    /    {h.fieldSize} CLUBS","city-meta");
-            for(int i=0;i<h.ballot.Length;i++) Text(h.ballot[i],i+1==h.rank ? "city-tag" : "city-name");
-            if(h.risingStar) Text("RISING STAR    /    Under 21","city-meta");
-            if(h.leagueTitle) Text($"D{h.tier} CHAMPIONS    /    {h.club}","city-meta");
-            if(h.cup) Text("INTERNATIONAL CUP WINNER","city-meta");
-            SeasonStats(h);
-            Option("AllYears","Career honours",Honours);
-        }
-
         string Callback(AcademyCatalogue.Story e)
         {
             if(e.callbackFrom==null) return "";
@@ -933,18 +876,23 @@ namespace Touchline.Presentation
 
         void Journal()
         {
-            Detail($"MY STORY    /    {Week.journal.Count} of 40");
+            SelectTab("ClubTab");
+            LegacyHeader("Today",()=>Draw());
+            Banner("My story",$"GENERATION {Week.generation}   /   SEASON {Week.Season}",District.Ground);
             Text($"Trust  {Week.trust}    ·    Attention  {Week.attention}    ·    Family  {Week.family}","city-meta");
             var collected=new System.Collections.Generic.HashSet<string>(Week.memories);
             collected.UnionWith(Week.journal);
-            Text($"Family collection   {collected.Count} of 48");
-            if(Week.Signed) Option("ClubStory","The first shirt   /   Club stories",ClubStory);
+            Option("Timeline","Career timeline    ›",Timeline,true);
+            var links=HubLinks();
+            if(Week.Signed) HubLink(links,"ClubStory","First shirt","Club stories",ClubStory);
+            HubLink(links,"Routes","Story paths",$"{Week.journal.Count} this career",StoryRoutes);
+            Text($"Family collection   ·   {collected.Count} of {catalogue.events.Length} stories","city-meta");
+            RatingBar(body,100f*collected.Count/catalogue.events.Length);
             CommitmentStatus();
             if(!string.IsNullOrEmpty(Week.clubNote)) Text("Last club session   /   "+Week.clubNote,"city-tag");
             foreach(var letter in Week.letters)
                 if(letter.Returning || Week.LetterReady(letter,cityPack))
                     Option("Archive"+letter.role,LetterLabel(letter),()=>ReadLetter(letter));
-            Option("Routes","Story paths   /   Plan a visit",StoryRoutes);
             if(Week.callbacks.Count>0 || !string.IsNullOrEmpty(Week.parentStory))
                 Option("MatchMemories","Match memories",MatchMemories);
             Option("TalkHints",Week.hideTalkHints ? "Show relationship hints" : "Hide relationship hints",()=>{
@@ -963,21 +911,6 @@ namespace Touchline.Presentation
                     Text(t.score+"    ·    "+(t.choice==1 ? t.plan : t.alternative));
                     Text(t.Resolved ? t.reply : "Follow up after the next league game","city-tag");
                 }
-            }
-            int season=0;
-            for(int i=Week.chapters.Count-1;i>=0;i--)
-            {
-                var entry=Week.chapters[i];
-                if(entry.season!=season)
-                {
-                    season=entry.season;
-                    int kept=Week.chapters.FindAll(c=>c.season==season && c.kept).Count;
-                    int total=Week.chapters.FindAll(c=>c.season==season).Count;
-                    Text($"SEASON {season}    /    {kept} OF {total} KEPT","city-meta");
-                }
-                Text($"R{entry.round:00}   ·   {entry.title}    /    {(entry.kept ? "Kept" : "Missed")}","city-name");
-                Text(entry.club+"    ·    "+entry.choice);
-                Text(entry.outcome,"city-tag");
             }
             if(Week.city.stories.Length>0)
             {
