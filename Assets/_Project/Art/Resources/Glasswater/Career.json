@@ -3815,7 +3815,10 @@
     "captainPromises": 2,
     "captainMisses": 2,
     "passTarget": 4,
-    "coachGain": 1
+    "coachGain": 1,
+    "officeTrust": 3,
+    "requestCost": 2,
+    "requestSlots": 3
   },
   "familyLife": {
     "deadlineDay": 4,

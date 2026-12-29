@@ -1003,6 +1003,78 @@ public class CareerHonoursTests
         Assert.True(w.Complete(g));
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ManagerChallengeWaitsForLeagueMinutesAndOnlyCountsPersonalGoals(bool scored)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        RoomMatch(w);
+        var rules=w.RoomTerms(pack);
+        int revision=w.lifeRevision;
+        Assert.False(w.MeetCoach(w.slot,revision-1,OfficeChoice.CutInside,rules));
+        Assert.True(w.MeetCoach(w.slot,revision,OfficeChoice.CutInside,rules));
+        Assert.False(w.MeetCoach(w.slot,revision,OfficeChoice.RequestMove,rules));
+        Assert.True(w.SquadRival(14));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.slot=37; w.reviewed=true; w.selectionMinutes=0;
+        Assert.True(w.WatchFromBench(w.slot,pack.nations));
+        Assert.True(w.room.officePlan);
+        w.slot=58; w.selectionMinutes=90;
+        int before=w.trust;
+        var g=w.Kickoff(true);
+        g.finished=true; g.goals[0]=1; g.scored=scored ? 1 : 0;
+        Assert.True(w.Complete(g,pack.nations));
+        Assert.False(w.room.officePlan);
+        Assert.AreEqual(before+(scored ? rules.officeTrust : -rules.coachGain),w.trust);
+        Assert.False(w.OfficeOpen(rules));
+    }
+
+    [Test]
+    public void ManagerTrainingUsesCurrentFocusAndRepairsShirtRivalry()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        RoomMatch(w);
+        w.newManagerYear=w.Year;
+        w.continuity.Remember("race/"+w.SquadMember(14),1);
+        var r=w.RoomTerms(pack);
+        Assert.True(w.MeetCoach(w.slot,w.lifeRevision,OfficeChoice.TrainTogether,r));
+        w.slot=22; w.energy=100;
+        Assert.True(w.Book(w.slot,w.CoachDrill(w.Team(0),w.Year)));
+        RoomMatch(w);
+        Assert.False(w.SquadRival(14));
+        Assert.AreEqual(r.bondGain,w.SquadBond(14));
+        Assert.False(w.room.officePlan);
+    }
+
+    [Test]
+    public void TransferRequestExtendsOnlyNextWindowAndNeverSigns()
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        RoomMatch(w);
+        var r=w.RoomTerms(pack);
+        int trust=w.trust;
+        w.loanParent="Parent";
+        Assert.False(w.MeetCoach(w.slot,w.lifeRevision,OfficeChoice.RequestMove,r));
+        w.loanParent=null;
+        Assert.True(w.MeetCoach(w.slot,w.lifeRevision,OfficeChoice.RequestMove,r));
+        Assert.AreEqual(trust-r.requestCost,w.trust);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        w.played=w.SeasonGames/2; w.slot=w.played*21+1;
+        string home=w.Team(0);
+        var terms=w.ManagerTerms(pack);
+        Assert.True(w.RequestedMove);
+        Assert.True(w.AnswerManager(w.slot,w.lifeRevision,false,terms));
+        Assert.AreEqual(terms.bidSlots+r.requestSlots,w.saga.deadline-w.slot);
+        Assert.False(w.RequestedMove);
+        Assert.AreEqual(home,w.Team(0));
+        Assert.True(w.RivalLive);
+    }
+
     static CityPack FamilyCity() => JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [TestCase(1)]

@@ -17,6 +17,7 @@ namespace Touchline.Presentation
         static string RoomReminder(AcademyWeek w) => w.room.plan switch {
             SquadPlan.Train=>w.room.trained ? "Session done   /   Check in after the match" :
                 "Promised   /   "+AcademyWeek.Sessions[w.room.drill].name,
+            SquadPlan.Compete when w.room.officePlan=>"Inside runs   /   Score on your next league appearance",
             SquadPlan.Compete=>$"Challenge   /   Complete {w.room.terms.passTarget} passes",
             _=>"Coach   /   The captain’s armband"
         };
@@ -49,6 +50,39 @@ namespace Touchline.Presentation
             Option("ShareCredit","Share the credit with No. 14",()=>Answer(false));
         }
 
+        void RoleMeeting()
+        {
+            var w=Week;
+            var rules=w.RoomTerms(catalogue);
+            if(!w.OfficeOpen(rules)) { SquadDesk(); return; }
+            int slot=w.slot,revision=w.lifeRevision;
+            string focus=AcademyWeek.Sessions[w.RoomDrill(SquadTopic.ShirtRace)].name;
+            Detail("THE MANAGER’S OFFICE");
+            Conversation(w.newManagerYear==w.Year ? "New manager" : "Manager",
+                w.Team(0)+"   /   RIGHT WING",District.Ground,Attire.Training,
+                w.Reserve ? Reaction.Troubled : Reaction.Listening,guest:ManagerSpeaker(),scene:FootballScene.Lockers);
+            Dialogue(w.newManagerYear==w.Year ? "Fresh start. I want width. You and No. 14 have the same chance to convince me." :
+                w.Reserve ? "No. 14 is ahead of you. Show me how you’ll earn those minutes back." :
+                "I want you wide. No. 14 wants your place. Tell me what you see when the fullback steps out.");
+            Text($"No. 14   /   {w.WingName}   ·   "+(w.SquadRival(14) ? "Rival" : $"Bond {w.SquadBond(14)}"),"city-meta");
+            if(w.Reserve) Text(w.RecallHint,"city-tag");
+            void Choose(OfficeChoice choice)
+            {
+                if(Week!=w || !string.IsNullOrEmpty(save.fixture) || !w.MeetCoach(slot,revision,choice,rules)) return;
+                save.Store(); Draw(); SquadDesk();
+            }
+            ChoiceCard(Option("OfficeWide","I’ll train wide with No. 14",()=>Choose(OfficeChoice.TrainTogether)),
+                focus+" before the next league game",$"Trust +{rules.coachGain}   ·   Bond +{rules.bondGain} and a truce");
+            ChoiceCard(Option("OfficeInside","Let me cut inside",()=>Choose(OfficeChoice.CutInside)),
+                "Score on your next league appearance",$"Trust +{rules.officeTrust}   ·   Start a rivalry with No. 14");
+            Text($"Miss either target   /   Trust −{rules.coachGain}   ·   Morale −{AcademyWeek.BrokenWord}   ·   Bond −{rules.bondLoss}","city-meta");
+            if(string.IsNullOrEmpty(w.loanParent))
+                ChoiceCard(Option("OfficeMove","I want a transfer",()=>Choose(OfficeChoice.RequestMove)),
+                    $"Trust −{rules.requestCost}   ·   Next window only",
+                    $"Ask for up to {rules.requestSlots} extra periods on a rival bid. You still choose whether to sign.");
+            Option("OfficeLater","Back to the squad",SquadDesk);
+        }
+
         void SquadDesk()
         {
             var w=Week;
@@ -78,6 +112,9 @@ namespace Touchline.Presentation
                 ProfileText(cell,title,"prep-caption");
             }
             Stat("Morale",w.room.morale); Stat("Coach trust",w.trust); Stat("Chemistry",w.chemistry);
+            if(w.OfficeOpen(r))
+                Option("OfficeTalk",w.newManagerYear==w.Year ? "New manager   /   Discuss your role" : "Manager   /   Fight for your place",RoleMeeting,true);
+            if(w.RequestedMove) Text("Transfer requested   /   Follow up in the next window.","city-tag");
             if(w.CoachWaiting) Option("RoomCoach","Speak to the coach",CoachDoor,true);
 
             void Answer(bool together)

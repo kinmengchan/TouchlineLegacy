@@ -54,7 +54,8 @@ namespace Touchline.Domain
             if(!loyal && bid==null) return false;
             saga=new TransferSaga {version=1,season=Season,midseason=Midseason,loyal=loyal,terms=rules,
                 coachKey=CoachKey(Team(0),Year),bidder=bid?.club,tier=bid?.tier??0,bonus=bid?.bonus??0,news=saga.news,
-                deadline=slot+Math.Min(WindowSlots,rules.bidSlots)};
+                deadline=slot+BidPeriods(rules)};
+            room.requestExtension=0;
             lifeRevision++;
             return true;
         }

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**GDD §07 · 29 December 2026** — [Manager meetings](../Playtest.md#manager-meetings). Role discussions, shared training, tactical disagreements and player-initiated transfer requests. Review pacing following promotion and managerial turnover.
+
 **GDD §07–08 · 29 December 2026** — [Press rivalry](../Playtest.md#press-rivalry). Post-match guarantees, fan response, redemption interviews and an optional higher-fee sponsor appearance. Review fan economy across a full season.
 
 **GDD §07–08 · 29 December 2026** — [Fame follow-ups](../Playtest.md#fame-follow-ups). Twelve choice-specific returns with fan reactions, home turnout, sponsor work and private alternatives. Check frequency over a season.

@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## The manager’s office
+
+After your first league fixture, open Club → Dressing room and discuss your place before answering the squad. The manager wants width. Practise the coach’s preferred drill with No. 14 before the next league game to rebuild your bond and settle the rivalry. Or ask to cut inside and score on your next league appearance. Your own goal counts, even in defeat. Staying on the bench postpones the scoring test.
+
+Requesting a move costs coach trust. Follow up in the next transfer window for extra time to consider a rival bid. You choose whether to sign. Players on loan cannot request another move here.
+
 ## Facing the press
 
 After an appearance, talk to Nia Cross while the interview is live. Guarantee a goal and a win for the biggest fan swing. Even a goal in a draw breaks your word. A bench game leaves the promise open. The next club or international appearance decides it.

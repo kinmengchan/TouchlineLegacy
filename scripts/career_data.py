@@ -32,7 +32,8 @@ if not all(positive(family, key) for key in ("deadlineDay", "familyGain", "famil
     raise SystemExit("Invalid family calendar")
 squad = catalogue["squadLife"]
 if not all(positive(squad, key) for key in (
-    "friendAt", "bondGain", "bondLoss", "captainGames", "captainPromises", "captainMisses", "passTarget", "coachGain"
+    "friendAt", "bondGain", "bondLoss", "captainGames", "captainPromises", "captainMisses", "passTarget", "coachGain",
+    "officeTrust", "requestCost", "requestSlots"
 )) or squad["friendAt"] > 100:
     raise SystemExit("Invalid squad relationships")
 agent = style["agent"]

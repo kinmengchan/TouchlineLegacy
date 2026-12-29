@@ -3,12 +3,13 @@ using System;
 namespace Touchline.Domain
 {
     public enum SquadTopic { None, Partnership, ShirtRace, Dispute, Armband, TeamTalk }
+    public enum OfficeChoice { TrainTogether, CutInside, RequestMove }
     public enum SquadPlan { None, Train, Compete }
 
     [Serializable]
     public struct SquadRules
     {
-        public int friendAt,bondGain,bondLoss,captainGames,captainPromises,captainMisses,passTarget,coachGain;
+        public int friendAt,bondGain,bondLoss,captainGames,captainPromises,captainMisses,passTarget,coachGain,officeTrust,requestCost,requestSlots;
         public bool Valid => friendAt>0 && friendAt<=100 && bondGain>0 && bondLoss>0 && captainGames>0 &&
             captainPromises>0 && captainMisses>0 && passTarget>0 && coachGain>0;
     }
@@ -19,9 +20,14 @@ namespace Touchline.Domain
         public int version,morale,appearances,kept,misses,answered,shirt,drill;
         public bool captain,trained;
         public string member,report;
+        // Optional in earlier saves. A zero window means no meeting has taken place.
+        public int officeWindowV1,requestExtension;
+        public bool officePlan;
         public SquadPlan plan;
         public SquadRules terms;
         public bool Valid => version==1 && morale>=0 && morale<=100 && appearances>=0 && kept>=0 && misses>=0 &&
+            officeWindowV1>=0 && requestExtension>=0 && (requestExtension==0 || officeWindowV1>0 && !officePlan) &&
+            (!officePlan || officeWindowV1>0 && plan!=SquadPlan.None && shirt==14 && terms.officeTrust>0) &&
             answered>=0 && (plan==SquadPlan.None || (plan==SquadPlan.Train || plan==SquadPlan.Compete) &&
             terms.Valid && !string.IsNullOrEmpty(member) && (shirt==9 || shirt==14 || shirt==6) &&
             drill>=0 && drill<AcademyWeek.Sessions.Length);
@@ -59,13 +65,51 @@ namespace Touchline.Domain
         public int RoomDrill(SquadTopic topic) => topic==SquadTopic.Partnership ? 13 :
             topic==SquadTopic.ShirtRace ? CoachDrill(Team(0),Year) : 3;
 
+        int NextWindowRound => played+(Round<SeasonGames/2 ? SeasonGames/2 : SeasonGames)-Round;
+        public bool RequestedMove => room.requestExtension>0 && played<=room.officeWindowV1 && !Reserved;
+        public int BidPeriods(TransferRules terms) => Math.Min(WindowSlots,terms.bidSlots+
+            (RequestedMove && room.officeWindowV1==played ? room.requestExtension : 0));
+
+        public bool OfficeOpen(SquadRules rules)
+        {
+            if(!Signed || Window || Midseason || Reserved || International || room.officeWindowV1>=NextWindowRound ||
+                rules.officeTrust<=0 || rules.requestCost<=0 || rules.requestSlots<=0) return false;
+            var topic=RoomTopic(rules);
+            return topic!=SquadTopic.None && topic!=SquadTopic.Armband &&
+                (Round==1 || newManagerYear==Year || topic==SquadTopic.ShirtRace || topic==SquadTopic.Dispute);
+        }
+
+        public bool MeetCoach(int expected,int revision,OfficeChoice choice,SquadRules rules)
+        {
+            if(slot!=expected || lifeRevision!=revision || !OfficeOpen(rules) ||
+                choice<OfficeChoice.TrainTogether || choice>OfficeChoice.RequestMove) return false;
+            if(choice==OfficeChoice.RequestMove)
+            {
+                if(!string.IsNullOrEmpty(loanParent)) return false;
+                room.answered=played;
+                room.requestExtension=rules.requestSlots;
+                trust-=rules.requestCost;
+                room.report="You asked for a transfer. Your agent will seek longer terms on the next rival bid.";
+                journey.Add(Year,Team(0)+"   /   "+room.report);
+                lifeRevision++;
+            }
+            else
+            {
+                StartRoomPlan(SquadTopic.ShirtRace,rules,choice==OfficeChoice.TrainTogether);
+                room.officePlan=true;
+                room.requestExtension=0;
+            }
+            room.officeWindowV1=NextWindowRound;
+            return true;
+        }
+
         public bool AnswerRoom(int expected,int revision,SquadTopic topic,SquadRules rules,bool together)
         {
             if(slot!=expected || lifeRevision!=revision || topic==SquadTopic.None || RoomTopic(rules)!=topic) return false;
-            room.answered=played;
-            lifeRevision++;
             if(topic==SquadTopic.Armband)
             {
+                room.answered=played;
+                lifeRevision++;
                 room.captain=together;
                 if(together) media.Publish(FeedTopic.Honours,slot,Year,"No. 7 takes the armband",
                     Team(0)+" name a new captain.","Lead us out, skipper!","adi","First team talk is yours. I’ve got your back.");
@@ -74,6 +118,14 @@ namespace Touchline.Domain
                     "You asked the skipper to stay on. The coach will ask again.";
                 return true;
             }
+            StartRoomPlan(topic,rules,together);
+            return true;
+        }
+
+        void StartRoomPlan(SquadTopic topic,SquadRules rules,bool together)
+        {
+            room.answered=played;
+            lifeRevision++;
             personality.Record(together ? 'T' : 'R',"Squad decision");
             room.terms=rules;
             room.shirt=RoomShirt(topic);
@@ -83,7 +135,6 @@ namespace Touchline.Domain
             room.plan=together ? SquadPlan.Train : SquadPlan.Compete;
             if(!together) continuity.Remember("race/"+room.member,1);
             room.report="";
-            return true;
         }
 
         void ResolveRoom(FullMatch game,bool bench)
@@ -93,7 +144,7 @@ namespace Touchline.Domain
             if(room.plan==SquadPlan.None || bench && room.plan==SquadPlan.Compete) return;
             var r=room.terms;
             bool shared=room.plan==SquadPlan.Train;
-            bool success=shared ? room.trained : game.completed>=r.passTarget;
+            bool success=shared ? room.trained : room.officePlan ? game.scored>0 : game.completed>=r.passTarget;
             string bond="bond/"+room.member;
             string who="No. "+room.shirt;
             if(success && shared)
@@ -103,12 +154,12 @@ namespace Touchline.Domain
                 continuity.Remember("race/"+room.member,0);
                 room.report=who+" stayed after the session to practise with you. Your bond grew.";
             }
-            else if(success)
+            else if(success && !room.officePlan)
             {
                 trust+=r.coachGain;
                 room.report=$"{game.completed} passes. Coach trust +{r.coachGain}. {who} wants a rematch.";
             }
-            else
+            else if(!success)
             {
                 if(string.IsNullOrEmpty(crises.room)) crises.room=Team(0)+"   /   "+who+(shared ? " waited at training" : " won the challenge");
                 BreakWord();
@@ -121,6 +172,16 @@ namespace Touchline.Domain
                     room.kept=room.misses=0;
                     room.report+=" The coach takes back the armband.";
                 }
+            }
+            if(room.officePlan)
+            {
+                int change=success ? (shared ? r.coachGain : r.officeTrust) : -r.coachGain;
+                trust+=change;
+                if(!shared) room.report=success ? "You scored. The manager backs your inside runs. No. 14 wants a rematch." :
+                    "No goal. The manager wants you back out wide. Morale −"+BrokenWord+".";
+                room.report+=$" Coach trust {change:+0;-0;0}.";
+                journey.Add(Year,Team(0)+"   /   "+room.report);
+                room.officePlan=false;
             }
             room.plan=SquadPlan.None;
             room.trained=false;

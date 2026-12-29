@@ -2289,6 +2289,14 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/TerracePosted.png",pixels.EncodeToPNG());
             Submit("PhoneClose"); Submit("ExitAcademy");
+            PlayerPrefs.SetString(key,readOnlyFeed);
+            Submit("Academy"); Submit("OpenPhone"); Submit("PhoneClub"); Submit("PhoneSquad"); Submit("OfficeTalk");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/ManagerOffice.png",pixels.EncodeToPNG());
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("OfficeMove"));
+            Submit("OfficeInside"); Submit("ExitAcademy");
+            Assert.True(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.room.officePlan);
             var conflict=JsonUtility.FromJson<MemorySave>(readOnlyFeed);
             conflict.week.personality.history="RRR";
             PlayerPrefs.SetString(key,JsonUtility.ToJson(conflict));

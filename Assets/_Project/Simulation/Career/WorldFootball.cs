@@ -313,6 +313,13 @@ namespace Touchline.Domain
             if(CoachKey(signed,year)!=CoachKey(signed,year+1))
             {
                 newManagerYear=year+1;
+                if(room.officePlan)
+                {
+                    room.officePlan=false;
+                    room.plan=SquadPlan.None;
+                    room.trained=false;
+                    room.report="The new manager has released you from the previous tactical agreement.";
+                }
                 journey.Add(year+1,LeagueHistory.CoachSince(signed,year+1)!=year+1 ?
                     signed+" sacked the manager after finishing bottom." :
                     "The manager left "+signed+". A new name is on the office door.");

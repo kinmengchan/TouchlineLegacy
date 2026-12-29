@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Manager meetings · 29 December 2026
+
+Reuse squad commitments and the existing manager turnover schedule. An office decision takes the current squad conversation and is available at most once per half-season at a club. Store the next window as a cumulative league game count to support different league sizes. Older saves default to no meeting. A new manager releases an unsettled tactical promise. Transfers clear the squad state.
+
+The inside-run challenge judges a personal goal. Shared training uses the current coach drill. Both affect trust through the existing selection system. The GDD §07 weights and match controls stay unchanged. A transfer request extends a competing offer by up to three periods, costs two trust and never registers a player automatically.
+
 ## Press rivalry · 29 December 2026
 
 Use the existing match report to settle the guarantee against the competition result and the player’s own goals. Bench games skip settlement. Record fan stakes when answering so later tuning cannot change a live promise. The optional versioned PressStanding value defaults to neutral in older saves. Older pending quotes keep their media stakes without retroactive fan consequences.

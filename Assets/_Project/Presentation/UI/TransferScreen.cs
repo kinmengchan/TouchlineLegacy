@@ -13,6 +13,8 @@ namespace Touchline.Presentation
         void TransferBrief(AcademyWeek w)
         {
             Text("Window shuts at Saturday afternoon kick-off.","city-meta");
+            if(w.RequestedMove && !w.ManagerAnswered)
+                Text("Transfer requested   /   Speak to the manager to hear the rival bid or pledge to stay.","city-tag");
             if(!w.ManagerAnswered)
                 Option("MeetManager","Manager’s office   /   Talk about your future",ManagerMeeting,true);
             else if(w.saga.loyal)
@@ -56,9 +58,9 @@ namespace Touchline.Presentation
             {
                 Text(catalogue.lifestyle.agent.name.ToUpperInvariant()+"   /   "+rival.club,"city-meta");
                 int extra=rival.bonus-w.RivalPreview(catalogue.lifestyle.transfers).bonus;
-                ChoiceCard(Option("SeekBid","I want to hear their offer",()=>Answer(false)),
+                ChoiceCard(Option("SeekBid",w.RequestedMove ? "Follow up my transfer request" : "I want to hear their offer",()=>Answer(false)),
                     $"Rival bid   ·   {WeeklyPay(rival)} CR / week"+(extra>0 ? $"   ·   Includes +{extra} for your style" : ""),
-                    $"Open for {System.Math.Min(w.WindowSlots,rules.bidSlots)} periods. You can still renew.");
+                    $"Open for {w.BidPeriods(rules)} periods. You can still renew.");
             }
             Text("You can answer once this window. Neither answer signs a contract.");
             Option("LaterManager","Decide later",Contracts);

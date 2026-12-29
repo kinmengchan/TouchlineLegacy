@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Manager meetings
+
+[Office conversation](captures/ManagerOffice.png) · Malaysia, first offer, seed 872101, league debut at slot 16. Open Phone → Club → Dressing room before making another squad commitment. Choose the manager conversation, ask to cut inside and reopen the save. Check Today for the scoring target. A teammate scoring should not satisfy it.
+
+On another career agree to train wide, book the named session and check No. 14’s bond after the next league fixture. Alternatively ask for a move and follow up in the manager’s office during the next window. Compare the deadline with a standard rival bid. The extra three periods cannot extend past kick-off.
+
 ## Press rivalry
 
 [Interview screen](captures/PressRival.png) · Malaysia, first offer, seed 872101, staged club debut at slot 16. Open the phone reporter after the match. Choose the guarantee. Check the Today reminder after reopening the save. A goal in a draw costs three fan points. Scoring in a win gives three. Repeat with the passing response after a missed guarantee and check the press reaction.
