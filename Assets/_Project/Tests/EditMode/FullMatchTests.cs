@@ -2319,6 +2319,54 @@ public class FullMatchTests
         Assert.Greater(strong.squad[FullMatch.User].vy,weak.squad[FullMatch.User].vy);
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void FullReverseFlickMovesBallThenRunnerAndKeepsNewLane(int half)
+    {
+        var g=Chase(70,70);
+        g.period=half;
+        int d=g.Direction(0);
+        g.y=g.squad[6].y=0;
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        g.squad[6].vy=130*d;
+        g.squad[6].faceY=d;
+        g.steerY=-1000*d;
+        g.Step();
+        Assert.Less((g.TouchPoint.Y-g.y)*d,-300);
+        Assert.Greater(g.plantUntilV1,g.tick);
+        g.steerY=0;
+        var copy=Restore(g);
+        for(int i=0;i<16;i++) { g.Step(); copy.Step(); }
+        Assert.Less(g.squad[6].vy*d,0);
+        Assert.Less(g.y*d,0);
+        Assert.Less(g.squad[6].faceY*d,0);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void DirectedPassCanLeadIntoSpaceAndVaryWeight(int half)
+    {
+        FullMatch Pass(int weight)
+        {
+            var g=FullMatch.Start(872101,Situation.Escape);
+            g.period=half;
+            g.x=g.y=g.squad[6].x=g.squad[6].y=0;
+            g.squad[8].x=0; g.squad[8].y=10000;
+            Assert.True(g.AimsAtFeet(8,0,1000));
+            Assert.False(g.AimsAtFeet(8,-1000,0));
+            Assert.True(g.DeliverPad(8,weight,-1000*g.Direction(0),0));
+            Assert.Zero(g.requestedPassY);
+            Assert.Less(g.requestedPassX*g.Direction(0),0);
+            return g;
+        }
+        var soft=Pass(30);
+        var driven=Pass(95);
+        Assert.Greater(System.Math.Abs(driven.requestedPassX),System.Math.Abs(soft.requestedPassX));
+        Assert.Greater(System.Math.Abs(driven.requestedPassX)/driven.duration,
+            System.Math.Abs(soft.requestedPassX)/soft.duration);
+    }
+
     [Test]
     public void ReversalPlantsBeforeTheHipsTurnThroughHalfACircle()
     {

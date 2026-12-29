@@ -160,7 +160,7 @@ namespace Touchline.Presentation
             });
             field.RegisterCallback<PointerCaptureOutEvent>(e=>{if(spinId==e.pointerId) spinId=-1;});
             field.RegisterCallback<GeometryChangedEvent>(_=>Render());
-            field.Add(dispersion); field.Add(sight); Show(sight,false); Show(dispersion,false);
+            field.Add(sight); Show(sight,false);
             field.Add(hud); hud.StretchToParentSize();
             skipGoal=Button(field,"SkipGoal","Skip",SkipGoal,"mini");
             skipGoal.style.position=Position.Absolute;
@@ -358,7 +358,7 @@ namespace Touchline.Presentation
         void Studio(int slot)
         {
             preview=-1;
-            Show(hud,false); Show(sight,false); Show(dispersion,false);
+            Show(hud,false); Show(sight,false);
             studio=true; studioSlot=slot;
             Show(lobby,false); Show(wrapper,true); Show(top,false);
             Show(panel,false); Show(review,false); Show(controls,true);
@@ -1104,7 +1104,7 @@ namespace Touchline.Presentation
             if(setbackFrame!=null && !paused)
             {
                 angle.SetEnabled(false);
-                Show(panel,false); Show(hud,false); Show(sight,false); Show(dispersion,false);
+                Show(panel,false); Show(hud,false); Show(sight,false);
                 foreach(var target in targets) Show(target,false);
                 report.text=SetbackLabel();
                 if(EyeView.NearMiss(setbackFrame,setbackKind))

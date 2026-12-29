@@ -1,3 +1,46 @@
+# ME-24 · Directional match controls · 30 December 2026
+
+Local feature/me-24-touch-controls. [Controls](Playtest.md#me-24--direction-and-weight) · [Measured outcomes](MatchLab.md#me-24--corner-finishing) · [Tuning assumptions](Decisions.md). Replay seed 872101. [Aim](captures/ME24Aim.png) · [Pass](captures/ME24Pass.png) · [Reverse](captures/ME24Cut.png) · [Offline Android](captures/ME24Android.png).
+
+Shot uncertainty stays in simulation. Quick pass pull selects weight, hold charges by time, free lanes target space and Touch can reverse the ball before the body turns. No design or data edits. The standalone winger exercise keeps its own reference rules.
+
+Changed paths under Assets/_Project include Presentation/UI/{Foundation.uss,MatchPad.cs,MatchScreen.cs,MatchdaySequence.cs,ReceiveControls.cs,WingerGestures.cs}, Simulation/MatchEngine/{FullMatch,MatchControl,MatchFootwork,ShotContact}.cs and Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs. Documentation includes docs/{DevelopmentStatus,Decisions,Playtest,MatchLab,Touchline-v1/Backlog}.md and docs/captures/ME24{Aim,Pass,Cut,Android}.png.
+
+Python reference before and after, specs, career data, diff checks, 20 paired fixtures and both shot sweeps passed with a nonfatal CSSM_ModuleLoad warning. Revised sprint braking and long shot falloff after regression failures. Fixed a duplicate local in the new input test. Unity 6000.7.1f1 compiled and validated. EditMode 568 passed and one explicit skipped. MatchCapture passed separately with clean final captures after an earlier distorted batch render. Eight headless PlayMode tests initially failed with RenderTexture.Create errors. After Android target selection PlayMode passed 34 with seven explicit skipped. Cause on the previous target remains unconfirmed.
+
+ARM64 development APK verified by checksum and v2 signature. Retried ADB after Unity exited. API 35 read-only emulator launched offline through Training Ground → Play 11 v 11 → First time. Next check simultaneous thumb control and charge transition on a phone. Physical devices and iOS unverified here.
+
+### Reproduction
+
+Run the Android package copy with a fresh output name on subsequent builds. Wait for the main menu before tapping. Coordinates assume 1080 × 2400 and an unused emulator port.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep --holdout > Logs/ME24-shot.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --contact-sweep --holdout > Logs/ME24-contact.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME24-paired.log && grep -c "^Paired " Logs/ME24-paired.log
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME24-Touch-Controls-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME24-Touch-Controls-arm64.apk && shasum -a 256 Touchline-Legacy-ME24-Touch-Controls-arm64.apk | tee Touchline-Legacy-ME24-Touch-Controls-arm64.apk.sha256)
+scripts/unity.sh Validate && scripts/unity.sh PlayMode
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME24-Touch-Controls-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME24-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME24-Touch-Controls-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+# Once the menu is visible
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME24Live.png
+device shell 'input swipe 280 1017 280 1017 230; sleep 2'
+device exec-out screencap -p > Logs/ME24Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-19 through ME-23 · Match review · 29 December 2026
 
 [Playtest route](Playtest.md#me-23--match-review-build) · [Android menu](captures/ME23Menu.png) · [Wide trap](captures/ME23Android.png) · [Measurements](MatchLab.md) · [Engineering choices](Decisions.md)

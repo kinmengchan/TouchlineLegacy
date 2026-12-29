@@ -102,6 +102,33 @@ namespace Touchline.Domain
         public bool ControllingTouch => owner==User && !pending && carryUntil>tick &&
             Manual && !delegated && restart==Restart.None;
 
+        public int plantUntilV1;
+        const int CutPull=350,PlantTicks=8;
+        void DirectCarry()
+        {
+            if(!ControllingTouch || lastMove!=MatchAction.Carry || Sliding || CuttingAcross) return;
+            int d=Direction(0);
+            var stick=new Point(steerX,steerY);
+            if(stick.SquaredDistance(default)>=120*120)
+            {
+                // Releasing the stick after a flick must not restore the preceding lane.
+                carryX=d*steerX; carryY=d*steerY;
+            }
+            if(tick<plantUntilV1) return;
+            ref var a=ref squad[User];
+            int dx=d*carryX,dy=d*carryY;
+            int pull=Distance(default,new Point(dx,dy));
+            int speed=Distance(default,new Point(a.vx,a.vy));
+            if(pull<CutPull || speed<32 || a.vx*dx+a.vy*dy>speed*pull/5) return;
+            // Plant the outside boot. Preserve a small amount of the incoming stride,
+            // then accelerate along the new lane using the normal acceleration budget.
+            int retained=Math.Clamp(32-(agility+balance)/7,6,30);
+            if(sprinting) retained+=38;
+            a.vx=a.vx*retained/100; a.vy=a.vy*retained/100;
+            plantUntilV1=tick+PlantTicks;
+            if(Math.Abs(dx)>pull/3) ballFoot=dx*d>0 ? Boot.Right : Boot.Left;
+        }
+
         // Ball remains the possession anchor. Use the same offset for footwork and challenges.
         public Point TouchPoint
         {
@@ -111,6 +138,10 @@ namespace Touchline.Domain
                 if(CuttingAcross) return ChopContact();
                 var actor=squad[User];
                 int ax=actor.faceX,ay=actor.faceY;
+                if(lastMove==MatchAction.Carry && !Sliding && (carryX!=0 || carryY!=0))
+                {
+                    ax=carryX*Direction(0); ay=carryY*Direction(0);
+                }
                 if(ax==0 && ay==0) ay=Direction(0);
                 int elapsed=Math.Max(0,tick-controlStart);
                 int spill=settleV1*Math.Max(0,ControlStrideTicks-elapsed)/ControlStrideTicks;
@@ -131,7 +162,11 @@ namespace Touchline.Domain
                     int phase=(lastMove==MatchAction.Feint ? tick-feintUntil : elapsed)%20;
                     int weight=phase<6 ? phase*1000/6 : (20-phase)*1000/14;
                     lead=CloseLead+(peak-CloseLead)*weight/1000;
-                    if(lastMove==MatchAction.Carry) lead=Math.Min(1500,lead+spill);
+                    if(lastMove==MatchAction.Carry)
+                    {
+                        lead=Math.Min(1500,lead+spill);
+                        if(tick<plantUntilV1) lead=Math.Min(lead,500+(100-dribbling)*4);
+                    }
                 }
                 else if(shield) lead=ShieldLead;
                 int length=Math.Max(1,Distance(default,new Point(ax,ay)));
@@ -176,11 +211,15 @@ namespace Touchline.Domain
             int length=Distance(default,new Point(a.faceX,a.faceY));
             int fx=length==0 ? 0 : a.faceX*1000/length;
             int fy=length==0 ? Direction(0)*1000 : a.faceY*1000/length;
-            int dot=fx*a.vx+fy*a.vy,cross=fy*a.vx-fx*a.vy;
+            bool planting=tick<plantUntilV1 && lastMove==MatchAction.Carry && !Sliding;
+            int tx=planting ? carryX*Direction(0) : a.vx;
+            int ty=planting ? carryY*Direction(0) : a.vy;
+            int dot=fx*tx+fy*ty,cross=fy*tx-fx*ty;
             int turn=speed>70 ? RunningTurn : PlantTurn;
+            if(planting) turn=410+agility*2;
             if(lastMove==MatchAction.Carry || shield) turn=turn*(135+agility)/200;
-            if(dot>0 && Math.Abs(cross)*1000<=turn*dot)
-            { a.faceX=a.vx; a.faceY=a.vy; return; }
+            if(dot>0 && Math.Abs(cross)*1000L<=turn*(long)dot)
+            { a.faceX=tx; a.faceY=ty; return; }
             int side=cross==0 ? (a.foot=="L" ? -1 : 1) : Math.Sign(cross);
             a.faceX=fx+side*fy*turn/1000;
             a.faceY=fy-side*fx*turn/1000;

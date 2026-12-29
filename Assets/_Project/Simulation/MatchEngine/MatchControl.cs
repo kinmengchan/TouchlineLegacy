@@ -189,6 +189,36 @@ namespace Touchline.Domain
         public static int GoalHeight(int level,ShotMethod style) =>
             style==ShotMethod.LowDriven ? 260+level*140/1000 : 1220+level*1070/1000;
 
+        public bool DeliverPad(int slot,int power,int axisX,int axisY)
+        {
+            if(!pending || kickQueuedV1 && firstTouchV1!=MatchAction.Pass) return false;
+            passAxisXV1=Math.Clamp(axisX,-1000,1000);
+            passAxisYV1=Math.Clamp(axisY,-1000,1000);
+            bool accepted=Deliver(slot,MatchAction.Pass,power);
+            passAxisXV1=passAxisYV1=0;
+            return accepted;
+        }
+
+        // World-space stick heading. Assist a close aim to feet. Wider angles play into space.
+        static bool NearLane(Point start,Point feet,int ax,int ay,int length)
+        {
+            long dot=(long)(feet.X-start.X)*ax+(long)(feet.Y-start.Y)*ay;
+            return length<120 || dot*100>=98L*Distance(start,feet)*length;
+        }
+
+        public bool AimsAtFeet(int slot,int ax,int ay) =>
+            CanTarget(slot) && NearLane(CanPrepareTouch ? At(squad[User]) : Ball,
+                At(squad[slot],PassDrill.Reaction),ax,ay,Distance(default,new Point(ax,ay)));
+
+        Point PadDestination(Point feet)
+        {
+            int length=Distance(default,new Point(passAxisXV1,passAxisYV1));
+            if(NearLane(Ball,feet,passAxisXV1,passAxisYV1,length)) return feet;
+            int distance=4000+deliveryPower*260;
+            return new Point(Math.Clamp(x+distance*passAxisXV1/length,-33900,33900),
+                Math.Clamp(y+distance*passAxisYV1/length,-51900,51900));
+        }
+
         public bool Deliver(int slot,MatchAction action,int power)
         {
             if(!CanTarget(slot) || defending || !pending || owner!=User ||

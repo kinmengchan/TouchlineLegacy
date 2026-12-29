@@ -10,6 +10,13 @@ namespace Touchline.Presentation
         public const double HoldSeconds=.18;
         public static int Charge(double seconds) => Mathf.Clamp(Mathf.RoundToInt((float)seconds*100),1,100);
         public static int PassPower(double seconds) => seconds<HoldSeconds ? 75 : Mathf.Max(25,Charge(seconds));
+        // A short directional gesture sets weight directly. Holding still charges by time.
+        public static int PassWeight(double seconds,Vector2 drag,Vector2 stick)
+        {
+            float pull=drag.magnitude>=Tap ? drag.magnitude/Push : stick.magnitude;
+            if(seconds>=HoldSeconds || pull<.12f) return PassPower(seconds);
+            return Mathf.RoundToInt(Mathf.Lerp(25,100,Mathf.InverseLerp(.12f,1,pull)));
+        }
         const float Horizontal=850*.94f,Vertical=1000*.94f;
         public static Vector2 AimStick(int side,int level) =>
             Vector2.ClampMagnitude(new Vector2(side/Horizontal,level/Vertical),1);

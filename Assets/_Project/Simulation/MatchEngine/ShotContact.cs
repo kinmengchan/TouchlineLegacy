@@ -40,7 +40,14 @@ namespace Touchline.Domain
             int placement=risk*gap/(32+gap/2)*Math.Min(metres,20)/12;
             // Less flight time for angular error on point-blank rebounds.
             if(metres<8) placement=placement*metres/8;
-            int spread=difficulty*(155-skill)/100+placement;
+            // Keep the danger of aiming for both edges for all but perfect technique.
+            // Modest angular error grows with range, with extra cost for a driven strike.
+            int corner=width*high/500;
+            // Range already dominates long attempts. Avoid charging twice for distance.
+            int precision=(width/3+high/5+corner)*(90+over*2)/100;
+            precision=precision*gap/(gap+10);
+            int spread=difficulty*(155-skill)/100+placement+
+                precision*Math.Clamp(Math.Min(metres,30-metres),0,12)/12;
             if(style==ShotMethod.Power) spread=spread*6/5;
             if(style==ShotMethod.Finesse) spread=spread*4/5;
             return Math.Clamp(spread,0,12000);

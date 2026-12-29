@@ -358,6 +358,7 @@ namespace Touchline.Domain
             breakActorV1=!Practice && Manual && !delegated && restart==Restart.None &&
                 team==0 && i>=12 && !shot && (owner==User || owner<0 && (lastKicker==User || poked)) ?
                 squad[i].id : 0;
+            plantUntilV1=0;
             presserV1=coverV1=0; doublingV1=false;
             arrivalSpeedV1=settleV1=0;
             RecordDuty();
@@ -628,7 +629,7 @@ namespace Touchline.Domain
         public MatchAction firstTouchV1;
         public int firstSideV1,firstLevelV1;
         public bool kickQueuedV1;
-        public int kickReceiverV1,kickPowerV1;
+        public int kickReceiverV1,kickPowerV1,passAxisXV1,passAxisYV1;
         public ShotMethod kickStyleV1;
         public bool TouchPrepared => kickQueuedV1 || firstTouchV1==MatchAction.Carry ||
             firstTouchV1==MatchAction.Cushion || firstTouchV1==MatchAction.Push;
@@ -646,11 +647,13 @@ namespace Touchline.Domain
         }
 
         // Commit to a player identity, never a stale slot. An interception spends no action.
-        public bool QueuePass(int slot,int power)
+        public bool QueuePass(int slot,int power,int axisX=0,int axisY=0)
         {
             if(!CanPrepareTouch || kickQueuedV1 || !CanTarget(slot) || !Available(slot)) return false;
             ClearPreparedTouch();
             kickQueuedV1=true; kickReceiverV1=squad[slot].id;
+            passAxisXV1=Math.Clamp(axisX,-1000,1000);
+            passAxisYV1=Math.Clamp(axisY,-1000,1000);
             kickPowerV1=Math.Clamp(power,1,100);
             RequestReception();
             return true;
@@ -676,13 +679,14 @@ namespace Touchline.Domain
             else for(int i=0;i<11;i++)
                 if(squad[i].id==kickReceiverV1 && Available(i))
                 {
-                    Deliver(i,MatchAction.Pass,kickPowerV1);
+                    DeliverPad(i,kickPowerV1,passAxisXV1,passAxisYV1);
                     break;
                 }
         }
 
         void ClearPreparedTouch()
         {
+            passAxisXV1=passAxisYV1=0;
             kickQueuedV1=false; kickReceiverV1=kickPowerV1=0; kickStyleV1=default;
             firstTouchV1=default;
             firstSideV1=firstLevelV1=0;
@@ -869,6 +873,8 @@ namespace Touchline.Domain
                 if (specified<0 && restart==Restart.Throw && action==MatchAction.Pass) receiver=team*11+7;
                 if (receiver==owner || cards[receiver]>=2) receiver=Outlet(false);
                 var goal=observedDelivery ?? At(squad[receiver],PassDrill.Reaction);
+                if(human && action==MatchAction.Pass && specified>=0 && (passAxisXV1!=0 || passAxisYV1!=0))
+                    goal=PadDestination(goal);
                 targetX=goal.X; targetY=goal.Y;
                 if(action==MatchAction.Through) { targetY+=d*throughLead; speed=ThroughSpeed; }
                 if(human && specified>=0 && passWeight>0) speed=passWeight==1 ? 210 : passWeight==3 ? 405 : speed;
@@ -2084,11 +2090,12 @@ namespace Touchline.Domain
             if(restart!=Restart.None) { AI(); return; }
             if(owner==User && Manual && !delegated && carryUntil==0 && ReceivingDecision())
             { readIncoming=false; pending=true; return; }
+            DirectCarry();
             bool read=ShowingFeint && tick==controlStart+ReadDelay;
             if(read) ReadBody();
             bool planFeint=ShowingFeint && tick==controlStart+1 || read ||
                 ControllingTouch && lastMove==MatchAction.Feint && tick==feintUntil+CommitTicks;
-            if(planFeint || (Challenging && tick==challengeStart+1) || tick==feintUntil || tick%6==0 || age==0 && owner>=0 || flight==0 && owner<0) Plan();
+            if(plantUntilV1==tick+PlantTicks || planFeint || (Challenging && tick==challengeStart+1) || tick==feintUntil || tick%6==0 || age==0 && owner>=0 || flight==0 && owner<0) Plan();
             if(CloseOpenShot) CloseKeeperStep((1-team)*11);
             SlideStride();
             ChopStride();

@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-24 · Hidden placement error and directed control
+
+Keep one seeded contact result. Remove the scatter preview and increase the technique cost of aiming high and wide. Taper the added cost to zero by 30 m because existing range error already dominates there.
+
+Pass direction uses the camera basis at input. Save the world axis for first-time kicks. Assist within roughly 11.5 degrees of projected feet, otherwise play into space with 4 m plus 0.26 m per power point as the requested distance. Quick gestures use deflection. Holding for 0.18 s switches to timed charge. Keep neutral scan recall.
+
+Carry retains a flick after release. Ball contact follows the lane immediately. A sharp turn plants for eight ticks with inertia from sprint, agility and balance. Keep the separate timed slide counter. New save fields default to neutral.
+
 ## ME-23 · Repeatable review
 
 First time and Wide trap are practice variants. They share the match solver, replay their seed and stay outside the original 18-scenario review mask. Speed and simulation buttons hide during reception to leave room for the kick controls. The incoming receiver supplies the origin for directional targeting. While aiming a first-time kick the stick no longer pulls the runner away from the pass.

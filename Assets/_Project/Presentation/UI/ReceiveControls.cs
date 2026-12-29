@@ -247,7 +247,7 @@ namespace Touchline.Presentation
             }
             var v=Value(delta);
             bool abort=!over && Abort(delta);
-            int power=action==FirstAction.Pass ? WingerGestures.PassPower(held) : over ? 101 : strengthPercent;
+            int power=action==FirstAction.Pass ? TapMode ? WingerGestures.PassPower(held) : WingerGestures.PassWeight(held,delta,steering) : over ? 101 : strengthPercent;
             bool accepted=!abort && contact.Release(pointer,v.X,v.Y,state.ClockTicks,method,power,delta.magnitude>WingerGestures.Push);
             Cancel();
             if(accepted)
@@ -308,7 +308,9 @@ namespace Touchline.Presentation
             if (action==FirstAction.Shield) return default;
             if(!TapMode && (action==FirstAction.Touch || action==FirstAction.Dribble || action==FirstAction.Pass))
             {
-                var vector=WingerGestures.Touch(new Vector2(delta.x,-delta.y),steering,action!=FirstAction.Pass);
+                var vector=action==FirstAction.Pass && delta.magnitude>=WingerGestures.Tap ?
+                    Vector2.ClampMagnitude(new Vector2(delta.x,-delta.y)/WingerGestures.Push,1) :
+                    WingerGestures.Touch(new Vector2(delta.x,-delta.y),steering);
                 return new Point(Mathf.RoundToInt(vector.x*1000),Mathf.RoundToInt(vector.y*1000));
             }
             if(action==FirstAction.Shoot && shotReady && (held>=WingerGestures.HoldSeconds || delta.magnitude<WingerGestures.Tap)) return aim;

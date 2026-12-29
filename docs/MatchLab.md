@@ -1,5 +1,17 @@
 # ME-01 · Match simulation laboratory
 
+## ME-24 · Corner finishing
+
+Open 10 m shots, keeper reflexes 65, full charge, horizontal ±800 and height 900. Each row uses both sides for 200 seeds starting at 910201. Baseline from the ME-22 holdout contact sweep.
+
+| Finishing | Earlier goals | Goals | Caught or parried | Misses |
+|---|---:|---:|---:|---:|
+| 35 | 60 | 46 | 126 | 228 |
+| 65 | 90 | 60 | 110 | 230 |
+| 90 | 190 | 116 | 66 | 218 |
+
+All rows have 400 attempts. Lower finishing also produces more reachable shots. Miss counts alone need not increase at every rating. In the separate Power sweep, goals at 12 m fell from 32 to 25 per 200 and 40 m stayed at one. These isolated attempts do not predict goals per match.
+
 ## ME-23 · Follow-up checks
 
 Across 20 holdout flank fixtures, 3,672 runs were available, 1,670 recognised, 1,060 selected and 1,001 reached. There were 40 recoveries, 41 overlaps and no confirmed decoys. The mirrored controlled case credited one decoy to No. 9 per half. Review frequency in live matches before loosening causal tests. The attacking sweep recorded 184 crosses and 184 shots across 20 fixtures.

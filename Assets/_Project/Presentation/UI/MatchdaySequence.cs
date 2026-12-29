@@ -38,7 +38,7 @@ namespace Touchline.Presentation
         void RenderPresentation(string time)
         {
             angle.SetEnabled(false);
-            Show(hud,walkout); Show(skipGoal,false); Show(sight,false); Show(dispersion,false);
+            Show(hud,walkout); Show(skipGoal,false); Show(sight,false);
             foreach(var target in targets) Show(target,false);
             string arrival=string.IsNullOrEmpty(eye.Ground) ? "IN THE TUNNEL    /    07" :
                 (game.awayFixture ? "AWAY   /   " : "HOME   /   ")+eye.Ground;

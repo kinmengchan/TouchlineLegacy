@@ -8,7 +8,6 @@ namespace Touchline.Presentation
     internal sealed partial class MatchScreen
     {
         readonly VisualElement hud=new() { name="MatchPad", pickingMode=PickingMode.Ignore };
-        readonly VisualElement dispersion=new() { name="ShotArea", pickingMode=PickingMode.Ignore };
         readonly Label sight=new() { name="GoalSight", pickingMode=PickingMode.Ignore };
         MatchAction intent;
         int selected,chargeId=-1,defenceSteps;
@@ -439,7 +438,8 @@ namespace Touchline.Presentation
         int passFinger=-1,shieldFinger=-1;
         double passTime;
         Button passPad;
-        Vector2 passOrigin,passDrag;
+        Vector2 passOrigin,passDrag,passAxis;
+        int padWeight;
 
         // Keep keyboard submit on the staged picker. Touch commits on release.
         void DirectPass(Button button,bool incoming=false)
@@ -468,14 +468,15 @@ namespace Touchline.Presentation
                 if(button.HasPointerCapture(id)) button.ReleasePointer(id);
                 button.text="PASS";
                 if(!deliver || (incoming ? !game.CanPrepareTouch : !game.pending) || passDrag.magnitude>WingerGestures.Cancel || selected<0) return;
-                int power=WingerGestures.PassPower(passTime);
+                int power=padWeight;
+                int ax=Mathf.RoundToInt(passAxis.x*1000),ay=Mathf.RoundToInt(passAxis.y*1000);
                 if(incoming)
                 {
-                    if(game.QueuePass(selected,power)) Save();
+                    if(game.QueuePass(selected,power,ax,ay)) Save();
                     return;
                 }
                 if(useScan ? game.PassFromScan(selected,eye.RunnerMemory(selected),power) :
-                    game.Deliver(selected,MatchAction.Pass,power)) Committed();
+                    game.DeliverPad(selected,power,ax,ay)) Committed();
             }
             button.RegisterCallback<PointerUpEvent>(e=>{
                 if(passFinger!=e.pointerId) return;
@@ -488,7 +489,8 @@ namespace Touchline.Presentation
 
         void PreviewPass()
         {
-            var line=passDrag.magnitude>=WingerGestures.Tap ? Vector2.ClampMagnitude(passDrag/56,1) : direction;
+            var line=passDrag.magnitude>=WingerGestures.Tap ? Vector2.ClampMagnitude(passDrag/WingerGestures.Push,1) : direction;
+            passAxis=Vector2.zero;
             selected=eye.ScannedRunner(game);
             int scanned=selected;
             // A released stick can leave its direction latched. A fresh scanned tap
@@ -497,7 +499,8 @@ namespace Touchline.Presentation
             {
                 selected=-1;
                 var basis=passDrag.magnitude>=WingerGestures.Tap ? ViewForward : stickForward;
-                SelectRunner(PitchVector(line,basis)*game.Direction(0));
+                passAxis=PitchVector(line,basis);
+                SelectRunner(passAxis*game.Direction(0));
             }
             else if(selected<0)
             {
@@ -505,9 +508,11 @@ namespace Touchline.Presentation
                 for(int i=0;i<11;i++)
                     if(game.CanTarget(i) && game.GapTo(i)<nearest) { selected=i; nearest=game.GapTo(i); }
             }
-            useScan=selected>=0 && selected==scanned;
+            useScan=selected>=0 && selected==scanned && passAxis==Vector2.zero;
+            padWeight=WingerGestures.PassWeight(passTime,passDrag,passAxis);
             passPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
-                $"#{RunnerNumber(selected)}\n{WingerGestures.PassPower(passTime)}%";
+                game.AimsAtFeet(selected,Mathf.RoundToInt(passAxis.x*1000),Mathf.RoundToInt(passAxis.y*1000)) ?
+                    $"#{RunnerNumber(selected)}\n{padWeight}%" : $"SPACE\n{padWeight}%";
         }
 
         void ShieldPad(Button button)
@@ -766,7 +771,6 @@ namespace Touchline.Presentation
                 Show(leftLook,canLook); Show(rightLook,canLook);
             }
             Show(sight,aiming && !paused && eye.Active);
-            Show(dispersion,aiming && !paused && eye.Active && intent==MatchAction.Shoot);
             if(shieldFinger>=0) report.text="SHIELD    /    Release to exit";
             if(paused || !game.pending) return;
             if(aiming)
@@ -775,16 +779,6 @@ namespace Touchline.Presentation
                 Vector3 point=eye.GoalPoint(game.Direction(0),shotX,shotY,method);
                 sight.style.left=point.x*field.contentRect.width-10;
                 sight.style.top=(1-point.y)*field.contentRect.height-10;
-                if(intent==MatchAction.Shoot)
-                {
-                    int spread=game.PlacementSpread(shotX,shotY,effort,method);
-                    var edge=eye.GoalPoint(game.Direction(0),shotX+spread/4,shotY,method);
-                    float radius=Mathf.Abs(edge.x-point.x)*field.contentRect.width;
-                    float vertical=radius*(method==ShotMethod.LowDriven ? 2f/15 : 2f/3);
-                    dispersion.style.width=2*radius; dispersion.style.height=2*vertical;
-                    dispersion.style.left=point.x*field.contentRect.width-radius;
-                    dispersion.style.top=(1-point.y)*field.contentRect.height-vertical;
-                }
                 bool outside=Mathf.Abs(shotX)*4>=3550 || FullMatch.GoalHeight(shotY,method)>=2330;
                 sight.EnableInClassList("outside",outside);
                 report.text=ChargingShot && effort>=85 ? "RELEASE NOW    /    Over 100% misses" :
@@ -807,7 +801,7 @@ namespace Touchline.Presentation
             {
                 PreviewPass();
                 report.text=(game.ContactFoot==Boot.Left ? "Left foot" : "Right foot")+
-                    (useScan ? "   /   Scanned pass" : "   /   Aim and release to pass");
+                    (useScan ? "   /   Scanned pass" : "   /   Flick for weight or hold to charge");
             }
             if(picking) report.text=$"Aim at #{RunnerNumber(selected)}    /    Hold to charge";
             if(aiming || picking)
