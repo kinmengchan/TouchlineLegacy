@@ -1,3 +1,46 @@
+# Player profile · 29 December 2026
+
+TL010-B partial · [Player](captures/PlayerAndroid.png) · [Attributes](captures/AttributesAndroid.png) · [Playtest](Playtest.md#player-profile)
+
+Player now leads with the club, rating, record and XP. Tap the record for national and practice details. Upgrade attributes appears when points are spendable. Off the pitch contains Family, lifestyle and budget. The illustration is shared title art. No simulation or save schema changes.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,PlayerProfile.cs,PlayerProfile.cs.meta,Foundation.uss}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the two captures above.
+
+Reference, specs, catalogue, compilation and validation passed. PlayMode passed 11, skipped 5. Capture passed separately (1). PlayerUpgradesOnlyAfterConfirmation uses offer seed 872101, Malaysia, first offer, one point. It checks the mastery lock, cancel, confirm, reload and unchanged calendar. Android development build, checksum and signature passed. Offline API 35 emulator opened the profile, attributes, family and record using random offers. Physical devices and iOS unverified. Check short screens and long club names next. Replay taps assume a fresh 1080×2400 emulator with the fullscreen notice.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Capture && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-PlayerProfile-arm64.apk && cmp Touchline.apk Touchline-Legacy-PlayerProfile-arm64.apk && shasum -a 256 Touchline-Legacy-PlayerProfile-arm64.apk | tee Touchline-Legacy-PlayerProfile-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-PlayerProfile-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/PlayerProfile-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-PlayerProfile-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1960 525 1960 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 545 760 545 760 230; sleep .85; input swipe 940 2325 940 2325 230; sleep .85'
+device exec-out screencap -p > Logs/PlayerAndroid.png
+device shell 'input swipe 535 1270 535 1270 230; sleep .85'
+device exec-out screencap -p > Logs/AttributesAndroid.png
+device shell 'input swipe 200 770 200 770 230; sleep .85; input swipe 865 770 865 770 230; sleep .85'
+device exec-out screencap -p > Logs/MentalAndroid.png
+device shell 'input swipe 530 220 530 220 230; sleep .85; input swipe 770 1690 770 1690 230; sleep .85'
+device exec-out screencap -p > Logs/LifeProfileAndroid.png
+device shell 'input swipe 515 876 515 876 230; sleep .85'
+device exec-out screencap -p > Logs/ProfileFamily.png
+device shell 'input swipe 945 2325 945 2325 230; sleep .85; input swipe 530 922 530 922 230; sleep .85'
+device exec-out screencap -p > Logs/ProfileRecord.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Daily career navigation · 29 December 2026
 
 TL010-B partial · [Playtest steps](Playtest.md#today) · [Menu](captures/CareerMenu.png) · [Today](captures/TodayPeriod.png) · [Club](captures/ClubNavigation.png) · [Stadium](captures/TodayStadium.png).

@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Player profile · 29 December 2026
+
+Put the current rating, club record and development action together. Keep the calendar in Today. The record strip opens detailed figures. Personal life and career settings have separate destinations. Reuse the existing title illustration until a career portrait is available. Preserve AcademyWeek spending rules and the save format.
+
 ## Finding the next day · 29 December 2026
 
 Use one fixed action above the four career tabs. It names the next period and opens the same session preview as the schedule. The evening destination is the next weekday. Preview and confirmation stay separate because a session can consume energy or break a promise. A story card still opens its own event. Opening the stadium offers the existing match choices. A longer jump to the next fixture stays in Schedule.

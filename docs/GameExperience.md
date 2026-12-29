@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Player
+
+Read the card for club, age, position and overall. Tap the record strip to see club and international progress. The yellow action opens attributes. It changes to Upgrade attributes when a point can be spent. Off the pitch groups family, lifestyle and home costs.
+
 The player should be able to answer three questions at a glance. Who am I playing for? What is about to happen? What can I do about it?
 
 ## Looking, acting and reading the outcome
@@ -28,7 +32,7 @@ Hold a shoulder arrow before receiving or during a decision. Check whether a def
 
 ## Android playtest
 
-[Today](captures/UXToday.png) · [League](captures/UXTable.png) · [Player](captures/UXPlayer.png) · [Drills](captures/UXCards.png) · [Aim](captures/UXAim.png)
+[Today](captures/UXToday.png) · [League](captures/UXTable.png) · [Player](captures/PlayerAndroid.png) · [Drills](captures/UXCards.png) · [Aim](captures/UXAim.png)
 
 ## Entry points
 

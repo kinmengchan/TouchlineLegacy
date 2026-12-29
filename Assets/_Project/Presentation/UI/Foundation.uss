@@ -482,8 +482,39 @@
 
 .academy .growth-tabs { flex-direction: row; justify-content: space-between; margin-top: 8px; }
 .academy .growth-tabs Button { width: 32%; font-size: 13px; padding: 0; }
-.academy Button.stat-row { -unity-text-align: middle-left; padding-left: 18px; border-left-width: 4px; border-left-color: #13e3ce; min-height: 48px; }
-.academy Button.stat-row:disabled { opacity: 0.9; color: #b8d0df; border-left-color: #476679; }
+/* Career player card. The title image is clipped below the wordmark. */
+.academy #PlayerClub, .academy #PlayerLevel { flex-direction: row; align-items: center; }
+.academy #PlayerClub { margin: 4px 0 12px; }
+.academy #PlayerClub .club-crest { width: 34px; height: 34px; }
+.academy .club-name { flex-grow: 1; flex-shrink: 1; margin: 0 10px; font-size: 19px; -unity-font-style: bold-and-italic; color: white; }
+.academy .age-tag, .academy .overall-label, .academy .xp-total { color: #64efdb; font-size: 14px; -unity-font-style: bold; }
+.academy #PlayerCard { height: 196px; background-color: #0d3655; overflow: hidden; border-radius: 14px; }
+.academy #WingerArt { position: absolute; top: -96px; right: -10px; width: 392px; height: 826px;
+    background-image: url("../../Art/Textures/Matchday.png"); background-size: cover; }
+.academy .overall-label { margin: 16px 0 0 18px; letter-spacing: 2px; }
+.academy #PlayerCard .overall-score { font-size: 74px; height: 85px; margin: -6px 0 0 14px; color: #efff2a; -unity-font-style: bold-and-italic; }
+.academy .shirt-label { font-size: 21px; margin: 3px 0 0 18px; color: white; -unity-font-style: bold-and-italic; }
+.academy .wing-label { margin: 1px 0 0 18px; color: #bfdbec; font-size: 14px; }
+.academy #PlayerRecord { flex-direction: row; align-items: center; padding: 10px 6px; margin-top: 7px; }
+.academy .record-cell { flex-basis: 0; flex-grow: 1; align-items: center; }
+.academy .record-value { color: white; font-size: 23px; -unity-font-style: bold-and-italic; }
+.academy .record-title, .academy .link-sub { font-size: 13px; color: #ace1f0; -unity-font-style: normal; }
+.academy .record-arrow { font-size: 23px; color: #65efdc; width: 20px; }
+.academy #PlayerLevel { margin: 13px 0 3px; justify-content: space-between; }
+.academy .level-number { color: white; font-size: 18px; -unity-font-style: bold-and-italic; }
+.academy #Growth { min-height: 53px; margin: 15px 0 8px; font-size: 18px; border-radius: 9px; }
+.academy #PlayerLinks { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.academy #PlayerLinks Button { width: 48.8%; min-height: 72px; align-items: flex-start; margin: 4px 0; border-radius: 9px; }
+.academy .link-title { font-size: 17px; color: white; -unity-font-style: bold-and-italic; margin-bottom: 3px; }
+.academy #PlayerOptions { background-color: transparent; color: #a9c7db; font-size: 14px; min-height: 44px; }
+.academy Button.stat-row { flex-direction: row; align-items: center; margin: 3px 0; padding: 8px 10px; min-height: 54px; }
+.academy Button.stat-row:disabled { opacity: 1; }
+.academy .stat-number { font-size: 22px; color: white; width: 40px; -unity-font-style: bold-and-italic; }
+.academy .stat-info { flex-grow: 1; flex-basis: 0; }
+.academy .stat-info .energy { background-color: #35dfc9; }
+.academy .stat-label { font-size: 15px; color: white; -unity-font-style: bold; }
+.academy .stat-action { font-size: 13px; color: #efff2a; -unity-text-align: middle-right; width: 65px; }
+
 
 /* Receiving and on-ball phases share the match thumb zones. */
 #ReceiveStick { position: absolute; left: 12px; bottom: 14px; width: 112px; height: 112px; border-radius: 56px; background-color: rgba(4,25,49,.58); border-color: #96ece6; border-width: 2px; justify-content: center; align-items: center; }

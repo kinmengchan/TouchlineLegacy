@@ -29,6 +29,56 @@ public class SceneFlowTests
     }
 
     [UnityTest]
+    public IEnumerator PlayerUpgradesOnlyAfterConfirmation()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=Enumerable.Repeat(60,24).ToArray()};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.levelsEarned=1; week.statPoints=1; week.ratings[10]=80;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            void Tap(string id)
+            {
+                var button=root.Q<Button>(id);
+                Assert.NotNull(button,id);
+                Assert.True(button.enabledInHierarchy,id);
+                using var e=NavigationSubmitEvent.GetPooled();
+                e.target=button; button.SendEvent(e);
+            }
+            Tap("Academy");
+            string before=PlayerPrefs.GetString(key);
+            Tap("PlayerTab");
+            StringAssert.Contains("Upgrade",root.Q<Button>("Growth").text);
+            Tap("PlayerRecord"); Tap("ProfileBack");
+            Tap("PlayerLife"); Assert.NotNull(root.Q("Family")); Tap("ProfileBack");
+            Tap("Growth");
+            Assert.False(root.Q<Button>("Stat10").enabledSelf);
+            Tap("Group0"); Tap("Stat4"); Tap("CancelStat");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("Stat4"); Tap("ConfirmStat");
+            Assert.False(root.Q<Button>("Stat4").enabledSelf);
+            Tap("GrowthBack"); Tap("ExitAcademy"); Tap("Academy"); Tap("PlayerTab");
+            StringAssert.Contains("View attributes",root.Q<Button>("Growth").text);
+            var saved=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week;
+            Assert.AreEqual(61,saved.ratings[4]);
+            Assert.AreEqual(0,saved.statPoints);
+            Assert.AreEqual(week.slot,saved.slot);
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator AdvanceMondayFromTodayWithoutSkippingPlans()
     {
         const string key="Touchline.Academy.Offers.v1";
@@ -363,7 +413,7 @@ public class SceneFlowTests
             PlayerPrefs.DeleteKey(key);
             Tap("Academy");
             Tap("StartEurope"); Tap("StartENG"); Tap("Offer0"); Tap("SignClub");
-            Tap("PlayerTab"); Tap("Family"); Tap("WeekBack");
+            Tap("PlayerTab"); Tap("PlayerLife"); Tap("Family"); Tap("WeekBack");
             Tap("FastWeek"); Tap("AdvanceWeek");
             Tap("CareerSim");
             yield return WaitForScene("InteractiveMoment3D");

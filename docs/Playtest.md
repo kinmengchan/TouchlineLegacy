@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## Player profile
+
+Sign for a club and open [Player](captures/PlayerAndroid.png). Tap Played, Goals or Reputation for the detailed record. Return and open [View attributes](captures/AttributesAndroid.png). Compare On Ball, Physical and Mental. With a point available, look for Upgrade attributes, preview a rating below 80 and cancel. Confirm on a second attempt. Reopen the career and check that one rating increased by one, one point was spent and the calendar stayed put.
+
 ## Touch, scanning and finishing
 
 Use **Training Ground → Match review** on a new attempt. Seed 872101 repeats the same situation on Retry.
@@ -341,14 +345,14 @@ Each episode has its own clock. A timeout earns no credit. Pause and choose Retu
 ## Follow the summers
 
 1. Open League to see the coach's start year, club budget index and the number nine's intake. After a full season, check the previous title winner.
-2. On a Sunday aged 18 or older open Player → Family → Preview retirement. Confirm only on a career you intend to retire. The game keeps a separate pre-retirement checkpoint.
+2. On a Sunday aged 18 or older open Player → Off the pitch → Family → Preview retirement. Confirm only on a career you intend to retire. The game keeps a separate pre-retirement checkpoint.
 3. Play out one summer, exit to the main menu and reopen the academy. The digest should retain that year. Continue one year at a time or skip to the academy intake.
 4. Choose your nation at age 16. Return to the same nation to sample three offers from its current bottom division. Check the family digest after signing. The new player starts with fresh chemistry.
 
 ## Family film room
 
 1. From the academy, open Techniques and choose Watch demonstration under any move. Pause and resume the replay. Watching costs no training time. With reduced motion, press Play replay to start.
-2. Learn a move, use it successfully in six distinct fixtures and pass the mirrored challenge twice in three attempts. Open Player → Family to replay the saved attempt.
+2. Learn a move, use it successfully in six distinct fixtures and pass the mirrored challenge twice in three attempts. Open Player → Off the pitch → Family to replay the saved attempt.
 3. After succession, open Family in season one. Choose a parent’s saved move and tap Open this trial, or select Train independently. This choice persists. Studying opens one trial and the usual training costs and pass conditions still apply.
 4. Reload twice. Check that the successor keeps the choice and earns their own ratings, equipment and mastery. Older generations remain available for viewing. A parent who mastered a move before recording was introduced leaves a written cue.
 
@@ -422,7 +426,7 @@ For a repeatable comparison run the defence sweep in DevelopmentStatus. Seed 872
 
 ## Earn and allocate a point
 
-In **Academy Career**, sign, then use **Advance to next fixture → Confirm → Simulate match** or play key moments. Finish the fixture. Check **Today → Upgrade** or **Player → Stats**. Pick Physical, preview Acceleration, cancel once, then confirm. Reopen the career and verify the rating and remaining points. When Speed starts at 81 it already needs mastery. On Ball and Mental also have upgradeable ratings.
+In **Academy Career**, sign, then use **Advance to next fixture → Confirm → Simulate match** or play key moments. Finish the fixture. Check **Today → Upgrade** or **Player → Upgrade attributes**. Pick Physical, preview Acceleration, cancel once, then confirm. Reopen the career and verify the rating and remaining points. When Speed starts at 81 it already needs mastery. On Ball and Mental also have upgradeable ratings.
 
 For pace, try **Match review → Beat the press** with seed 872101. Test a slight stick tilt plus Touch against a full tilt plus Touch. Push into the open lane and repeat towards the marker. A player with a better angle can still get there first.
 
@@ -441,7 +445,7 @@ The offline Android playtest includes an 11v11 exhibition, a scenario review, th
 | Find a call-up | Club → World football → National team | Selection, draw and international record |
 | Check the title race | Club → League | Standings and both legs of upcoming games |
 | Revisit choices | Club → My story | Collected events and callbacks |
-| See family or awards | Player → Family or Career honours | Generations, trophies and training progress |
+| See family or awards | Player → Off the pitch → Family or Player → Honours | Generations, trophies and training progress |
 | Practise without changing your career | Training Ground → Match review → Play all 18 or a drill card | Retry the same play, flag it or advance |
 | Play an exhibition | Training Ground → Play 11 v 11 → Full match | Separate local exhibition |
 
@@ -453,13 +457,13 @@ Start on Monday at 16, with 80 energy, 70 sharpness and 150 credits. Tap a booki
 
 - Try Monday recovery, the afternoon shirt invitation and an evening in After Hours. One conversation choice uses the evening. Career relationships are separate from the standalone preview. Dates require both characters to be adults. Check **My story** for visited locations and family collection progress. A completed exclusive choice closes its alternative.
 - **Advance to next fixture** follows club duties and recovery, skipping optional invitations. Pick **Play key moments** or **Simulate match**. Pause a career fixture and return to the academy to resume later. A completed result updates the league and sends you to Saturday evening. Check **League table** for the next opponent. Check both home and away against every opponent. Malaysia has 22 fixtures, England starts with 46 and drops to 38 in D1.
-- **Player → Family** shows generation and age. At 18, evening family planning offers adoption and a biological child. On Sunday preview retirement, including an epilogue for a player with no child. Confirming replaces the active career. A local pre-handover checkpoint is written, with no in-game restore screen yet. The independent successor begins at 16 with a fresh balance and ratings. Years between generations are skipped in this preview.
+- **Player → Off the pitch → Family** shows generation and age. At 18, evening family planning offers adoption and a biological child. On Sunday preview retirement, including an epilogue for a player with no child. Confirming replaces the active career. A local pre-handover checkpoint is written, with no in-game restore screen yet. The independent successor begins at 16 with a fresh balance and ratings. Years between generations are skipped in this preview.
 
 ### Training and setbacks
 
 Before 18, your first eligible afternoon drill of the week below 80 earns an extra practice point. The preview includes this bonus. Try extra finishing on Friday evening and compare with recovery. Your readiness now controls your minutes. A 30 or 60 minute limit brings on a substitute. Sprint time adds fatigue, up to ten points. Heavy legs affect acceleration. Low energy reduces repeat sprint speed.
 
-Expect a knock on Sunday after club appearance four. Rest through Monday, then complete a return session on Tuesday. Film review and social time remain available during recovery. Advancing to the fixture handles the return session for you. The next appearance is capped at 30 minutes, including an international. **Player → Reduced setbacks** skips the scripted knock if enabled before assessment.
+Expect a knock on Sunday after club appearance four. Rest through Monday, then complete a return session on Tuesday. Film review and social time remain available during recovery. Advancing to the fixture handles the return session for you. The next appearance is capped at 30 minutes, including an international. **Player → Career settings → Reduced setbacks** skips the scripted knock if enabled before assessment.
 
 ## Season and individual honours
 
