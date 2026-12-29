@@ -1310,7 +1310,7 @@ namespace Touchline.Presentation
             if(w.InterviewOpen)
                 Option("MediaRequest","ON AIR    /    Post-match interview",PressRoom).AddToClassList("story-choice");
             if(w.media.promise!=PressAnswer.Pending)
-                Text("On record   /   "+(w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
+                Text("On record   /   "+(w.media.standing.challenge ? "Score and win" : w.media.promise==PressAnswer.Score ? "Score" : $"Complete {w.media.target} passes")+" next appearance","city-meta");
             TeamFollowUp();
             if(w.CanManageLife && string.IsNullOrEmpty(save.fixture) &&
                 (w.TunnelOpen || w.CoachFarewell || w.Homecoming()!=null || w.CommunityReturn && w.CampaignSlot &&

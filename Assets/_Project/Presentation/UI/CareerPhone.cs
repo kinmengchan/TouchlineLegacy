@@ -309,7 +309,7 @@ namespace Touchline.Presentation
                     bool circle=app=="Circle";
                     SocialTabs(content,circle,Show);
                     Note(circle ? "PRIVATE    /    Only you can see these messages" :
-                        $"REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}","phone-meta");
+                        $"REP {w.Reputation}    ·    MEDIA {w.media.reputation:+0;-0;0}   ·   FANS {w.media.standing.support:+0;-0;0}","phone-meta");
                     if(!circle && w.InterviewOpen) Card("Press","Live microphone   /   Take the interview",()=>Go(PressRoom));
                     var posts=w.PhoneFeed(circle);
                     int index=0;
@@ -419,27 +419,31 @@ namespace Touchline.Presentation
             int slot=w.slot;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("WeekBack","‹   Today",()=>Draw());
-            Conversation("The Glasswater Post","LIVE   /   "+report.competition,District.Stadium,Attire.Match,
+            Conversation("Nia Cross","LIVE   /   "+report.competition,District.Stadium,Attire.Match,
                 report.result<0 ? Reaction.Troubled : report.result>0 ? Reaction.Proud : Reaction.Reflective,guest:new Speaker("Story_reporter"),
                 scene:FootballScene.Interview);
             Text(report.score,"city-name");
-            Dialogue(report.Question);
-            Text($"Reputation {w.Reputation}   ·   Media {w.media.reputation:+0;-0;0}   ·   Limit ±{rules.reputationLimit}","city-tag");
-            Text("Answer now. Your next club or national appearance counts. Bench time is exempt.");
-            void Answer(PressAnswer answer)
+            Dialogue(w.media.standing.critic ? "You broke your word. Why should the fans believe you this time?" : report.Question);
+            Text($"REP {w.Reputation}   ·   Media {w.media.reputation:+0;-0;0}   ·   Fans {w.media.standing.support:+0;-0;0}","city-tag");
+            Text("Next appearance for club or country. Bench games don’t count.");
+            void Answer(PressAnswer answer,bool challenge=false)
             {
-                if(Week!=w || !w.Interview(slot,answer,rules)) return;
+                if(Week!=w || !w.Interview(slot,answer,rules,challenge)) return;
                 save.Store();
                 Draw();
             }
-            void Promise(string id,string line,PressAnswer answer,int reward,int penalty)
+            void Promise(string id,string line,PressAnswer answer,int reward,int penalty,int fans,bool challenge=false)
             {
-                var reply=Option(id,line,()=>Answer(answer));
+                var reply=Option(id,line,()=>Answer(answer,challenge));
                 reply.AddToClassList("press-reply");
-                ChoiceCard(reply,$"Keep it  +{reward} REP     ·     Miss it  −{penalty} REP",null);
+                int loss=challenge ? rules.challengeFans : rules.promiseFans;
+                ChoiceCard(reply,$"Media +{reward} / −{penalty}    ·    Fans +{fans} / −{loss}",null);
             }
-            Promise("PressScore","I’ll score",PressAnswer.Score,rules.goalReward,rules.goalPenalty);
-            Promise("PressCreate",$"I’ll complete {rules.passTarget} passes",PressAnswer.Create,rules.passReward,rules.passPenalty);
+            Promise("PressScore","I’ll score",PressAnswer.Score,rules.goalReward,rules.goalPenalty,rules.promiseFans);
+            Promise("PressCreate",w.RecoveryOpen ? $"Win them back   /   {rules.passTarget} passes" : $"I’ll complete {rules.passTarget} passes",
+                PressAnswer.Create,rules.passReward,rules.passPenalty,w.RecoveryOpen ? rules.recoveryFans : rules.promiseFans);
+            Promise("PressChallenge",$"I guarantee a goal and a win   ·   +{rules.challengeAttention} attention",
+                PressAnswer.Score,rules.goalReward,rules.goalPenalty,rules.challengeFans,true);
             Option("PressDecline","No comment   ·   No change",()=>Answer(PressAnswer.Decline));
         }
 

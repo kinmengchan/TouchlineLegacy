@@ -3565,7 +3565,12 @@
     "passReward": 1,
     "passPenalty": 1,
     "goalReward": 3,
-    "goalPenalty": 2
+    "goalPenalty": 2,
+    "supportLimit": 10,
+    "promiseFans": 1,
+    "challengeFans": 3,
+    "recoveryFans": 2,
+    "challengeAttention": 2
   },
   "market": {
     "perOverall": 10,
@@ -3748,6 +3753,10 @@
       300
     ],
     "drivingAge": 18,
+    "fanThreshold": 2,
+    "fanPremium": 35,
+    "fanEnergy": 5,
+    "fanAttention": 2,
     "partnershipJobs": 2,
     "partnershipRep": 12,
     "repLimit": 10,

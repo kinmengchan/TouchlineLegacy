@@ -171,6 +171,13 @@ namespace Touchline.Presentation
                     if(d.requiredJobs>0 || d.reputation>0) Text($"Requires {d.reputation} REP and {d.requiredJobs} appearances","city-tag");
                     if(!w.CampaignPaid) Option("SignSponsor"+brand,"Book this week",()=>
                         Commit(()=>w.SignCampaign(slot,rev,rules,brand,catalogue.personality)),true).SetEnabled(w.CanSignCampaign(d));
+                    if(w.CanSignCampaign(d))
+                    {
+                        if(w.CanCounterCampaign(rules))
+                            Option("CounterSponsor"+brand,$"Add fan Q&A   /   +{rules.fanPremium} CR   ·   −{rules.fanEnergy} energy   ·   +{rules.fanAttention} attention",
+                                ()=>Commit(()=>w.SignCampaign(slot,rev,rules,brand,catalogue.personality,true)));
+                        else Text($"Fan Q&A unlocks at +{rules.fanThreshold} fan support   ·   Now {w.media.standing.support:+0;-0;0}","city-meta");
+                    }
                     continue;
                 }
                 var preview=w.PreviewCampaign(false);

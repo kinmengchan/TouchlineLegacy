@@ -4,5 +4,10 @@
   "passReward": 1,
   "passPenalty": 1,
   "goalReward": 3,
-  "goalPenalty": 2
+  "goalPenalty": 2,
+  "supportLimit": 10,
+  "promiseFans": 1,
+  "challengeFans": 3,
+  "recoveryFans": 2,
+  "challengeAttention": 2
 }

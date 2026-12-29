@@ -1,3 +1,41 @@
+# Press rivalry · 29 December 2026
+
+[Playtest](Playtest.md#press-rivalry) · [Interview](captures/PressRival.png)
+
+data/{media,lifestyle}.json, scripts/career_data.py and Assets/_Project/Art/Resources/Glasswater/Career.json tune interview stakes and sponsor terms. Under Assets/_Project changed Simulation/Career/{FootballMedia,Lifestyle}.cs, Presentation/UI/{CareerPhone,AcademyHub,LifestyleScreen}.cs and Tests/{EditMode/WorldFootballTests,PlayMode/SceneFlowTests}.cs. Updated docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the capture above. One columnist, a goal-and-win guarantee, passing redemption and an optional fan Q&A. Prototype fan points range from −10 to +10.
+
+Unity 6000.7.1f1 compiled and validated. 423 EditMode and 25 PlayMode passed. Seven explicit tests skipped in the standard run. Capture passed twice. Initial batch image had oversized overlapping text. Unchanged rerun was readable. Scroll to see the full guarantee. Malaysia seed 872101 first offer, staged debut at slot 16. Simulation tests cover bench deferral, the two conditions, redemption, agreed sponsor terms and payment across reloads. Reference, specs and catalogue checks passed.
+
+Android API 35 emulator signed at Seraya Vale United offline. No Unity or AndroidRuntime errors in the filtered check. APK signature and SHA-256 be61d4da679f371c2b7c18507771147aed5493a9504661a98184b193446fa1c7 verified. New interview and sponsor consequences tested in Unity only. Full-season balance, physical devices and iOS remain unverified.
+
+```sh
+python tests/reference.py
+python scripts/career_data.py --write
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture
+scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Press-Rivalry-arm64.apk && cmp Touchline.apk Touchline-Legacy-Press-Rivalry-arm64.apk && shasum -a 256 Touchline-Legacy-Press-Rivalry-arm64.apk | tee Touchline-Legacy-Press-Rivalry-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Press-Rivalry-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/PressRivalry-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Press-Rivalry-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 5; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/PressLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/PressSigned.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Fame follow-ups · 29 December 2026
 
 [Playtest](Playtest.md#fame-follow-ups) · [The shirt returns](captures/ShirtReturns.png)

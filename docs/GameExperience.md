@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Facing the press
+
+After an appearance, talk to Nia Cross while the interview is live. Guarantee a goal and a win for the biggest fan swing. Even a goal in a draw breaks your word. A bench game leaves the promise open. The next club or international appearance decides it.
+
+After a scoreless defeat or a missed promise, choose **Win them back** and complete three passes to earn two fan points. Check the news for the verdict. At +2 fan support, eligible sponsors offer an optional fan Q&A. It pays another 35 CR but costs five extra energy and adds two attention. You can still take the original offer.
+
 ## Fame follow-ups
 
 Remember the first shirt you signed? Stay for the queue and the kid comes back with a little sister who plays in goal. Bring the captain instead and a doodle on that shirt becomes a school crest. Look for the next invitation in Phone → Messages after a week away from the spotlight.

@@ -2244,9 +2244,11 @@ public class SceneFlowTests
             Assert.AreEqual(readOnlyNews,PlayerPrefs.GetString(key));
             Submit("PhoneReporter");
             Assert.NotNull(doc.rootVisualElement.Q("PressMic"));
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("PressChallenge"));
             yield return Performance("Interview","PressCreate");
             WeatherPixels();
             File.WriteAllBytes("Logs/PressRoom.png",pixels.EncodeToPNG());
+            File.WriteAllBytes("Logs/PressRival.png",pixels.EncodeToPNG());
             Submit("PressCreate"); Submit("ExitAcademy"); Submit("Academy");
             Assert.Null(doc.rootVisualElement.Q<Button>("MediaRequest"));
             Submit("OpenPhone"); Submit("PhoneSocial");

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Press rivalry · 29 December 2026
+
+Use the existing match report to settle the guarantee against the competition result and the player’s own goals. Bench games skip settlement. Record fan stakes when answering so later tuning cannot change a live promise. The optional versioned PressStanding value defaults to neutral in older saves. Older pending quotes keep their media stakes without retroactive fan consequences.
+
+Fan support is separate from media reputation. It unlocks an endorsement counteroffer without directly altering match or selection calculations. Copy the personality-adjusted campaign before adding the fee, energy and publicity terms. Save the agreed quote in the existing booking.
+
 ## Fame follow-ups · 29 December 2026
 
 The existing lifeSeen list stores stable choice IDs alongside event IDs. Legacy decisions can qualify through an exact retained journal entry. Missing evidence never selects a branch. Public outcomes reuse Spotlight feed posts, Adi messages and sponsor limits. Private outcomes stay in the journal. Preview copies isolate the story list and continuity memories so reading an offer cannot publish news or change attendance.

@@ -378,6 +378,65 @@ public class WorldFootballTests
         CollectionAssert.AreEqual(posts.Select(x=>x.Slot).OrderByDescending(x=>x),posts.Select(x=>x.Slot));
     }
 
+    [TestCase(1,0,true)]
+    [TestCase(1,1,false)]
+    [TestCase(0,0,false)]
+    public void PublicGuaranteeRequiresBothGoalAndWin(int goals,int conceded,bool kept)
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=SignedPlayer("MAS");
+        w.slot=16;
+        var debut=w.Kickoff(true); debut.finished=true;
+        Assert.True(w.Complete(debut,nations));
+        int attention=w.attention;
+        Assert.False(w.Interview(w.slot,PressAnswer.Create,pack.media,true));
+        Assert.True(w.Interview(w.slot,PressAnswer.Score,pack.media,true));
+        Assert.AreEqual(attention+pack.media.challengeAttention,w.attention);
+        Assert.False(w.Interview(w.slot,PressAnswer.Score,pack.media,true));
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        w.slot+=20; w.reviewed=true; w.selectionMinutes=0;
+        Assert.True(w.WatchFromBench(w.slot,nations));
+        Assert.True(w.media.standing.challenge);
+        w.slot+=20; w.selectionMinutes=90;
+        var game=w.Kickoff(true); game.finished=true;
+        game.scored=goals; game.goals[0]=1; game.goals[1]=conceded;
+        Assert.True(w.Complete(game,nations));
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(kept ? pack.media.challengeFans : -pack.media.challengeFans,w.media.standing.support);
+        Assert.AreEqual(!kept,w.media.standing.critic);
+        StringAssert.Contains("Nia Cross",w.media.Latest.Headline);
+        Assert.False(w.media.standing.challenge);
+        if(!kept)
+        {
+            Assert.True(w.RecoveryOpen);
+            Assert.True(w.Interview(w.slot,PressAnswer.Create,pack.media));
+            w=Restore(w);
+            w.slot+=20; w.selectionMinutes=90;
+            var response=w.Kickoff(true); response.finished=true; response.completed=pack.media.passTarget;
+            Assert.True(w.Complete(response,nations));
+            Assert.False(w.media.standing.critic);
+            Assert.AreEqual(pack.media.recoveryFans-pack.media.challengeFans,w.media.standing.support);
+            StringAssert.Contains("wins back",w.media.Latest.Headline);
+        }
+        w.slot+=2; w.energy=100;
+        var rules=pack.lifestyle;
+        var deal=rules.campaigns[0];
+        int fee=deal.fee,rev=w.lifeRevision;
+        Assert.AreEqual(kept,w.SignCampaign(w.slot,rev,rules,0,null,true));
+        if(!kept) return;
+        Assert.False(w.SignCampaign(w.slot,rev,rules,0,null,true));
+        w=Restore(w);
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(fee,deal.fee);
+        Assert.AreEqual(deal.energy+rules.fanEnergy,w.lifestyle.agreement.energy);
+        Assert.AreEqual(deal.attention+rules.fanAttention,w.lifestyle.agreement.attention);
+        int credits=w.credits;
+        Assert.True(w.FulfilCampaign(w.slot,w.lifeRevision,false));
+        Assert.AreEqual(credits+fee+rules.fanPremium,w.credits);
+    }
+
     [TestCase(PressAnswer.Score,1,0)]
     [TestCase(PressAnswer.Score,0,0)]
     [TestCase(PressAnswer.Create,0,3)]

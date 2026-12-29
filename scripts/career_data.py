@@ -106,9 +106,14 @@ if not all(positive(terrace, key) for key in (
 )) or terrace["challengeAttention"] <= terrace["answerAttention"]:
     raise SystemExit("Invalid Terrace reply tuning")
 media = catalogue["media"]
-for key in ("reputationLimit", "passTarget", "passReward", "passPenalty", "goalReward", "goalPenalty"):
+for key in ("reputationLimit", "passTarget", "passReward", "passPenalty", "goalReward", "goalPenalty",
+            "supportLimit", "promiseFans", "challengeFans", "recoveryFans", "challengeAttention"):
     if type(media.get(key)) is not int or media[key] <= 0:
         raise SystemExit(f"Invalid interview tuning for {key}")
+if (not all(positive(style, key) for key in ("fanThreshold", "fanPremium", "fanEnergy", "fanAttention"))
+        or not media["promiseFans"] < media["recoveryFans"] <= media["challengeFans"] <= media["supportLimit"]
+        or style["fanThreshold"] > media["supportLimit"]):
+    raise SystemExit("Invalid fan support or endorsement tuning")
 for nation in catalogue["nations"]:
     sizes = nation["sizes"]
     if len(sizes) != len(nation["leagues"]) or any(type(n) is not int or not 8 <= n <= 30 for n in sizes):

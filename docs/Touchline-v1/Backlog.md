@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**GDD §07–08 · 29 December 2026** — [Press rivalry](../Playtest.md#press-rivalry). Post-match guarantees, fan response, redemption interviews and an optional higher-fee sponsor appearance. Review fan economy across a full season.
+
 **GDD §07–08 · 29 December 2026** — [Fame follow-ups](../Playtest.md#fame-follow-ups). Twelve choice-specific returns with fan reactions, home turnout, sponsor work and private alternatives. Check frequency over a season.
 
 **GDD §08 · 29 December 2026** — [Off-pitch fame](../Playtest.md#off-pitch-fame). Six optional encounters with two responses each, shared sponsor limits and persistent decisions. Review pacing over a full career.

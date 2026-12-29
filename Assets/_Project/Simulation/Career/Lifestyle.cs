@@ -10,7 +10,7 @@ namespace Touchline.Domain
         public AgentRules agent;
         public TransferRules transfers;
         public int[] prices;
-        public int drivingAge;
+        public int drivingAge,fanThreshold,fanPremium,fanEnergy,fanAttention;
         public Campaign[] campaigns;
         public int partnershipJobs,partnershipRep,repLimit;
         public SponsorTerms[] contracts;
@@ -46,6 +46,16 @@ namespace Touchline.Domain
             var offer=(Campaign)MemberwiseClone();
             offer.fee+=lead.feeBoost;
             offer.requiredJobs-=lead.jobDiscount;
+            return offer;
+        }
+
+        internal Campaign WithFanSession(LifestyleRules rules)
+        {
+            var offer=(Campaign)MemberwiseClone();
+            offer.fee+=rules.fanPremium;
+            offer.energy+=rules.fanEnergy;
+            offer.attention+=rules.fanAttention;
+            offer.pitch+=" Includes a fan Q&A after the appearance.";
             return offer;
         }
 
@@ -152,11 +162,19 @@ namespace Touchline.Domain
             !Resting && !ReturnDue && Reputation>=deal.reputation && lifestyle.jobs>=deal.requiredJobs &&
             (Day<6 || Period<=1);
 
-        public bool SignCampaign(int expected,int revision,LifestyleRules rules,int brand,PersonalityRules traits=null)
+        public bool CanCounterCampaign(LifestyleRules rules) =>
+            rules.fanThreshold>0 && media.standing.support>=rules.fanThreshold;
+
+        public bool SignCampaign(int expected,int revision,LifestyleRules rules,int brand,PersonalityRules traits=null,bool counter=false)
         {
             if(slot!=expected || lifeRevision!=revision || brand<0 || brand>=rules.campaigns.Length) return false;
             var deal=rules.campaigns[brand].Quote(brand,traits==null ? null : personality.Lead(traits));
             if(!CanSignCampaign(deal)) return false;
+            if(counter)
+            {
+                if(!CanCounterCampaign(rules)) return false;
+                deal=deal.WithFanSession(rules);
+            }
             lifestyle.brand=brand;
             lifestyle.bookedWeek=ClubWeek;
             lifestyle.agreement=deal;

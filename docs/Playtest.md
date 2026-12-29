@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Press rivalry
+
+[Interview screen](captures/PressRival.png) · Malaysia, first offer, seed 872101, staged club debut at slot 16. Open the phone reporter after the match. Choose the guarantee. Check the Today reminder after reopening the save. A goal in a draw costs three fan points. Scoring in a win gives three. Repeat with the passing response after a missed guarantee and check the press reaction.
+
+At +2 fans open Lifestyle → View sponsorships. Compare a standard booking with the fan Q&A. Check that the agreed fee appears after reopening the career and is only paid after attending. Booking restrictions and exclusive partners still apply.
+
 ## Fame follow-ups
 
 [The shirt returns](captures/ShirtReturns.png) · Malaysia, first offer, seed 872101. The graphics test starts with the first autograph at slot 22, signs for everyone and reopens at slot 64. Choose the keeper clinic. Home turnout rises two percentage points up to capacity. Away turnout stays unchanged. Try the quiet alternative on a separate career to gain chemistry without a headline.
