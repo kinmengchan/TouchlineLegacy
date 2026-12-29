@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Two characters in conversation · 29 December 2026
+
+Use After Hours IDs for named characters and venue roles for regular hosts. Teammates follow the squad registration, including the original lineup mapping. The coach follows the club and appointment year. No conversation changes the saved appearance or consumes simulation randomness.
+
+The speaker and listener share one portrait camera. Keep separate materials and facial animation, stop the camera after settling and release the guest when the panel detaches. Keep unnamed child and narrative scenes solo. Generate original models with scripts/blender_speakers.py in Builds/Art/Modular, then copy the reviewed Story_*.fbx files into Assets/_Project/Art/Resources/Match while retaining existing .meta GUIDs.
+
 ## Career conversations · 29 December 2026
 
 Stage each conversation over the existing venue art. Keep the speaker’s authored illustration where available and render the active player with their current age, face and wardrobe. Off-duty scenes use a coral tee for players without a saved identity or explicit wardrobe selection. This is a display fallback only.

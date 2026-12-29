@@ -420,7 +420,7 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("WeekBack","‹   Today",()=>Draw());
             Conversation("Post-match interview",report.competition,District.Stadium,Attire.Match,
-                report.result<0 ? Reaction.Troubled : report.result>0 ? Reaction.Proud : Reaction.Reflective);
+                report.result<0 ? Reaction.Troubled : report.result>0 ? Reaction.Proud : Reaction.Reflective,guest:new Speaker("Story_reporter"));
             Text(report.score,"city-name");
             Text("THE GLASSWATER POST   /   LIVE","city-meta");
             Dialogue(report.Question);

@@ -37,7 +37,7 @@ namespace Touchline.Presentation
                     body.Clear();
                     scroll.scrollOffset=Vector2.zero;
                     Option("VenueBack","‹    Back to "+title,()=>OpenMap(area));
-                    Banner(title,host,area);
+                    Conversation(title,host,area,OutfitAt(area),Reaction.Warm,guest:Neighbour(area,w.apartment));
                     Text(question,"city-name");
                     Text("“"+line+"”","city-beat");
                     Option("VenueFollow",destination,visit,true);

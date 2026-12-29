@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Two-character conversations
+
+- Sign for a club and open No. 9’s message. Check the face again after restarting the same slot. Try replying during the first movement.
+- Visit the café and talk to Bea. Check that a chance meeting with Bea shows the same cook. Leave without choosing an activity and check the date.
+- Compare the academy coach, current manager and post-match reporter. The player should change clothes to suit the scene.
+- With a partner, save an evening. The same partner should appear in the confirmation. Return to Today and check that no previous character appears in the next conversation.
+- Enable Reduce Motion and reopen a meeting. Both people should hold still, with all replies available.
+
 ## Career conversations
 
 - Sign with a club, open the first turning point and check the player's match kit. Choose a route immediately. The decision should register once.

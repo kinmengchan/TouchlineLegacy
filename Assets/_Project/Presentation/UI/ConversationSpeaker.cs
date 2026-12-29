@@ -1,0 +1,117 @@
+using System;
+using Touchline.Domain;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Object=UnityEngine.Object;
+
+namespace Touchline.Presentation
+{
+    internal sealed partial class AcademyHub
+    {
+        // Named contacts use authored busts. Club roles follow the current registration.
+        readonly struct Speaker
+        {
+            public readonly string asset,look;
+            public readonly int age;
+            public Speaker(string asset,string look=null,int age=16)
+            {
+                this.asset=asset; this.look=look; this.age=age;
+            }
+        }
+
+        static Speaker Neighbour(District area,bool apartment)
+        {
+            string id=area switch {
+                District.Cafe=>"bea", District.Market=>"kit", District.Pier=>"sol",
+                District.Ground=>"len", District.Home when apartment=>"nell",
+                District.Stadium=>"jo", District.Station=>"val", _=>null
+            };
+            return id==null ? default : new Speaker("Story_"+id);
+        }
+
+        Speaker ManagerSpeaker()
+        {
+            var w=Week;
+            string club=w.Team(0);
+            return new Speaker("Varsity07",FootballerLook.CareerLook(
+                $"coach/{w.ClubCountry}/{club}/{w.ManagerSince(club,w.Year)}"),46);
+        }
+
+        Speaker SquadSpeaker(int shirt)
+        {
+            var w=Week;
+            var squads=w.ActiveSquads;
+            if(squads==null) return new Speaker("Drill07",FootballerLook.ForPlayer(shirt));
+            var member=squads.Player(w.Team(0),shirt);
+            string look=FootballerLook.CareerLook(member.id);
+            if(!string.IsNullOrEmpty(w.originalSquad) && member.intake<w.firstSummer)
+            {
+                int side=member.origin==w.originalSquad ? 0 : 1;
+                int old=LeagueHistory.Shirt(member.origin,member.intake);
+                int id=old<=11 ? side*11+old : 23+side*5+old-12;
+                if(id!=7) look=FootballerLook.ForPlayer(id);
+            }
+            return new Speaker("Drill07",look);
+        }
+
+        sealed partial class Portrait
+        {
+            // Share the player's camera and render target. The guest has an independent rig and material.
+            public Action<float> Cast(VisualElement stage,Speaker speaker,Reaction mood)
+            {
+                if(!camera || speaker.asset==null) return null;
+                var prefab=Resources.Load<GameObject>("Match/"+speaker.asset);
+                if(!prefab) return null;
+                var guest=new GameObject("Conversation guest");
+                var actor=Object.Instantiate(prefab,guest.transform,false);
+                var skin=actor.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                var bones=skin.bones;
+                Transform Bone(string id)=>Array.Find(bones,b=>b && b.name=="GW_"+id);
+                var head=Bone("Head");
+                var spine=Bone("Spine");
+                var arm=Bone("ArmR");
+                var forward=speaker.look==null ? head.position-spine.position :
+                    Bone("ShinL").position-Bone("HipL").position;
+                actor.transform.rotation=Quaternion.FromToRotation(
+                    Vector3.ProjectOnPlane(forward,Vector3.up),Vector3.forward)*actor.transform.rotation;
+                guest.transform.position=pivot.position+Vector3.right*.60f;
+                var paint=new Material(Resources.Load<Shader>("Stadium"));
+                paint.SetFloat("_Player",1);
+                var face=new FaceRig(skin,paint);
+                if(speaker.look!=null) face.Apply(speaker.look,speaker.age);
+                var neckRest=head.localRotation;
+                var torsoRest=spine.localRotation;
+                var shoulderRest=arm.localRotation;
+                stage.RegisterCallback<DetachFromPanelEvent>(_=>{
+                    if(guest) guest.SetActive(false);
+                    Object.Destroy(guest);
+                    Object.Destroy(paint);
+                });
+
+                bool friendly=mood==Reaction.Warm || mood==Reaction.Proud;
+                bool serious=mood==Reaction.Troubled || mood==Reaction.Determined;
+                // Two short phrases, a pause for the listener's nod, then a held expression.
+                return seconds=>{
+                    float Pulse(float centre,float width) =>
+                        Mathf.SmoothStep(0,1,1-Mathf.Abs(seconds-centre)/width);
+                    float first=Pulse(.55f,.55f),second=Pulse(1.88f,.74f);
+                    float voice=Mathf.Max(first,second);
+                    float blink=Pulse(1.14f,.115f);
+                    face.Set("BlinkL",blink); face.Set("BlinkR",blink);
+                    face.Set("Open",voice*(.19f+.68f*Mathf.Abs(Mathf.Sin(seconds*13))));
+                    face.Set("Smile",friendly ? .63f-.26f*voice : 0);
+                    face.Set("Frown",serious ? .52f : 0);
+                    face.Set("Raise",serious ? 0 : .21f+first*.54f);
+                    face.Set("Knit",serious ? .55f+second*.35f : 0);
+                    guest.transform.rotation=Quaternion.Euler(0,-36-5*second,0);
+                    spine.localRotation=torsoRest;
+                    head.localRotation=neckRest;
+                    arm.localRotation=shoulderRest;
+                    spine.rotation=Quaternion.Euler(2+voice*3,8,0)*spine.rotation;
+                    head.rotation=Quaternion.Euler(5*first-4*second,-6,friendly ? 5 : -2)*head.rotation;
+                    arm.rotation=Quaternion.Euler(-9-18*first,0,5+8*second)*arm.rotation;
+                };
+            }
+        }
+    }
+}

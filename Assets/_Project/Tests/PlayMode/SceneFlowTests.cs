@@ -173,6 +173,25 @@ public class SceneFlowTests
         }
     }
 
+    [Test]
+    public void AllNamedSpeakersHaveAnimatedPortraits()
+    {
+        var cast=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
+        Assert.IsNotEmpty(cast.people);
+        foreach(var id in cast.people.Select(x=>x.id).Concat(new[]{"bea","sol","kit","len","nell","jo","val","reporter"}))
+        {
+            var model=Resources.Load<GameObject>("Match/Story_"+id);
+            Assert.NotNull(model,id);
+            var rig=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            foreach(var joint in new[]{"GW_Head","GW_Spine","GW_ArmR"})
+                Assert.True(rig.bones.Any(b=>b.name==joint),id+" "+joint);
+            var mesh=rig.sharedMesh;
+            foreach(var channel in new[]{"BlinkL","BlinkR","Raise","Knit","Open","Smile","Frown"})
+                Assert.True(Enumerable.Range(0,mesh.blendShapeCount).Any(i=>
+                    mesh.GetBlendShapeName(i).Split('.').Last()==channel),id+" "+channel);
+        }
+    }
+
     [TestCase("Street07")]
     [TestCase("Varsity07")]
     [TestCase("Drill07")]
@@ -1098,6 +1117,10 @@ public class SceneFlowTests
             Assert.True(doc.rootVisualElement.Q("Conversation").ClassListContains("reaction-Warm"));
             Assert.NotNull(doc.rootVisualElement.Q("SpeakerArt"));
             Assert.NotNull(GameObject.Find("Street07(Clone)"));
+            var speaker=GameObject.Find("Story_mei(Clone)").GetComponentInChildren<SkinnedMeshRenderer>();
+            int mouth=Enumerable.Range(0,speaker.sharedMesh.blendShapeCount).Single(i=>
+                speaker.sharedMesh.GetBlendShapeName(i).Split('.').Last()=="Open");
+            float talking=0;
             var shot=GameObject.Find("Portrait camera").GetComponent<Camera>();
             float wide=shot.orthographicSize;
             Assert.True(doc.rootVisualElement.Q<Button>("PromiseEvening").enabledInHierarchy);
@@ -1107,16 +1130,26 @@ public class SceneFlowTests
             for(int frame=0;frame<64;frame++)
             {
                 while(Time.realtimeSinceStartup-started<(frame+1)*.05f) yield return null;
+                talking=Mathf.Max(talking,speaker.GetBlendShapeWeight(mouth));
                 if(!export && frame!=18) continue;
                 WeatherPixels();
                 var png=pixels.EncodeToPNG();
                 if(export) File.WriteAllBytes($"Logs/EveningShot{frame:00}.png",png);
                 if(frame==18) File.WriteAllBytes("Logs/FamilyEvening.png",png);
             }
+            Assert.Greater(talking,20,"Guest should speak during the opening line");
+            Assert.AreEqual(0,speaker.GetBlendShapeWeight(mouth));
             Assert.False(shot.enabled,"The reaction camera must stop when the pose settles");
             Assert.Less(shot.orthographicSize,wide);
             Assert.AreEqual(originalHousehold,PlayerPrefs.GetString(key));
-            Submit("PromiseEvening"); Submit("ExitAcademy"); Submit("Academy");
+            Submit("PromiseEvening");
+            yield return null;
+            Assert.True(speaker==null,"Opening the confirmation should destroy the original guest");
+            Assert.NotNull(GameObject.Find("Story_mei(Clone)"));
+            Submit("ExitAcademy");
+            yield return null;
+            Assert.Null(GameObject.Find("Conversation guest"));
+            Submit("Academy");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("TodayPersonal"));
             StringAssert.StartsWith("Time with ",CardTitle());
             Submit("OpenPhone");
@@ -1410,6 +1443,7 @@ public class SceneFlowTests
             Assert.AreEqual(rainSave,PlayerPrefs.GetString(key));
             PlayerPrefs.SetInt(motion,1);
             Submit("StreetMeet");
+            Assert.NotNull(GameObject.Find("Conversation guest"));
             Assert.True(doc.rootVisualElement.Q("Conversation").ClassListContains("still"));
             yield return new WaitForSecondsRealtime(.5f);
             var fixedPose=WeatherPixels();
@@ -1572,6 +1606,7 @@ public class SceneFlowTests
             pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
             pixels.Apply();
             RenderTexture.active=previous;
+            Assert.NotNull(GameObject.Find("Story_owen(Clone)"));
             File.WriteAllBytes("Logs/DressingRoom.png",pixels.EncodeToPNG());
             Submit("TalkTrain"); Submit("ExitAcademy"); Submit("Academy");
             Assert.Null(doc.rootVisualElement.Q<Button>("TeamTalk"));

@@ -847,3 +847,12 @@
 .academy #Conversation .scene-name { margin: 0; font-size: 19px; white-space: normal; color: #fffaf0; }
 .academy #Conversation .scene-role { margin-top: 4px; color: #87efe1; font-size: 12px; white-space: normal; -unity-font-style: bold; }
 .academy #Conversation .scene-player { position: absolute; right: 8px; bottom: 8px; max-width: 48%; padding: 3px 9px; border-radius: 4px; color: #03152a; background-color: #eaff32; -unity-font-style: bold-and-italic; font-size: 13px; }
+
+.academy #Conversation.two-shot { height: 216px; }
+.academy .two-shot #Reaction { width: 100%; left: 0; right: 0; }
+.academy .two-shot #SceneCaption { width: 59%; min-height: 49px; padding: 5px 9px; }
+.academy .two-shot #SpeakerArt { position: absolute; left: 6px; top: 5px; width: 38px; height: 38px; border-radius: 6px; }
+.academy #Conversation.two-shot .scene-name { font-size: 16px; }
+.academy #Conversation.two-shot .scene-role { font-size: 11px; margin-top: 1px; }
+.academy #Conversation.two-shot .scene-player { max-width: 37%; }
+.academy .two-shot #SceneCaption.with-face { padding-left: 51px; }

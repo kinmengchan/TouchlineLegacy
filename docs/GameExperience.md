@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Face to face
+
+The guest speaks on the left and your player reacts on the right. Read the line and reply at your own pace. You can choose an answer immediately or let the short silent performance settle. Reduce Motion holds the final pose. Named contacts keep their illustrated portrait beside their name.
+
 ## Career conversations
 
 The player reacts during meetings, dressing room conversations, interviews, career decisions, personal letters, evening plans and chance encounters. Look for a smile on a good night, a lowered gaze after a loss and a nod as the coach speaks. The club kit, training top or off-duty look follows the setting. Replies are available as soon as the scene opens. Reduce Motion keeps the scene still.

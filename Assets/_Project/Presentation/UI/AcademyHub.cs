@@ -821,7 +821,7 @@ namespace Touchline.Presentation
         {
             Detail("THIS WEEK AT THE CLUB");
             Conversation(invite.title,invite.speaker+"   /   "+w.Team(0),District.Ground,
-                Attire.Training,Reaction.Listening);
+                Attire.Training,Reaction.Listening,guest:invite.speaker=="No. 9" ? SquadSpeaker(9) : ManagerSpeaker());
             Text(invite.history,"city-meta");
             Text(invite.line,"city-beat");
             Text("One free afternoon this week. Counts as normal training.","city-tag");

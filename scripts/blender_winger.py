@@ -10,12 +10,15 @@ from mathutils import Vector
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Use background mode with factory startup and no open file")
 bpy.ops.wm.read_factory_settings(use_empty=True)
+speaker = globals().get("story_contact")
 squad = "--squad-head" in sys.argv
 asset = "SquadHead" if squad else "Glasswater07"
 if "--outfit" in sys.argv:
     asset = sys.argv[sys.argv.index("--outfit")+1]
     if squad or asset not in ("Street07","Varsity07","Drill07","Sleeves07"):
         raise ValueError("Expected a wardrobe model")
+if speaker:
+    asset = "Story_"+speaker.key
 street = asset in ("Street07","Varsity07")
 jacket = asset == "Varsity07"
 drill = asset == "Drill07"
@@ -80,14 +83,23 @@ def strip(bone, tint, coords, depth, reverse=False):
 ink, hair, sheen = 0x100F24, 0x191934, 0x55649C
 skin, shade, lip = 0xF4A673, 0xCF704F, 0x772F32
 blue, navy, mint, white, gold = 0x1454AA, 0x09204B, 0x28F2D1, 0xFFF7E7, 0xFFC345
+if speaker:
+    hair, skin = speaker.hair, speaker.skin
+    sheen = speaker.highlight
+    shade = speaker.shadow
 body = joint("Spine", None, 0,962)
-head = joint("Head", body, 0,1520)
+# The bust has no knees. Its small head offset gives Unity the same forward reference.
+head = joint("Head", body, 0,1520,8 if speaker else 0)
 
 # Jaw, cheekbones and brow. Sculpt the nose directly into the face.
 profile = [(1526,4,7,65),(1531,21,27,52),(1540,37,49,35),
            (1558,62,72,17),(1576,73,87,5),(1603,82,95,0),
            (1623,90,98,-2),(1650,92,100,-5),(1674,94,104,-6),
            (1700,94,105,-7),(1738,88,102,-8),(1775,66,77,-10),(1799,1,2,-8)]
+
+
+if speaker and speaker.soft:
+    profile = [(y,w*(.91 if y<1595 else .98),d,z) for y,w,d,z in profile]
 
 
 def section(rows, y):
@@ -119,7 +131,7 @@ def face(x,y):
 
 rings = []
 angles = [(i-32)*pi/64 for i in range(64)] + [pi/2+i*pi/24 for i in range(24)]
-if squad:
+if squad or speaker:
     angles = angles[::2]
 for y in sorted(set([r[0] for r in profile]+list(range(1546,1678,6 if squad else 3)))):
     w,d,z = skull(y)
@@ -163,8 +175,12 @@ for s in (-1,1):
     part = "lid"
     line(ink,top,[(14,1634),(26,1645),(40,1651),(57,1654),(74,1649)],6)
     part = "brow"
-    line(ink,[(12,1650),(23,1652),(49,1663),(64,1667),(77,1664)],
-         [(15,1657),(23,1661),(49,1671),(64,1673),(77,1664)],3)
+    if speaker and speaker.soft:
+        line(ink,[(15,1661),(32,1665),(52,1667),(71,1661)],
+             [(15,1664),(32,1670),(52,1671),(71,1661)],3)
+    else:
+        line(ink,[(12,1650),(23,1652),(49,1663),(64,1667),(77,1664)],
+             [(15,1657),(23,1661),(49,1671),(64,1673),(77,1664)],3)
     part = "cheek"
     line(shade,[(19,1624),(42,1622),(54,1626)],[(19,1624),(42,1624),(54,1626)],2)
     part = "nose"
@@ -211,31 +227,34 @@ def lock(a,b,c,w,d,tint=hair):
 
 
 locks_start = len(vertices)
-for s in (-1,1):
-    lock((s*70,1757,20),(s*104,1710,47),(s*84,1618,54),16,22)
-    lock((s*47,1782,11),(s*94,1766,54),(s*117,1701,15),22,25)
-    lock((s*32,1787,-19),(s*106,1762,-71),(s*123,1688,-85),23,34)
-    lock((s*54,1742,-53),(s*110,1689,-82),(s*107,1628,-96),20,32)
-    lock((s*64,1700,-47),(s*98,1628,-83),(s*85,1575,-53),17,25)
-    lock((s*28,1740,-88),(s*65,1685,-129),(s*85,1600,-90),26,23)
-    lock((s*19,1650,-86),(s*42,1596,-93),(s*56,1555,-68),21,23)
-front_start = len(vertices)
-for data in [
-    ((38,1773,-21),(-24,1848,-58),(-112,1784,-83),25,35),
-    ((44,1775,13),(-6,1850,24),(-98,1810,34),19,26,0x29294F),
-    ((35,1783,42),(-30,1822,90),(-122,1747,67),28,26),
-    ((37,1779,42),(99,1775,79),(105,1698,29),26,24),
-    ((31,1785,58),(74,1758,109),(83,1669,65),21,20,0x2E2E55),
-    ((0,1794,41),(-94,1780,89),(-115,1686,44),29,25),
-    ((22,1803,56),(-64,1786,121),(-82,1664,77),26,23,0x29294F),
-    ((33,1796,71),(-26,1777,131),(-63,1694,103),27,22),
-    ((31,1788,76),(34,1741,133),(56,1680,90),20,18),
-    ((41,1793,72),(-7,1753,147),(-18,1656,106),21,19,0x29294F),
-    ((47,1779,84),(23,1757,138),(10,1693,118),15,15)]:
-    lock(*data)
+if speaker:
+    speaker.sculpt(globals())
+else:
+    for s in (-1,1):
+        lock((s*70,1757,20),(s*104,1710,47),(s*84,1618,54),16,22)
+        lock((s*47,1782,11),(s*94,1766,54),(s*117,1701,15),22,25)
+        lock((s*32,1787,-19),(s*106,1762,-71),(s*123,1688,-85),23,34)
+        lock((s*54,1742,-53),(s*110,1689,-82),(s*107,1628,-96),20,32)
+        lock((s*64,1700,-47),(s*98,1628,-83),(s*85,1575,-53),17,25)
+        lock((s*28,1740,-88),(s*65,1685,-129),(s*85,1600,-90),26,23)
+        lock((s*19,1650,-86),(s*42,1596,-93),(s*56,1555,-68),21,23)
+    front_start = len(vertices)
+    for data in [
+        ((38,1773,-21),(-24,1848,-58),(-112,1784,-83),25,35),
+        ((44,1775,13),(-6,1850,24),(-98,1810,34),19,26,0x29294F),
+        ((35,1783,42),(-30,1822,90),(-122,1747,67),28,26),
+        ((37,1779,42),(99,1775,79),(105,1698,29),26,24),
+        ((31,1785,58),(74,1758,109),(83,1669,65),21,20,0x2E2E55),
+        ((0,1794,41),(-94,1780,89),(-115,1686,44),29,25),
+        ((22,1803,56),(-64,1786,121),(-82,1664,77),26,23,0x29294F),
+        ((33,1796,71),(-26,1777,131),(-63,1694,103),27,22),
+        ((31,1788,76),(34,1741,133),(56,1680,90),20,18),
+        ((41,1793,72),(-7,1753,147),(-18,1656,106),21,19,0x29294F),
+        ((47,1779,84),(23,1757,138),(10,1693,118),15,15)]:
+        lock(*data)
 
 hair_end = len(vertices)
-if not squad:
+if not squad and not speaker:
     shirt = [(929,166,113,0,0),(952,170,115,0,0),(982,162,107,0,0),
              (1010,175,115,0,0),(1070,159,103,0,0),(1150,154,100,0,0),
              (1240,182,113,2,0),(1320,208,126,4,0),(1360,214,123,1,0),
@@ -439,7 +458,7 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
     assert any((key.data[i].co-mesh.vertices[i].co).length>.001 for i in features), name
 # Identity channels are additive and independent of the seven animation keys.
 # Keep the same anchor points, skeleton and original positions at zero weight.
-for name in ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lift"):
+for name in (() if speaker else ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lift")):
     key = player.shape_key_add(name=name,from_mix=False)
     for i,(px,pz,py) in enumerate(vertices[:hair_end]):
         x,y,z = px*1000,py*1000,-pz*1000
@@ -486,7 +505,7 @@ mesh.materials.append(mat)
 bpy.ops.export_scene.fbx(filepath=str(out/(asset+".fbx")),object_types={'ARMATURE','MESH'},
                          use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False,colors_type='LINEAR')
 print(len(mesh.vertices),"vertices",len(mesh.loop_triangles),"triangles")
-if "--outfit" in sys.argv:
+if speaker or "--outfit" in sys.argv:
     sys.exit(0)
 scene.world = bpy.data.worlds.new("Studio")
 scene.world.color = (.27,.34,.44)

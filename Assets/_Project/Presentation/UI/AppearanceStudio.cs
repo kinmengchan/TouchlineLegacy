@@ -106,7 +106,7 @@ namespace Touchline.Presentation
             readonly Material kit;
             readonly Transform pivot;
             float focus;
-            public Portrait(VisualElement panel,bool card=false,bool conversation=false)
+            public Portrait(VisualElement panel,bool card=false,bool conversation=false,bool pair=false)
             {
                 if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) return;
                 var image=new Image {name=conversation ? "Reaction" : card ? "ProfileFace" : "LookPreview",
@@ -117,7 +117,7 @@ namespace Touchline.Presentation
                 pivot.position=new Vector3(100,0,0);
                 kit=new Material(Resources.Load<Shader>("Stadium"));
                 kit.SetFloat("_Player",1);
-                var target=new RenderTexture(conversation ? 448 : 640,400,24);
+                var target=new RenderTexture(pair ? 768 : conversation ? 448 : 640,400,24);
                 camera=new GameObject("Portrait camera").AddComponent<Camera>();
                 camera.targetTexture=target;
                 camera.orthographic=true;

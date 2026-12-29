@@ -10,7 +10,7 @@ namespace Touchline.Presentation
         enum Reaction { Listening, Reflective, Warm, Determined, Troubled, Proud }
 
         // Keep dialogue and decisions outside the moving image. No tap or timer gates a reply.
-        void Conversation(string title,string context,District place,Attire outfit,Reaction mood,CityPerson person=null)
+        void Conversation(string title,string context,District place,Attire outfit,Reaction mood,CityPerson person=null,Speaker guest=default)
         {
             var stage=new VisualElement {name="Conversation",pickingMode=PickingMode.Ignore};
             body.Add(stage);
@@ -19,7 +19,10 @@ namespace Touchline.Presentation
             var shade=new VisualElement {name="SceneShade",pickingMode=PickingMode.Ignore};
             shade.StretchToParentSize(); stage.Add(shade);
 
-            var portrait=new Portrait(stage,conversation:true);
+            if(person!=null) guest=new Speaker("Story_"+person.id);
+            bool pair=guest.asset!=null;
+            stage.EnableInClassList("two-shot",pair);
+            var portrait=new Portrait(stage,conversation:true,pair:pair);
             var player=save.identityV1;
             // A legacy save has no deliberate off-duty selection. Leave the saved kit untouched.
             if(outfit==Attire.OffDuty && !player.created && !save.wardrobeV1) player.casual=1;
@@ -27,12 +30,13 @@ namespace Touchline.Presentation
             bool still=PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0;
             stage.EnableInClassList("still",still);
             stage.EnableInClassList("reaction-"+mood,true);
-            portrait.React(stage,mood,still);
+            portrait.React(stage,mood,still,guest);
 
             var copy=new VisualElement {name="SceneCaption",pickingMode=PickingMode.Ignore};
             stage.Add(copy);
             if(person!=null)
             {
+                copy.AddToClassList("with-face");
                 var face=CityScreen.Portrait(person);
                 face.name="SpeakerArt";
                 copy.Add(face);
@@ -46,9 +50,10 @@ namespace Touchline.Presentation
         sealed partial class Portrait
         {
             // Pose from the imported rest transforms every frame. The animation reads no match clock or RNG.
-            public void React(VisualElement stage,Reaction mood,bool still)
+            public void React(VisualElement stage,Reaction mood,bool still,Speaker guest)
             {
                 if(!camera) return;
+                var speak=Cast(stage,guest,mood);
                 var bones=model.GetComponentInChildren<SkinnedMeshRenderer>(true).bones;
                 Transform Bone(string id)=>Array.Find(bones,b=>b && b.name=="GW_"+id);
                 var head=Bone("Head");
@@ -70,6 +75,7 @@ namespace Touchline.Presentation
                 var start=Time.unscaledTime;
                 void Pose(float seconds)
                 {
+                    speak?.Invoke(seconds);
                     float ease=Mathf.SmoothStep(0,1,seconds/.85f);
                     float nod=Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-.88f)/.62f));
                     float breath=Mathf.Sin(Mathf.PI*Mathf.Clamp01(seconds/2.6f));
@@ -81,15 +87,15 @@ namespace Touchline.Presentation
                     rig.Set("Raise",mood==Reaction.Listening ? .4f : happy ? .22f : 0);
                     rig.Set("Knit",mood==Reaction.Determined ? .86f*strength : down ? .48f*strength : 0);
                     rig.Set("Frown",mood==Reaction.Troubled ? .84f*strength : mood==Reaction.Determined ? .36f : 0);
-                    pivot.rotation=Quaternion.Euler(0,turn-8+ease*8,0);
+                    pivot.rotation=Quaternion.Euler(0,turn-8+ease*8+(speak!=null ? 8 : 0),0);
                     spine.localRotation=bodyRest;
                     head.localRotation=neckRest;
                     arm.localRotation=armRest;
                     spine.rotation=Quaternion.Euler(down ? 5 : -1, -9, happy ? 3 : -2)*spine.rotation;
                     head.rotation=Quaternion.Euler(pitch+nod*(down ? 3 : 7),8*ease,tilt)*head.rotation;
                     arm.rotation=Quaternion.Euler(happy ? -14 : 7,0,-6-breath*3)*arm.rotation;
-                    camera.orthographicSize=Mathf.Lerp(.42f,.372f,ease);
-                    camera.transform.position=pivot.position+new Vector3(0,focus-.095f+.006f*breath,4);
+                    camera.orthographicSize=Mathf.Lerp(.42f,.372f,ease)+(speak==null ? 0 : .023f);
+                    camera.transform.position=pivot.position+new Vector3(speak==null ? 0 : .30f,focus-(speak==null ? .095f : .113f)+.006f*breath,4);
                 }
                 Pose(still ? 3 : 0);
                 if(!still)

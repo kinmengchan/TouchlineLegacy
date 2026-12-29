@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ART014 and TL010-B partial · 29 December 2026** — [Two-character conversations](../Playtest.md#two-character-conversations). Added animated upper-body models for 18 named contacts, seven local hosts and a reporter. Club conversations use squad and manager identities. Age-specific child models and bespoke dialogue gestures remain open.
+
 **ART014 and TL010-B partial · 29 December 2026** — [Career conversation scenes](../Playtest.md#career-conversations). Six player reactions, venue backgrounds, wardrobe-aware portraits and reduced motion. NPCs retain their existing illustrations. Full life-stage NPC art and real-device performance review remain open.
 
 **TL008-B wardrobe · partial · 29 December 2026** — [Off duty, training and matchday](../Playtest.md#wardrobe). Added four original FBX variants, three saved outfit contexts and event portraits. Open work includes independent sock length and tape options, 3D shirt lettering and handset animation checks.

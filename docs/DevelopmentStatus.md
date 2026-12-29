@@ -1,3 +1,46 @@
+# Two-character conversations · 29 December 2026
+
+[Playtest](Playtest.md#two-character-conversations) · [Mei](captures/DuoFamilyEvening.png) · [Owen](captures/DuoDressingRoom.png) · [No. 9](captures/DuoSquadLife.png) · [Manager](captures/DuoManagerMeeting.png) · [Press](captures/DuoPressRoom.png) · [Bea](captures/DuoGlasswaterChance.png) · [Response](captures/DuoStreetResponse.png)
+
+ART014 and TL010-B partial. Changed Assets/_Project/Presentation/UI/{ConversationSpeaker.cs and meta,AcademyHub.cs,AppearanceStudio.cs,CareerConversation.cs,CareerPhone.cs,CityAtmosphere.cs,Foundation.uss,SquadRoomScreen.cs,TransferScreen.cs,VenueArt.cs}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, scripts/{blender_speakers,blender_winger}.py, Assets/_Project/Art/Resources/Match/Story_*.fbx and metadata, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and docs/captures/Duo*.png. No save or simulation changes.
+
+Replay CaptureMenu with Malaysia seed 872101, three completed seasons, slot 2, married to Mei Tan. The first test expected an empty stage after accepting her invitation. The acceptance opens a confirmation with Mei. The corrected test checks destruction of the original model, presence on confirmation and cleanup after exit. Verified immediate replies, guest mouth movement, camera stop, unchanged preview save and Reduce Motion. Blender generated 26 original characters. All passed rig and expression checks. Silent, procedural upper-body performances with shared gestures. Child-only and narrative beats still show the player alone. Physical devices and iOS untested.
+
+Unity 6000.7.1f1 compilation and validation passed, 407 EditMode and 19 PlayMode passed, five graphics tests skipped in headless mode. Menu and city graphics captures passed separately. Exported a 64-frame, 3.2-second review clip at 780 × 1688. Reference, specification and catalogue checks passed.
+
+Android arm64 development APK checksum and signature verified. On the offline API 35 emulator, Malaysia first offer, [No. 9 in Two cones](captures/DuoNine.png) had identical settled face pixels before and after a forced restart and Continue. No Unity or AndroidRuntime errors in the filtered log. The taps assume a fresh 1080 × 2400 emulator with the fullscreen prompt. Use a fresh filename for each new APK or video export.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_speakers.py > Logs/StoryCast.log 2>&1 || { tail -15 Logs/StoryCast.log; exit 1; }; ls Builds/Art/Modular/Story_*.fbx | wc -l
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TOUCHLINE_CONVERSATION_CLIP=1 scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+ffmpeg -loglevel error -n -framerate 20 -i Logs/EveningShot%02d.png -frames:v 64 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart Builds/Review/Touchline-Two-Characters.mp4 && ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,duration Builds/Review/Touchline-Two-Characters.mp4 && ffmpeg -v error -i Builds/Review/Touchline-Two-Characters.mp4 -f framemd5 - | awk '!/^#/ {print $NF}' | sort -u | wc -l
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-TwoShot-arm64.apk && cmp Touchline.apk Touchline-Legacy-TwoShot-arm64.apk && shasum -a 256 Touchline-Legacy-TwoShot-arm64.apk | tee Touchline-Legacy-TwoShot-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-TwoShot-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/TwoShot-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-TwoShot-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85; input swipe 900 68 900 68 230; sleep .85'
+device exec-out screencap -p > Logs/DuoInbox.png
+device shell 'input swipe 530 745 530 745 230; sleep 4'
+device exec-out screencap -p > Logs/DuoNine.png
+device shell am force-stop com.touchlinelegacy.game && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1; sleep 12; device shell 'input swipe 525 1810 525 1810 230; sleep 1; input swipe 900 68 900 68 230; sleep .9; input swipe 530 745 530 745 230; sleep 4'
+device exec-out screencap -p > Logs/DuoRestored.png
+for f in Nine Restored; do ffmpeg -v error -i Logs/Duo$f.png -vf crop=292:280:155:430 -f md5 -; done
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career conversations · 29 December 2026
 
 [Playtest](Playtest.md#career-conversations) · [Family](captures/ConversationFamilyEvening.png) · [Letter](captures/ConversationHomeLetter.png) · [Chance meeting](captures/ConversationGlasswaterChance.png) · [Reply](captures/ConversationStreetResponse.png) · [Coach](captures/ConversationDressingRoom.png) · [Manager](captures/ConversationManagerMeeting.png) · [Press](captures/ConversationPressRoom.png) · [Squad](captures/ConversationSquadLife.png) · [Turning point](captures/ConversationTurningPoint.png)
