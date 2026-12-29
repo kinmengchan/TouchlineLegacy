@@ -12,6 +12,38 @@ namespace Touchline.Presentation
         readonly AcademySave academy;
         readonly MatchAudio audio;
         MatchCrowd crowd;
+        MatchSoundscape soundscape;
+
+        void ResetSound()
+        {
+            audio.ResetMatch();
+            crowd=null;
+            soundscape=null;
+        }
+
+        void Listen()
+        {
+            if(soundscape==null || contactLead>0) return;
+            var cue=soundscape.Observe(game,paused || revisit!=null || studio);
+            if(cue!=PitchSound.None)
+            {
+                float level=cue switch {
+                    PitchSound.Whistle or PitchSound.FinalWhistle=>.23f,
+                    PitchSound.Pulse=>.36f,
+                    PitchSound.BootDrive=>.42f+.0025f*game.shotPower,
+                    PitchSound.FirstTouch=>game.owner==FullMatch.User ? .33f : .12f,
+                    PitchSound.BootPass=>game.lastKicker==FullMatch.User ? .47f : .23f,
+                    _=>.52f
+                };
+                audio.Play(cue,level);
+            }
+            if(crowd!=null && soundscape.Stand!=CrowdCue.Quiet)
+            {
+                crowd.Lift(soundscape.Stand);
+                audio.Respond(soundscape.Stand,crowd.Profile);
+            }
+        }
+
         readonly string revisit;
         int revisitTick;
         const string FixtureKey="Touchline.Exhibition.Active.v1";
@@ -167,7 +199,7 @@ namespace Touchline.Presentation
         void Lobby()
         {
             studio=false; spinId=-1;
-            Show(top,true); eye.Hide(); game=null; reviewing=false;
+            ResetSound(); Show(top,true); eye.Hide(); game=null; reviewing=false;
             Show(wrapper,false); Show(lobby,true);
             lobby.Clear();
             var scroll=new ScrollView(ScrollViewMode.Vertical);
@@ -412,7 +444,7 @@ namespace Touchline.Presentation
 
         void Summary()
         {
-            eye.Hide(); game=null;
+            ResetSound(); eye.Hide(); game=null;
             Show(wrapper,false); Show(lobby,true);
             lobby.Clear();
             var scroll=new ScrollView(ScrollViewMode.Vertical);
@@ -474,7 +506,14 @@ namespace Touchline.Presentation
             presentationTime=0;
             eye.EndPresentation();
             setbackFrame=null;
+            ResetSound();
             windup=goalSeconds=contactLead=0; game=match;
+            soundscape=new MatchSoundscape(match);
+            if(!resume && !match.delegated && revisit==null)
+            {
+                if(match.pending && soundscape.Clutch) audio.Play(PitchSound.Pulse,.36f);
+                else if(!walkout && match.restart==Restart.Kickoff) audio.Play(PitchSound.Whistle,.23f);
+            }
             eye.TrainingKit=academy!=null && match.Lesson && !match.EntranceTrial;
             if(academy!=null && !match.Practice && (!match.knockout || match.clubCup))
             {
@@ -484,13 +523,20 @@ namespace Touchline.Presentation
                 if(profile.capacity==0) profile=CrowdProfile.For(academy.week,match);
                 crowd=new MatchCrowd(profile,match);
                 eye.CrowdFrame(crowd.Frame(0));
-                if(!match.delegated)
+                if(!match.delegated && revisit==null)
                 {
                     audio.StartCrowd(profile);
                     if(walkout) audio.Respond(match.awayFixture ? CrowdCue.Boos : CrowdCue.Welcome,profile);
                 }
                 board.style.borderLeftColor=eye.OurStrip.shirt;
                 board.style.borderRightColor=eye.TheirStrip.shirt;
+            }
+            else if(!match.Practice && !match.delegated && revisit==null)
+            {
+                var profile=new CrowdProfile { capacity=20000,attendance=15000 };
+                crowd=new MatchCrowd(profile,match);
+                eye.CrowdFrame(crowd.Frame(0));
+                audio.StartCrowd(profile);
             }
             game.SetbackShown+=StartSetback;
             if(!resume)
@@ -820,6 +866,7 @@ namespace Touchline.Presentation
 
         public void Advance(float dt)
         {
+            if(!paused && !studio) soundscape?.Advance(dt);
             if(crowd!=null && !paused && !game.delegated)
                 eye.CrowdFrame(crowd.Frame(dt));
             if(studio)
@@ -918,6 +965,7 @@ namespace Touchline.Presentation
                 if(eye.Shoulder!=0) game.RequestReception();
                 bool prepared=game.TouchPrepared;
                 game.Step();
+                Listen();
                 if(game.team!=0 || game.restart!=Restart.None) eye.ForgetRunner();
                 if(academy!=null && revisit==null && !game.Practice)
                     (game.testimonialV1 ? academy.farewellMomentV1 : academy.recordedMomentV1)?.SampleMoment(game);
@@ -998,9 +1046,14 @@ namespace Touchline.Presentation
 
         void Render()
         {
+            if(game!=null)
+            {
+                audio.SuspendCrowd(paused || studio || game.delegated || revisit!=null);
+                Listen();
+                audio.Break(game.interval || game.finished && !game.celebrate);
+            }
             if(crowd!=null && game!=null)
             {
-                audio.SuspendCrowd(paused || game.interval || game.finished || game.delegated);
                 var cue=crowd.Observe(game);
                 if(cue!=CrowdCue.Quiet)
                 {
@@ -1022,6 +1075,8 @@ namespace Touchline.Presentation
                 Show(panel,false); Show(hud,false); Show(sight,false); Show(dispersion,false);
                 foreach(var target in targets) Show(target,false);
                 report.text=SetbackLabel();
+                if(!game.Practice && setbackTime>.56f && !reduced)
+                    report.text=MatchSoundscape.Reply(setbackFrame,setbackKind) ?? report.text;
                 clock.text=game.Practice ? Titles[(int)game.scenario].ToUpperInvariant() : $"{game.Minute:00}′";
                 eye.ShowSetback(setbackFrame,setbackKind,setbackRival,setbackTime,reduced);
                 return;
@@ -1087,6 +1142,9 @@ namespace Touchline.Presentation
                 bool hosts=game.team==(game.awayFixture ? 1 : 0);
                 clock.text="GOAL   /   "+game.TeamCode(game.team)+"   ·   "+time;
                 report.text=hosts ? "The home end erupts!" : "The away end roars over the boos!";
+                if(crowd.Profile.derby) report.text=hosts ? "Derby goal! The home end erupts!" : "The away end owns the derby moment!";
+                if(game.Minute>=82 && game.goals[game.team]==game.goals[1-game.team]+1)
+                    report.text="Late lead!   /   "+game.TeamCode(game.team);
             }
             bool player=eye.Shoulder!=0 || game.celebrate && !game.delegated || game.pending || game.DefensiveView && !game.delegated || game.scenario==Situation.Rebound || game.LinkedPlay;
             bool live=player || broadcast!=game.Practice;

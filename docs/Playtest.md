@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-14 · Match atmosphere
+
+Enable effects and open Training Ground → Play 11 v 11 → Full Match. Listen for the opening whistle, different boot contacts and the rise on a dangerous approach. Pause and resume during play. Turn effects off in settings and check a second match with music enabled independently.
+
+Try a penalty in the scenario browser. Check the heartbeat, run-up, kick and save. A wide attempt should have no glove impact. In a close league fixture after minute 82 watch the decision clock. After missing a chance, look for the result first and then a nearby teammate’s reply. A late goal adds gestures around the scorer. Compare with reduced motion.
+
+For an isolated sound check run python scripts/match_sfx_preview.py and open Builds/ME14-SFX.wav. This is a scripted audition. Compare a physical phone speaker and headphones before setting final levels.
+
 ## ME-13 · Reading the winger
 
 Training Ground → Play 11 v 11 → Full Match. Make two runs towards the same touchline on separate possessions near the opposing fullback. On the next possession try starting the same way and cutting inside. Watch the defender’s first steps. Look for the fullback moving outside when there is midfield cover. On loss, sprint back across a clear passing lane towards the striker.

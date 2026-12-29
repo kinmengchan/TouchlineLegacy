@@ -16,6 +16,8 @@ namespace Touchline.Presentation
         {
             if(!walkout) return;
             walkout=false;
+            if(game.restart==Restart.Kickoff && !game.delegated && revisit==null)
+                audio.Play(PitchSound.Whistle,.23f);
             presentationTime=0;
             eye.EndPresentation();
             BuildControls();

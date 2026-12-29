@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-14 · Match atmosphere
+
+Use the existing offline Python synthesis workflow. Ten original mono 24 kHz PCM effects complement the terrace loop, supporters and menu audio. The match mix uses independent pitch, stand and reaction sources under the effects setting. No new music, network calls or licensed samples. Run scripts/match_sfx.py to regenerate these ten files. The preview script checks source levels and mixes an illustrative 12 seconds in Builds.
+
+Observe the previous and current match states in presentation only. Sample accelerated steps individually and defer the user kick through the animation lead. Seed from the current snapshot, skip delegated play and archive films, and limit background touches to one per 240 ms. Reactions use the attacking side before a keeper claims the ball. A dangerous approach enters the central 44 m beyond 33.5 m of attacking depth. Limit swells to one every four presentation seconds and leave two seconds after a miss or save. Non-career and international full matches without a club profile use a neutral 75% crowd.
+
+Shootouts, penalties and one-goal margins or draws from minute 82 use a brief pulse at the decision. The urgent clock remains reserved for the last second. No changes to decision time, accuracy or outcomes. Nearby teammates react within 18 m using current shirt identities. The nearest outfield teammate can respond to a setback and a recognised squad rival asks for the next ball. Preserve the initial verdict and existing favourite celebration. Reduced motion skips the extra gestures and follow-up text.
+
 ## ME-13 · Reading the winger
 
 For manual league play, sample up to two seconds per carrier. The opposing fullback learns from lateral displacements of 1.8 m within 14 m, once per carrier. Two consecutive same-direction runs allow a 1.2 m positional guess on a subsequent run. A change of pattern, a replacement or 90 seconds of match time without reinforcement prevents that guess. This changes the target only. Press and cover take priority and the simulation consumes no extra random draws.

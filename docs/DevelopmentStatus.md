@@ -1,3 +1,71 @@
+# ME-14 · Match atmosphere · 29 December 2026
+
+[Playtest](Playtest.md#me-14--match-atmosphere) · [Evidence](MatchLab.md#me-14--match-atmosphere) · [Staged late goal](captures/ME14Goal.png) · [Offline emulator](captures/ME14Android.png) · seed 872101
+
+Branch feature/me-14-match-atmosphere. Changed Assets/_Project/Presentation/UI/{EyeView,MatchAudio,MatchCrowd,MatchMotion,MatchScreen,MatchSoundscape,MatchdaySequence}.cs and MatchSoundscape.cs.meta. Added Presentation/Resources/Audio/{BootDrive,BootPass,Challenge,FinalWhistle,FirstTouch,Glove,Groan,Pulse,Surge,Whistle}.wav and corresponding metadata. Updated Tests/PlayMode/{FixtureTests,SceneFlowTests}.cs under Assets/_Project, scripts/{crowd_audio,match_sfx,match_sfx_preview}.py, docs/{DevelopmentStatus,Decisions,Playtest,MatchLab,Touchline-v1/Backlog}.md and both captures above. See Decisions for assumptions. The offline audition combines new effects with existing terrace and roar assets. Existing music unchanged.
+
+Unity 6000.7.1f1 compiled and validated. EditMode 532 passed, 1 explicit skipped. PlayMode 31 passed, 7 explicit skipped. MatchCapture and MatchLab passed separately. Two new tests initially omitted the flight between a goal kick and a save. Added the flight without changing assertions. MatchCapture then caught an early urgency flag on penalties. Restored the final-second rule and reran all Unity checks. Python checks, deterministic audio generation and 20 paired matches passed. Nonfatal CSSM_ModuleLoad warning. Baseline CSVs matched ME-13.
+
+Android arm64 v2 verified SHA-256 20e15178962f48ee9d4cd4d22ca0d24a68f0d2549cf2774d5aaff7e5014df4f1. Offline API 35 emulator install, launch, full match and pause passed after retrying navigation once startup completed. No filtered errors. Emulator audio disabled. No live listening, physical handset or iOS checks. The goal frame does not show the adjacent teammate gestures. Next verify mix and camera framing in human play.
+
+Start with ME-13 holdouts. Wait for the main menu before navigation.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME14-before.csv && cp Logs/MatchStrikes.csv Logs/ME14-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+python scripts/match_sfx_preview.py && PYTHONPATH=scripts python - <<'PY'
+import crowd_audio, runpy, tempfile
+from pathlib import Path
+original = crowd_audio.ROOT
+with tempfile.TemporaryDirectory() as folder:
+    crowd_audio.ROOT = Path(folder)
+    runpy.run_path('scripts/match_sfx.py', run_name='__main__')
+    files = list(Path(folder).glob('*.wav'))
+    assert len(files)==10
+    for path in files:
+        assert path.read_bytes()==(original/path.name).read_bytes(), path
+    print('PASS: 10 deterministic PCM effects')
+PY
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME14-paired.log && grep -c "^Paired " Logs/ME14-paired.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME14-holdout.log
+cmp Logs/ME14-before.csv Logs/MatchLab.csv
+cmp Logs/ME14-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME14-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME14-Match-Atmosphere-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME14-Match-Atmosphere-arm64.apk && shasum -a 256 Touchline-Legacy-ME14-Match-Atmosphere-arm64.apk | tee Touchline-Legacy-ME14-Match-Atmosphere-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME14-Match-Atmosphere-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME14-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME14-Match-Atmosphere-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME14Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME14Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME14Match.png
+
+device shell 'input swipe 74 73 74 73 230; sleep 1'
+device exec-out screencap -p > Logs/ME14Android.png
+
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-13 · Football intelligence · 29 December 2026
 
 [Playtest](Playtest.md#me-13--reading-the-winger) · [Results](MatchLab.md#me-13--flank-behaviour) · [Staged feedback](captures/ME13Flank.png) · [Live emulator pause](captures/ME13Android.png) · seed 872101

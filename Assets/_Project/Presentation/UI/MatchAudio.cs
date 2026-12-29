@@ -10,8 +10,31 @@ namespace Touchline.Presentation
         const string EffectsKey = "Touchline.Sound.Effects";
         readonly AudioSource music, effects;
         AudioSource stands,reaction;
-        AudioClip roar,jeer;
-        bool suspended;
+        AudioClip roar,jeer,surge,groan;
+        AudioSource pitch;
+        AudioClip[] clips;
+
+        public void ResetMatch()
+        {
+            if(stands) { stands.Stop(); reaction.Stop(); }
+            if(pitch) pitch.Stop();
+            suspended=atInterval=false;
+        }
+
+        public void Play(PitchSound cue,float volume)
+        {
+            if(cue==PitchSound.None || suspended || !Effects) return;
+            if(!pitch)
+            {
+                pitch=effects.gameObject.AddComponent<AudioSource>();
+                pitch.playOnAwake=false;
+                clips=new AudioClip[(int)PitchSound.Pulse+1];
+                for(int i=1;i<clips.Length;i++)
+                    clips[i]=Resources.Load<AudioClip>("Audio/"+(PitchSound)i);
+            }
+            pitch.PlayOneShot(clips[(int)cue],volume);
+        }
+        bool suspended,atInterval;
 
         public void StartCrowd(CrowdProfile profile)
         {
@@ -25,6 +48,8 @@ namespace Touchline.Presentation
                 stands.clip=Resources.Load<AudioClip>("Audio/Terrace");
                 roar=Resources.Load<AudioClip>("Audio/Roar");
                 jeer=Resources.Load<AudioClip>("Audio/Jeer");
+                surge=Resources.Load<AudioClip>("Audio/Surge");
+                groan=Resources.Load<AudioClip>("Audio/Groan");
             }
             suspended=false;
             stands.volume=profile.Volume;
@@ -32,10 +57,20 @@ namespace Touchline.Presentation
             stands.Play();
         }
 
+        public void Break(bool atBreak)
+        {
+            if(!stands || suspended || atInterval==atBreak) return;
+            atInterval=atBreak;
+            if(atBreak) { stands.Pause(); reaction.Pause(); }
+            else if(Effects) { stands.UnPause(); reaction.UnPause(); }
+        }
+
         public void SuspendCrowd(bool pause)
         {
-            if(!stands || pause==suspended) return;
+            if(pause==suspended) return;
             suspended=pause;
+            if(pitch) { if(pause) pitch.Pause(); else pitch.UnPause(); }
+            if(!stands || atInterval) return;
             if(pause) { stands.Pause(); reaction.Pause(); }
             else { stands.UnPause(); reaction.UnPause(); }
         }
@@ -45,6 +80,11 @@ namespace Touchline.Presentation
             if(!reaction || suspended || cue==CrowdCue.Quiet || !Effects) return;
             float strength=(.52f+.25f*profile.Fill)*(profile.derby ? 1.17f : 1);
             reaction.Stop();
+            if(cue==CrowdCue.HomeAttack) reaction.PlayOneShot(surge,.51f*strength);
+            if(cue==CrowdCue.AwayAttack) reaction.PlayOneShot(surge,.27f*strength);
+            if(cue==CrowdCue.HomeSave) reaction.PlayOneShot(surge,.85f*strength);
+            if(cue==CrowdCue.Relief) reaction.PlayOneShot(surge,.32f*strength);
+            if(cue==CrowdCue.Groan) reaction.PlayOneShot(groan,.65f*strength);
             if(cue==CrowdCue.HomeGoal) reaction.PlayOneShot(roar,strength);
             if(cue==CrowdCue.Welcome) reaction.PlayOneShot(roar,.52f*strength);
             if(cue==CrowdCue.AwayGoal)
@@ -95,12 +135,14 @@ namespace Touchline.Presentation
         {
             PlayerPrefs.SetInt(EffectsKey,Effects ? 0 : 1);
             if (Effects) effects.PlayOneShot(tap,.5f);
+            else { effects.Stop(); ResetMatch(); }
             PlayerPrefs.Save();
         }
 
         public void Detach(VisualElement root)
         {
             root.UnregisterCallback<PointerDownEvent>(Sound,TrickleDown.TrickleDown);
+            if(pitch) Object.Destroy(pitch);
             if(stands) Object.Destroy(stands);
             if(reaction) Object.Destroy(reaction);
             if (music) Object.Destroy(music);

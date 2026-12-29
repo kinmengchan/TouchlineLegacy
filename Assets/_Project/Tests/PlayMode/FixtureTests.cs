@@ -694,6 +694,15 @@ public class FixtureTests
             host.LoadControlSample(runSample);
             Tap("PauseFixture");
             yield return Frame("ME13Flank");
+            var lateGoal=FullMatch.Start(872101);
+            lateGoal.period=2; lateGoal.periodTick=42*60*FullMatch.Hz;
+            lateGoal.goals[0]=1; lateGoal.celebrate=true; lateGoal.hold=80;
+            lateGoal.restart=Restart.None; lateGoal.lastKicker=6; lateGoal.team=0; lateGoal.owner=-1;
+            lateGoal.squad[6].x=1300; lateGoal.squad[6].y=-40000;
+            lateGoal.squad[8].x=3400; lateGoal.squad[8].y=-41600;
+            lateGoal.squad[14].x=-1200; lateGoal.squad[14].y=-42100;
+            host.LoadControlSample(lateGoal);
+            yield return Frame("ME14Goal");
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

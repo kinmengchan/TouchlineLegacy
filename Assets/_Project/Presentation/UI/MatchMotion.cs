@@ -424,6 +424,12 @@ namespace Touchline.Presentation
             }
             ball.localRotation*=Quaternion.Euler(370*t,0,0);
             Reaction(t,slipped,side,frame.shot);
+            int partner=MatchSoundscape.Partner(frame);
+            if(!reduced && !frame.Practice && partner>=0 && MatchSoundscape.Reply(frame,kind)!=null)
+            {
+                bool frustrated=MatchSoundscape.Rival(frame,partner) || kind==Setback.PassOut || kind==Setback.Interception;
+                TeamGesture(System.Array.IndexOf(Order,partner),3,t,frustrated,false);
+            }
             var focus=ball.position+Vector3.up*.55f;
             if(slipped) focus=Vector3.Lerp(focus,user.position+Vector3.up*.87f,.45f);
             float follow=reduced ? 0 : Mathf.SmoothStep(0,1,t/.46f);
@@ -645,6 +651,32 @@ namespace Touchline.Presentation
         internal static readonly string[] Celebrations={
             "Double pump","Wings","Knee slide","Skyward","Jump punch","Salute","Side shuffle","Take a bow"
         };
+
+        // Blend over the running pose, keeping the feet and the ball where the simulation put them.
+        void TeamGesture(int slot,int focus,float time,bool frustrated,bool goal)
+        {
+            if(slot<0 || focus<0) return;
+            float blend=Mathf.SmoothStep(0,1,(time-.12f)/.32f)*
+                (1-Mathf.SmoothStep(0,1,(time-(goal ? 1.48f : .73f))/.3f));
+            if(blend<=0) return;
+            var rig=rigs[slot];
+            var local=players[slot].InverseTransformPoint(players[focus].position);
+            float turn=Mathf.Clamp(Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,-48,48);
+            float beat=Mathf.Sin(time*15+slot);
+            rig.head.localRotation*=Quaternion.Euler((frustrated ? 12 : beat*5)*blend,turn*blend,0);
+            rig.torso.localRotation*=Quaternion.Euler((goal ? -9 : 5)*blend,turn*.4f*blend,0);
+            for(int j=0;j<2;j++)
+            {
+                float sign=2*j-1;
+                float lift=goal ? -148+beat*11 : frustrated ? -42 : -74;
+                float spread=frustrated ? 65 : goal ? 32 : 16;
+                int k=slot*2+j;
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(lift,0,sign*spread),blend);
+                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,
+                    Quaternion.Euler(goal ? -40 : -55,0,sign*(frustrated ? 12 : -20)),blend);
+            }
+            AnimateFace(time,frustrated ? Expression.Frustration : goal ? Expression.Smile : Expression.Focus,blend,slot);
+        }
 
         void Celebrate(int slot,int tick,int move)
         {

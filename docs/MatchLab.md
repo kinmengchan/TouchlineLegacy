@@ -1,5 +1,11 @@
 # ME-01 · Match simulation laboratory
 
+## ME-14 · Match atmosphere
+
+Presentation-only changes. Seeds 910201–910220 reproduced the ME-13 fixture and strike CSVs byte for byte across 160 games and 14,400 strikes. The 20 paired checks passed. Unity PlayMode tests cover mute, new asset import, score context, saves, goal kicks, duplicate frames, a snapshot, delegated play and current teammate identity.
+
+The deterministic source check regenerated all ten mono effects in a temporary directory. The 12-second scripted WAV reached 21,200 out of 32,767 peak. This checks headroom in the audition sequence only. Actual device loudness and crowd balance require listening tests.
+
 ## ME-13 · Flank behaviour
 
 Seeds 910201–910220. The 160 baseline fixtures and 14,400 strikes matched ME-12 byte for byte. These baseline policies do not specifically probe lateral manual steering. Twenty paired matches also passed.

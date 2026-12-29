@@ -28,7 +28,7 @@ namespace Touchline.Presentation
         }
     }
 
-    internal enum CrowdCue { Quiet, HomeGoal, AwayGoal, Welcome, Boos }
+    internal enum CrowdCue { Quiet, HomeGoal, AwayGoal, Welcome, Boos, HomeAttack, AwayAttack, HomeSave, Relief, Groan }
 
     // Compare score changes, not rendered frames. A resumed goal hold is already counted.
     internal sealed class MatchCrowd
@@ -58,12 +58,19 @@ namespace Touchline.Presentation
             return cue;
         }
 
+        public void Lift(CrowdCue cue)
+        {
+            if(cue==CrowdCue.Quiet) return;
+            Reaction=cue;
+            pulse=cue==CrowdCue.HomeSave ? .8f : cue==CrowdCue.Groan ? .23f : .48f;
+        }
+
         public Vector4 Frame(float dt)
         {
             pulse=Mathf.Max(0,pulse-dt/2.6f);
             float rest=Profile.derby ? .33f : .07f;
-            float homeLift=Mathf.Lerp(rest,Reaction==CrowdCue.HomeGoal ? 1 : 0,pulse);
-            float awayLift=Mathf.Lerp(rest,Reaction==CrowdCue.AwayGoal ? 1 : 0,pulse);
+            float homeLift=Mathf.Lerp(rest,Reaction==CrowdCue.HomeGoal || Reaction==CrowdCue.HomeAttack || Reaction==CrowdCue.HomeSave || Reaction==CrowdCue.Relief ? 1 : 0,pulse);
+            float awayLift=Mathf.Lerp(rest,Reaction==CrowdCue.AwayGoal || Reaction==CrowdCue.AwayAttack ? 1 : 0,pulse);
             return new Vector4(Profile.Fill,homeLift,awayLift,Profile.derby ? 1 : 0);
         }
     }

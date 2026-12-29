@@ -637,6 +637,18 @@ namespace Touchline.Presentation
                     AnimateFace((match.tick+goalTick)/(float)FullMatch.Hz,Expression.Smile,1,slot);
                 }
             }
+            if(match.celebrate && !reduced && !match.Practice && match.lastKicker>=0)
+            {
+                int scorer=System.Array.IndexOf(Order,match.lastKicker);
+                for(int slot=0;slot<Order.Length;slot++)
+                {
+                    int i=Order[slot];
+                    if(i==match.lastKicker || match.cards[i]>=2 || i%11==0 ||
+                        (players[slot].position-players[scorer].position).sqrMagnitude>18*18) continue;
+                    bool celebrating=i/11==match.team;
+                    TeamGesture(slot,scorer,goalTick/(float)FullMatch.Hz-.035f*(i%5),!celebrating,celebrating);
+                }
+            }
             ChallengePose(match,recoveryTicks);
             if(match.feintUntil>match.tick && match.owner==FullMatch.User)
                 rigs[3].torso.localRotation=Quaternion.Euler(12,0,-match.shownLean*match.Direction(0)*22);

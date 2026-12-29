@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-14 · GDD §§03, 17–18** — [Pitch effects, home and away reactions, squad gestures and decisive moments](../Playtest.md#me-14--match-atmosphere). [Evidence](../MatchLab.md#me-14--match-atmosphere). VERIFY speaker balance and gesture visibility on physical devices. No changes to simulation tuning.
+
 **ME-13 · GDD §§17–18** — [Manual winger patterns, overlap depth, decoy and recovery feedback](../Playtest.md#me-13--reading-the-winger). [Results](../MatchLab.md#me-13--flank-behaviour). VERIFY frequency in human play, career squad variation and real phones. Broader role profiles and counterfactual clips remain open.
 
 **ME-12 · GDD §§07, 18** — [Off-ball winger runs, manager review and trained returns](../Playtest.md#me-12--off-the-ball). [Results](../MatchLab.md#me-12--movement). VERIFY on phones. Remaining §18 work includes causal evidence for decoys and defensive cover, alternative replays and full role-category calibration.

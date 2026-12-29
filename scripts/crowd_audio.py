@@ -39,7 +39,7 @@ def render(name, duration, seed, bands, claps):
 
     # Unpitched crowd noise alone sounds like wind. Layer asynchronous vowel
     # calls with independent pitch sweeps, glottal harmonics and breath lengths.
-    boo = name == "Jeer"
+    boo = name in ("Jeer", "Groan")
     for voice in range(76 if loop else 94):
         start = int(RATE * (rng.uniform(0, duration) if loop else rng.uniform(0, .56)))
         length = int(RATE * rng.uniform(.24 if loop else .64, 1.12 if loop else 2.24))
@@ -47,6 +47,8 @@ def render(name, duration, seed, bands, claps):
         gain = rng.uniform(.055, .19) if loop else rng.uniform(.09, .25)
         rise = rng.uniform(-.1, .18) if loop or boo else rng.uniform(.16, .62)
         fall = rng.uniform(.1, .38)
+        if name == "Groan":
+            rise, fall = .06, .52
         phase = rng.random()*math.tau
         wobble = rng.uniform(12, 39)
         weights = (.84, .52, .12, .04) if boo else (.5, .55, .67, .38)

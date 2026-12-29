@@ -749,6 +749,95 @@ public class SceneFlowTests
     }
 
     [Test]
+    public void PitchSoundsLoadAndFollowTheEffectsSwitch()
+    {
+        foreach(string name in new[]{"BootPass","BootDrive","Glove","Challenge","FirstTouch","Whistle","FinalWhistle","Pulse","Groan","Surge"})
+        {
+            var clip=Resources.Load<AudioClip>("Audio/"+name);
+            Assert.NotNull(clip,name);
+            Assert.Greater(clip.samples,4000,name);
+            Assert.AreEqual(1,clip.channels);
+        }
+        const string key="Touchline.Sound.Effects";
+        bool present=PlayerPrefs.HasKey(key);
+        int old=PlayerPrefs.GetInt(key,1);
+        var host=new GameObject("Match audio probe");
+        try
+        {
+            var root=new VisualElement();
+            var sound=new MatchAudio(host,root,false);
+            PlayerPrefs.SetInt(key,0);
+            sound.Play(PitchSound.Glove,.1f);
+            Assert.AreEqual(1,host.GetComponents<AudioSource>().Length);
+            PlayerPrefs.SetInt(key,1);
+            sound.Play(PitchSound.Glove,.1f);
+            Assert.AreEqual(2,host.GetComponents<AudioSource>().Length);
+            sound.Detach(root);
+        }
+        finally
+        {
+            if(present) PlayerPrefs.SetInt(key,old); else PlayerPrefs.DeleteKey(key);
+            Object.Destroy(host);
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AudioSeparatesWideShotsFromSavesAndDoesNotReplay(bool away)
+    {
+        var g=FullMatch.Start(872101,awayFixture:away);
+        g.team=0; g.owner=6; g.restart=Restart.None; g.y=22000;
+        var sound=new MatchSoundscape(g);
+        g.y=37000; g.x=0;
+        sound.Observe(g,false);
+        Assert.AreEqual(away ? CrowdCue.AwayAttack : CrowdCue.HomeAttack,sound.Stand);
+        g.owner=-1; g.shot=true; g.lastKicker=6; g.duration=24;
+        Assert.AreEqual(PitchSound.BootDrive,sound.Observe(g,false));
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,false));
+        g.owner=11; g.team=1; g.shot=false; g.restart=Restart.GoalKick;
+        g.keeperOutcome=KeeperOutcome.Wide;
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,false));
+        Assert.AreEqual(away ? CrowdCue.Relief : CrowdCue.Groan,sound.Stand);
+        var resumed=new MatchSoundscape(g);
+        Assert.AreEqual(PitchSound.None,resumed.Observe(g,false));
+        Assert.AreEqual(CrowdCue.Quiet,resumed.Stand);
+        // New shot after the goal kick. A save belongs to the team defending this flight.
+        g.restart=Restart.None; g.owner=-1; g.team=0; g.shot=true;
+        g.keeperOutcome=KeeperOutcome.None; g.lastKicker=6;
+        sound.Observe(g,false);
+        g.owner=11; g.team=1; g.shot=false; g.keeperOutcome=KeeperOutcome.Caught;
+        g.saveTick=88;
+        Assert.AreEqual(PitchSound.Glove,sound.Observe(g,false));
+        Assert.AreEqual(away ? CrowdCue.HomeSave : CrowdCue.Groan,sound.Stand);
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,false));
+        g.finished=true;
+        Assert.AreEqual(PitchSound.FinalWhistle,sound.Observe(g,false));
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,false));
+    }
+
+    [Test]
+    public void DecisiveMomentUsesPresentationOnlyAndRespectsSilence()
+    {
+        var g=FullMatch.Start(872101);
+        g.period=2; g.periodTick=42*60*FullMatch.Hz; g.pending=false;
+        var sound=new MatchSoundscape(g);
+        g.pending=true;
+        string before=JsonUtility.ToJson(g);
+        Assert.AreEqual(PitchSound.Pulse,sound.Observe(g,false));
+        Assert.AreEqual(before,JsonUtility.ToJson(g));
+        g.saveTick++;
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,true));
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,false));
+        g.delegated=true; g.blockTick++;
+        Assert.AreEqual(PitchSound.None,sound.Observe(g,false));
+        g.delegated=false; g.squad[8].x=g.squad[6].x; g.squad[8].y=g.squad[6].y;
+        g.rivalShirtsV1=1<<9;
+        StringAssert.Contains("Give me",MatchSoundscape.Reply(g,Setback.Wide));
+        g.squad[8].id=23;
+        StringAssert.Contains("Keep going",MatchSoundscape.Reply(g,Setback.Wide));
+    }
+
+    [Test]
     public void AwayFansRememberTransfersAndSavedFilmsKeepTheirOriginalCrowd()
     {
         var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
