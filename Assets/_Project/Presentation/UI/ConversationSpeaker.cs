@@ -70,7 +70,7 @@ namespace Touchline.Presentation
         sealed partial class Portrait
         {
             // Share the player's camera and render target. The guest has an independent rig and material.
-            public Action<float> Cast(VisualElement stage,Speaker speaker,Reaction mood)
+            public Action<float> Cast(VisualElement stage,Speaker speaker,Reaction mood,FootballScene scene)
             {
                 if(!camera || speaker.asset==null) return null;
                 var prefab=Resources.Load<GameObject>("Match/"+speaker.asset);
@@ -121,6 +121,11 @@ namespace Touchline.Presentation
                     float lean=quiet ? -3 : friendly ? 5 : 7;
                     float dip=quiet ? 12 : mood==Reaction.Proud ? -9 : 5;
                     float glance=quiet ? 18 : -6;
+                    // Demonstrate the run, lean in for a private word or yield the microphone.
+                    float point=scene==FootballScene.Training ? Pulse(.96f,.78f) : 0;
+                    float aside=scene==FootballScene.Lockers ? Pulse(1.5f,1.25f) : 0;
+                    float handoff=scene==FootballScene.Interview ? Mathf.SmoothStep(0,1,(seconds-2.1f)/.46f) : 0;
+                    voice*=1-handoff;
                     guest.transform.position=anchor+Vector3.up*(little ? .019f*(first+second) : 0);
                     float blink=Pulse(1.14f,.115f);
                     face.Set("BlinkL",blink); face.Set("BlinkR",blink);
@@ -133,10 +138,10 @@ namespace Touchline.Presentation
                     spine.localRotation=torsoRest;
                     head.localRotation=neckRest;
                     arm.localRotation=shoulderRest;
-                    spine.rotation=Quaternion.Euler(2+lean*accent,8-5*accent,0)*spine.rotation;
+                    spine.rotation=Quaternion.Euler(2+lean*accent+5*aside-5*handoff,8-5*accent+17*point,-3*aside)*spine.rotation;
                     head.rotation=Quaternion.Euler(dip*accent-4*second-speaker.EyeDrop*72,
-                        -6+glance*accent,friendly ? 5+6*accent : -2)*head.rotation;
-                    arm.rotation=Quaternion.Euler(-9-(quiet ? 4 : 26)*accent,0,5+(friendly ? 14 : 6)*accent)*arm.rotation;
+                        -6+glance*accent+18*point,friendly ? 5+6*accent : -2)*head.rotation;
+                    arm.rotation=Quaternion.Euler(-9-(quiet ? 4 : 26)*accent-18*point,0,5+(friendly ? 14 : 6)*accent+9*point)*arm.rotation;
                 };
             }
         }

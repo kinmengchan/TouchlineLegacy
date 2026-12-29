@@ -912,14 +912,42 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/TrainingChoice.png",pixels.EncodeToPNG());
+            IEnumerator Performance(string scene,string action)
+            {
+                var stage=doc.rootVisualElement.Q("Conversation");
+                Assert.NotNull(stage.Q(scene+"Set"));
+                Assert.True(doc.rootVisualElement.Q<Button>(action).enabledInHierarchy);
+                var saved=PlayerPrefs.GetString(key);
+                bool capture=System.Environment.GetEnvironmentVariable("TOUCHLINE_FOOTBALL_CLIP")=="1";
+                float start=Time.realtimeSinceStartup;
+                for(int i=0;i<(capture ? 64 : 12);i++)
+                {
+                    while(Time.realtimeSinceStartup-start<(i+1)*.05f) yield return null;
+                    if(!capture) continue;
+                    WeatherPixels();
+                    File.WriteAllBytes($"Logs/{scene}Take{i:00}.png",pixels.EncodeToPNG());
+                }
+                Assert.AreEqual(saved,PlayerPrefs.GetString(key));
+                if(capture) Assert.False(GameObject.Find("Portrait camera").GetComponent<Camera>().enabled);
+            }
+            PlayerPrefs.SetInt(motion,0);
             Submit("Plan2");
             Assert.NotNull(doc.rootVisualElement.Q("AdvanceBar").Q<Button>("LiveTraining"));
             Assert.NotNull(doc.rootVisualElement.Q("AdvanceBar").Q<Button>("Book"));
-            yield return new WaitForSecondsRealtime(.5f);
+            Assert.NotNull(doc.rootVisualElement.Q("TrainingLinks").Q<Button>("Rethink"));
+            Assert.NotNull(GameObject.Find("Story_owen(Clone)"));
+            yield return Performance("Training","LiveTraining");
             WeatherPixels();
             File.WriteAllBytes("Logs/TrainingPreview.png",pixels.EncodeToPNG());
             Submit("ChangeActivity");
             Assert.Null(doc.rootVisualElement.Q("LiveTraining"));
+            foreach(int drill in new[]{4,5,9})
+            {
+                Submit("Plan"+drill);
+                Assert.NotNull(doc.rootVisualElement.Q("TrainingSet"));
+                Assert.True(doc.rootVisualElement.Q<Button>("LiveTraining").enabledInHierarchy);
+                Submit("ChangeActivity");
+            }
             Submit("Plan2");
             Submit("Rethink");
             Assert.AreEqual(beforeBrowse,PlayerPrefs.GetString(key));
@@ -1597,7 +1625,8 @@ public class SceneFlowTests
             Submit("PhoneBack");
             Assert.AreEqual(readOnlyNews,PlayerPrefs.GetString(key));
             Submit("PhoneReporter");
-            yield return new WaitForSecondsRealtime(.5f);
+            Assert.NotNull(doc.rootVisualElement.Q("PressMic"));
+            yield return Performance("Interview","PressCreate");
             WeatherPixels();
             File.WriteAllBytes("Logs/PressRoom.png",pixels.EncodeToPNG());
             Submit("PressCreate"); Submit("ExitAcademy"); Submit("Academy");
@@ -1658,6 +1687,7 @@ public class SceneFlowTests
             Submit("RoomTogether"); Submit("ExitAcademy"); Submit("Academy");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("TodaySquad"));
             Submit("TeamTalk");
+            yield return Performance("Lockers","TalkTrain");
             for(int frame=0;frame<10;frame++) yield return null;
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;

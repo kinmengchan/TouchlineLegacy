@@ -821,7 +821,8 @@ namespace Touchline.Presentation
         {
             Detail("THIS WEEK AT THE CLUB");
             Conversation(invite.title,invite.speaker+"   /   "+w.Team(0),District.Ground,
-                Attire.Training,Reaction.Listening,guest:invite.speaker=="No. 9" ? SquadSpeaker(9) : ManagerSpeaker());
+                Attire.Training,Reaction.Listening,guest:invite.speaker=="No. 9" ? SquadSpeaker(9) : ManagerSpeaker(),
+                scene:FootballScene.Training);
             Text(invite.history,"city-meta");
             Text(invite.line,"city-beat");
             Text("One free afternoon this week. Counts as normal training.","city-tag");
@@ -848,9 +849,8 @@ namespace Touchline.Presentation
             var person=Array.Find(cityPack.people,p=>p.id==talk.person);
             Detail(talk.title);
             Conversation(person.name,person.job+"   /   Dressing room",District.Ground,Attire.Training,
-                talk.person=="malik" ? Reaction.Determined : w.lastResult<0 ? Reaction.Troubled : Reaction.Listening,person);
-            Text(talk.score,"city-tag");
-            if(!string.IsNullOrEmpty(talk.incident)) Text(talk.incident);
+                talk.person=="malik" ? Reaction.Determined : w.lastResult<0 ? Reaction.Troubled : Reaction.Listening,person,scene:FootballScene.Lockers);
+            Text(talk.score+(string.IsNullOrEmpty(talk.incident) ? "" : "   ·   "+talk.incident),"city-tag");
             Dialogue(talk.line);
             void Answer(int choice)
             {
@@ -859,7 +859,7 @@ namespace Touchline.Presentation
             }
             var drill=AcademyWeek.Sessions[talk.drill];
             ChoiceCard(Option("TalkTrain",talk.plan,()=>Answer(1)),
-                $"{drill.name}   ·   {drill.cost} energy before the next league match",
+                $"{drill.name}  ·  {drill.cost} energy by next league match",
                 w.hideTalkHints ? null : talk.person=="owen" ? "Keep your word to build coach trust." : "Follow through to build a friendship.");
             ChoiceCard(Option("TalkMatch",talk.alternative,()=>Answer(2)),
                 talk.person=="malik" ? "Score next league game" : "Complete three passes next league game",
@@ -1169,8 +1169,18 @@ namespace Touchline.Presentation
                 if(next==null) { Draw(); return; }
                 DailyHeader(body,w);
                 var place=preview==0 || preview==11 || preview==12 ? District.Home : District.Ground;
-                Banner(w.ReturnDue ? "Return session" : a.name,VenueTitle(w,place),place);
-                OutfitLine(OutfitAt(place));
+                bool liveDrill=Array.IndexOf(TechniqueBook.Session,preview)>=0 && string.IsNullOrEmpty(save.fixture);
+                if(liveDrill)
+                {
+                    var coach=Array.Find(cityPack.people,p=>p.id=="owen");
+                    Conversation(w.ReturnDue ? "Return session" : a.name,coach.name+"   /   Training",
+                        District.Ground,Attire.Training,Reaction.Determined,coach,scene:FootballScene.Training);
+                }
+                else
+                {
+                    Banner(w.ReturnDue ? "Return session" : a.name,VenueTitle(w,place),place);
+                    OutfitLine(OutfitAt(place));
+                }
                 Text("AFTER THIS ACTIVITY    /    "+NextPeriod(w).ToUpperInvariant(),"city-meta");
                 if(w.homeLife.Pending && w.homeLife.due==slot)
                     Text("This will break your plan with "+ContactName(w.homeLife.person)+".","city-tag");
@@ -1201,7 +1211,7 @@ namespace Touchline.Presentation
                 if(next.family>w.family) Text($"Family bond   {w.family} → {next.family}");
                 if(next.chemistry>w.chemistry) Text($"Chemistry   {w.chemistry} → {next.chemistry}");
                 Button live=null;
-                if(Array.IndexOf(TechniqueBook.Session,preview)>=0 && string.IsNullOrEmpty(save.fixture))
+                if(liveDrill)
                 {
                     string cue=preview==2 ? "Score past the keeper" : preview==9 ? "Hold Shield for a beat and release away from pressure" :
                         preview==5 ? "Look over a shoulder and complete a pass" : "Carry forward into the open lane";
@@ -1215,8 +1225,14 @@ namespace Touchline.Presentation
                     if(!w.Book(slot,preview)) return;
                     save.Store(); Draw();
                 },!playable);
-                if(w.Signed && !w.ReturnDue) Option("ChangeActivity","Change activity",ChooseActivity);
-                Option("Rethink","‹   Back to Today",()=>Draw());
+                var change=w.Signed && !w.ReturnDue ? Option("ChangeActivity","Change activity",ChooseActivity) : null;
+                var back=Option("Rethink","‹   Back to Today",()=>Draw());
+                if(playable && change!=null)
+                {
+                    var links=new VisualElement {name="TrainingLinks"};
+                    body.Add(links);
+                    links.Add(back); links.Add(change);
+                }
                 PinAdvance(live??book,body.Q<Label>("DayTitle"));
                 if(playable) advanceBar.Add(book);
                 return;

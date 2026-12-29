@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Football conversations
+
+Meet Owen beside the pitch before a playable training drill. Check the forecast and choose whether to play or simulate. A visit to the dressing room brings the conversation closer, with the team shirts behind you. After a match, the reporter hands you the floor. You can answer as soon as the question appears, including when Reduce Motion is on.
+
 ## Growing family
 
 When your child asks for an evening together, their portrait grows with the seasons. The youngest listen to bedtime stories. Schoolchildren collect match tickets, teenagers ask about your debut nerves and adult children look back at the matches you shared. A missed promise changes the tone of the next conversation.

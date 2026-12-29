@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ART014 and TL010-B partial · 29 December 2026** — [Football conversations](../Playtest.md#football-conversations). Four live training previews, weekly club invitation, squad and team conversations, and the press interview use location-specific drawings and gestures. Full-body interaction and voice remain outside this pass.
+
 **ART014 and TL010-B partial · 29 December 2026** — [Growing family](../Playtest.md#growing-family). Five life stages for each of two siblings, age-aware evening plans and reactions, family calendar keepsake and response gestures. Historical portrait snapshots and individual customisation of childhood appearances remain open.
 
 **ART014 and TL010-B partial · 29 December 2026** — [Two-character conversations](../Playtest.md#two-character-conversations). Added animated upper-body models for 18 named contacts, seven local hosts and a reporter. Club conversations use squad and manager identities. Age-specific child models and bespoke dialogue gestures remain open.

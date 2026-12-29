@@ -419,13 +419,13 @@ namespace Touchline.Presentation
             int slot=w.slot;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("WeekBack","‹   Today",()=>Draw());
-            Conversation("Post-match interview",report.competition,District.Stadium,Attire.Match,
-                report.result<0 ? Reaction.Troubled : report.result>0 ? Reaction.Proud : Reaction.Reflective,guest:new Speaker("Story_reporter"));
+            Conversation("The Glasswater Post","LIVE   /   "+report.competition,District.Stadium,Attire.Match,
+                report.result<0 ? Reaction.Troubled : report.result>0 ? Reaction.Proud : Reaction.Reflective,guest:new Speaker("Story_reporter"),
+                scene:FootballScene.Interview);
             Text(report.score,"city-name");
-            Text("THE GLASSWATER POST   /   LIVE","city-meta");
             Dialogue(report.Question);
             Text($"Reputation {w.Reputation}   ·   Media {w.media.reputation:+0;-0;0}   ·   Limit ±{rules.reputationLimit}","city-tag");
-            Text("Answer before time advances. Your next club or national appearance counts. Unused substitutes are exempt.");
+            Text("Answer now. Your next club or national appearance counts. Bench time is exempt.");
             void Answer(PressAnswer answer)
             {
                 if(Week!=w || !w.Interview(slot,answer,rules)) return;

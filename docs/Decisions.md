@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Football conversation settings · 29 December 2026
+
+Select the location explicitly at the conversation call site. A ground visit can mean outdoor practice, a private dressing-room talk or a meeting in the manager’s office. Use static UI Toolkit drawings behind the existing transparent portrait and update the microphone only during the handoff. Drive the prop and head turns from the same presentation clock. All visible movement ends with the portrait, including the immediate final pose for Reduce Motion. Keep the existing simulation, costs, reply handlers and saved identities.
+
+Use the academy coach Owen for the four playable drill previews. The separate weekly invitation keeps the current manager or registered No. 9. The locker numbers are set dressing, independent of selection and squad changes.
+
 ## Family portraits and reactions · 29 December 2026
 
 Use birth order for the two sibling designs. Derive the current portrait from the selected child's birth year and the current season. Adoption has no visual marker. The two designs are independent of the playable successor editor and never restrict appearance choices. The shared family contact still represents the selected child, including when reading older mail. No historical model snapshot or save migration in this pass.

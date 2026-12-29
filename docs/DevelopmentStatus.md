@@ -1,3 +1,39 @@
+# Football conversations · 29 December 2026
+
+[Playtest](Playtest.md#football-conversations) · [Training](captures/FootballTrainingTake18.png) · [Squad](captures/FootballSquadLife.png) · [Coach](captures/FootballLockersTake16.png) · [Question](captures/FootballInterviewTake17.png) · [Reply](captures/FootballInterviewTake63.png)
+
+ART014 and TL010-B partial. Changed Assets/_Project/Presentation/UI/{AcademyHub,CareerConversation,CareerPhone,ConversationSpeaker,FootballScenes,SquadRoomScreen}.cs, FootballScenes.cs.meta and Foundation.uss, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{DevelopmentStatus,Decisions,Playtest,GameExperience,Touchline-v1/Backlog}.md and docs/captures/Football*.png. Original drawn settings and upper-body gestures reuse the existing rigs. No simulation or save schema changes. The microphone is a foreground graphic. No voice or full-body motion. Long conversations can require scrolling.
+
+Unity 6000.7.1f1, CaptureMenu, Malaysia offer seed 872101, free afternoon slot 1 and post-match fixtures. Verified all four playable preview routes, immediate action availability and unchanged save data during each performance. First graphics run failed the existing Identity glyph check. The unchanged test passed on retry and after final layout changes. Intermittent missing text on that first run remains unexplained. Final compilation, validation, 414 EditMode and 19 PlayMode cases passed. Five graphics cases skipped headless. Separate menu and city runs passed. Review clip 780 × 1688 at 20 fps, 192 frames. Python reference, specifications and catalogue checks passed.
+
+Android ARM64 checksum and signature verified. Installed offline on API 35 and opened the [weekly invitation](captures/FootballVisit.png) after signing in Malaysia. No Unity or AndroidRuntime error output in the filtered log. The interview and locker scenes were checked in Unity. Physical devices and iOS remain unverified. Use fresh export names and a clean 1080 × 2400 emulator for the taps below.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && TOUCHLINE_FOOTBALL_CLIP=1 scripts/unity.sh Capture && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh CityCapture
+ffmpeg -loglevel error -n -framerate 20 -i Logs/TrainingTake%02d.png -framerate 20 -i Logs/LockersTake%02d.png -framerate 20 -i Logs/InterviewTake%02d.png -filter_complex '[0:v][1:v][2:v]concat=n=3:v=1:a=0' -frames:v 192 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart Builds/Review/Touchline-Football-Scenes.mp4 && ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,duration Builds/Review/Touchline-Football-Scenes.mp4 && ffmpeg -v error -i Builds/Review/Touchline-Football-Scenes.mp4 -f framemd5 - | awk '!/^#/ {print $NF}' | sort -u | wc -l
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FootballScenes-arm64.apk && cmp Touchline.apk Touchline-Legacy-FootballScenes-arm64.apk && shasum -a 256 Touchline-Legacy-FootballScenes-arm64.apk | tee Touchline-Legacy-FootballScenes-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FootballScenes-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FootballScenes-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-FootballScenes-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 7; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/FootLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85; input swipe 900 68 900 68 230; sleep .85; input swipe 530 745 530 745 230; sleep .85'
+device exec-out screencap -p > Logs/FootballVisit.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Growing family · 29 December 2026
 
 [Playtest](Playtest.md#growing-family) · [Infant](captures/FamilyInfant.png) · [Keepsake](captures/FamilyKeepsake.png) · [Little](captures/FamilyLittle.png) · [Junior](captures/FamilyJunior.png) · [Sibling](captures/FamilyJuniorSibling.png) · [Teen](captures/FamilyTeen.png) · [Adult](captures/FamilyGrown.png)

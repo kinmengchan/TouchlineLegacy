@@ -10,11 +10,11 @@ namespace Touchline.Presentation
         enum Reaction { Listening, Reflective, Warm, Determined, Troubled, Proud }
 
         // Keep dialogue and decisions outside the moving image. No tap or timer gates a reply.
-        void Conversation(string title,string context,District place,Attire outfit,Reaction mood,CityPerson person=null,Speaker guest=default)
+        void Conversation(string title,string context,District place,Attire outfit,Reaction mood,CityPerson person=null,Speaker guest=default,FootballScene scene=FootballScene.None)
         {
             var stage=new VisualElement {name="Conversation",pickingMode=PickingMode.Ignore};
             body.Add(stage);
-            var setting=HomeArt(place);
+            VisualElement setting=scene==FootballScene.None ? HomeArt(place) : FootballBackdrop(scene);
             setting.StretchToParentSize(); stage.Add(setting);
             var shade=new VisualElement {name="SceneShade",pickingMode=PickingMode.Ignore};
             shade.StretchToParentSize(); stage.Add(shade);
@@ -30,7 +30,7 @@ namespace Touchline.Presentation
             bool still=PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0;
             stage.EnableInClassList("still",still);
             stage.EnableInClassList("reaction-"+mood,true);
-            portrait.React(stage,mood,still,guest);
+            portrait.React(stage,mood,still,guest,scene);
 
             var copy=new VisualElement {name="SceneCaption",pickingMode=PickingMode.Ignore};
             stage.Add(copy);
@@ -50,10 +50,11 @@ namespace Touchline.Presentation
         sealed partial class Portrait
         {
             // Pose from the imported rest transforms every frame. The animation reads no match clock or RNG.
-            public void React(VisualElement stage,Reaction mood,bool still,Speaker guest)
+            public void React(VisualElement stage,Reaction mood,bool still,Speaker guest,FootballScene scene)
             {
                 if(!camera) return;
-                var speak=Cast(stage,guest,mood);
+                var speak=Cast(stage,guest,mood,scene);
+                var mic=scene==FootballScene.Interview ? Microphone(stage) : null;
                 var bones=model.GetComponentInChildren<SkinnedMeshRenderer>(true).bones;
                 Transform Bone(string id)=>Array.Find(bones,b=>b && b.name=="GW_"+id);
                 var head=Bone("Head");
@@ -76,6 +77,13 @@ namespace Touchline.Presentation
                 void Pose(float seconds)
                 {
                     speak?.Invoke(seconds);
+                    mic?.Invoke(seconds);
+                    float ready=Mathf.SmoothStep(0,1,(seconds-2.15f)/.6f);
+                    float follow=scene switch {
+                        FootballScene.Interview=>-19*ready,
+                        FootballScene.Training=>-25*Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-.55f)/1.5f)),
+                        FootballScene.Lockers=>6*ready, _=>0
+                    };
                     float ease=Mathf.SmoothStep(0,1,seconds/.85f);
                     float nod=Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-.88f)/.62f));
                     float breath=Mathf.Sin(Mathf.PI*Mathf.Clamp01(seconds/2.6f));
@@ -95,7 +103,7 @@ namespace Touchline.Presentation
                     arm.localRotation=armRest;
                     spine.rotation=Quaternion.Euler(down ? 5 : -1, -9, happy ? 3 : -2)*spine.rotation;
                     head.rotation=Quaternion.Euler(pitch+guest.EyeDrop*76+nod*(down ? 3 : 7),
-                        8*ease+(down ? -16 : 5)*answer,tilt+(happy ? -5 : 3)*answer)*head.rotation;
+                        8*ease+follow+(down ? -16 : 5)*answer,tilt+(happy ? -5 : 3)*answer)*head.rotation;
                     arm.rotation=Quaternion.Euler(happy ? -14-13*answer : 7,0,-6-breath*3)*arm.rotation;
                     camera.orthographicSize=Mathf.Lerp(.42f,.372f,ease)+(speak==null ? 0 : .023f);
                     camera.transform.position=pivot.position+new Vector3(speak==null ? 0 : .30f,focus-(speak==null ? .095f : .113f)+.006f*breath,4);

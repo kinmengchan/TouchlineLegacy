@@ -29,7 +29,7 @@ namespace Touchline.Presentation
             var rules=w.RoomTerms(catalogue);
             int slot=w.slot,revision=w.lifeRevision;
             Detail("AFTER THE WHISTLE");
-            Conversation("One shirt","RIGHT WING    /    "+b.club,District.Ground,Attire.Match,Reaction.Proud,guest:SquadSpeaker(14));
+            Conversation("One shirt","RIGHT WING    /    "+b.club,District.Ground,Attire.Match,Reaction.Proud,guest:SquadSpeaker(14),scene:FootballScene.Lockers);
             Text(b.score,"city-meta");
             Text($"NO. 7    /    {b.rating/10f:0.0}    ·    {b.goals} goals    ·    {b.passes} passes","city-tag");
             Text("COACH","city-meta");
@@ -66,7 +66,8 @@ namespace Touchline.Presentation
                     SquadTopic.Partnership=>Reaction.Warm,
                     _=>Reaction.Listening
                 },guest:topic==SquadTopic.None ? default :
-                    topic==SquadTopic.Armband ? ManagerSpeaker() : SquadSpeaker(AcademyWeek.RoomShirt(topic)));
+                    topic==SquadTopic.Armband ? ManagerSpeaker() : SquadSpeaker(AcademyWeek.RoomShirt(topic)),
+                scene:FootballScene.Lockers);
             Text(w.Team(0),"city-name");
             var numbers=new VisualElement {name="RoomStats"};
             numbers.AddToClassList("prep-stats"); body.Add(numbers);

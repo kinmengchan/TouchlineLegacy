@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Football conversations
+
+- In a free afternoon choose Finishing, Receive across body, Shoulder check or Shield and pivot. Watch Owen turn toward the pitch. Check the cost and goal, change drills and go back to Today. Browsing should spend no energy or time. Both Play drill and Simulate should be available immediately.
+- Open the weekly club invitation. Compare the outdoor setting with Club → Dressing room. After a match, open a team talk and check the incident and commitments before answering.
+- With a live interview pending, open the reporter from the phone. Watch the microphone move toward your player. Choose a promise immediately or wait, then check the news and reopen the career. The same question should not return.
+- Repeat with Reduce Motion. The microphone should start on the player’s side and stay there. The costs and choice effects should be identical.
+
 ## Growing family
 
 - Open a family evening invitation via Inbox. Compare the eye line and gestures in [early childhood](captures/FamilyLittle.png), [school years](captures/FamilyJunior.png) and [adulthood](captures/FamilyGrown.png).
