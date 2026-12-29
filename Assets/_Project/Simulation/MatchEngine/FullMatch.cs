@@ -133,6 +133,32 @@ namespace Touchline.Domain
             timeline[entries++%timeline.Length]=$"{offMinute}'   No. 7 off · managed minutes";
         }
         public int offMinute, wonTouches, userPasses;
+        public bool testimonialV1;
+
+        internal static FullMatch Farewell(int seed)
+        {
+            var game=Start(seed);
+            game.testimonialV1=true;
+            game.period=2;
+            game.periodTick=42*60*Hz;
+            game.tick=Half+game.periodTick;
+            game.hold=0;
+            game.restart=Restart.None;
+            game.goals[0]=game.goals[1]=1;
+            for(int i=0;i<22;i++)
+            {
+                int k=i%11,d=game.Direction(i/11);
+                game.Place(i,Width[k]*1000*d,Depth[k]*1000*d);
+            }
+            // The right midfielder turns into space with No. 7 outside him.
+            game.Place(9,-12000,-9500);
+            game.Place(User,-24500,-17500);
+            game.Place(13,-22000,-23500);
+            game.Claim(9);
+            game.Log("Testimonial   /   One last run");
+            return game;
+        }
+
         public bool widePlaymakerV1;
         public bool OnPitch => squad[User].id==7;
         public int nextMoment,launchHeight;

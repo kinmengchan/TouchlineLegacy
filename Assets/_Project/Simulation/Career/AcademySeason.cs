@@ -96,7 +96,7 @@ namespace Touchline.Domain
         public AcademyWeek Successor(int expected,int[] baseRatings)
         {
             if(slot!=expected || Age<18 || Matchday || Day!=6) return null;
-            if(PassingShirt && continuity.checkpoint!=NextYear) return null;
+            if(testimonialLiveV1 || PassingShirt && continuity.checkpoint!=NextYear) return null;
             if(!PassingShirt && Signed)
             {
                 // The direct simulation API also supports branching from the same save.
@@ -132,6 +132,8 @@ namespace Touchline.Domain
                     next.homeLife.terms=homeLife.terms;
                 }
             }
+            if(!string.IsNullOrEmpty(legendClubV1)) familyRecord+="\nClub legend   /   "+legendClubV1;
+            if(!string.IsNullOrEmpty(testimonialResultV1)) familyRecord+="\nTestimonial   /   "+testimonialResultV1;
             next.hideTalkHints=hideTalkHints;
             next.hideStoryHints=hideStoryHints;
             var echo=callbacks.FindLast(t=>t.Resolved);

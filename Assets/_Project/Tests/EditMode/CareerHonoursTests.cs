@@ -1154,6 +1154,70 @@ public class CareerHonoursTests
         Assert.AreEqual(1,w.knocksV1);
     }
 
+    [Test]
+    public void TestimonialResumesWithoutCountingAsLeagueAndPassesTheChosenChildTheRecord()
+    {
+        var pack=Pack();
+        var w=VeteranWeek(pack);
+        w.slot=w.played*21+18;
+        w.childYear=w.Year-12;
+        w.homeLife.otherYear=w.Year-15;
+        string club=w.Team(0);
+        for(int i=0;i<pack.familyLife.legendSeasons;i++)
+            w.honours.Add(new SeasonRecord {year=w.Year-i-1,club=club,games=12});
+        Assert.Null(w.LegendClub(pack.familyLife));
+        w.honours[0].leagueTitle=true;
+        Assert.Null(w.StartFarewell(w.slot));
+        Assert.True(w.BeginHandover(w.slot,pack.familyLife));
+        Assert.AreEqual(club,w.legendClubV1);
+        int played=w.played,goals=w.goals,xp=w.xp;
+        var game=w.StartFarewell(w.slot);
+        Assert.AreEqual(87,game.Minute);
+        Assert.AreEqual(9,game.owner);
+        Assert.True(game.Manual);
+        Assert.Null(w.StartFarewell(w.slot));
+        Assert.False(w.FinishFarewell(game));
+        Assert.False(w.AdvanceHandover(w.continuity.checkpoint));
+        Assert.Null(w.Successor(w.slot,new int[24]));
+        game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        for(int i=0;i<30000 && !game.finished;i++)
+        {
+            if(game.pending) game.Timeout();
+            game.Step();
+        }
+        Assert.True(game.finished);
+        Assert.False(w.Complete(game,pack.nations));
+        Assert.True(w.FinishFarewell(game));
+        Assert.False(w.FinishFarewell(game));
+        Assert.False(w.FarewellAvailable);
+        Assert.AreEqual(played,w.played);
+        Assert.AreEqual(goals,w.goals);
+        Assert.AreEqual(xp,w.xp);
+        int intake=w.childYear+16;
+        while(w.AdvanceHandover(w.continuity.checkpoint)) {}
+        var child=w.Successor(w.slot,new int[24]);
+        Assert.AreEqual(intake,child.Year);
+        Assert.AreEqual(w.homeLife.otherYear,child.homeLife.siblingYear);
+        StringAssert.Contains("Club legend   /   "+club,child.archive[0]);
+        StringAssert.Contains(w.testimonialResultV1,child.archive[0]);
+        Assert.True(string.IsNullOrEmpty(child.testimonialResultV1));
+    }
+
+    [Test]
+    public void InjuredParentCanRetireWithoutPlayingAndNoChildCanUseTheEpilogue()
+    {
+        var pack=Pack();
+        var w=VeteranWeek(pack);
+        w.slot=w.played*21+18;
+        w.returnSlot=w.slot+3;
+        Assert.True(w.BeginHandover(w.slot,pack.familyLife));
+        Assert.Null(w.StartFarewell(w.slot));
+        Assert.True(w.AdvanceHandover(w.continuity.checkpoint));
+        Assert.False(w.FarewellAvailable);
+    }
+
     static CityPack FamilyCity() => JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [TestCase(1)]

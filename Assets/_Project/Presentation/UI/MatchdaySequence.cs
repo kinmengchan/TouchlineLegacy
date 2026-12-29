@@ -43,6 +43,7 @@ namespace Touchline.Presentation
             clock.text=walkout ? arrival : time+(game.finished ? "    /    FULL TIME" : "    /    BREAK");
             report.text=walkout ? "Walk out with the team" : game.interval ? "Half-time team talk" :
                 Margin>0 ? "Celebrate with the team" : Margin<0 ? "The final whistle" : "Honours even";
+            if(game.testimonialV1 && game.finished) report.text="One last wave   /   Thank you, No. 7";
             if(walkout && crowd!=null)
             {
                 var fans=crowd.Profile;

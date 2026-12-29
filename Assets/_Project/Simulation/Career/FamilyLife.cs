@@ -5,7 +5,7 @@ namespace Touchline.Domain
     [Serializable]
     public struct FamilyRules
     {
-        public int deadlineDay,familyGain,familyLoss,trustLoss,mentorVisits,schoolAge;
+        public int deadlineDay,familyGain,familyLoss,trustLoss,mentorVisits,schoolAge,legendSeasons;
 
         public ChildStage Stage(int age) => age<2 ? ChildStage.Infant :
             age<schoolAge ? ChildStage.Little : age<13 ? ChildStage.Junior :

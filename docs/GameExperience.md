@@ -1,5 +1,13 @@
 # Touchline Legacy · Playing as No. 7
 
+## One last run
+
+On Sunday from age 18, open Family and preview retirement. Choose the child who will play next before you confirm. Check the career record, academy year and any remaining film opportunities. Confirming retirement creates a checkpoint.
+
+If medically available, play the last minutes of an exhibition at your current club. It starts 1–1 in the 87th minute. Pause and return to the farewell to resume later. You can instead skip the match before starting it by continuing to the next summer.
+
+The final score belongs to the family archive. If you have both an earlier film and a playable moment from the testimonial, choose which to pass down before advancing the summers. Your child keeps the family record and starts with fresh ratings.
+
 ## Recovery and veteran years
 
 After a knock, check Player → Fitness & career outlook. Rest, watch film or spend time with family. Once the two days have passed, complete the required return session. Play up to 30 minutes or spend a free afternoon training with the reserves. Selection, congestion and readiness can still limit minutes.

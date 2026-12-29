@@ -133,9 +133,59 @@ namespace Touchline.Domain
             history.champions.Add(year+"   ·   "+(tied ? "Title tied" : first.name));
         }
 
-        public bool BeginHandover(int expected)
+        public string legendClubV1,testimonialResultV1;
+        public bool testimonialLiveV1;
+
+        public string LegendClub(FamilyRules rules)
+        {
+            if(rules.legendSeasons<=0 || honours==null) return null;
+            string best=null;
+            int most=rules.legendSeasons-1;
+            foreach(var season in honours)
+            {
+                if(!season.leagueTitle || season.games<=0 || string.IsNullOrEmpty(season.club)) continue;
+                int count=honours.FindAll(h=>h.games>0 && h.club==season.club).Count;
+                if(count>most) { best=season.club; most=count; }
+            }
+            return best;
+        }
+
+        public bool FarewellAvailable => PassingShirt && Signed && continuity.digest.Count==0 &&
+            !Resting && !ReturnDue && !testimonialLiveV1 && string.IsNullOrEmpty(testimonialResultV1);
+
+        int TributeSeed => unchecked((int)WorldDraw.Hash("farewell/"+Seed+"/"+generation+"/"+Team(0)));
+
+        public FullMatch StartFarewell(int expected)
+        {
+            if(expected!=slot || !FarewellAvailable) return null;
+            var game=FullMatch.Farewell(TributeSeed);
+            for(int i=0;i<22;i++) game.squad[i].team=i<11 ? Team(0) : Team(Opponent);
+            RegisterSquads(game,null);
+            ApplyPlayerProfile(game);
+            game.widePlaymakerV1=playmakerV1;
+            game.cyanBoots=lifestyle.Wears(LifestyleItem.Boots);
+            game.careerLoadout=true;
+            game.equippedMoves=skillBook.equipped&skillBook.learned;
+            game.keyMoments=true;
+            testimonialLiveV1=true;
+            return game;
+        }
+
+        public bool FinishFarewell(FullMatch game)
+        {
+            if(!testimonialLiveV1 || !PassingShirt || !Signed || game==null || !game.testimonialV1 ||
+                !game.finished || game.seed!=TributeSeed || game.squad[0].team!=Team(0) ||
+                game.squad[11].team!=Team(Opponent)) return false;
+            testimonialLiveV1=false;
+            testimonialResultV1=$"{Team(0)}  {game.goals[0]}–{game.goals[1]}  {Team(Opponent)}"+
+                $"   /   No. 7   ·   {game.scored} goals   ·   {game.completed} passes";
+            return true;
+        }
+
+        public bool BeginHandover(int expected,FamilyRules rules=default)
         {
             if(PassingShirt || expected!=slot || Age<18 || Day!=6 || Matchday || Choosing) return false;
+            legendClubV1=LegendClub(rules);
             continuity.checkpoint=Signed ? Math.Max(Year,continuity.Find(ClubCountry)?.nextYear ?? Year) : Year;
             continuity.digest.Clear();
             return true;
@@ -143,7 +193,7 @@ namespace Touchline.Domain
 
         public bool AdvanceHandover(int year)
         {
-            if(!PassingShirt || year!=continuity.checkpoint || year>=NextYear) return false;
+            if(testimonialLiveV1 || !PassingShirt || year!=continuity.checkpoint || year>=NextYear) return false;
             string summary=year+"   /   Family year";
             if(Signed)
             {

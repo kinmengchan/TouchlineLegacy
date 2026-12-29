@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Retirement testimonial
+
+[One last run](captures/LastRun.png) · [After the whistle](captures/TestimonialTribute.png). The menu capture uses Malaysia seed 872101 and the first offer. It stages an age-33 parent with three honours records, a title and 137 goals. The engine plays the exhibition with timed-out decisions. The sibling-choice fixture separately checks skipping to the academy.
+
+On Sunday open Family → Preview retirement. Check the chosen child and start year. After confirming, play the testimonial. Pause, return and resume. Finish and verify that career goals stay unchanged. If a decision was captured, check the family film before advancing. The current legend rule needs three completed seasons with appearances recorded for the same club, including a title season.
+
 ## Veteran career
 
 [Veteran screen](captures/VeteranPath.png) · Malaysia seed 872101, first offer. The capture stages 17 completed seasons, age 33, Monday afternoon, acceleration 68 and speed 71. Open Player → Veteran. Check the speed preview, trial wide playmaker and compare where No. 7 offers for a pass in open play. Try mentoring on another free afternoon and reopen the save.

@@ -413,6 +413,57 @@ public class SceneFlowTests
     }
 
     [UnityTest]
+    public IEnumerator TestimonialLeavesAndResumesThroughTheSameCareerSlot()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        void Tap(string id)
+        {
+            var button=Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Button>(id);
+            Assert.NotNull(button,id);
+            using var e=NavigationSubmitEvent.GetPooled();
+            e.target=button; button.SendEvent(e);
+        }
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var w=new AcademyWeek {offerSeed=872101,ratings=Enumerable.Repeat(65,24).ToArray()};
+            w.Shortlist(pack.nations.First(n=>n.code=="MAS"));
+            Assert.True(w.Sign(pack.nations,"MAS",w.offers[0]));
+            w.seasonsDone=17; w.pastGames=w.played=w.SeasonGames*17; w.slot=w.played*21+18;
+            w.childYear=w.Year-10;
+            Assert.True(w.BeginHandover(w.slot,pack.familyLife));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=w}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Tap("Academy"); Tap("PlayFarewell");
+            yield return WaitForScene("InteractiveMoment3D");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            var saved=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
+            Assert.True(saved.week.testimonialLiveV1);
+            var game=JsonUtility.FromJson<FullMatch>(saved.fixture);
+            Assert.True(game.testimonialV1);
+            Assert.GreaterOrEqual(game.Minute,87);
+            Tap("ResumeFarewell");
+            yield return WaitForScene("InteractiveMoment3D");
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            var resumed=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
+            Assert.AreEqual(game.seed,JsonUtility.FromJson<FullMatch>(resumed.fixture).seed);
+            Assert.AreEqual(w.childYear,resumed.week.childYear);
+            Assert.AreEqual(w.played,resumed.week.played);
+            Tap("ExitAcademy");
+        }
+        finally
+        {
+            AcademySave.Return=AcademySave.Launch=false;
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator RehearseLeagueDecisionWithoutChangingCareer()
     {
         const string key="Touchline.Academy.Offers.v1";
@@ -1484,6 +1535,29 @@ public class SceneFlowTests
             Assert.NotNull(doc.rootVisualElement.Q<Button>("MentorJunior"));
             Submit("RoleTrial"); Submit("ExitAcademy");
             Assert.True(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.playmakerV1);
+            // Stage the awards, then play the actual exhibition through the whistle.
+            senior.slot=senior.played*21+18;
+            senior.childYear=senior.Year-12;
+            senior.homeLife.otherYear=senior.Year-10;
+            senior.goals=137;
+            for(int year=1;year<=pack.familyLife.legendSeasons;year++)
+                senior.honours.Add(new SeasonRecord {year=senior.Year-year,club=senior.Team(0),
+                    games=20,goals=13-year,leagueTitle=year==1,rank=year==1 ? 1 : 8});
+            Assert.True(senior.BeginHandover(senior.slot,pack.familyLife));
+            var farewell=senior.StartFarewell(senior.slot);
+            for(int i=0;i<30000 && !farewell.finished;i++)
+            {
+                if(farewell.pending) farewell.Timeout();
+                farewell.Step();
+            }
+            Assert.True(senior.FinishFarewell(farewell));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=senior}));
+            Submit("Academy");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("CLUB LEGEND")));
+            WeatherPixels();
+            File.WriteAllBytes("Logs/TestimonialTribute.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             var life=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
             life.slot=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
@@ -1914,7 +1988,12 @@ public class SceneFlowTests
             Assert.AreEqual(2044,succession.week.NextYear);
             Assert.True(succession.week.BeginHandover(18));
             PlayerPrefs.SetString(key,JsonUtility.ToJson(succession));
-            Submit("Academy"); Submit("AllSummers"); Submit("Intake");
+            Submit("Academy");
+            Assert.NotNull(doc.rootVisualElement.Q<Button>("PlayFarewell"));
+            yield return new WaitForSecondsRealtime(.6f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/LastRun.png",pixels.EncodeToPNG());
+            Submit("AllSummers"); Submit("Intake");
             Submit("Identity");
             Assert.AreEqual("",doc.rootVisualElement.Q<TextField>("DisplayName").value);
             Assert.True(doc.rootVisualElement.Q<Button>("PreferredFoot").enabledSelf);

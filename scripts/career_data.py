@@ -28,7 +28,7 @@ if not all(positive(style["transfers"], key) for key in (
 )):
     raise SystemExit("Invalid transfer window rules")
 family = catalogue["familyLife"]
-if not all(positive(family, key) for key in ("deadlineDay", "familyGain", "familyLoss", "trustLoss", "mentorVisits", "schoolAge")) or family["deadlineDay"] > 4:
+if not all(positive(family, key) for key in ("deadlineDay", "familyGain", "familyLoss", "trustLoss", "mentorVisits", "schoolAge", "legendSeasons")) or family["deadlineDay"] > 4:
     raise SystemExit("Invalid family calendar")
 squad = catalogue["squadLife"]
 if not all(positive(squad, key) for key in (

@@ -555,7 +555,11 @@ namespace Touchline.Presentation
                 {
                     var catalogue=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
                     academy.week.EnableRotation(catalogue.rotation);
-                    if(!academy.week.Complete(game,catalogue.nations)) return;
+                    if(game.testimonialV1)
+                    {
+                        if(!academy.week.FinishFarewell(game)) return;
+                    }
+                    else if(!academy.week.Complete(game,catalogue.nations)) return;
                     academy.fixture="";
                 }
                 else
@@ -755,7 +759,7 @@ namespace Touchline.Presentation
             else if(!game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
             if(reviewing && academy==null) Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
             if(academy==null) Button(panel,"Lobby","Match centre",()=>{Save(); Lobby();},"quiet");
-            else Button(panel,"BackToWeek","Return to academy",()=>{
+            else Button(panel,"BackToWeek",game.testimonialV1 ? "Return to the farewell" : "Return to academy",()=>{
                 Save(); AcademySave.Return=true; navigate("MainMenu");
             },"primary");
         }

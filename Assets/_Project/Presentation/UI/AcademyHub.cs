@@ -36,6 +36,8 @@ namespace Touchline.Presentation
         public string fixture="";
         public CrowdProfile crowdV1,recordedCrowdV1,parentCrowdV1;
         public string recordedPlay,parentPlay,playLabel,parentLabel;
+        public string farewellPlayV1;
+        public bool passFarewellV1;
         public int playVersion,playGame;
         public PlayerIdentity identityV1,parentIdentityV1;
         public bool wardrobeV1;
@@ -47,6 +49,14 @@ namespace Touchline.Presentation
 
         public void CaptureDecision(FullMatch match)
         {
+            if(match.testimonialV1)
+            {
+                if(week.testimonialLiveV1 && match.pending && match.owner==FullMatch.User &&
+                    !match.defending && !match.shotSelected && !match.delegated && !match.finished &&
+                    string.IsNullOrEmpty(farewellPlayV1))
+                    farewellPlayV1=JsonUtility.ToJson(match);
+                return;
+            }
             if(!week.Signed || !week.AwaitingReview || match.Practice || match.clubCup || match.knockout || !match.pending ||
                 match.delegated || match.defending || match.owner!=FullMatch.User ||
                 match.shotSelected || match.restart!=Restart.None || match.finished ||
@@ -514,16 +524,78 @@ namespace Touchline.Presentation
             for(int r=w.Round;r<w.SeasonGames;r++)
                 Text($"{r+1:00}   /   {(w.AwayAt(r) ? "AWAY" : "HOME")}   /   {ClubName(w.OpponentAt(r))}");
         }
+        void FinalRun(AcademyWeek w)
+        {
+            if(w!=Week || AcademySave.Launch || !w.PassingShirt) return;
+            if(w.testimonialLiveV1)
+            {
+                if(string.IsNullOrEmpty(save.fixture)) return;
+            }
+            else
+            {
+                if(!string.IsNullOrEmpty(save.fixture)) return;
+                var game=w.StartFarewell(w.slot);
+                if(game==null) return;
+                for(int i=0;i<sheet.players.Length;i++)
+                    if(i!=FullMatch.User) game.SetProfile(i+1,sheet.players[i].ratings);
+                save.crowdV1=CrowdProfile.For(w,game);
+                save.fixture=JsonUtility.ToJson(game);
+                save.Store();
+            }
+            AcademySave.Walkout=false;
+            ResumeLesson();
+        }
+
+        void CareerTribute(AcademyWeek w)
+        {
+            string legend=w.PassingShirt ? w.legendClubV1 : w.LegendClub(catalogue.familyLife);
+            if(!string.IsNullOrEmpty(legend)) Text("CLUB LEGEND   /   "+legend,"city-tag");
+            Figures(("League games",w.played-w.unusedGames),("Goals",w.goals),("Caps",w.national?.caps??0));
+            Text($"League titles {w.honours.FindAll(h=>h.leagueTitle).Count}    ·    Golden Meridians {w.GoldenMeridians}    ·    International cups {w.national?.trophies??0}","city-meta");
+            SeasonRecord best=null;
+            foreach(var h in w.honours)
+                if(h.games>0 && (best==null || h.goals>best.goals)) best=h;
+            if(best!=null) Text($"Best scoring season   /   {best.year}   ·   {best.club}   ·   {best.goals} goals","city-beat");
+        }
+
         void Summer()
         {
             var w=Week;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             dock.style.display=DisplayStyle.None;
+            if(w.testimonialLiveV1)
+            {
+                Banner("ONE LAST RUN",w.Team(0)+"   /   TESTIMONIAL",District.Stadium);
+                Option("ResumeFarewell","Resume farewell match",()=>FinalRun(w),true);
+                return;
+            }
             if(w.continuity.digest.Count==0)
             {
                 MilestoneStage(Milestone.Retirement,$"GEN {w.generation}    →    GEN {w.generation+1}",w.Age,save.retirementV1);
-                Text(w.childYear>0 ? "One last wave to the stand. Your child is waiting by the tunnel, wearing your number." :
-                    "You stay on the pitch until the last flags come down. Tonight the shirt goes home.","city-beat");
+                if(w.FarewellAvailable)
+                {
+                    Text("87′   /   1–1   ·   Your midfielder turns. The stand calls for one last run.","city-beat");
+                    Option("PlayFarewell","Play the testimonial",()=>FinalRun(w),true);
+                    Text("Optional exhibition. Continue below to skip. Career statistics are final.","city-meta");
+                }
+                if(!string.IsNullOrEmpty(w.testimonialResultV1))
+                    Text("FINAL WHISTLE   /   "+w.testimonialResultV1,"city-tag");
+                CareerTribute(w);
+                Text(w.childYear==0 ? "The flags come down. You fold the shirt and take it home. One day someone else will pull it on." :
+                    w.Year-w.childYear<5 ? "You fold the shirt into a box. On the lid you write the year your child was born. "+w.childYear+"." :
+                    "Your child waits by the tunnel. “Do I have to play like you?” You shake your head. “Show me what you see.”","city-beat");
+                if(w.homeLife.otherYear>0)
+                    Text($"Next player born {w.childYear}   ·   Sibling born {w.homeLife.otherYear} stays in the family story.","city-meta");
+                if(!string.IsNullOrEmpty(save.farewellPlayV1))
+                {
+                    bool final=save.passFarewellV1 || string.IsNullOrEmpty(save.recordedPlay);
+                    Text(final ? "Family film   /   Your last match" : "Family film   /   "+save.playLabel,"city-tag");
+                    if(!string.IsNullOrEmpty(save.recordedPlay))
+                        Option("ChooseFilm",final ? "Keep the earlier film" : "Pass down the final move",()=>{
+                            if(Week!=w || w.continuity.digest.Count!=0) return;
+                            save.passFarewellV1=!final; save.Store(); Summer();
+                        });
+                }
             }
             else Banner("PASS THE SHIRT",$"GEN {w.generation}    →    GEN {w.generation+1}");
             int year=w.continuity.checkpoint;
@@ -553,6 +625,17 @@ namespace Touchline.Presentation
                     if(next==null) return;
                     save.parentIdentityV1=save.identityV1;
                     save.identityV1=default; save.wardrobeV1=false;
+                    if(!string.IsNullOrEmpty(save.farewellPlayV1) && (save.passFarewellV1 || string.IsNullOrEmpty(save.recordedPlay)))
+                    {
+                        save.recordedPlay=save.farewellPlayV1;
+                        save.recordedCrowdV1=save.crowdV1;
+                        save.recordedStyleV1=save.identityV1.style;
+                        save.recordedLookV1=save.Look;
+                        save.recordedAge=w.Age;
+                        save.playVersion=1;
+                        save.playLabel="Final move   /   "+w.testimonialResultV1;
+                    }
+                    save.passFarewellV1=false; save.farewellPlayV1=null;
                     save.parentCrowdV1=save.recordedCrowdV1;
                     save.crowdV1=save.recordedCrowdV1=default;
                     save.parentFilmStyleV1=save.recordedStyleV1;
@@ -639,6 +722,9 @@ namespace Touchline.Presentation
                     Figures(("Retire at",w.Age),("Intake",w.NextYear),("Start at",16));
                     Text("Choose your next player’s look at intake. Family resemblance is optional.","city-tag");
                     Text(w.childYear==0 ? "A family epilogue establishes your successor." : "Your child enters the academy.");
+                    CareerTribute(w);
+                    if(w.Signed) Text(w.Resting || w.ReturnDue ? "Recovery first. Retiring now skips the testimonial." :
+                        "After confirming, play the final minutes of a testimonial or go straight to the family handover.","city-meta");
                     int selectedYear=w.childYear;
                     if(w.homeLife.otherYear>0)
                     {
@@ -657,9 +743,9 @@ namespace Touchline.Presentation
                         save.Store(); StoryRoutes();
                     });
                     Option("Handover","Retire and begin generation "+(w.generation+1),()=>{
-                        if(save.week!=w || w.PassingShirt || selectedYear!=w.childYear) return;
+                        if(save.week!=w || !string.IsNullOrEmpty(save.fixture) || w.PassingShirt || selectedYear!=w.childYear) return;
                         string before=JsonUtility.ToJson(save);
-                        if(!w.BeginHandover(slot)) return;
+                        if(!w.BeginHandover(slot,catalogue.familyLife)) return;
                         PlayerPrefs.SetString(AcademySave.Key+".beforeHandover",before);
                         PlayerPrefs.Save();
                         save.Store(); Draw();

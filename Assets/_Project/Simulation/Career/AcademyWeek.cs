@@ -261,6 +261,7 @@ namespace Touchline.Domain
             unchecked((int)WorldDraw.Hash(cup.title+"/"+slot+"/"+cup.Rival)) : International ? -Seed : Seed;
         public bool Complete(FullMatch g,Nation[] nations=null)
         {
+            if(g.testimonialV1 || PassingShirt) return false;
             if(CupToday!=null) return !CupBench && g.clubCup && FinishCup(g,false);
             if(g.clubCup || !Matchday || MustWatch || g.seed!=FixtureSeed || !g.finished || g.Practice || g.knockout!=International ||
                 International && (g.squad[0].team!=national.country || g.squad[11].team!=national.Rival ||

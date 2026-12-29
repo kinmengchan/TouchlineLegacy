@@ -1,3 +1,40 @@
+# Retirement testimonial · 29 December 2026
+
+[Playtest](Playtest.md#retirement-testimonial) · [One last run](captures/LastRun.png) · [Career tribute](captures/TestimonialTribute.png)
+
+GDD §§02, 08 and 22. data/familyLife.json, scripts/career_data.py and Assets/_Project/Art/Resources/Glasswater/Career.json add the provisional three-season legend threshold. Under Assets/_Project changed Simulation/Career/{AcademySeason,AcademyWeek,FamilyLife,SeasonContinuity}.cs, Simulation/MatchEngine/FullMatch.cs, Presentation/UI/{AcademyHub,MatchScreen,MatchdaySequence}.cs and Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs. Updated docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and captures above. Retirement uses the existing celebration and child choice. The optional final match and club recognition are archived independently of competitive statistics.
+
+Unity 6000.7.1f1 compiled and validated. 437 EditMode and 26 PlayMode passed. Seven explicit tests skipped in the standard run. Capture passed separately. Malaysia first offer seed 872101. The younger family fixture previews the match and skips to the selected successor. The veteran fixture stages three season records, age 33 and 137 goals, then runs through the final whistle. Separate tests cover actual scene exit and resume, duplicate prevention, unavailable parents, record isolation and sibling continuity. Reference, specification and catalogue checks passed.
+
+Android API 35 emulator signed at Seraya Park Stars offline. No Unity or AndroidRuntime errors in the filtered check. Verified APK signature and SHA-256 2c1f4a60ec594a2459e8d596da059e19f09eb87222f487aff99abb44453d9deb. Retirement tested in Unity only. Physical devices, iOS, natural full-career pacing and an end-to-end manual film choice remain unverified. A mirrored academy trial and side-by-side film comparison are future work.
+
+```sh
+python tests/reference.py
+python scripts/career_data.py --write
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Last-Run-arm64.apk && cmp Touchline.apk Touchline-Legacy-Last-Run-arm64.apk && shasum -a 256 Touchline-Legacy-Last-Run-arm64.apk | tee Touchline-Legacy-Last-Run-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Last-Run-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/LastRun-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Last-Run-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 6; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/FarewellLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/FarewellSigned.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Veteran career · 29 December 2026
 
 [Playtest](Playtest.md#veteran-career) · [Veteran screen](captures/VeteranPath.png)

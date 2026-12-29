@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Retirement testimonial · 29 December 2026
+
+Keep the existing retirement checkpoint and child choice. The optional exhibition starts after retirement confirmation and before summer simulation. It uses the parent’s team, current league opponent and match controls. Its own seed and result handler isolate competitive statistics. An unfinished testimonial blocks advancing the family calendar. Skipping before kick-off remains possible. Injury and mandatory clearance preclude the exhibition.
+
+The provisional legend threshold comes from familyLife.json. Count completed season records with appearances, require a league title and pick the qualifying club with the most such records. Archive the club and testimonial result with the parent. Keep the existing family film by default when both films exist. Only a controllable possession can generate the alternative replay.
+
 ## Recovery and veteran years · 29 December 2026
 
 GDD §§12 and 22 retain the two-day absence and mandatory clearance. The supervised reserve option uses existing combination training after clearance. It clears the return cap only. Injury count and latest note start with tracked knocks. Old saves keep their original medical restrictions.
