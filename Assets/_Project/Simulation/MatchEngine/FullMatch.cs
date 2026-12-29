@@ -195,6 +195,8 @@ namespace Touchline.Domain
         public bool LiveBlock => loose && !poked && !touchRace && blockTick>0 && blockTick>saveTick && reboundShooter>=0;
         public bool FollowingShot => loose && !touchRace && !poked && reboundShooter==User;
         public int decisions,completed,tackles,losses,scored,stoppages,eventCount,callUntil,carryUntil;
+        // Zero means no live final pass, including in saves from before ME-08.
+        public int finalReceiverV1,createdShotsV1,assistsV1;
         public int steerX,steerY,carryX,carryY,hold,shotSide,shotPower=75,shotLevel,duelUntil;
         public bool knockout;
         public bool clubCup,returnLeg;
@@ -208,7 +210,8 @@ namespace Touchline.Domain
         public bool chipped;
         public int Direction(int side) => (period==1 ? 1 : -1)*(side==0 ? 1 : -1);
         public int Minute => (period-1)*45+periodTick/(60*Hz);
-        public int Rating => Math.Clamp(60+Math.Min(10,completed)+Math.Min(8,2*tackles+screens+delays)+9*scored-2*losses-Math.Min(6,missedPokes),10,100);
+        public int Rating => Math.Clamp(60+Math.Min(10,Math.Max(0,completed-createdShotsV1))+
+            Math.Min(6,2*(createdShotsV1-assistsV1))+7*assistsV1+Math.Min(8,2*tackles+screens+delays)+9*scored-2*losses-Math.Min(6,missedPokes),10,100);
         public bool Practice => scenario!=Situation.League;
         public Point Ball => new Point(x,y);
         public bool Manual => OnPitch && cards[User]<2;
@@ -329,6 +332,7 @@ namespace Touchline.Domain
 
         void Claim(int i)
         {
+            finalReceiverV1=0;
             if(i!=User || receiver!=User || restart!=Restart.None) ClearPreparedTouch();
             ballFoot=Boot.Auto;
             if(i==User && owner<0 && flight>0 && restart==Restart.None)
@@ -700,6 +704,9 @@ namespace Touchline.Domain
             strikeFoot=human && action!=MatchAction.Head && restart!=Restart.Throw ? ContactFoot : Boot.Auto;
             observedTurnV1=0;
             shot=action==MatchAction.Shoot || action==MatchAction.Head;
+            if(!shot || penalties || restart!=Restart.None || team!=0 || owner==User ||
+                finalReceiverV1!=squad[owner].id) finalReceiverV1=0;
+            if(finalReceiverV1!=0) createdShotsV1++;
             scannedPass=false; deliverySpread=0;
             underhit=false;
             airLoss=shotSpread=0;
@@ -713,8 +720,9 @@ namespace Touchline.Domain
                 shots[team]++;
                 int aim=human ? shotSide*4 : restart==Restart.Penalty ?
                     (Roll(2)==0 ? -1 : 1)*(2350+Roll(1700)) : Roll(13001)-6500;
+                bool settled=false;
                 if(!human && !Practice && restart==Restart.None && Math.Abs(x)<=FinishWidth && y*d>FinishDepth)
-                    aim=AimAtOpening(aim);
+                    aim=AimAtOpening(aim,out settled);
                 targetX=d*aim; targetY=d*52111;
                 var style=human ? method : ShotMethod.Normal;
                 speed=(style==ShotMethod.Power ? 505 : style==ShotMethod.Finesse ? 345 :
@@ -724,6 +732,7 @@ namespace Touchline.Domain
                 bend=(style==ShotMethod.Trivela ? -1400 : style==ShotMethod.Finesse ? 1700 : 0)*d*
                     (leftFoot ? -1 : 1);
                 rise=human ? GoalHeight(shotLevel,style) : 150+Roll(restart==Restart.Penalty ? 2100 : 3100);
+                if(settled) rise=rise*PlacedHeightPercent/100;
                 if(human && action==MatchAction.Head && ratedPlayer)
                 {
                     int error=(100-heading)*Distance(Ball,new Point(targetX,targetY))/650;
@@ -814,7 +823,8 @@ namespace Touchline.Domain
         public int observedTurnV1;
         bool CloseOpenShot => shot && launchRestart==Restart.None && !penalties &&
             Distance(new Point(originX,originY),new Point(0,Direction(team)*52111))<=CloseRange;
-        int ReactionTicks(int slot) => PassDrill.Reaction-KeeperDelta(slot,1)/12;
+        // Even a lower-rated keeper can begin a reaction within 13 ticks.
+        int ReactionTicks(int slot) => PassDrill.Reaction-Math.Max(-1,KeeperDelta(slot,1)/12);
 
         void CloseKeeperStep(int slot)
         {
@@ -895,6 +905,7 @@ namespace Touchline.Domain
 
         void StartRebound(int contact)
         {
+            finalReceiverV1=0;
             reboundShooter=lastKicker; strikeX=originX; strikeY=originY; contactFlight=flight;
             loose=true; shot=false; receiver=-1; lastKicker=contact; flight=0;
             originX=x; originY=y; launchHeight=height; bend=0;
@@ -988,7 +999,9 @@ namespace Touchline.Domain
                 if ((offside&(1<<winner))!=0)
                 { SetPiece(Restart.Indirect,1-team,x,y,(1-team)*11+4); Log("Offside"); return; }
                 bool aerial=height>950;
-                if (!touchRace && !poked && lastKicker==User && OnPitch && winner/11==team) completed++;
+                bool supplied=!loose && !shot && !touchRace && !poked && lastKicker==User &&
+                    OnPitch && winner/11==team && winner!=User;
+                if(supplied) completed++;
                 if (!shot && !poked && lastKicker==User && OnPitch && winner/11!=team) losses++;
                 if (shot && winner%11==0 && TryParry(winner,before)) return;
                 if(shot && winner%11!=0 && DeflectShot(winner,before)) return;
@@ -1004,6 +1017,7 @@ namespace Touchline.Domain
                     winner/11!=team ? "Intercepted" : aerial ? "Aerial duel" : "Received");
                 int contactHeight=height;
                 Claim(winner); inAir=aerial && winner%11!=0;
+                if(supplied && lastMove!=MatchAction.Clear) finalReceiverV1=squad[winner].id;
                 if(TouchPrepared)
                 {
                     // The swept contact chose the winner first. Keep the normal
@@ -1030,6 +1044,9 @@ namespace Touchline.Domain
                     if(penalties) { EndKick(true); return; }
                     keeperOutcome=KeeperOutcome.Beaten;
                     Stoppage(); goals[team]++;
+                    if(finalReceiverV1!=0 && team==0 && lastKicker>=0 && squad[lastKicker].id==finalReceiverV1)
+                        assistsV1++;
+                    finalReceiverV1=0;
                     if(lastKicker==User && OnPitch)
                     {
                         scored++;
@@ -1559,9 +1576,12 @@ namespace Touchline.Domain
 
         // Use the same available lanes as FinishOrCombine, in pitch coordinates.
         // Resolve placement once with the existing draw. Never adjust after launch.
-        int AimAtOpening(int draw)
+        const int PlacedHeightPercent=90, PlacedSpace=3000, PlacedRange=11000;
+        int AimAtOpening(int draw,out bool settled)
         {
-            if(OpenChannels(Ball,out int mask)==0) return draw;
+            settled=false;
+            int channels=OpenChannels(Ball,out int mask);
+            if(channels==0) return draw;
             int d=Direction(team);
             int keeper=squad[(1-team)*11].x;
             int side=Math.Abs(keeper)>500 ? -Math.Sign(keeper) : draw<0 ? -d : d;
@@ -1569,6 +1589,8 @@ namespace Touchline.Domain
             if(!Open(side)) side=Open(-side) ? -side : 0;
             int room=GapTo(Nearest(1-team,Ball));
             int depth=Math.Max(0,GoalLine-y*d);
+            settled=!inAir && channels==3 && room>=PlacedSpace && depth<=PlacedRange &&
+                Math.Abs(x)<=Math.Max(3500,depth*19/20);
             int spread=1850+depth/10+Math.Max(0,3000-room)/2+(inAir ? 600 : 0);
             int error=(Math.Abs(draw)-3250)*spread/3250;
             return side*GoalChannel*d+error;

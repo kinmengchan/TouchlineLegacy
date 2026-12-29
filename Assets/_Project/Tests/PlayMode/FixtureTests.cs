@@ -662,6 +662,17 @@ public class FixtureTests
             }
             Assert.True(link.pending);
             Assert.AreEqual(FullMatch.User,link.owner);
+            var reportSample=FullMatch.Start(872101);
+            reportSample.goals[0]=1;
+            reportSample.userPasses=reportSample.completed=3;
+            reportSample.createdShotsV1=2; reportSample.assistsV1=1;
+            reportSample.periodTick=FullMatch.Hz*60*24;
+            reportSample.shots[0]=3; reportSample.shots[1]=2;
+            reportSample.passes[0]=112; reportSample.passes[1]=109;
+            reportSample.news="First half";
+            host.LoadControlSample(reportSample);
+            Tap("PauseFixture");
+            yield return Frame("ME08Creation");
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

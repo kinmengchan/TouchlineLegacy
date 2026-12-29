@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-08 · Match balance** — [Final passes, finishing and keeper reactions](../Playtest.md#me-08--finishing-and-assists). VERIFY physical play, international season totals and keeper variety across squad strengths. Full opportunity-based ratings remain open.
+
 **ME-07 · GDD §03** — [Player involvement](../Playtest.md#me-07--player-involvement). [Paired results](../MatchLab.md#me-07--player-involvement). VERIFY deliberate runs on a phone and scoring balance across more squads.
 
 **ME-06 · GDD §03** — [Central runs, defensive tracking and off-screen one-two cues](../Playtest.md#me-06--tactical-intelligence). VERIFY career role variety and cue readability in live matches on phones.

@@ -332,14 +332,22 @@ public class CareerHonoursTests
         Assert.AreEqual(20,match.legacyFaces[19]);
         Assert.AreEqual(nine.id,match.footballers[19]);
         Assert.AreEqual(nine.overall,match.pace[19]);
+        for(int k=0;k<4;k++)
+        {
+            Assert.AreEqual(w.ActiveSquads.Player(club,1).overall,match.keeperRatings[4+k]);
+            Assert.AreEqual(w.ActiveSquads.Player(w.Team(0),1).overall,match.keeperRatings[k]);
+        }
         Assert.AreEqual(w.ActiveSquads.Player(club,16).id,match.footballers[31]);
         Assert.True(string.IsNullOrEmpty(match.footballers[6]));
         var saved=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(match));
         saved.finished=true;
         saved.goals[0]=2;
+        saved.assistsV1=saved.createdShotsV1=saved.completed=1;
         Assert.True(w.Complete(saved));
         w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
         Assert.True(w.Upgrade());
+        Assert.AreEqual(1,w.campaign.assistsV1);
+        Assert.Zero(w.campaign.internationalAssistsV1);
         Assert.AreEqual(1,w.PreviousMeeting(nine.id).games);
         w.played=w.Teams-1;
         Assert.AreEqual(club,w.Team(w.Opponent));

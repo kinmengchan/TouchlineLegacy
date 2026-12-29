@@ -7,6 +7,7 @@ namespace Touchline.Domain
     public sealed class SeasonRecord
     {
         public int year, tier, games, goals, wins, caps, internationalGoals, ratingTotal, rank;
+        public int assistsV1,internationalAssistsV1;
         public bool leagueTitle, cup, risingStar;
         public string club;
         public string[] ballot;
@@ -221,10 +222,10 @@ namespace Touchline.Domain
             if(game.tackles>0) Credit(6,"Tackling");
             if(international)
             {
-                s.caps++; s.internationalGoals+=game.scored;
+                s.caps++; s.internationalGoals+=game.scored; s.internationalAssistsV1+=game.assistsV1;
                 return;
             }
-            s.games++; s.goals+=game.scored;
+            s.games++; s.goals+=game.scored; s.assistsV1+=game.assistsV1;
             if(game.goals[0]>game.goals[1]) s.wins++;
 
             // Role evidence for the academy winger, across four club fixtures.

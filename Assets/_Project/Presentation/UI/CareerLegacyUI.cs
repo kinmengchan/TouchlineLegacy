@@ -178,6 +178,7 @@ namespace Touchline.Presentation
         {
             Figures(("Club games",h.games),("Goals",h.goals),("Wins",h.wins));
             Text($"{h.caps} caps   ·   {h.internationalGoals} international goals   ·   {h.Average/10f:0.0} avg");
+            Text($"Assists   ·   Club {h.assistsV1}   ·   Country {h.internationalAssistsV1}");
             Text($"AWARD SCORE   /   {h.Score} PTS","city-meta");
             Text($"Form {h.FormPoints}   ·   Goals {h.GoalPoints}   ·   Team {h.TeamPoints}   ·   Tier {h.LevelPoints}","city-tag");
         }

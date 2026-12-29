@@ -1,5 +1,19 @@
 # ME-01 · Match simulation laboratory
 
+## ME-08 · Final passes and keeper balance
+
+Seeds 910201–910220, same policies as ME-07. Totals across 80 CPU and 40 fixtures per interactive policy.
+
+| Policy | Goals ME-07 → ME-08 | Shots | Projected on frame | Saves |
+|---|---|---|---|---|
+| CPU | 166 → 164 | 1577 → 1580 | 774 → 770 | 503 → 508 |
+| Full scripted | 71 → 71 | 696 → 696 | 332 → 332 | 236 → 236 |
+| Key moments | 75 → 78 | 812 → 815 | 425 → 433 | 247 → 246 |
+
+The scripted policy passes or carries in open play. Its drop from ME-06 involved both fewer shots (770 → 696) and lower conversion (11.3% → 10.2%). ME-08 did not restore those goals. No season-wide inference. The separate 20-game attacking winger test returned 309 crosses both times and 240 → 243 shots.
+
+The 14,400 default player strikes matched byte for byte. In the 3,600-strike keeper sweep, against 90 finishing the 35-reflex keeper saved 0 → 12 of 400 full-power corner shots from 10 m. Goals fell from 228 to 216. The 65 and 90 reflex profiles kept their previous outcomes. World squad keeper ratings are tested separately from the generic fixture roster.
+
 ## ME-07 · Player involvement
 
 Compared 70099c2 with ME-07 on seeds 910201–910220, home and away. Numbers are totals. Each interactive policy covers 40 fixtures.

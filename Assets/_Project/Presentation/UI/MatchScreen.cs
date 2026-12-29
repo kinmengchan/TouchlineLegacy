@@ -748,6 +748,8 @@ namespace Touchline.Presentation
                 Text(stats,$"Both keepers    /    Catches  {game.catches}    •    Parries  {game.parries}","description");
             Text(stats,$"Shots    {game.shots[0]}  /  {game.shots[1]}     •     Passes    {game.passes[0]}  /  {game.passes[1]}","description");
             Text(stats,$"No. 7    {game.Rating/10f:0.0}    •    Goals   {game.scored}    •    Tackles   {game.tackles}","description");
+            if(game.createdShotsV1>0)
+                Text(stats,$"Chances created   {game.createdShotsV1}    •    Assists   {game.assistsV1}","description");
             if(game.finished && academy!=null && !string.IsNullOrEmpty(academy.week.wingReport) &&
                 academy.week.wingReportSlot+1==academy.week.slot)
                 Text(stats,academy.week.wingReport,"description");

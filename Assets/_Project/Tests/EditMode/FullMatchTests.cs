@@ -450,6 +450,52 @@ public class FullMatchTests
         Assert.Less(g.squad[9].vy*swapped.squad[9].vy,0);
     }
 
+    [TestCase(1,true)]
+    [TestCase(2,true)]
+    [TestCase(1,false)]
+    public void FinalPassHasOneRatingCategoryThroughSaveAndFinish(int half,bool goal)
+    {
+        var g=FinishingChance(half,0,false);
+        int d=g.Direction(0);
+        g.owner=-1; g.lastKicker=FullMatch.User; g.receiver=8;
+        g.lastMove=MatchAction.Pass;
+        g.originX=g.x=900; g.targetX=0;
+        g.originY=g.targetY=g.y;
+        g.duration=1;
+        g.Step();
+        Assert.AreEqual(8,g.owner);
+        Assert.AreEqual(1,g.completed);
+        Assert.AreEqual(61,g.Rating);
+        g=Restore(g);
+        g.tick=g.age=59;
+        g.Step();
+        Assert.True(g.shot);
+        Assert.AreEqual(1,g.createdShotsV1);
+        Assert.AreEqual(62,g.Rating);
+        g=Restore(g);
+        // Isolate score attribution from the keeper and random placement.
+        g.recovery[11]=g.tick+120;
+        g.targetX=goal ? 0 : 6000;
+        g.targetY=52111*d; g.rise=550;
+        for(int i=0;i<100 && g.shot;i++) g.Step();
+        Assert.AreEqual(goal ? 1 : 0,g.goals[0]);
+        Assert.AreEqual(goal ? 1 : 0,g.assistsV1);
+        Assert.Zero(g.scored);
+        Assert.Zero(g.finalReceiverV1);
+        Assert.AreEqual(goal ? 67 : 62,g.Rating);
+    }
+
+    [Test]
+    public void ExtraPassEndsAssistEligibility()
+    {
+        var g=FinishingChance(1,0,true);
+        g.finalReceiverV1=g.squad[g.owner].id;
+        g.Step();
+        Assert.AreEqual(MatchAction.Pass,g.lastMove);
+        Assert.Zero(g.finalReceiverV1);
+        Assert.Zero(g.createdShotsV1);
+    }
+
     static FullMatch RunOffer(int half)
     {
         var g=WideBall(half,0,7);

@@ -1,3 +1,61 @@
+# ME-08 · Match balance · 29 December 2026
+
+[Results](MatchLab.md#me-08--final-passes-and-keeper-balance) · [Playtest](Playtest.md#me-08--finishing-and-assists) · [Staged Unity report](captures/ME08Creation.png) · seed 872101
+
+Branch feature/me-08-match-balance. Changed Assets/_Project/Simulation/{MatchEngine/FullMatch,Career/CareerHonours,Career/WorldCareer}.cs, Assets/_Project/Presentation/UI/{MatchScreen,CareerLegacyUI}.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,EditMode/CareerHonoursTests,PlayMode/FixtureTests}.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and the report capture. See Decisions for direct assist credit, keeper proxies, default save values and the remaining opportunity-based rating gap.
+
+Unity 6000.7.1f1 compiled and validated. 486 EditMode and 27 PlayMode passed with 1 and 7 explicit tests skipped. MatchCapture and MatchLab passed separately. Python checks, 20 paired headless checks and both contact and winger sweeps passed. Nonfatal CSSM_ModuleLoad warning. Results use seeds 910201–910220 for fixtures. The scripted scoring gap remains. Next investigate final-third passes that fail to produce a shot across more squad strengths.
+
+Android arm64 SHA-256 436f206f39bbe7a6685dfa26e2e20e101a158ccfc8484290dd33b0f64cf0ca02. Verified v2 signature, offline installation and live Full Match on temporary API 35 emulator. No filtered Unity or AndroidRuntime errors. International assist totals, season screen appearance, physical devices and iOS remain unverified.
+
+Use the first two commands on a94ae7c after regenerating the ME-07 holdout CSVs. The older ME07-holdout-before.csv for historical context comes from ME-06. Run the rest on ME-08.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME08-before.csv && cp Logs/MatchStrikes.csv Logs/ME08-before-strikes.csv
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --contact-sweep --holdout > Logs/ME08-keepers-before.txt
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME08-paired.log && grep -c "^Paired " Logs/ME08-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --contact-sweep --holdout > Logs/ME08-keepers-after.txt
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME08-holdout.log
+cmp Logs/ME08-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME07-holdout-before','ME08-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+mkdir -p Logs/ME08-control && git archive a94ae7c tests/Headless tests/Domain Assets/_Project/Core Assets/_Project/Simulation Assets/_Project/Gameplay/Movement Assets/_Project/Art/Resources/Glasswater/AfterHours.json data | tar -x -C Logs/ME08-control
+for src in Logs/ME08-control .; do
+  name=after; if [ "$src" != . ]; then name=before; fi
+  dotnet run --project "$src/tests/Headless" --configuration Release -p:UseSharedCompilation=false -- --winger-sweep --attack --holdout > "Logs/ME08-$name.txt" || exit 1
+  tail -2 "Logs/ME08-$name.txt"
+done
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME08-Match-Balance-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME08-Match-Balance-arm64.apk && shasum -a 256 Touchline-Legacy-ME08-Match-Balance-arm64.apk | tee Touchline-Legacy-ME08-Match-Balance-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME08-Match-Balance-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME08-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME08-Match-Balance-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME08Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME08Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME08Match.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-07 · Player involvement · 29 December 2026
 
 [Playtest](Playtest.md#me-07--player-involvement) · [Paired results](MatchLab.md#me-07--player-involvement) · [Offline Android](captures/ME07Match.png)

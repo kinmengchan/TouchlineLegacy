@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-08 · Finishing and assists
+
+Play 11 v 11 → Full Match. Cut the ball back to a teammate with space inside the box. After their shot, pause to see Chances created. A direct goal should also show an assist. If the receiver passes again before the shot, neither count should increase for the original ball. Compare the [staged match report](captures/ME08Creation.png). In career, check club and international assists separately in season stats.
+
 ## ME-07 · Player involvement
 
 Choose Play 11 v 11 → Full Match. As a midfielder gains possession, steer forward on the open wing before the defensive line steps up. Look for Incoming, then scan or set a touch. Try again behind a defender and tap Call. Compare which passes arrive early. Repeat in Key moments during the quiet period after a decision. Check whether holding forward makes the pattern too predictable and whether the striker still gets good central chances.

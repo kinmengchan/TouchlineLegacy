@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-08 · Finishing and final passes
+
+A settled AI ground shot with three clear lanes, a viable angle, at least 3 m of space and up to 11 m of goal-line depth uses 90% of the sampled height. It consumes the same draw. Keep user shot input, dispersion and ball travel intact. A weak keeper can start reacting after 13 ticks. No keeper reads the intended shot. Use the world player's overall as a proxy for the four goalkeeper attributes when building club squads. Explicit profiles and saves without keeper data keep their existing paths.
+
+Credit the direct recipient's next shot as a chance created. If it scores, the chance includes an assist. Track recipient identity across saves and clear on another pass, possession change, rebound or restart. Exclude clearances. Replace routine completion credit with two rating tenths per unsuccessful chance (six tenths cap) or seven per assist. Existing goals remain nine tenths. The full GDD opportunity model remains open. Preserve award formulas. Keep separate club and international season totals. Old saves start those counters at zero.
+
 ## ME-07 · Recognising the controlled runner
 
 Teammates check the projected target at the same 12-tick lead as the pass, including the extra 5.2 m for a through ball. Offside uses current positions. An open forward offer in the opposition half earns a modest selection bonus. Calls get a smaller bonus than before and only on a clear offer. A regular pass can still be attempted under pressure. Early passes require a forward stick input, actual forward movement, at least 3 m of projected progress, 2.4 m of room and a clear lane within 28 m. These initial thresholds are grouped in FullMatch. Preserve immediate combinations, wide delivery and central shooting priority. A delivery to a deliberate runner reuses readIncoming so a Key Moments cooldown cannot silently take the touch away. No extra random draws for recognition, new save fields or changes to delegated fixtures.
