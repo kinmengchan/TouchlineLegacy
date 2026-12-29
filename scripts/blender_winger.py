@@ -98,7 +98,10 @@ profile = [(1526,4,7,65),(1531,21,27,52),(1540,37,49,35),
            (1700,94,105,-7),(1738,88,102,-8),(1775,66,77,-10),(1799,1,2,-8)]
 
 
-if speaker and speaker.soft:
+if speaker and speaker.stage in ("Infant","Little","Junior"):
+    fullness={"Infant":1.27,"Little":1.20,"Junior":1.12}[speaker.stage]
+    profile=[(y,w*(fullness if y<1600 else 1.04),d,z) for y,w,d,z in profile]
+elif speaker and speaker.soft:
     profile = [(y,w*(.91 if y<1595 else .98),d,z) for y,w,d,z in profile]
 
 
@@ -110,8 +113,10 @@ def section(rows, y):
     return rows[-1][1:]
 
 
+young=speaker and speaker.stage in ("Infant","Little","Junior")
+
 def sculpt(x,y):
-    return (12*exp(-(x/9)**2-((y-1607)/10)**2)
+    return (.45 if young else 1)*(12*exp(-(x/9)**2-((y-1607)/10)**2)
             + 8*exp(-(x/8)**2-((y-1621)/23)**2)
             - 4*exp(-((abs(x)-40)/24)**2-((y-1640)/14)**2)
             + 2*exp(-((abs(x)-45)/26)**2-((y-1612)/14)**2)
@@ -153,7 +158,18 @@ for s in (-1,1):
     # strip emits lower and upper vertices in pairs. Record their role at creation.
     def line(tint, lower, upper, offset):
         start = len(vertices)
-        strip(head,tint, ([(x*s,y) for x,y in row] for row in (lower,upper)),
+        # Fit rounder eyes and a shorter lower face to the same seven expression channels.
+        def feature(x,y):
+            if young:
+                if part in ("eye","lid","crease"):
+                    y=1634+(y-1639)*1.52-.18*(x-40)
+                elif part=="cheek":
+                    y-=9
+                elif part in ("mouth","chin"):
+                    x*=.77
+                    y+=6
+            return x*s,y
+        strip(head,tint, ([feature(x,y) for x,y in row] for row in (lower,upper)),
               lambda x,y: face(x,y)+offset, s>0)
         for index in range(start,len(vertices)):
             features[index] = (part,s,(index-start)%2==1)
@@ -425,10 +441,10 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
     for index,(part,side,upper) in features.items():
         px,pz,py = vertices[index]
         x,y,z = px*1000,py*1000,-pz*1000
-        u = abs(x)
+        u = abs(x)/(.77 if young and part=="mouth" else 1)
         dy = dx = 0
         if name.startswith("Blink") and (side<0)==(name=="BlinkL"):
-            lid = 1631 + .007*(u-35)**2
+            lid = (1626 if young else 1631) + .007*(u-35)**2
             if part == "eye":
                 dy = lid-y
             elif part == "lid":

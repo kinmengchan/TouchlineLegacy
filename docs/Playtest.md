@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Growing family
+
+- Open a family evening invitation via Inbox. Compare the eye line and gestures in [early childhood](captures/FamilyLittle.png), [school years](captures/FamilyJunior.png) and [adulthood](captures/FamilyGrown.png).
+- Choose the other successor in a two-child household. When the next child invitation arrives, check that the younger sibling keeps a different appearance. Switch back and check the first design.
+- Miss a promised evening, then open the second chance. Compare the guest's lowered gaze with an ordinary warm invitation. Reply before the movement ends and verify the choice takes effect once.
+- Keep an evening with a child in a career without previous home mail. Later, look for A date in pencil and choose dinner or a walk. With Reduce Motion enabled, verify that the portraits remain still.
+
 ## Two-character conversations
 
 - Sign for a club and open No. 9’s message. Check the face again after restarting the same slot. Try replying during the first movement.

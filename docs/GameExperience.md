@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Growing family
+
+When your child asks for an evening together, their portrait grows with the seasons. The youngest listen to bedtime stories. Schoolchildren collect match tickets, teenagers ask about your debut nerves and adult children look back at the matches you shared. A missed promise changes the tone of the next conversation.
+
 ## Face to face
 
 The guest speaks on the left and your player reacts on the right. Read the line and reply at your own pace. You can choose an answer immediately or let the short silent performance settle. Reduce Motion holds the final pose. Named contacts keep their illustrated portrait beside their name.

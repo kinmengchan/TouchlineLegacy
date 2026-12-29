@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Family portraits and reactions · 29 December 2026
+
+Use birth order for the two sibling designs. Derive the current portrait from the selected child's birth year and the current season. Adoption has no visual marker. The two designs are independent of the playable successor editor and never restrict appearance choices. The shared family contact still represents the selected child, including when reading older mail. No historical model snapshot or save migration in this pass.
+
+Present infants at ages 0–1, young children from 2 until the configured school age, juniors through 12, teens through 17 and adults thereafter. The school-age boundary also controls speech motion. Use an illustrated calendar memory in the text of child correspondence so the story works before the child can write. Keep the existing dinner and walk actions, costs and simulation outcomes.
+
 ## Two characters in conversation · 29 December 2026
 
 Use After Hours IDs for named characters and venue roles for regular hosts. Teammates follow the squad registration, including the original lineup mapping. The coach follows the club and appointment year. No conversation changes the saved appearance or consumes simulation randomness.

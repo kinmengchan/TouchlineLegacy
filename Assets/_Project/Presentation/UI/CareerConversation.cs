@@ -80,11 +80,13 @@ namespace Touchline.Presentation
                     float nod=Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-.88f)/.62f));
                     float breath=Mathf.Sin(Mathf.PI*Mathf.Clamp01(seconds/2.6f));
                     float blink=Mathf.SmoothStep(0,1,1-Mathf.Abs(seconds-1.74f)/.11f);
+                    // Answer the speaker's first phrase, then settle into eye contact.
+                    float answer=Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-1.12f)/1.32f));
                     float strength=.6f+.4f*ease;
                     rig.Set("BlinkL",blink);
                     rig.Set("BlinkR",blink);
                     rig.Set("Smile",happy ? strength*(mood==Reaction.Proud ? .58f : .86f) : 0);
-                    rig.Set("Raise",mood==Reaction.Listening ? .4f : happy ? .22f : 0);
+                    rig.Set("Raise",mood==Reaction.Listening ? .4f+.45f*answer : happy ? .22f+.32f*answer : 0);
                     rig.Set("Knit",mood==Reaction.Determined ? .86f*strength : down ? .48f*strength : 0);
                     rig.Set("Frown",mood==Reaction.Troubled ? .84f*strength : mood==Reaction.Determined ? .36f : 0);
                     pivot.rotation=Quaternion.Euler(0,turn-8+ease*8+(speak!=null ? 8 : 0),0);
@@ -92,8 +94,9 @@ namespace Touchline.Presentation
                     head.localRotation=neckRest;
                     arm.localRotation=armRest;
                     spine.rotation=Quaternion.Euler(down ? 5 : -1, -9, happy ? 3 : -2)*spine.rotation;
-                    head.rotation=Quaternion.Euler(pitch+nod*(down ? 3 : 7),8*ease,tilt)*head.rotation;
-                    arm.rotation=Quaternion.Euler(happy ? -14 : 7,0,-6-breath*3)*arm.rotation;
+                    head.rotation=Quaternion.Euler(pitch+guest.EyeDrop*76+nod*(down ? 3 : 7),
+                        8*ease+(down ? -16 : 5)*answer,tilt+(happy ? -5 : 3)*answer)*head.rotation;
+                    arm.rotation=Quaternion.Euler(happy ? -14-13*answer : 7,0,-6-breath*3)*arm.rotation;
                     camera.orthographicSize=Mathf.Lerp(.42f,.372f,ease)+(speak==null ? 0 : .023f);
                     camera.transform.position=pivot.position+new Vector3(speak==null ? 0 : .30f,focus-(speak==null ? .095f : .113f)+.006f*breath,4);
                 }

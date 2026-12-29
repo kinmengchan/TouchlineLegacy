@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ART014 and TL010-B partial · 29 December 2026** — [Growing family](../Playtest.md#growing-family). Five life stages for each of two siblings, age-aware evening plans and reactions, family calendar keepsake and response gestures. Historical portrait snapshots and individual customisation of childhood appearances remain open.
+
 **ART014 and TL010-B partial · 29 December 2026** — [Two-character conversations](../Playtest.md#two-character-conversations). Added animated upper-body models for 18 named contacts, seven local hosts and a reporter. Club conversations use squad and manager identities. Age-specific child models and bespoke dialogue gestures remain open.
 
 **ART014 and TL010-B partial · 29 December 2026** — [Career conversation scenes](../Playtest.md#career-conversations). Six player reactions, venue backgrounds, wardrobe-aware portraits and reduced motion. NPCs retain their existing illustrations. Full life-stage NPC art and real-device performance review remain open.

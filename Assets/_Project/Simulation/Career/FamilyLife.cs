@@ -6,7 +6,13 @@ namespace Touchline.Domain
     public struct FamilyRules
     {
         public int deadlineDay,familyGain,familyLoss,trustLoss,mentorVisits,schoolAge;
+
+        public ChildStage Stage(int age) => age<2 ? ChildStage.Infant :
+            age<schoolAge ? ChildStage.Little : age<13 ? ChildStage.Junior :
+            age<18 ? ChildStage.Teen : ChildStage.Grown;
     }
+
+    public enum ChildStage { Infant, Little, Junior, Teen, Grown }
 
     public enum PersonalBeat { None, Friend, Partner, Marriage, Child, Repair }
 
@@ -123,8 +129,14 @@ namespace Touchline.Domain
             AdjustContact(homeLife.person,repair ? r.trustLoss : 0,true);
             if(child || city.Find(homeLife.person).Committed) family+=r.familyGain;
             if(child) homeLife.visits++;
-            homeLife.report=repair ? "You put the phone away and listened. The apology landed." :
-                child ? "Your child saved the ticket in a scrapbook. You wrote the score together." :
+            homeLife.report=child && Year-childYear<r.schoolAge ?
+                "You read the bedtime story all the way to the dragon’s last save." :
+                repair ? "You put the phone away and listened. The apology landed." :
+                child ? (r.Stage(Year-childYear) switch {
+                    ChildStage.Grown=>"You sorted the old match tickets together and relived the away days.",
+                    ChildStage.Teen=>"You watched your debut together and talked about the nerves before kick-off.",
+                    _=>"Your child saved the ticket in a scrapbook. You wrote the score together."
+                }) :
                 homeLife.beat==PersonalBeat.Marriage ? "You both picked a night to keep free. No press, no football." :
                 homeLife.beat==PersonalBeat.Partner ? "You talked through the away trips and made time for each other." :
                 "You stayed until the café closed. A friend got to hear your side of the story.";

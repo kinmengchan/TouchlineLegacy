@@ -15,6 +15,14 @@ namespace Touchline.Presentation
         static (string question,string first,string second,string next,string ending) LetterStory(CareerLetter l)
         {
             bool first=l.reply==1;
+            // A family keepsake works even before the child can write a letter.
+            if(l.person==AcademyWeek.ChildContact)
+                return ("A tiny handprint marks a page in the family calendar. What will you save time for next season?",
+                    "A long dinner at home.","A walk with the phones off.",
+                    first ? "The handprint has a date beside it now. There’s a place for you at the table tonight." :
+                        "A pencilled path runs from the handprint to the water. Time for that walk?",
+                    first ? "You drew a football next to the handprint and told the story of your first goal." :
+                        "You followed the path together and watched the last ferry come in.");
             switch(l.role)
             {
                 case Correspondent.Coach:
@@ -57,7 +65,7 @@ namespace Touchline.Presentation
             Detail(Subject(l));
             Conversation(ContactName(l.person),l.Returning ? "A season later" : "Personal mail",
                 District.Home,Attire.OffDuty,l.Returning ? Reaction.Warm : Reaction.Reflective,
-                Array.Find(cityPack.people,p=>p.id==l.person));
+                Array.Find(cityPack.people,p=>p.id==l.person),FamilySpeaker(l.person,catalogue.familyLife));
             if(!string.IsNullOrEmpty(l.club)) Text(l.club+"    /    S"+l.season.ToString("00"),"city-meta");
             Text(l.origin,"city-tag");
             bool ready=w.LetterReady(l,cityPack);

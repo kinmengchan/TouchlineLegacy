@@ -178,7 +178,9 @@ public class SceneFlowTests
     {
         var cast=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
         Assert.IsNotEmpty(cast.people);
-        foreach(var id in cast.people.Select(x=>x.id).Concat(new[]{"bea","sol","kit","len","nell","jo","val","reporter"}))
+        var relatives=new[]{"Infant","Little","Junior","Teen","Grown"}.SelectMany(x=>new[]{x,x+"Sibling"});
+        foreach(var id in cast.people.Select(x=>x.id).Concat(relatives)
+            .Concat(new[]{"bea","sol","kit","len","nell","jo","val","reporter"}))
         {
             var model=Resources.Load<GameObject>("Match/Story_"+id);
             Assert.NotNull(model,id);
@@ -1108,6 +1110,62 @@ public class SceneFlowTests
             Submit("ExitAcademy");
             var household=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             household.seasonsDone=3; household.slot=2;
+            foreach(var sample in new[]{(0,"Infant"),(2,"Little"),(5,"Junior"),(13,"Teen"),(18,"Grown"),(5,"JuniorSibling")})
+            {
+                var parent=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(household));
+                parent.seasonsDone=4+sample.Item1;
+                parent.childYear=parent.Year-sample.Item1;
+                parent.homeLife.otherYear=parent.childYear+(sample.Item2.EndsWith("Sibling") ? -1 : 1);
+                if(sample.Item1==0) parent.homeLife.otherYear=0;
+                parent.city.stories=System.Array.Empty<CityStory>();
+                if(sample.Item1==13) parent.homeLife.conflict=AcademyWeek.ChildContact;
+                PlayerPrefs.SetInt(motion,0);
+                PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=parent}));
+                string beforeFamily=PlayerPrefs.GetString(key);
+                Submit("Academy"); Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhonePersonal");
+                var relative=GameObject.Find("Story_"+sample.Item2+"(Clone)");
+                Assert.NotNull(relative,sample.Item2);
+                var face=relative.GetComponentInChildren<SkinnedMeshRenderer>();
+                int lips=Enumerable.Range(0,face.sharedMesh.blendShapeCount).Single(i=>
+                    face.sharedMesh.GetBlendShapeName(i).Split('.').Last()=="Open");
+                bool recordFamily=System.Environment.GetEnvironmentVariable("TOUCHLINE_FAMILY_CLIP")=="1"
+                    && (sample.Item1==0 || sample.Item1==13);
+                float entrance=Time.realtimeSinceStartup;
+                for(int i=0;i<(recordFamily ? 64 : 11);i++)
+                {
+                    while(Time.realtimeSinceStartup-entrance<(i+1)*.05f) yield return null;
+                    if(recordFamily)
+                    {
+                        WeatherPixels();
+                        File.WriteAllBytes($"Logs/{sample.Item2}Shot{i:00}.png",pixels.EncodeToPNG());
+                    }
+                    if(i==10 && sample.Item1>=pack.familyLife.schoolAge)
+                        Assert.Greater(face.GetBlendShapeWeight(lips),0);
+                }
+                if(sample.Item1<pack.familyLife.schoolAge) Assert.Zero(face.GetBlendShapeWeight(lips));
+                if(recordFamily) Assert.False(GameObject.Find("Portrait camera").GetComponent<Camera>().enabled);
+                WeatherPixels();
+                File.WriteAllBytes("Logs/Family"+sample.Item2+".png",pixels.EncodeToPNG());
+                Assert.AreEqual(beforeFamily,PlayerPrefs.GetString(key));
+                if(sample.Item1==0)
+                {
+                    Submit("PromiseEvening"); Submit("KeepEvening"); Submit("ExitAcademy");
+                    var keepsake=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
+                    Assert.AreEqual(AcademyWeek.ChildContact,keepsake.week.letters.Single().person);
+                    StringAssert.Contains("dragon",keepsake.week.letters.Single().origin);
+                    keepsake.week.slot=44;
+                    PlayerPrefs.SetString(key,JsonUtility.ToJson(keepsake));
+                    Submit("Academy"); Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhoneLetterHome");
+                    Assert.NotNull(GameObject.Find("Story_Infant(Clone)"));
+                    Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("handprint")));
+                    yield return new WaitForSecondsRealtime(.5f);
+                    WeatherPixels();
+                    File.WriteAllBytes("Logs/FamilyKeepsake.png",pixels.EncodeToPNG());
+                }
+                Submit("ExitAcademy");
+                yield return null;
+                Assert.True(relative==null);
+            }
             household.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,
                 Connection.Cooperate,Connection.Couple,Connection.Marry}}};
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(household)+"}");

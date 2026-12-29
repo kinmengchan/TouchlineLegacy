@@ -1144,6 +1144,29 @@ public class CareerHonoursTests
         Assert.AreEqual(PersonalBeat.None,w.PersonalInvite(people,pack.familyLife,out _));
     }
 
+    [TestCase(0,"dragon")]
+    [TestCase(4,"dragon")]
+    [TestCase(5,"scrapbook")]
+    [TestCase(12,"scrapbook")]
+    [TestCase(13,"nerves")]
+    [TestCase(17,"nerves")]
+    [TestCase(18,"away days")]
+    public void HomeLetterKeepsTheOriginalEvening(int age,string memory)
+    {
+        var pack=Pack();
+        var w=Sign(pack);
+        w.seasonsDone=age+3;
+        w.slot=2;
+        w.childYear=w.Year-age;
+        Assert.True(w.ReplyPersonal(w.slot,w.lifeRevision,FamilyCity(),pack.familyLife,
+            AcademyWeek.ChildContact,PersonalBeat.Child,true));
+        Assert.True(w.SpendEvening(w.slot,w.lifeRevision));
+        StringAssert.Contains(memory,w.homeLife.report);
+        w.seasonsDone++;
+        var loaded=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.AreEqual(w.homeLife.report,loaded.letters[0].origin);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void SiblingsShareFamilyMemoriesAndOneOptionalParentLesson(bool adopt)

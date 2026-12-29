@@ -39,6 +39,17 @@ venues = {
 }
 
 
+# Keep a sibling's colours and hair family consistent as they grow.
+family={}
+for stage,fabric,style in [
+    ("Infant",0x65C8BF,"bonnet"), ("Little",0xFFBC45,"crop"),
+    ("Junior",0x1D92A7,"crop"), ("Teen",0xDA5434,"sweep"), ("Grown",0x244779,"sweep")
+]:
+    family[stage]=(0xE99B61,0x342038,fabric,style)
+    family[stage+"Sibling"]=(0xBB714C,0x4A261C,0x86509C if stage!="Grown" else 0x306563,
+                              "bonnet" if stage=="Infant" else "bob")
+
+
 def tone(rgb, factor, bias=0):
     return sum(int(min(255,((rgb >> i) & 255)*factor+bias)) << i for i in (0,8,16))
 
@@ -49,7 +60,8 @@ class Speaker:
         self.skin,self.hair,self.fabric,self.style=cast[key]
         self.highlight=tone(self.hair,1.12,31)
         self.shadow=tone(self.skin,.72)
-        self.soft=key not in ("owen","marcel","adi","malik","theo","niko","kit","sol","len")
+        self.stage=key.removesuffix("Sibling") if key in family else ""
+        self.soft=self.stage in ("Infant","Little","Junior") if self.stage else key not in ("owen","marcel","adi","malik","theo","niko","kit","sol","len")
 
     def sculpt(self,g):
         head,body=g["head"],g["body"]
@@ -65,7 +77,7 @@ class Speaker:
             g["surface"](rows,tint,head)
 
         # A high collar and shoulder seams give the upper-body shots a clean silhouette.
-        width=195 if self.soft else 231
+        width={"Infant":109,"Little":127,"Junior":150,"Teen":184}.get(self.stage,195 if self.soft else 231)
         loft(body,self.fabric,[(1020,width-40,116,0,0),(1250,width-26,125,0,0),
              (1390,width,117,0,0),(1434,width-22,96,0,0),(1481,74,72,0,0),(1483,50,48,0,0)],n=32)
         trim=gold if self.key in ("mei","amara","leela") else white
@@ -74,8 +86,19 @@ class Speaker:
             arm=g["joint"]("Arm"+("L" if side<0 else "R"),body,side*width,1400)
             loft(arm,self.fabric,[(1040,53,68,0,32*side),(1380,74,95,0,0),
                  (1424,63,72,0,-23*side),(1445,21,30,0,-48*side)],side*width)
-            if self.soft and style!="scarf":
+            if self.soft and not self.stage and style!="scarf":
                 ring(side*99,1574,17,7,15,gold,2.6)
+        if self.stage:
+            # Contrast neck band and a two-stripe football scarf for the older children.
+            if self.stage in ("Junior","Teen"):
+                loft(body,ink,[(1422,116,106,0,0),(1495,86,83,0,0)])
+                loft(body,gold,[(1443,112,105,0,0),(1457,108,102,0,0)])
+            if style=="bonnet":
+                loft(head,self.fabric,[(1680,118,122,0,0),(1760,125,128,0,0),
+                      (1820,93,102,0,0),(1844,20,26,0,0)])
+                loft(head,white,[(1678,123,126,0,0),(1713,126,131,0,0)])
+                oval(head,white,0,1850,0,43,43,43)
+                return
         if style in ("coach","tail"):
             loft(body,self.fabric,[(1440,122,94,0,0),(1515,92,81,0,0)])
             loft(body,white,[(1500,98,86,0,0),(1509,97,85,0,0)])
@@ -145,7 +168,9 @@ if __name__=="__main__":
     people=json.loads((root/"Assets/_Project/Art/Resources/Glasswater/AfterHours.json").read_text())["people"]
     assert {p["id"] for p in people}==set(cast)
     cast.update(venues)
-    for key in cast:
+    cast.update(family)
+    import sys
+    for key in (family if "--family-only" in sys.argv else cast):
         try:
             runpy.run_path(str(root/"scripts/blender_winger.py"),init_globals={"story_contact":Speaker(key)})
         except SystemExit as done:

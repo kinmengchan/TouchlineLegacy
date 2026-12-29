@@ -27,16 +27,21 @@ namespace Touchline.Presentation
             Detail(beat==PersonalBeat.Repair ? "A SECOND CHANCE" : "EVENING PLANS");
             var reaction=beat==PersonalBeat.Repair ? Reaction.Troubled :
                 child || story.Committed ? Reaction.Warm : w.lastResult<0 ? Reaction.Reflective : Reaction.Warm;
-            Conversation(ContactName(who),child ? "Family" : story.Relationship(cityPack.rules),
+            var relative=FamilySpeaker(who,rules);
+            Conversation(ContactName(who),child ? (relative.age==0 ? "Newborn" : "Age "+relative.age) : story.Relationship(cityPack.rules),
                 child || story.Committed ? District.Home : District.Cafe,Attire.OffDuty,reaction,
-                Array.Find(cityPack.people,p=>p.id==who));
+                Array.Find(cityPack.people,p=>p.id==who),relative);
             Dialogue(beat switch {
+                PersonalBeat.Repair when child && relative.age<rules.schoolAge=>
+                    "The storybook is still by the bed. There’s time to make up for the evening you missed.",
                 PersonalBeat.Repair=>"“I waited for you. Can we put the phones away and talk this week?”",
                 PersonalBeat.Marriage=>w.Window || w.Reserved ?
                     "“If we move, I need a say in where we live. Can we talk before you pack?”" :
                     "“We keep fitting our lives around kick-off. Can we keep one evening for us?”",
                 PersonalBeat.Partner=>"“Your next away trip falls on our night out. Let’s make another plan together.”",
                 PersonalBeat.Child when w.Year-w.childYear<rules.schoolAge=>"The little one wants a bedtime story. Tonight the goalkeeper is a dragon.",
+                PersonalBeat.Child when rules.Stage(relative.age)==ChildStage.Grown=>"“I found your old match tickets. Can we go through them together tonight?”",
+                PersonalBeat.Child when rules.Stage(relative.age)==ChildStage.Teen=>"“Can we watch your debut together? I want to see how you handled the nerves.”",
                 PersonalBeat.Child=>"“Can we put the match tickets in my scrapbook? I want to hear about your debut.”",
                 _=>w.lastResult<0 ? "“That was a rough one. Fancy a coffee away from the cameras?”" :
                     "“The café has our old table free. Come tell me what’s really happening at the club.”"

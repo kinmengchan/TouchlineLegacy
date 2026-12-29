@@ -1,3 +1,44 @@
+# Growing family · 29 December 2026
+
+[Playtest](Playtest.md#growing-family) · [Infant](captures/FamilyInfant.png) · [Keepsake](captures/FamilyKeepsake.png) · [Little](captures/FamilyLittle.png) · [Junior](captures/FamilyJunior.png) · [Sibling](captures/FamilyJuniorSibling.png) · [Teen](captures/FamilyTeen.png) · [Adult](captures/FamilyGrown.png)
+
+ART014 and TL010-B remain partial. Changed Assets/_Project/Presentation/UI/{CareerConversation,ConversationSpeaker,FamilyLifeScreen,LetterScreen}.cs, Simulation/Career/FamilyLife.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs and Art/Resources/Match/Story_{Infant,Little,Junior,Teen,Grown}{,Sibling}.fbx and metadata under Assets/_Project. Also changed scripts/{blender_speakers,blender_winger}.py, docs/{Decisions,DevelopmentStatus,Playtest,GameExperience,Touchline-v1/Backlog}.md and family captures.
+
+Replay in CaptureMenu with Malaysia seed 872101, slot 2, seasons completed equal to the selected child's age plus four, no other contacts, and the teenager's missed promise set. At age five, switch birth order for the alternate sibling. For the newborn, save and keep the evening then open the home letter at slot 44. The initial test compile needed a qualified System.Array. Review caught adult eye proportions and a newborn's scrapbook report. The revised portraits and reports follow the selected age. No save schema, event rewards or family scheduling changes. Existing saved letter text stays intact.
+
+The two designs are presets. Family mail uses the current successor portrait and preserves the original evening text. Childhood portraits do not constrain the editable playable successor. Performances are silent upper-body movements. Physical Android and iOS devices untested.
+
+Unity 6000.7.1f1 compilation and validation passed. 414 EditMode and 19 PlayMode passed. Five graphics cases skipped in headless mode. Menu and city captures passed separately. Verified 36 speaker rigs, invitation previews, age-specific reports across save and reload, letter continuity and guest disposal. Exported 128 frames at 20 fps, 780 × 1688. Python reference, specification and catalogue checks passed. Android arm64 APK signature and checksum verified, startup and [No. 9](captures/ReactionsClub.png) checked on a disposable offline API 35 emulator. Family progression tested in Unity only.
+
+Reproduce from the project root in zsh with fresh export names and a fresh emulator. Blender stages files only. Review the models before reimporting and retain the tracked metadata.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_speakers.py -- --family-only > Logs/FamilyCast.log 2>&1 || { tail -15 Logs/FamilyCast.log; exit 1; }; ls Builds/Art/Modular/Story_[A-Z]*.fbx | wc -l
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TOUCHLINE_FAMILY_CLIP=1 scripts/unity.sh Capture && scripts/unity.sh CityCapture
+ffmpeg -loglevel error -n -framerate 20 -i Logs/InfantShot%02d.png -framerate 20 -i Logs/TeenShot%02d.png -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0' -frames:v 128 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart Builds/Review/Touchline-Growing-Family.mp4 && ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,duration Builds/Review/Touchline-Growing-Family.mp4 && ffmpeg -v error -i Builds/Review/Touchline-Growing-Family.mp4 -f framemd5 - | awk '!/^#/ {print $NF}' | sort -u | wc -l
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-FamilyReactions-arm64.apk && cmp Touchline.apk Touchline-Legacy-FamilyReactions-arm64.apk && shasum -a 256 Touchline-Legacy-FamilyReactions-arm64.apk | tee Touchline-Legacy-FamilyReactions-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-FamilyReactions-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FamilyReactions-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-FamilyReactions-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 8; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/ReactionsLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85; input swipe 900 68 900 68 230; sleep .85; input swipe 530 745 530 745 230; sleep .85'
+device exec-out screencap -p > Logs/ReactionsClub.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Two-character conversations · 29 December 2026
 
 [Playtest](Playtest.md#two-character-conversations) · [Mei](captures/DuoFamilyEvening.png) · [Owen](captures/DuoDressingRoom.png) · [No. 9](captures/DuoSquadLife.png) · [Manager](captures/DuoManagerMeeting.png) · [Press](captures/DuoPressRoom.png) · [Bea](captures/DuoGlasswaterChance.png) · [Response](captures/DuoStreetResponse.png)

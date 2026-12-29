@@ -13,10 +13,23 @@ namespace Touchline.Presentation
         {
             public readonly string asset,look;
             public readonly int age;
-            public Speaker(string asset,string look=null,int age=16)
+            public readonly bool family,preSchool;
+            public float EyeDrop=>!family ? 0 : age<2 ? .158f : age<13 ? Mathf.Lerp(.135f,.062f,(age-2)/10f) : age<18 ? .032f : 0;
+            public Speaker(string asset,string look=null,int age=16,bool family=false,bool preSchool=false)
             {
-                this.asset=asset; this.look=look; this.age=age;
+                this.asset=asset; this.look=look; this.age=age; this.family=family; this.preSchool=preSchool;
             }
+        }
+
+        Speaker FamilySpeaker(string contact,FamilyRules rules)
+        {
+            var w=Week;
+            if(contact!=AcademyWeek.ChildContact || w.childYear<=0) return default;
+            int age=Math.Max(0,w.Year-w.childYear);
+            var stage=rules.Stage(age);
+            // Birth order survives switching the chosen successor back and forth.
+            bool younger=w.homeLife.otherYear>0 && w.childYear>w.homeLife.otherYear;
+            return new Speaker("Story_"+stage+(younger ? "Sibling" : ""),age:age,family:true,preSchool:age<rules.schoolAge);
         }
 
         static Speaker Neighbour(District area,bool apartment)
@@ -74,7 +87,10 @@ namespace Touchline.Presentation
                     Bone("ShinL").position-Bone("HipL").position;
                 actor.transform.rotation=Quaternion.FromToRotation(
                     Vector3.ProjectOnPlane(forward,Vector3.up),Vector3.forward)*actor.transform.rotation;
-                guest.transform.position=pivot.position+Vector3.right*.60f;
+                var anchor=pivot.position+Vector3.right*.60f-Vector3.up*speaker.EyeDrop;
+                bool little=speaker.preSchool;
+                if(speaker.family && speaker.age<13)
+                    head.localScale=Vector3.Scale(head.localScale,new Vector3(1,little ? .78f : .92f,1));
                 var paint=new Material(Resources.Load<Shader>("Stadium"));
                 paint.SetFloat("_Player",1);
                 var face=new FaceRig(skin,paint);
@@ -96,20 +112,31 @@ namespace Touchline.Presentation
                         Mathf.SmoothStep(0,1,1-Mathf.Abs(seconds-centre)/width);
                     float first=Pulse(.55f,.55f),second=Pulse(1.88f,.74f);
                     float voice=Mathf.Max(first,second);
+                    float accent=mood switch {
+                        Reaction.Proud=>first+.8f*second, Reaction.Determined=>Pulse(1.7f,.3f),
+                        Reaction.Warm=>Pulse(.82f,.73f), Reaction.Troubled=>Pulse(1.16f,.85f),
+                        Reaction.Reflective=>Pulse(1.5f,1f), _=>second
+                    };
+                    bool quiet=mood==Reaction.Troubled || mood==Reaction.Reflective;
+                    float lean=quiet ? -3 : friendly ? 5 : 7;
+                    float dip=quiet ? 12 : mood==Reaction.Proud ? -9 : 5;
+                    float glance=quiet ? 18 : -6;
+                    guest.transform.position=anchor+Vector3.up*(little ? .019f*(first+second) : 0);
                     float blink=Pulse(1.14f,.115f);
                     face.Set("BlinkL",blink); face.Set("BlinkR",blink);
-                    face.Set("Open",voice*(.19f+.68f*Mathf.Abs(Mathf.Sin(seconds*13))));
-                    face.Set("Smile",friendly ? .63f-.26f*voice : 0);
-                    face.Set("Frown",serious ? .52f : 0);
+                    face.Set("Open",little ? 0 : voice*(.19f+.68f*Mathf.Abs(Mathf.Sin(seconds*13))));
+                    face.Set("Smile",friendly ? .54f+.36f*accent-.21f*voice : 0);
+                    face.Set("Frown",serious ? .42f+.34f*accent : 0);
                     face.Set("Raise",serious ? 0 : .21f+first*.54f);
                     face.Set("Knit",serious ? .55f+second*.35f : 0);
                     guest.transform.rotation=Quaternion.Euler(0,-36-5*second,0);
                     spine.localRotation=torsoRest;
                     head.localRotation=neckRest;
                     arm.localRotation=shoulderRest;
-                    spine.rotation=Quaternion.Euler(2+voice*3,8,0)*spine.rotation;
-                    head.rotation=Quaternion.Euler(5*first-4*second,-6,friendly ? 5 : -2)*head.rotation;
-                    arm.rotation=Quaternion.Euler(-9-18*first,0,5+8*second)*arm.rotation;
+                    spine.rotation=Quaternion.Euler(2+lean*accent,8-5*accent,0)*spine.rotation;
+                    head.rotation=Quaternion.Euler(dip*accent-4*second-speaker.EyeDrop*72,
+                        -6+glance*accent,friendly ? 5+6*accent : -2)*head.rotation;
+                    arm.rotation=Quaternion.Euler(-9-(quiet ? 4 : 26)*accent,0,5+(friendly ? 14 : 6)*accent)*arm.rotation;
                 };
             }
         }
