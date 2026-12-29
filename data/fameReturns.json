@@ -1,0 +1,305 @@
+[
+  {
+    "id": "fame.queue",
+    "after": "choice.queue",
+    "minRep": 4,
+    "title": "The shirt returns",
+    "place": "Club grounds",
+    "story": "The kid from the autograph queue is back. His shirt now has every signature except one. His little sister plays in goal and wants her own spot.",
+    "routes": [
+      {
+        "name": "Run a keeper clinic",
+        "reply": "The little keeper signs first. Her whole team books a block of seats.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "Our girls are bringing their gloves on Saturday.",
+        "message": "Save me a spot in the shooting line next time.",
+        "turnout": 2
+      },
+      {
+        "name": "Invite the squad to sign",
+        "reply": "The squad makes her an honorary keeper. She saves the captain’s penalty.",
+        "energy": -2,
+        "chemistry": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.crown",
+    "after": "choice.crown",
+    "minRep": 4,
+    "title": "A tiny crown",
+    "place": "School hall",
+    "story": "The crown your captain drew on that shirt has become a school crest. The class wants you both at their first final.",
+    "routes": [
+      {
+        "name": "Lead the school parade",
+        "reply": "The crown appears on a new banner in the home end.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "Look for the gold crowns behind the goal.",
+        "message": "Can you get the class to design our next banner?",
+        "turnout": 2
+      },
+      {
+        "name": "Record a duet with the captain",
+        "reply": "It takes six attempts to say good luck without laughing.",
+        "energy": -2,
+        "chemistry": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.finish",
+    "after": "choice.finish",
+    "minRep": 9,
+    "title": "The second take",
+    "place": "Club cinema",
+    "story": "Your TV breakdown went viral. The producer has found six failed attempts at that finish and wants to show them too.",
+    "routes": [
+      {
+        "name": "Show the misses",
+        "reply": "The channel runs a feature on the hours behind one goal.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "I needed to see those misses today.",
+        "message": "That last one nearly took my head off!"
+      },
+      {
+        "name": "Study them with the forwards",
+        "reply": "The forwards find a tell in your run-up and stay to work on it.",
+        "energy": -2,
+        "chemistry": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.runner",
+    "after": "choice.runner",
+    "minRep": 9,
+    "title": "A camera off the ball",
+    "place": "Club cinema",
+    "story": "The runner you brought on air has a new idea. Could the station follow a whole attack without filming the ball?",
+    "routes": [
+      {
+        "name": "Pitch the film together",
+        "reply": "The replay crew gives the unseen runs a segment of their own.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "Finally someone shows what the winger did.",
+        "message": "I had no idea how far we ran on that move."
+      },
+      {
+        "name": "Keep the footage in the squad",
+        "reply": "The bench spots a second run that everyone else missed.",
+        "energy": -2,
+        "chemistry": 3
+      }
+    ]
+  },
+  {
+    "id": "fame.caller",
+    "after": "choice.caller",
+    "minRep": 13,
+    "title": "Back on the line",
+    "place": "Family home",
+    "story": "The caller who questioned your commitment has written an apology. The station wants a rematch on air.",
+    "routes": [
+      {
+        "name": "Give the caller the mic",
+        "reply": "The two of you trade away-day stories instead of accusations.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "I called in ready for a fight. You listened.",
+        "message": "That took more nerve than a penalty.",
+        "turnout": 1
+      },
+      {
+        "name": "Send a private thank-you",
+        "reply": "You put the phone away and finish dinner with the family.",
+        "energy": -2,
+        "bond": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.dinner",
+    "after": "choice.dinner",
+    "minRep": 13,
+    "title": "The burnt onions",
+    "place": "Family home",
+    "story": "Your family has turned the dinner after that radio row into a weekly ritual. A food programme wants to recreate it.",
+    "routes": [
+      {
+        "name": "Cook at the community hall",
+        "reply": "You keep the house off camera. The hall sells out of soup.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "A second bowl and a ticket for me, please.",
+        "message": "Did you really leave me the washing up?",
+        "turnout": 1
+      },
+      {
+        "name": "Protect dinner night",
+        "reply": "Nobody brings a phone. This time you rescue the onions.",
+        "energy": -2,
+        "bond": 3
+      }
+    ]
+  },
+  {
+    "id": "fame.launch",
+    "after": "choice.launch",
+    "minRep": 20,
+    "title": "The second window",
+    "place": "Club grounds",
+    "story": "Lace Street sold out after your launch. The owner offers another paid appearance or a quiet fitting for the reserves.",
+    "requires": "appearance",
+    "routes": [
+      {
+        "name": "Front the new range",
+        "reply": "Lace Street pays for the return appearance and prints a second run.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "My first pair came from that window.",
+        "message": "You picked the same colour as me again.",
+        "fee": 120
+      },
+      {
+        "name": "Fit the reserves",
+        "reply": "A reserve striker finally finds a pair that fits.",
+        "energy": -2,
+        "chemistry": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.bootschool",
+    "after": "choice.bootschool",
+    "minRep": 20,
+    "title": "A pair that fits",
+    "place": "School hall",
+    "story": "The academy kept the boxes from your boot delivery. A local cobbler wants to fund a public repair day.",
+    "requires": "appearance",
+    "routes": [
+      {
+        "name": "Host the repair day",
+        "reply": "The cobbler pays your fee. The academy turns the boxes into a boot exchange.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "We can pass small pairs down again.",
+        "message": "I found my old pair in the pile!",
+        "fee": 90
+      },
+      {
+        "name": "Repair boots with the squad",
+        "reply": "You spend a quiet hour replacing studs together.",
+        "energy": -2,
+        "chemistry": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.chorus",
+    "after": "choice.chorus",
+    "minRep": 32,
+    "title": "The wrong note",
+    "place": "Local music hall",
+    "story": "Supporters kept your off-key note. They want it played before kick-off, just as the teams walk out.",
+    "routes": [
+      {
+        "name": "Record a terrace version",
+        "reply": "The back rows join in before the first whistle.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "Nobody is singing in tune now. Perfect.",
+        "message": "I will be the one holding my ears.",
+        "turnout": 3
+      },
+      {
+        "name": "Teach it in the dressing room",
+        "reply": "Even the quietest substitute takes a solo.",
+        "energy": -2,
+        "chemistry": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.nickname",
+    "after": "choice.nickname",
+    "minRep": 32,
+    "title": "A family verse",
+    "place": "Family home",
+    "story": "The home end wants to print your childhood nickname on a flag. Your family would like a say in the design.",
+    "routes": [
+      {
+        "name": "Unveil the family flag",
+        "reply": "Your family chooses the colours. The flag fills a whole row.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "We stitched the last letter on the train.",
+        "message": "Send a picture when they raise it!",
+        "turnout": 2
+      },
+      {
+        "name": "Keep the verse at home",
+        "reply": "The original lyric sheet goes into the family album.",
+        "energy": -2,
+        "bond": 3
+      }
+    ]
+  },
+  {
+    "id": "fame.suit",
+    "after": "choice.suit",
+    "minRep": 55,
+    "title": "Borrowed tailoring",
+    "place": "Local music hall",
+    "story": "The suit from your red carpet photo has brought a tailor to your door. They want a paid campaign at the music hall.",
+    "requires": "appearance",
+    "minAge": 18,
+    "routes": [
+      {
+        "name": "Model the collection",
+        "reply": "The campaign pairs you with the apprentice who cut the suit.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "Someone finally credited the tailor.",
+        "message": "I need that jacket for awards night.",
+        "fee": 160
+      },
+      {
+        "name": "Invite family for a fitting",
+        "reply": "You spend the afternoon choosing an outfit for someone else.",
+        "energy": -2,
+        "bond": 2
+      }
+    ]
+  },
+  {
+    "id": "fame.backrow",
+    "after": "choice.backrow",
+    "minRep": 55,
+    "title": "The back row club",
+    "place": "Club cinema",
+    "story": "The squad still quotes that film from the premiere. The cinema offers a screening for supporters if you host.",
+    "minAge": 18,
+    "routes": [
+      {
+        "name": "Host a fan screening",
+        "reply": "The back row leads a singalong. The cinema starts a matchday bus.",
+        "energy": -8,
+        "attention": 2,
+        "fan": "We filled the first bus in ten minutes.",
+        "message": "I still know every terrible line.",
+        "turnout": 2
+      },
+      {
+        "name": "Keep the squad tradition",
+        "reply": "The substitutes pick the film. Everyone stays through the credits.",
+        "energy": -2,
+        "chemistry": 3
+      }
+    ]
+  }
+]

@@ -3,48 +3,48 @@
     "id":"fame.ink", "minRep":4, "title":"The first autograph", "place":"Club grounds",
     "story":"A kid holds out a shirt with your name drawn on in marker. His dad has a phone ready. A queue is forming behind them.",
     "routes":[
-      {"name":"Stay for the whole queue","energy":-6,"attention":2,"reply":"The last kid gets a signature too. By supper the clip is everywhere."},
-      {"name":"Ask the captain to join in","energy":-3,"chemistry":1,"reply":"The captain adds a tiny crown above your name. The kid insists you keep the pen."}
+      {"name":"Stay for the whole queue","unlock":"choice.queue","energy":-6,"attention":2,"reply":"The last kid gets a signature too. By supper the clip is everywhere."},
+      {"name":"Ask the captain to join in","unlock":"choice.crown","energy":-3,"chemistry":1,"reply":"The captain adds a tiny crown above your name. The kid insists you keep the pen."}
     ]
   },
   {
     "id":"fame.replay", "minRep":9, "requires":"goal", "title":"Pause it right there", "place":"Club cinema",
     "story":"Local TV wants you to talk through your goal. On the replay you spot the run that pulled both defenders away.",
     "routes":[
-      {"name":"Explain the finish","energy":-4,"attention":3,"reply":"The station loops your breakdown. Kids are trying the finish in the park."},
-      {"name":"Bring the runner on air","energy":-5,"chemistry":2,"reply":"Your teammate gets the remote and rewinds that run four times."}
+      {"name":"Explain the finish","unlock":"choice.finish","energy":-4,"attention":3,"reply":"The station loops your breakdown. Kids are trying the finish in the park."},
+      {"name":"Bring the runner on air","unlock":"choice.runner","energy":-5,"chemistry":2,"reply":"Your teammate gets the remote and rewinds that run four times."}
     ]
   },
   {
     "id":"fame.phonein", "minRep":13, "requires":"loss", "title":"Open lines", "place":"Family home",
     "story":"After the defeat a caller says fame matters more to you than the shirt. The producer offers you the next five minutes live.",
     "routes":[
-      {"name":"Take the call live","energy":-7,"attention":3,"trust":1,"reply":"You own the result without blaming anyone. The coach texts thanks. The debate runs all night."},
-      {"name":"Switch off and cook together","energy":3,"bond":2,"reply":"Someone burns the onions. By dinner nobody remembers to turn the radio back on."}
+      {"name":"Take the call live","unlock":"choice.caller","energy":-7,"attention":3,"trust":1,"reply":"You own the result without blaming anyone. The coach texts thanks. The debate runs all night."},
+      {"name":"Switch off and cook together","unlock":"choice.dinner","energy":3,"bond":2,"reply":"Someone burns the onions. By dinner nobody remembers to turn the radio back on."}
     ]
   },
   {
     "id":"fame.boots", "minRep":20, "requires":"appearance", "title":"The shop window", "place":"Club grounds",
     "story":"Local boot shop Lace Street has lost its launch guest. They can pay you for this week's sponsor appearance or send the boots to the academy.",
     "routes":[
-      {"name":"Host the launch","energy":-10,"load":4,"fee":80,"attention":2,"reply":"Lace Street pays for the appearance. Every pair in the window is gone by closing."},
-      {"name":"Deliver the boots instead","energy":-5,"trust":2,"reply":"You help the youth coach sort sizes. No cameras, just a muddy first session."}
+      {"name":"Host the launch","unlock":"choice.launch","energy":-10,"load":4,"fee":80,"attention":2,"reply":"Lace Street pays for the appearance. Every pair in the window is gone by closing."},
+      {"name":"Deliver the boots instead","unlock":"choice.bootschool","energy":-5,"trust":2,"reply":"You help the youth coach sort sizes. No cameras, just a muddy first session."}
     ]
   },
   {
     "id":"fame.song", "minRep":32, "title":"Your own chant", "place":"Local music hall",
     "story":"Supporters have written a song about you. They want a voice for the last line. Your family is in the front row.",
     "routes":[
-      {"name":"Sing it with the fans","energy":-6,"attention":4,"reply":"You miss the note. The crowd loves it so much they keep the take."},
-      {"name":"Hand the mic to family","energy":-3,"bond":2,"reply":"The last line is the nickname you had at home. You will never live it down."}
+      {"name":"Sing it with the fans","unlock":"choice.chorus","energy":-6,"attention":4,"reply":"You miss the note. The crowd loves it so much they keep the take."},
+      {"name":"Hand the mic to family","unlock":"choice.nickname","energy":-3,"bond":2,"reply":"The last line is the nickname you had at home. You will never live it down."}
     ]
   },
   {
     "id":"fame.premiere", "minRep":55, "minAge":18, "title":"The red carpet", "place":"Club cinema",
     "story":"A film star asks you to walk the carpet at a football premiere. Your old teammates are watching from behind the barrier.",
     "routes":[
-      {"name":"Walk with the star","energy":-9,"load":3,"attention":5,"reply":"The photo makes the front page. By morning everyone wants to know who made your suit."},
-      {"name":"Buy the back row for friends","cost":45,"chemistry":3,"reply":"You slip through the side door with the squad. They cheer every bad tackle."}
+      {"name":"Walk with the star","unlock":"choice.suit","energy":-9,"load":3,"attention":5,"reply":"The photo makes the front page. By morning everyone wants to know who made your suit."},
+      {"name":"Buy the back row for friends","unlock":"choice.backrow","cost":45,"chemistry":3,"reply":"You slip through the side door with the squad. They cheer every bad tackle."}
     ]
   }
 ]

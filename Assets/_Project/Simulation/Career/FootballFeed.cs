@@ -63,6 +63,13 @@ namespace Touchline.Domain
         const int StoryLimit=12;
         public List<Bulletin> stories=new();
 
+        internal FootballMedia CopyForOuting()
+        {
+            var copy=(FootballMedia)MemberwiseClone();
+            copy.stories=new(stories);
+            return copy;
+        }
+
         internal bool Upgrade()
         {
             if(version==1) { stories=new List<Bulletin>(); version=2; }

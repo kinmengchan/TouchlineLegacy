@@ -29,7 +29,7 @@ namespace Touchline.Domain
                 return combined=pool.ToArray();
             }
         }
-        public LifeEvent[] lifeEvents,fameEvents;
+        public LifeEvent[] lifeEvents,fameEvents,fameReturns;
         [NonSerialized] LifeEvent[] outings;
         public LifeEvent[] Outings
         {
@@ -39,6 +39,7 @@ namespace Touchline.Domain
                 if(outings!=null) return outings;
                 var pool=new List<LifeEvent>(lifeEvents);
                 pool.AddRange(fameEvents);
+                if(fameReturns!=null) pool.AddRange(fameReturns);
                 return outings=pool.ToArray();
             }
         }

@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "fameEvents", "media", "market", "rotation", "worldPlayers", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "fameEvents", "fameReturns", "media", "market", "rotation", "worldPlayers", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -140,6 +140,18 @@ for event in moments:
 fame = catalogue["fameEvents"]
 if not fame:
     raise SystemExit("Missing fame events")
+returns = catalogue["fameReturns"]
+keys = [route.get("unlock") for event in fame for route in event["routes"]]
+if (not all(isinstance(k, str) and k.startswith("choice.") for k in keys)
+        or len(set(keys)) != len(keys) or len(returns) != len(keys)
+        or {event.get("after") for event in returns} != set(keys)):
+    raise SystemExit("Each fame choice needs one distinct follow-up")
+for event in returns:
+    for route in event["routes"]:
+        if (bool(route.get("fan")) != bool(route.get("message")) or route.get("unlock")
+                or (route.get("turnout") and not route.get("fan"))):
+            raise SystemExit(f"Invalid follow-up reaction {event['id']}")
+fame = fame + returns
 for event in fame:
     if (not event["id"].startswith("fame.") or not positive(event, "minRep") or event["minRep"] > 100
             or ("minAge" in event and not positive(event, "minAge"))
@@ -148,7 +160,7 @@ for event in fame:
         raise SystemExit(f"Invalid fame event {event['id']}")
     for route in event["routes"]:
         if (route.get("trip") or any(type(route.get(k, 0)) is not int or route.get(k, 0) < 0
-                                     for k in ("fee", "attention"))
+                                     for k in ("fee", "attention", "turnout"))
                 or route.get("fee") and event.get("requires") != "appearance"):
             raise SystemExit(f"Invalid fame route {event['id']}")
 life = catalogue["lifeEvents"] + fame

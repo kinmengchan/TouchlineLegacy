@@ -88,6 +88,60 @@ public class WorldFootballTests
         Assert.True(Restore(w).lifeSeen.Contains(next.id));
     }
 
+    [Test]
+    public void EveryFameChoiceUnlocksOnlyItsOwnReturnAndPreviewsStayPrivate()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        Assert.AreEqual(12,pack.fameReturns.Length);
+        foreach(var source in pack.fameEvents)
+        for(int index=0;index<2;index++)
+        {
+            var w=SignedPlayer("MAS");
+            w.slot=22; w.played=1; w.trust=60; w.energy=95; w.credits=200;
+            w.lastResult=-1; w.lastScored=1; w.seasonsDone=2;
+            Assert.True(w.ChooseLife(new[]{source},22,w.lifeRevision,source.id,index),source.id);
+            w=Restore(w);
+            w.slot=43;
+            Assert.Null(w.LifeOffer(pack.fameReturns));
+            w.slot=64;
+            var route=source.routes[index];
+            var follow=pack.fameReturns.Single(e=>e.after==route.unlock);
+            Assert.AreSame(follow,w.LifeOffer(pack.fameReturns));
+            var legacy=Restore(w);
+            legacy.lifeSeen.Remove(route.unlock);
+            var pool=pack.fameReturns.Append(source).ToArray();
+            Assert.AreSame(follow,legacy.LifeOffer(pool));
+            legacy.lifeHistory.Clear();
+            Assert.Null(legacy.LifeOffer(pool));
+            w.lifeHistory.Clear();
+            w=Restore(w);
+            Assert.AreSame(follow,w.LifeOffer(pool));
+            if(follow.requires=="appearance")
+            {
+                w.lifestyle.sponsor.name="Exclusive";
+                Assert.Null(w.LifeOffer(pool));
+                w.lifestyle.sponsor.name=null;
+            }
+            var before=JsonUtility.ToJson(w);
+            var preview=w.PreviewLife(pool,follow.id,0);
+            Assert.NotNull(preview,follow.id);
+            Assert.AreEqual(before,JsonUtility.ToJson(w),follow.id);
+            Assert.AreEqual(follow.routes[0].fan,preview.media.stories[0].fan);
+            var quiet=w.PreviewLife(pool,follow.id,1);
+            Assert.AreEqual(w.media.stories.Count,quiet.media.stories.Count);
+            Assert.Greater(quiet.family+quiet.chemistry,w.family+w.chemistry);
+            int credits=w.credits;
+            Assert.True(w.ChooseLife(pool,64,w.lifeRevision,follow.id,0));
+            w=Restore(w);
+            Assert.AreEqual(credits+follow.routes[0].fee,w.credits);
+            Assert.AreEqual(follow.routes[0].turnout,w.LocalFanLift);
+            Assert.True(w.media.stories[0].Valid);
+            Assert.AreEqual(follow.routes[0].message,w.media.stories[0].message);
+            w.slot=106;
+            Assert.Null(w.LifeOffer(pool));
+        }
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void HomeSupportFollowsHostThroughReloadAndHalfTime(bool away)

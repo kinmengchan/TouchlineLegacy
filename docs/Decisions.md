@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Fame follow-ups · 29 December 2026
+
+The existing lifeSeen list stores stable choice IDs alongside event IDs. Legacy decisions can qualify through an exact retained journal entry. Missing evidence never selects a branch. Public outcomes reuse Spotlight feed posts, Adi messages and sponsor limits. Private outcomes stay in the journal. Preview copies isolate the story list and continuity memories so reading an offer cannot publish news or change attendance.
+
+A separate turnout key per country and club preserves transfer grievances. The boost applies to home crowds only and respects the existing capacity cap. It does not affect shot, movement or score calculations.
+
 ## Off-pitch fame · 29 December 2026
 
 Use the existing weekly outing selector, journal and saved event IDs. The separate fame catalogue keeps ordinary events intact. Match reactions take priority over general invitations. A one-week break after accepting or declining protects ordinary outings. Reuse the sponsor payment week, job count and ledger for a paid launch. Active partnerships exclude the independent shop. Public attention can trigger existing pressure stories. Football reputation gates access, so publicity alone cannot unlock the next tier. No save schema or match changes.

@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Fame follow-ups
+
+[The shirt returns](captures/ShirtReturns.png) · Malaysia, first offer, seed 872101. The graphics test starts with the first autograph at slot 22, signs for everyone and reopens at slot 64. Choose the keeper clinic. Home turnout rises two percentage points up to capacity. Away turnout stays unchanged. Try the quiet alternative on a separate career to gain chemistry without a headline.
+
+Each opening response unlocks one story. Follow-ups still require the original reputation tier and a free afternoon. A recent goal or loss story takes priority. Declining ends that branch. Older saves need the original response in the outing journal.
+
 ## Off-pitch fame
 
 [First autograph](captures/FirstAutograph.png) · Malaysia, first offer, seed 872101. The graphics test stages slot 22 with one appearance and two trust for REP 4. Open Phone → Messages, choose the autograph invitation and compare both previews. Sign for everyone, then reopen the career and check the journal. The same invitation should stay closed.

@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Fame follow-ups
+
+Remember the first shirt you signed? Stay for the queue and the kid comes back with a little sister who plays in goal. Bring the captain instead and a doodle on that shirt becomes a school crest. Look for the next invitation in Phone → Messages after a week away from the spotlight.
+
+Public appearances can bring supporters to home fixtures, earn a sponsor fee or put your story back in the news. Check the feed for a fan reaction and your inner circle for Adi’s message. Private choices build family bonds or squad chemistry without a public post.
+
 ## Off-pitch fame
 
 After your first appearance, look for afternoon invitations in Phone → Messages or Today. A kid with a marker can be the first sign that your name means something. A goal may bring TV cameras. A defeat can put you on live radio. Public answers raise attention, which can unlock pressure stories. Other choices help your family, squad or coach. Check energy and readiness before saying yes.

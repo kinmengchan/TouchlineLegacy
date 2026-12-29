@@ -39,6 +39,7 @@ namespace Touchline.Presentation
                     if(effort!=0) Text($"Activity   {effort:+0;-0} energy    {r.load:+0;-0;0} fatigue","city-tag");
                     Text($"Energy {w.energy} → {after.energy}    Fatigue {w.fatigue} → {after.fatigue}    Ready {w.Readiness} → {after.Readiness}");
                     if(after.slot==slot+2) Text("Forecast for tomorrow morning. Skips evening plans.","city-tag");
+                    if(r.turnout>0) Text("Home turnout   +"+r.turnout+" percentage points","city-tag");
                     if(r.attention>0) Text("Public attention   +"+r.attention,"city-tag");
                     if(r.bond>0) Text("Family bond   +"+r.bond,"city-tag");
                     if(r.trust>0) Text("Coach trust   +"+r.trust,"city-tag");
@@ -49,7 +50,7 @@ namespace Touchline.Presentation
                     .SetEnabled(after!=null);
             }
             Option("LifeBudget","Travel and home   /   Check budget",Budget);
-            Option("LifePass","Decline privately this week",()=>Answer(-1));
+            Option("LifePass",offer.Fame ? "Pass on this story" : "Decline privately this week",()=>Answer(-1));
         }
 
         void Budget()

@@ -6,7 +6,7 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class LifeEvent
     {
-        public string id,title,place,story,requires;
+        public string id,title,place,story,requires,after;
         public LifeRoute[] routes;
         public int minRep,minAge;
         public bool Fame => minRep>0;
@@ -15,8 +15,8 @@ namespace Touchline.Domain
     [Serializable]
     public sealed class LifeRoute
     {
-        public string name,trip,reply;
-        public int cost,energy,load,bond,trust,chemistry,attention,fee;
+        public string name,trip,reply,unlock,fan,message;
+        public int cost,energy,load,bond,trust,chemistry,attention,fee,turnout;
     }
 
     public enum JourneyKind { Local, HomeCamera, Walk, Pass, Travel, Bicycle, Car }
@@ -65,6 +65,25 @@ namespace Touchline.Domain
             return true;
         }
 
+        public int LocalFanLift => Signed ? continuity.Recall("turnout/"+ClubCountry+"/"+Team(0)) : 0;
+
+        bool RemembersChoice(LifeEvent[] events,string after)
+        {
+            if(lifeSeen.Contains(after)) return true;
+            // Earlier saves retain only the displayed journal entry. Never infer a choice from a decline.
+            foreach(var source in events)
+            {
+                if(!source.Fame || !lifeSeen.Contains(source.id)) continue;
+                foreach(var route in source.routes)
+                    if(route.unlock==after)
+                    {
+                        string ending="   /   "+source.title+"   ·   "+route.name+"\n"+route.reply;
+                        return lifeHistory.Exists(line=>line.EndsWith(ending,StringComparison.Ordinal));
+                    }
+            }
+            return false;
+        }
+
         public LifeEvent LifeOffer(LifeEvent[] events)
         {
             if(!CanManageLife || Resting || ReturnDue || Period!=1 || lifeWeek==ClubWeek || events==null) return null;
@@ -77,6 +96,8 @@ namespace Touchline.Domain
                 if(e.Fame && (played<=unusedGames || Reputation<e.minRep || Age<e.minAge ||
                     lifeSeen.Contains(e.id) || (lastOuting?.StartsWith("fame.",StringComparison.Ordinal)==true &&
                     ClubWeek-lifeWeek<2))) continue;
+                bool follow=!string.IsNullOrEmpty(e.after);
+                if(follow && !RemembersChoice(events,e.after)) continue;
                 bool eligible=e.requires switch {
                     "goal"=>lastScored>0,
                     "loss"=>lastResult<0,
@@ -89,7 +110,7 @@ namespace Touchline.Domain
                 if(!eligible || e.id=="keys" && lifeSeen.Contains(e.id)) continue;
                 int score=lifeSeen.Contains(e.id) ? 0 : e.requires=="keys" || e.requires=="child" ? 2 : 1;
                 // Prefer variety, but keep the only eligible repeatable outing available.
-                if(e.Fame) score=e.requires=="goal" || e.requires=="loss" ? 4 : 3;
+                if(e.Fame) score=e.requires=="goal" || e.requires=="loss" ? 5 : follow ? 4 : 3;
                 else if(e.id==lastOuting) score=-1;
                 // Mix the event identity last so neighbouring weeks do not rank the same way.
                 uint draw=unchecked((uint)Seed*2654435761u ^ (uint)offerSeed ^ WorldDraw.Hash(e.id));
@@ -113,6 +134,8 @@ namespace Touchline.Domain
         public AcademyWeek PreviewLife(LifeEvent[] events,string id,int route)
         {
             var copy=PreviewCopy();
+            copy.continuity=continuity.CopyMemories();
+            copy.media=media.CopyForOuting();
             return copy.ChooseLife(events,slot,lifeRevision,id,route) ? copy : null;
         }
 
@@ -145,6 +168,11 @@ namespace Touchline.Domain
                 lifestyle.news=r.reply;
                 PostCredits(r.fee,r.name);
             }
+            if(!string.IsNullOrEmpty(r.unlock)) lifeSeen.Add(r.unlock);
+            if(r.turnout>0)
+                continuity.Remember("turnout/"+ClubCountry+"/"+Team(0),LocalFanLift+r.turnout);
+            if(!string.IsNullOrEmpty(r.fan))
+                media.Publish(FeedTopic.Spotlight,slot,Year,e.title,r.reply,r.fan,"adi",r.message);
             attention+=r.attention;
             if(r.cost>0) PostCredits(-r.cost,r.name);
             string entry=$"S{Season} W{Week}   /   {e.title}   ·   {r.name}\n{r.reply}";

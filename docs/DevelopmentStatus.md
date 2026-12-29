@@ -1,3 +1,41 @@
+# Fame follow-ups · 29 December 2026
+
+[Playtest](Playtest.md#fame-follow-ups) · [The shirt returns](captures/ShirtReturns.png)
+
+data/{fameEvents,fameReturns}.json and scripts/career_data.py define and check 12 branches. Assets/_Project/Art/Resources/Glasswater/Career.json packages the offline data. Changes under Assets/_Project include Simulation/Career/{AcademySeason,FootballFeed,PersonalLife}.cs, Presentation/UI/{LifeScreen,MatchCrowd}.cs and Tests/{EditMode/WorldFootballTests,PlayMode/SceneFlowTests}.cs. Updated docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the capture above. One follow-up per opening choice. Older saves qualify only while the exact original journal entry remains. Attendance tuning is provisional.
+
+Unity 6000.7.1f1 compile and validation passed. 420 EditMode and 25 PlayMode passed, seven explicit tests skipped by the standard run. Capture passed twice. First run showed overlapping glyphs in batch captures. An unchanged rerun rendered both invitations clearly. Cause unresolved. Malaysia seed 872101 first offer, staged slots 22 and 64. Checked saved choice, keeper clinic, +2 percentage points at home and unchanged away attendance. Reference, specs and catalogue passed.
+
+Android API 35 emulator signed at Seraya Bridge United offline with no Unity or AndroidRuntime errors in the filtered log. Verified APK signature and SHA-256 82deb50a41178afd8c99b74638a19f79fcc0f7f8ddb3e2c52e321a238bb61bf1. Follow-ups tested in Unity only. Physical phone, iOS and season pacing remain unverified.
+
+```sh
+python tests/reference.py
+python scripts/career_data.py --write
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture
+scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Fame-Followups-arm64.apk && cmp Touchline.apk Touchline-Legacy-Fame-Followups-arm64.apk && shasum -a 256 Touchline-Legacy-Fame-Followups-arm64.apk | tee Touchline-Legacy-Fame-Followups-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Fame-Followups-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FameFollowups-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Fame-Followups-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 5; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/FollowupLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/FollowupSigned.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Off-pitch fame · 29 December 2026
 
 [Playtest](Playtest.md#off-pitch-fame) · [First autograph](captures/FirstAutograph.png)
