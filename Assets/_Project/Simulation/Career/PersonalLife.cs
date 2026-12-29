@@ -8,13 +8,15 @@ namespace Touchline.Domain
     {
         public string id,title,place,story,requires;
         public LifeRoute[] routes;
+        public int minRep,minAge;
+        public bool Fame => minRep>0;
     }
 
     [Serializable]
     public sealed class LifeRoute
     {
         public string name,trip,reply;
-        public int cost,energy,load,bond,trust,chemistry;
+        public int cost,energy,load,bond,trust,chemistry,attention,fee;
     }
 
     public enum JourneyKind { Local, HomeCamera, Walk, Pass, Travel, Bicycle, Car }
@@ -71,7 +73,14 @@ namespace Touchline.Domain
             int priority=int.MinValue;
             foreach(var e in events)
             {
+                // Leave a full week for ordinary outings after a spotlight invitation.
+                if(e.Fame && (played<=unusedGames || Reputation<e.minRep || Age<e.minAge ||
+                    lifeSeen.Contains(e.id) || (lastOuting?.StartsWith("fame.",StringComparison.Ordinal)==true &&
+                    ClubWeek-lifeWeek<2))) continue;
                 bool eligible=e.requires switch {
+                    "goal"=>lastScored>0,
+                    "loss"=>lastResult<0,
+                    "appearance"=>!CampaignLive && !CampaignPaid && !lifestyle.sponsor.Active,
                     "away"=>Away, "win"=>played>0 && lastResult>0,
                     "child"=>childYear>0 && Year-childYear>=5 && Year-childYear<18,
                     "keys"=>lifeSeen.Contains("keys") && !lifeSeen.Contains("album"),
@@ -80,7 +89,8 @@ namespace Touchline.Domain
                 if(!eligible || e.id=="keys" && lifeSeen.Contains(e.id)) continue;
                 int score=lifeSeen.Contains(e.id) ? 0 : e.requires=="keys" || e.requires=="child" ? 2 : 1;
                 // Prefer variety, but keep the only eligible repeatable outing available.
-                if(e.id==lastOuting) score=-1;
+                if(e.Fame) score=e.requires=="goal" || e.requires=="loss" ? 4 : 3;
+                else if(e.id==lastOuting) score=-1;
                 // Mix the event identity last so neighbouring weeks do not rank the same way.
                 uint draw=unchecked((uint)Seed*2654435761u ^ (uint)offerSeed ^ WorldDraw.Hash(e.id));
                 draw=unchecked(draw*1664525u+1013904223u);
@@ -111,7 +121,12 @@ namespace Touchline.Domain
             var e=LifeOffer(events);
             if(e==null || slot!=expected || revision!=lifeRevision || e.id!=id || index< -1 || index>=e.routes.Length)
                 return false;
-            if(index<0) { lifeWeek=ClubWeek; lifeRevision++; lastOuting=id; return true; }
+            if(index<0)
+            {
+                if(e.Fame) lifeSeen.Add(id);
+                lifeWeek=ClubWeek; lifeRevision++; lastOuting=id;
+                return true;
+            }
             var r=e.routes[index];
             bool film=r.trip=="film";
             if(r.cost>credits || energy+r.energy<0 || film && !Available(11)) return false;
@@ -123,6 +138,14 @@ namespace Touchline.Domain
             lifeRevision++;
             if(journey==JourneyKind.Walk) usedCommute=true;
             if(journey==JourneyKind.Pass) passWeek=0;
+            if(r.fee>0)
+            {
+                lifestyle.paidWeek=ClubWeek;
+                lifestyle.jobs++;
+                lifestyle.news=r.reply;
+                PostCredits(r.fee,r.name);
+            }
+            attention+=r.attention;
             if(r.cost>0) PostCredits(-r.cost,r.name);
             string entry=$"S{Season} W{Week}   /   {e.title}   ·   {r.name}\n{r.reply}";
             if(!lifeSeen.Contains(id)) lifeSeen.Add(id);

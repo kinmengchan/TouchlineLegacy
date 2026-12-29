@@ -29,7 +29,7 @@ namespace Touchline.Domain
             if(w.Matchday) { focus=District.Stadium; return; }
             if(w.Choosing || w.Assessing || w.PassingShirt || w.skillBook.activeSlot>=0) return;
             local=w.LocalNow;
-            outing=w.LifeOffer(catalogue.lifeEvents);
+            outing=w.LifeOffer(catalogue.Outings);
             club=w.WeeklyInvite();
             if(w.Period==2) evening=new CityEvening(city,w.city,w);
             if(evening?.person!=null) { focus=Locate(evening.person.place); return; }

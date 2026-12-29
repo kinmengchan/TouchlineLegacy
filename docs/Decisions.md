@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Off-pitch fame · 29 December 2026
+
+Use the existing weekly outing selector, journal and saved event IDs. The separate fame catalogue keeps ordinary events intact. Match reactions take priority over general invitations. A one-week break after accepting or declining protects ordinary outings. Reuse the sponsor payment week, job count and ledger for a paid launch. Active partnerships exclude the independent shop. Public attention can trigger existing pressure stories. Football reputation gates access, so publicity alone cannot unlock the next tier. No save schema or match changes.
+
 ## Match crowds · 29 December 2026
 
 Store stadium capacity, attendance, derby and hostile return flags alongside the active fixture and both film generations. A missing profile falls back to current career data. Use the GDD §07 pairs for Glasswater and Kilnbridge, Orchard and Vesper. In generated leagues, pair adjacent entries in the stable district list within one city. These pairs are a presentation convention and do not alter rivalry or transfer outcomes.

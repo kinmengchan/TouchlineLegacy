@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**GDD §08 · 29 December 2026** — [Off-pitch fame](../Playtest.md#off-pitch-fame). Six optional encounters with two responses each, shared sponsor limits and persistent decisions. Review pacing over a full career.
+
 **GDD §07 · 29 December 2026** — [Match crowds](../Playtest.md#match-crowds). Reputation-based turnout, derbies, supporter memory, goal reactions and original stadium effects. Check the mix on physical phone speakers.
 
 **GDD §07 · 29 December 2026** — [Home grounds](../Playtest.md#home-grounds). Host stadium presentation and configurable reception and simulation advantages. Review live win rates and physical device performance before final tuning.

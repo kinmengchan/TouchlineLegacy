@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Off-pitch fame
+
+After your first appearance, look for afternoon invitations in Phone → Messages or Today. A kid with a marker can be the first sign that your name means something. A goal may bring TV cameras. A defeat can put you on live radio. Public answers raise attention, which can unlock pressure stories. Other choices help your family, squad or coach. Check energy and readiness before saying yes.
+
+Each spotlight story happens once per player. Declining closes it without spending time. The following week leaves room for regular outings.
+
 ## Match crowds
 
 The walkout shows how many people came to watch. Bigger crowds follow your rise in reputation. Local derbies and cup nights draw extra fans, and a former club can remember a difficult departure. The home end roars for its own goals. When you score away, your travelling supporters celebrate over the home crowd’s boos. Turn off Effects to silence the stands while keeping goal captions.

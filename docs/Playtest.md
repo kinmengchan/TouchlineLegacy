@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Off-pitch fame
+
+[First autograph](captures/FirstAutograph.png) · Malaysia, first offer, seed 872101. The graphics test stages slot 22 with one appearance and two trust for REP 4. Open Phone → Messages, choose the autograph invitation and compare both previews. Sign for everyone, then reopen the career and check the journal. The same invitation should stay closed.
+
+With a recent goal look for the replay from REP 9. After a loss look for the phone-in from 13. The boot shop opens at 20 with no active partnership or booked or paid campaign this week. Hosting pays 80 CR and uses the weekly sponsor job. The chant opens at 32 and the premiere at 55 from age 18. These are eligibility thresholds. Only one outing is offered at a time.
+
 ## Match crowds
 
 - Compare the tunnel attendance and empty seats before and after building reputation at the same club. The count is capped by the host ground. A derby or cup tie attracts more supporters.

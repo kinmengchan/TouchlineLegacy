@@ -22,6 +22,72 @@ public class WorldFootballTests
         return w;
     }
 
+    [Test]
+    public void SpotlightRequiresAppearancesAndRespectsResultsAndAge()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=SignedPlayer("MAS");
+        w.slot=22; w.trust=70;
+        Assert.Null(w.LifeOffer(pack.fameEvents));
+        w.played=1;
+        foreach(var e in pack.fameEvents)
+        {
+            var pool=new[]{e};
+            w.seasonsDone=0; w.trust=e.minRep-3;
+            w.lastScored=0; w.lastResult=0;
+            Assert.Null(w.LifeOffer(pool),e.id);
+            w.trust++;
+            if(e.requires=="loss" || e.requires=="goal" || e.minAge>0)
+                Assert.Null(w.LifeOffer(pool),e.id);
+            if(e.minAge>0) w.seasonsDone=e.minAge-16;
+            w.lastResult=-1; w.lastScored=1;
+            Assert.AreSame(e,w.LifeOffer(pool),e.id);
+            w.credits=200; w.energy=90;
+            for(int i=0;i<2;i++)
+            {
+                var preview=w.PreviewLife(pool,e.id,i);
+                Assert.NotNull(preview,e.id);
+                Assert.AreEqual(w.attention+e.routes[i].attention,preview.attention);
+                Assert.AreEqual(w.credits+e.routes[i].fee-e.routes[i].cost,preview.credits);
+                Assert.False(w.lifeSeen.Contains(e.id));
+            }
+        }
+    }
+
+    [Test]
+    public void SpotlightReservesSponsorWeekAndSurvivesReload()
+    {
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        var w=SignedPlayer("MAS");
+        w.slot=22; w.played=1; w.trust=30; w.energy=90;
+        var pool=pack.fameEvents.Where(e=>e.requires=="appearance").ToArray();
+        var e=pool.Single();
+        w.lifestyle.sponsor.name="Exclusive";
+        Assert.Null(w.LifeOffer(pool));
+        w.lifestyle.sponsor.name=null;
+        Assert.True(w.SignCampaign(w.slot,w.lifeRevision,pack.lifestyle,0));
+        Assert.Null(w.LifeOffer(pool));
+        Assert.True(w.CancelCampaign(w.slot,w.lifeRevision));
+        int rev=w.lifeRevision,credits=w.credits;
+        Assert.False(w.ChooseLife(pool,22,rev-1,e.id,0));
+        Assert.True(w.ChooseLife(pool,22,rev,e.id,0));
+        w=Restore(w);
+        Assert.False(w.ChooseLife(pool,22,rev,e.id,0));
+        Assert.AreEqual(credits+e.routes[0].fee,w.credits);
+        Assert.AreEqual(1,w.lifestyle.jobs);
+        Assert.True(w.CampaignPaid);
+        Assert.False(w.CanSignCampaign(pack.lifestyle.campaigns[0]));
+        w.slot=43;
+        Assert.False(w.LifeOffer(pack.Outings).Fame);
+        w.slot=64;
+        Assert.Null(w.LifeOffer(pool));
+        var next=w.LifeOffer(pack.Outings);
+        Assert.True(next.Fame);
+        Assert.True(w.ChooseLife(pack.Outings,64,w.lifeRevision,next.id,-1));
+        Assert.AreEqual(64,w.slot);
+        Assert.True(Restore(w).lifeSeen.Contains(next.id));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void HomeSupportFollowsHostThroughReloadAndHalfTime(bool away)

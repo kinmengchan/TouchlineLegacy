@@ -9,20 +9,20 @@ namespace Touchline.Presentation
         {
             var w=Week;
             int slot=w.slot,rev=w.lifeRevision;
-            Detail("OFF THE PITCH");
+            Detail(offer.Fame ? $"IN THE SPOTLIGHT   /   REP {w.Reputation}" : "OFF THE PITCH");
             Banner(offer.title.ToUpperInvariant(),offer.place+"   /   "+w.credits+" CR",GlasswaterGuide.Locate(offer.place));
             Text(offer.story,"city-beat");
             void Answer(int index)
             {
                 if(w!=Week || !string.IsNullOrEmpty(save.fixture) ||
-                    !w.ChooseLife(catalogue.lifeEvents,slot,rev,offer.id,index)) return;
+                    !w.ChooseLife(catalogue.Outings,slot,rev,offer.id,index)) return;
                 save.Store(); Draw();
             }
             for(int i=0;i<offer.routes.Length;i++)
             {
                 int index=i;
                 var r=offer.routes[i];
-                var after=w.PreviewLife(catalogue.lifeEvents,offer.id,i);
+                var after=w.PreviewLife(catalogue.Outings,offer.id,i);
                 string via=w.Journey(r) switch {
                     JourneyKind.Travel=>"Afternoon + evening   /   Travel",
                     JourneyKind.Bicycle=>"Afternoon   /   Cycle to the club",
@@ -39,12 +39,13 @@ namespace Touchline.Presentation
                     if(effort!=0) Text($"Activity   {effort:+0;-0} energy    {r.load:+0;-0;0} fatigue","city-tag");
                     Text($"Energy {w.energy} → {after.energy}    Fatigue {w.fatigue} → {after.fatigue}    Ready {w.Readiness} → {after.Readiness}");
                     if(after.slot==slot+2) Text("Forecast for tomorrow morning. Skips evening plans.","city-tag");
+                    if(r.attention>0) Text("Public attention   +"+r.attention,"city-tag");
                     if(r.bond>0) Text("Family bond   +"+r.bond,"city-tag");
                     if(r.trust>0) Text("Coach trust   +"+r.trust,"city-tag");
                     if(r.chemistry>0) Text("Chemistry   +"+r.chemistry,"city-tag");
                 }
                 else Text(w.credits<r.cost ? "Not enough credits" : "Unavailable this afternoon","city-tag");
-                Option("LifeRoute"+i,r.name+(r.cost>0 ? "   /   −"+r.cost+" CR" : "   /   Free"),()=>Answer(index),i==0)
+                Option("LifeRoute"+i,r.name+(r.fee>0 ? "   /   +"+r.fee+" CR" : r.cost>0 ? "   /   −"+r.cost+" CR" : "   /   Free"),()=>Answer(index),i==0)
                     .SetEnabled(after!=null);
             }
             Option("LifeBudget","Travel and home   /   Check budget",Budget);
@@ -60,7 +61,7 @@ namespace Touchline.Presentation
             Text($"Weekly income   +{AcademyWeek.Allowance+w.weeklyBonus}     Rent   −{(w.apartment ? AcademyWeek.WeeklyRent : 0)}","city-meta");
             Text($"Next Monday   +{w.WeeklyNet} CR net","city-tag");
             Option("BudgetStyle","Lifestyle   /   Sponsors and shopping",LifestyleHub);
-            var offer=w.LifeOffer(catalogue.lifeEvents);
+            var offer=w.LifeOffer(catalogue.Outings);
             if(offer!=null) Option("BudgetEvent","Return to "+offer.title,()=>LifeVisit(offer),true);
             bool open=w.CanManageLife && string.IsNullOrEmpty(save.fixture);
             void Purchase(LivingChoice choice,string title,string note,int cost)

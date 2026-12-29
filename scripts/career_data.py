@@ -10,7 +10,7 @@ parser.add_argument("--write", action="store_true", help="regenerate the runtime
 args = parser.parse_args()
 catalogue = {
     name: json.loads((root / "data" / f"{name}.json").read_text(encoding="utf-8"))
-    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "media", "market", "rotation", "worldPlayers", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
+    for name in ("events", "clubs", "nations", "turningPoints", "careerArcs", "lifeEvents", "fameEvents", "media", "market", "rotation", "worldPlayers", "terrace", "personality", "lifestyle", "squadLife", "familyLife")
 }
 style = catalogue["lifestyle"]
 if len(style["prices"]) != 6 or any(type(price) is not int or price <= 0 for price in style["prices"]):
@@ -137,12 +137,26 @@ for event in moments:
             raise SystemExit(f"Invalid objective in {event['id']}")
         if not all(route[key] for key in ("choice", "kept", "missed")):
             raise SystemExit(f"Missing outcome in {event['id']}")
-life = catalogue["lifeEvents"]
+fame = catalogue["fameEvents"]
+if not fame:
+    raise SystemExit("Missing fame events")
+for event in fame:
+    if (not event["id"].startswith("fame.") or not positive(event, "minRep") or event["minRep"] > 100
+            or ("minAge" in event and not positive(event, "minAge"))
+            or event.get("requires") not in (None, "goal", "loss", "appearance")
+            or not all(event.get(k) for k in ("title", "place", "story"))):
+        raise SystemExit(f"Invalid fame event {event['id']}")
+    for route in event["routes"]:
+        if (route.get("trip") or any(type(route.get(k, 0)) is not int or route.get(k, 0) < 0
+                                     for k in ("fee", "attention"))
+                or route.get("fee") and event.get("requires") != "appearance"):
+            raise SystemExit(f"Invalid fame route {event['id']}")
+life = catalogue["lifeEvents"] + fame
 if not life or len({e["id"] for e in life}) != len(life):
     raise SystemExit("Missing or duplicate personal event")
 for event in life:
     routes = event["routes"]
-    if event.get("requires") not in (None, "keys", "win", "away", "child") or len(routes) != 2:
+    if len(routes) != 2 or (event not in fame and event.get("requires") not in (None, "keys", "win", "away", "child")):
         raise SystemExit(f"Invalid personal event {event['id']}")
     if not any(r.get("cost", 0) == 0 for r in routes):
         raise SystemExit(f"No free choice for {event['id']}")

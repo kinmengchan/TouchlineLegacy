@@ -29,7 +29,19 @@ namespace Touchline.Domain
                 return combined=pool.ToArray();
             }
         }
-        public LifeEvent[] lifeEvents;
+        public LifeEvent[] lifeEvents,fameEvents;
+        [NonSerialized] LifeEvent[] outings;
+        public LifeEvent[] Outings
+        {
+            get
+            {
+                if(fameEvents==null || fameEvents.Length==0) return lifeEvents;
+                if(outings!=null) return outings;
+                var pool=new List<LifeEvent>(lifeEvents);
+                pool.AddRange(fameEvents);
+                return outings=pool.ToArray();
+            }
+        }
         public MediaRules media;
         public TerraceRules terrace;
         public PersonalityRules personality;
