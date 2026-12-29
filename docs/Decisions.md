@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-12 · Reward the unplayed run
+
+For the controlled winger, sample movement every six ticks. After 1.2 m of displacement with stick input, require an onside projected outlet, space, an open lane and a plausible turn. A carrier facing away needs settling time and room. One carrier possession retains its best observation, including a brief opening. Recognition counts a candidate evaluated by the outlet or run logic or picked for a delivery. A direct receipt earns impact. Store the actor and pending pass across reloads.
+
+Prototype §18 weights are 20 for early timing (12 after the usual release threshold), 20 for a usable option, up to 25 for separation at 5 m and 20 for staying wide or arriving high (10 elsewhere). Normalise process against 85 and blend two neutral observations. With three offers, this replaces one fifth of the existing winger duty estimate in the four-game coach review. Keep form, XP and finishing untouched. Show average impact separately. An offside cue identifies positioning only.
+
+Use the club partner’s No. 9 actor for a forward one-two. Convert accumulated chemistry to a 20-point starting baseline plus earned chemistry, capped at 100. Reuse the rehearsal equation for up to six ticks earlier recognition, evaluated at AI planning ticks. No acceleration for a replacement, national duty or a blocked run. No changes to pass accuracy or randomness.
+
 ## ME-11 · Club and manager tactics
 
 For the academy clubs use the v1.0 catalogue press, width, directness and pattern. The exhibition pair mirrors Glasswater and Kilnbridge, checked against the catalogue. In world competitions generate stable preferences from the team name with a separate deterministic stream. Save the manager focus at kickoff. A wide coach increases width, a transition coach moves the passing decision earlier and a pressing coach expands the press radius. Nations without a club coach retain the team profile only. Older fixtures use neutral defaults. No transfer, youth or player rating rules changed.

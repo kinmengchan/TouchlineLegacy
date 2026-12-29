@@ -33,7 +33,7 @@ namespace Touchline.Domain
             int ticks = 18-(12*(Math.Clamp(rating,1,99)-1)+49)/98;
             if (now-Tick < 30 && pattern.From == passer && pattern.To == Last.id &&
                 pattern.Direction == Math.Sign(Last.vy) && pattern.Direction != 0)
-                ticks -= (6*Math.Clamp(pattern.Chemistry,0,100)*Math.Clamp(pattern.Reps,0,3)+150)/300;
+                ticks -= Rehearsal.Advance(pattern.Chemistry,pattern.Reps);
             return now-Cue >= Math.Max(3,ticks);
         }
     }
@@ -41,6 +41,8 @@ namespace Touchline.Domain
     public struct Rehearsal
     {
         public int From, To, Direction, Chemistry, Reps;
+        public static int Advance(int chemistry,int reps) =>
+            (6*Math.Clamp(chemistry,0,100)*Math.Clamp(reps,0,3)+150)/300;
     }
 
     public readonly struct Meeting

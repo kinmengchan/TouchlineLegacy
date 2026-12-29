@@ -238,6 +238,7 @@ namespace Touchline.Domain
                 RegisterSquads(g,nations);
             }
             PrepareLineup(g);
+            if(Signed && !International) g.partnerReadV1=Rehearsal.Advance(20+chemistry,pairPractice);
             ApplyPlayerProfile(g);
             g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;
             g.lowEnergy=energy<35;

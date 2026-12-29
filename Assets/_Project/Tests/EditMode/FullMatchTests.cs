@@ -778,6 +778,64 @@ public class FullMatchTests
         Assert.AreEqual(7,g.owner);
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void OneOfferSurvivesReloadAndOnlyReceiptEarnsImpact(int half)
+    {
+        var g=RunOffer(half);
+        g.age=g.tick=0;
+        for(int i=0;i<42;i++) g.Step();
+        Assert.AreEqual(1,g.movementV1.offers);
+        Assert.Greater(g.movementV1.process,0);
+        Assert.LessOrEqual(g.movementV1.process,85);
+        Assert.AreEqual(0,g.movementV1.links[8].selected);
+        g=Restore(g);
+        for(int i=0;i<12 && g.owner==7;i++) g.Step();
+        Assert.AreEqual(1,g.movementV1.links[8].recognised);
+        Assert.AreEqual(1,g.movementV1.links[8].selected);
+        Assert.AreEqual(0,g.movementV1.reached);
+        g.steerY=0;
+        g=Restore(g);
+        for(int i=0;i<90 && !g.pending;i++) g.Step();
+        Assert.AreEqual(1,g.movementV1.offers);
+        Assert.AreEqual(1,g.movementV1.links[8].reached);
+        Assert.AreEqual(1,g.movementV1.reached);
+    }
+
+    [TestCase("idle")]
+    [TestCase("delegated")]
+    [TestCase("offside")]
+    public void NoCreditForIneligibleRuns(string reason)
+    {
+        var g=RunOffer(1);
+        g.age=g.tick=0;
+        if(reason=="idle") g.steerY=0;
+        if(reason=="delegated") g.delegated=true;
+        if(reason=="offside") for(int i=11;i<22;i++) g.squad[i].y=17000;
+        for(int i=0;i<42;i++) g.Step();
+        Assert.AreEqual(0,g.movementV1.offers);
+        Assert.AreEqual(reason=="offside",g.movementV1.offsideMinute>0);
+    }
+
+    [Test]
+    public void OnlyRehearsedPartnerCanReturnEarlier()
+    {
+        int Release(int actor,int bonus)
+        {
+            var g=ShortLink(1);
+            g.squad[7].id=actor;
+            g.partnerReadV1=bonus;
+            g.steerY=1000;
+            int start=g.tick;
+            while(g.owner==7 && g.tick-start<40) g.Step();
+            Assert.True(g.returningV1);
+            return g.tick-start;
+        }
+        int ordinary=Release(9,0);
+        Assert.AreEqual(ordinary,Release(23,6));
+        Assert.AreEqual(ordinary-6,Release(9,6));
+    }
+
     static FullMatch ShortLink(int half)
     {
         var g=WideBall(half,0,FullMatch.User);

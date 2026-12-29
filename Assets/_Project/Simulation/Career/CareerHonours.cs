@@ -229,8 +229,10 @@ namespace Touchline.Domain
             if(game.goals[0]>game.goals[1]) s.wins++;
 
             // Role evidence for the academy winger, across four club fixtures.
-            reviewRole+=Clamp(50+Math.Min(25,game.completed)+Math.Min(15,game.tackles*3)+
+            int duty=Clamp(50+Math.Min(25,game.completed)+Math.Min(15,game.tackles*3)+
                 Math.Min(10,game.scored*5)-Math.Min(30,game.losses*2));
+            var runs=game.movementV1;
+            reviewRole+=runs.offers>=3 ? (4*duty+runs.Score+2)/5 : duty;
             reviewForm+=game.Rating;
             if(++reviewCount<4) return;
             int role=reviewRole/4,form=reviewForm/4,confidence=Clamp(50+trust);

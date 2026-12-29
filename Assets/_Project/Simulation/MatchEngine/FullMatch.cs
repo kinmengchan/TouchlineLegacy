@@ -336,6 +336,7 @@ namespace Touchline.Domain
 
         void Claim(int i)
         {
+            EndMovement(i);
             finalReceiverV1=0;
             cutbackReceiptV1=false;
             if(i!=User || receiver!=User || restart!=Restart.None) ClearPreparedTouch();
@@ -490,6 +491,7 @@ namespace Touchline.Domain
             if(!PlayerOutlet || ChoosingRun || inAir || age>=ReleaseAfter || age%RunReadInterval>=6 ||
                 !PositiveRun(d) || !ClearOffer(false,out var target) || (target.Y-y)*d<OfferLead)
                 return false;
+            RecogniseMovement();
             // Leave the existing finishing and wide-delivery decisions in charge near goal.
             int square=SquareOption(0);
             return square<0 || square==User;
@@ -513,6 +515,7 @@ namespace Touchline.Domain
                     if((offside&(1<<User))!=0 || recovery[User]>tick) continue;
                     if(ClearOffer(forward,out var target))
                     {
+                        RecogniseMovement();
                         if((target.Y-y)*d>=OfferLead && target.Y*d>0)
                             value+=PositiveRun(d) ? RunBonus : OfferBonus;
                         if(callUntil>tick) value+=CallBonus;
@@ -805,6 +808,7 @@ namespace Touchline.Domain
             ClearPreparedTouch();
             readIncoming=returningV1 || PlayerOutlet && receiver==User &&
                 (action==MatchAction.Pass || action==MatchAction.Through) && PositiveRun(d);
+            ReleaseMovement();
             lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
             Log(shot ? (human ? method.ToString()+" shot" : "Shot") : action.ToString());
         }
@@ -1744,7 +1748,10 @@ namespace Touchline.Domain
         const int LinkRange=18000, LinkSpace=1800, SettleTicks=Hz/3;
         bool CanReturn(int d)
         {
-            if(!ChoosingRun || owner!=ReturnPartner || age<SettleTicks || inAir) return false;
+            if(!ChoosingRun || owner!=ReturnPartner || inAir) return false;
+            int earlier=squad[owner].id==9 && PositiveRun(d) && PlayerOutlet &&
+                ClearOffer(false,out _) ? partnerReadV1 : 0;
+            if(age<SettleTicks-earlier) return false;
             var target=At(squad[User],PassDrill.Reaction);
             if(!returnCalledV1 && (steerY*d<=250 || (target.Y-y)*d<=0)) return false;
             int gap=Distance(Ball,target);
@@ -1997,6 +2004,7 @@ namespace Touchline.Domain
                 if(inAir && age>6) { height=0; inAir=false; }
                 x=squad[owner].x; y=squad[owner].y;
                 if (owner==User && carryUntil==tick && !delegated && Manual) { RecordBreak(); pending=true; return; }
+                if(tick%6==0) ObserveMovement();
                 Contest();
                 if(owner>=0 && !pending && restart==Restart.None && tick%6==0) AI();
             }

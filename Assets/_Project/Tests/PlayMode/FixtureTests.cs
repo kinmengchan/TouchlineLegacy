@@ -683,6 +683,13 @@ public class FixtureTests
             yield return Frame("ME11Push");
             Tap("PauseFixture");
             yield return Frame("ME11Plans");
+            var runSample=FullMatch.Start(872101);
+            runSample.movementV1=new MovementReport { links=new RunLink[33],offers=4,process=300,
+                reached=2,best=85,minute=12,passer=9,offsideMinute=24 };
+            runSample.movementV1.links[9]=new RunLink { available=4,recognised=3,selected=2,reached=2 };
+            host.LoadControlSample(runSample);
+            Tap("PauseFixture");
+            yield return Frame("ME12Movement");
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

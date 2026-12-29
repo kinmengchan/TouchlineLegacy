@@ -219,6 +219,7 @@ namespace Touchline.Domain
 
         void Stoppage()
         {
+            EndMovement();
             advantageUntil=0;
             for(int i=0;i<22;i++)
                 if((bookingMask&(1<<i))!=0)

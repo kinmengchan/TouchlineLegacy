@@ -23,6 +23,40 @@ if(args.Contains("--chase-sweep"))
     return;
 }
 
+if(args.Contains("--movement-sweep"))
+{
+    int offers=0, seen=0, selected=0, reached=0, eligible=0;
+    for(int seed=firstFixtureSeed;seed<firstFixtureSeed+20;seed++)
+    {
+        var g=FullMatch.Start(seed,awayFixture:seed%2==0);
+        while(!g.finished && g.tick<410000)
+        {
+            if(g.interval) g.NextHalf();
+            if(g.pending) Check(g.Choose(g.defending ? MatchAction.Contain :
+                g.restart==Restart.Penalty ? MatchAction.Shoot : MatchAction.Pass),"Movement decision");
+            // Alternate short forward and lateral runs with leaving positioning to the coach.
+            bool run=g.team==0 && g.owner>0 && g.owner!=FullMatch.User && g.age<54;
+            g.steerY=run && g.owner%2==0 ? g.Direction(0)*1000 : 0;
+            g.steerX=run && g.owner%2!=0 ? g.Direction(0)*800 : 0;
+            g.Step();
+        }
+        var r=g.movementV1;
+        Check(g.finished && r.process<=85*r.offers,"Movement evidence at full time");
+        if(r.offers>=3) eligible++;
+        var links=r.links ?? Array.Empty<RunLink>();
+        Check(links.Sum(l=>l.available)==r.offers && links.Sum(l=>l.reached)==r.reached,"Movement totals");
+        foreach(var l in links)
+        {
+            Check(l.available>=l.recognised && l.recognised>=l.selected && l.selected>=l.reached,"Run stages");
+            offers+=l.available; seen+=l.recognised; selected+=l.selected; reached+=l.reached;
+        }
+        Console.WriteLine($"{seed} offers={r.offers} received={r.reached}");
+    }
+    Check(offers>selected && reached>0 && eligible>0,"Unplayed runs and completed passes");
+    Console.WriteLine($"Runs {offers}, recognised {seen}, selected {selected}, reached {reached}, eligible fixtures {eligible}");
+    return;
+}
+
 if(args.Contains("--winger-sweep"))
 {
     bool attackingRun=args.Contains("--attack");

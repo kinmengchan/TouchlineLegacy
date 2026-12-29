@@ -1,3 +1,65 @@
+# ME-12 · Football star · 29 December 2026
+
+[Playtest](Playtest.md#me-12--off-the-ball) · [Live offline Android run without a pass](captures/ME12Back.png) · [Staged Unity report](captures/ME12Movement.png) · [Results](MatchLab.md#me-12--movement) · replay seed 872101
+
+Branch feature/me-12-football-star. Under Assets/_Project changed Simulation/MatchEngine/{FullMatch,MatchControl,BreakChoice,MatchMovement}.cs and MatchMovement.cs.meta, Simulation/Career/{AcademyWeek,CareerHonours}.cs, Presentation/UI/MatchScreen.cs, Tests/EditMode/{FullMatchTests,CareerHonoursTests}.cs and Tests/PlayMode/FixtureTests.cs. Also changed tests/Headless/Program.cs, docs/{DevelopmentStatus,Decisions,Playtest,MatchLab,Touchline-v1/Backlog}.md and the two captures above.
+
+Manager review now includes manual winger offers and the rehearsed club one-two. See Decisions for scoring and pairing assumptions. This covers direct passing options only. No inference of decoys, defensive cover, counterfactual clips or full role scoring.
+
+Unity 6000.7.1f1 initially rejected malformed line endings in the new meta file. Corrected and recompiled successfully. Validation passed. EditMode 521 passed, 1 explicit skipped. PlayMode 27 passed, 7 explicit skipped. MatchCapture and MatchLab passed separately. Python checks, 20 paired matches and 20 movement probes passed despite a nonfatal CSSM_ModuleLoad warning. Both ME-11 baseline CSVs matched exactly.
+
+Android arm64 v2 signature verified, SHA-256 c45488ccb316873f28bb974453417f89c7f6d107b1bbf9e68414662c99235ef9. API 35 emulator offline install, launch, full match, joystick, pause and unplayed offer confirmed. No filtered error lines. Physical phones and iOS unverified. Next test carrier recognition and the return window across career squads.
+
+Start with ME-11 holdout outputs. Wait for the menu before navigation. Live input timing can vary.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME12-before.csv && cp Logs/MatchStrikes.csv Logs/ME12-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME12-paired.log && grep -c "^Paired " Logs/ME12-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --movement-sweep --holdout > Logs/ME12-movement.log && tail -1 Logs/ME12-movement.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME12-holdout.log
+cmp Logs/ME12-before.csv Logs/MatchLab.csv
+cmp Logs/ME12-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME12-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME12-Football-Star-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME12-Football-Star-arm64.apk && shasum -a 256 Touchline-Legacy-ME12-Football-Star-arm64.apk | tee Touchline-Legacy-ME12-Football-Star-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME12-Football-Star-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME12-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME12-Football-Star-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME12Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME12Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME12Match.png
+
+device shell 'input swipe 74 73 74 73 230; sleep 1'
+device exec-out screencap -p > Logs/ME12Android.png
+
+device shell 'input tap 535 2132; input swipe 188 2110 265 1975 5600; input tap 74 73; sleep 1'
+device exec-out screencap -p > Logs/ME12Stick.png
+device shell 'input tap 535 2132; input swipe 188 2110 110 2260 12500; input tap 74 73; sleep 1'
+device exec-out screencap -p > Logs/ME12Back.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-11 · Match personality · 29 December 2026
 
 [Results](MatchLab.md#me-11--match-personality) · [Playtest](Playtest.md#me-11--match-personality) · [Live Android](captures/ME11Android.png) · [Staged late cue](captures/ME11Push.png) · [Staged plans](captures/ME11Plans.png) · seed 872101

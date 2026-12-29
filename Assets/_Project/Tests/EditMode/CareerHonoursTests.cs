@@ -329,6 +329,17 @@ public class CareerHonoursTests
     }
 
     [Test]
+    public void ClubRehearsalsUseTheSameReadWindowAsTraining()
+    {
+        var w=Sign(Pack());
+        w.slot=16;
+        w.chemistry=60;
+        Assert.AreEqual(0,w.Kickoff(false).partnerReadV1);
+        w.pairPractice=3;
+        Assert.AreEqual(5,w.Kickoff(false).partnerReadV1);
+    }
+
+    [Test]
     public void LeagueOpponentsRememberResultsAndRegistrationsSurviveReload()
     {
         var pack=Pack();

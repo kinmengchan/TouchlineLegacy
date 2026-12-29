@@ -1,5 +1,11 @@
 # ME-01 · Match simulation laboratory
 
+## ME-12 · Movement
+
+Seeds 910201–910220, alternating home and away. The movement sweep steers for the first 54 ticks on teammate possessions, alternating direction by carrier slot. All 20 games finished and reached the three-offer threshold. Of 2,410 offers, 1,235 were recognised, 940 selected and 888 received. All per-passer counts were ordered and reconciled. The 1,470 unselected offers retain process credit. This high-frequency script tests accounting, not typical player behaviour.
+
+Separate ME-11 comparison with the existing policies produced identical fixture and strike CSVs across 160 fixtures and 14,400 strikes. These policies do not exercise the trained career partnership.
+
 ## ME-11 · Match personality
 
 Same seeds 910201–910220 and policies as ME-10. Totals include both teams except individual attack windows.

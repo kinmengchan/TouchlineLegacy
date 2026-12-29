@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-12 · Off the ball
+
+Training Ground → Play 11 v 11 → Full Match. As No. 7, move into a clear passing lane while a teammate has possession. Stay onside and pause after the pass, even if it went elsewhere. Look for the best run and the passer’s counts. Scroll for team details. After three offers compare movement with impact. Try crossing the defensive line early and check the drill suggestion.
+
+In a signed career, rehearse with No. 9 and play a short pass to him before breaking forward. Compare the return with an unrehearsed partner. Watch for a defender closing the return lane.
+
+[Staged Unity report](captures/ME12Movement.png) · [Match evidence](MatchLab.md#me-12--movement)
+
 ## ME-11 · Match personality
 
 Open Training Ground → Play 11 v 11 → Full Match. Pause to compare Glasswater’s patient cutbacks with Kilnbridge’s counterpress. Look for earlier pressure on the touchline and compare the space the two teams leave out wide. Try a career match against a manager who prefers quick transitions.

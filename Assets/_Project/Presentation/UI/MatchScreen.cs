@@ -587,6 +587,30 @@ namespace Touchline.Presentation
             saveMinute=game.Minute;
         }
         public void Dispose() { Save(); eye.Dispose(); }
+        void MovementReview(VisualElement stats)
+        {
+            var r=game.movementV1;
+            if(r.offers>0)
+            {
+                Text(stats,r.offers<3 ? "OFF THE BALL  •  Limited evidence" :
+                    $"OFF THE BALL  •  Movement {r.Score}/100","role");
+                Text(stats,$"{r.minute}′   You gave #{FullMatch.ShirtNumber(r.passer)} a clear option.  {r.best}/85","description");
+                if(r.offers>=3)
+                    Text(stats,$"Impact   {15*r.reached/r.offers}/15   •   Received {r.reached} of {r.offers} runs","description");
+                Text(stats,"Runs   /   Seen   /   Picked   /   Received","description");
+                for(int i=1;i<r.links.Length;i++)
+                {
+                    var link=r.links[i];
+                    if(link.available>0)
+                        Text(stats,$"#{FullMatch.ShirtNumber(i)}     {link.available}    /    {link.recognised}    /    {link.selected}    /    {link.reached}","description");
+                }
+            }
+            if(r.offsideMinute>0)
+                Text(stats,$"{r.offsideMinute}′   Beyond the line. Practise curving your run to stay onside.","description");
+            else if(r.offers>0)
+                Text(stats,"Next drill   •   Play a one-two and break into the open lane.","description");
+        }
+
         public void Pause()
         {
             if(game==null || game.finished || game.interval) return;
@@ -730,7 +754,8 @@ namespace Touchline.Presentation
                 return;
             }
             VisualElement stats=panel;
-            if(CareerFixture && (game.interval || game.finished))
+            bool movement=game.movementV1.offers>0 || game.movementV1.offsideMinute>0;
+            if(movement || CareerFixture && (game.interval || game.finished))
             {
                 // Keep the tactical cue and next action in reach even on incident-heavy days.
                 stats=new ScrollView(ScrollViewMode.Vertical) {
@@ -738,6 +763,7 @@ namespace Touchline.Presentation
                 };
                 panel.Add(stats);
             }
+            if(movement) MovementReview(stats);
             if(!game.Practice && !game.finished)
             {
                 Text(stats,$"Us   {game.PlanFor(0).Label}    •    Them   {game.PlanFor(1).Label}","description");
