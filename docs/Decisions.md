@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Career inbox · 29 December 2026
+
+Derive both previews and the full list from current career state. The count reflects live actions, so opening a preview has no effect on a save. Preserve the nine phone apps and the existing calendar, offer eligibility, relationship and commitment rules. Reuse established portraits, venue art and club crests. Show deadlines only when supported by career data.
+
 ## Career preparation · 29 December 2026
 
 Use one activity per eligible session. Several techniques share a session, so building a tile per technique would duplicate drills. The preview and stadium reuse the Today action bar. Its owner clears the buttons on navigation. The stadium uses the existing matchday rules and handlers for simulation, playing, recovery, rotation, bench and resume. Only the presentation changes.

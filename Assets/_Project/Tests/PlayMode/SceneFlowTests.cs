@@ -102,6 +102,57 @@ public class SceneFlowTests
     }
 
     [UnityTest]
+    public IEnumerator InboxPreviewsDoNotSpendTimeAndPledgesPersist()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=Enumerable.Repeat(60,24).ToArray()};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            void Tap(string id)
+            {
+                var button=root.Q<Button>(id);
+                Assert.NotNull(button,id);
+                Assert.True(button.enabledInHierarchy,id);
+                using var e=NavigationSubmitEvent.GetPooled();
+                e.target=button; button.SendEvent(e);
+            }
+            Tap("Academy");
+            string before=PlayerPrefs.GetString(key);
+            Tap("OpenPhone"); Tap("QuickMoment");
+            Assert.NotNull(root.Q<Button>("Pledge0"));
+            Tap("WeekBack");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("OpenPhone"); Tap("PhoneAlert");
+            Assert.NotNull(root.Q<Button>("PhoneMoment"));
+            Tap("PhoneMoment"); Tap("Pledge0");
+            Tap("ExitAcademy"); Tap("Academy"); Tap("OpenPhone"); Tap("PhoneMessages");
+            Assert.Null(root.Q<Button>("PhoneMoment"));
+            var saved=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week;
+            Assert.True(saved.HasPledge);
+            Assert.AreEqual(week.slot,saved.slot);
+            Tap("PhoneClose"); Tap("ExitAcademy");
+            week.slot=2;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            Tap("Academy"); Tap("OpenPhone"); Tap("PhoneMessages");
+            Assert.Null(root.Q<Button>("PhoneMoment"),"Ordinary turning points stay off the evening schedule");
+            Tap("PhoneClose"); Tap("ExitAcademy");
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator PlayerUpgradesOnlyAfterConfirmation()
     {
         const string key="Touchline.Academy.Offers.v1";
@@ -860,6 +911,9 @@ public class SceneFlowTests
             Submit("PromiseEvening"); Submit("ExitAcademy"); Submit("Academy");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("TodayPersonal"));
             StringAssert.StartsWith("Time with ",CardTitle());
+            Submit("OpenPhone");
+            Assert.AreEqual("QuickPersonal",doc.rootVisualElement.Q<Button>(className:"mail-row").name);
+            Submit("PhoneClose");
             Submit("TodayOpen");
             Submit("KeepEvening"); Submit("ExitAcademy");
             var letterSave=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));

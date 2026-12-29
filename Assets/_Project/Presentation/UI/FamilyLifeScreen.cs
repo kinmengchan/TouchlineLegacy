@@ -24,9 +24,8 @@ namespace Touchline.Presentation
             bool child=who==AcademyWeek.ChildContact;
             var story=w.city.Find(who);
             Detail(beat==PersonalBeat.Repair ? "A SECOND CHANCE" : "EVENING PLANS");
-            Banner(ContactName(who).ToUpperInvariant(),child ? "HOME" : story.Relationship(cityPack.rules).ToUpperInvariant(),
-                beat==PersonalBeat.Friend ? District.Cafe : District.Home);
-            Text(beat switch {
+            Speaker(Array.Find(cityPack.people,p=>p.id==who),ContactName(who),child ? "Family" : story.Relationship(cityPack.rules));
+            Dialogue(beat switch {
                 PersonalBeat.Repair=>"“I waited for you. Can we put the phones away and talk this week?”",
                 PersonalBeat.Marriage=>w.Window || w.Reserved ?
                     "“If we move, I need a say in where we live. Can we talk before you pack?”" :
@@ -36,7 +35,7 @@ namespace Touchline.Presentation
                 PersonalBeat.Child=>"“Can we put the match tickets in my scrapbook? I want to hear about your debut.”",
                 _=>w.lastResult<0 ? "“That was a rough one. Fancy a coffee away from the cameras?”" :
                     "“The café has our old table free. Come tell me what’s really happening at the club.”"
-            },"city-beat");
+            });
             Text($"One evening by {Days[rules.deadlineDay]}   /   Free","city-meta");
             if(child || story.Committed) Text($"Family bond +{rules.familyGain}"+(child ?
                 $"   ·   Evenings {h.visits}/{rules.mentorVisits} for a future lesson" : "   ·   Closer bond"),"city-tag");

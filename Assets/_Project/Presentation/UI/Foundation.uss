@@ -756,3 +756,33 @@
 .academy .squad-player .link-title { white-space: normal; }
 .academy .squad-player .link-sub { color: #70f7de; }
 .academy #AdvanceBar #CareerSim, .academy #AdvanceBar #Book { min-height: 46px; }
+
+.handset.inbox-view .phone-tint { background-color: rgba(3,15,39,.79); }
+.handset.inbox-view .phone-bar { margin-bottom: 0; }
+.handset.inbox-view .phone-title { font-size: 32px; margin-bottom: 6px; }
+.handset.inbox-view .phone-grid { margin: 12px 0 0; padding: 5px 0; }
+.handset.inbox-view Button.phone-app { height: 84px; }
+.handset Button.mail-row { flex-direction: row; align-items: center; margin: 4px 0; padding: 10px; background-color: #103250; border-radius: 12px; min-height: 76px; }
+.handset Button.mail-row:active { background-color: #215677; }
+.handset .mail-face, .handset .mail-badge { width: 48px; height: 48px; margin-right: 12px; border-radius: 24px; overflow: hidden; }
+.handset .mail-badge { -unity-text-align: middle-center; color: #092240; background-color: #63ead7; font-size: 17px; -unity-font-style: bold-and-italic; }
+.handset .mail-copy, .academy .speaker-copy { flex-grow: 1; flex-basis: 0; }
+.handset .mail-from, .academy .speaker-role { font-size: 14px; color: #85f4df; -unity-font-style: bold; white-space: normal; }
+.handset .mail-subject, .academy .speaker-name { white-space: normal; font-size: 18px; color: white; -unity-font-style: bold-and-italic; }
+.handset .mail-next { font-size: 24px; color: #6de4e2; margin-left: 5px; }
+.handset .due .mail-from { color: #ecff29; }
+.handset .due .mail-badge { background-color: #ecff29; }
+.academy .speaker-card { flex-direction: row; align-items: center; background-color: #102f4d; border-radius: 12px; padding: 10px; margin: 8px 0; }
+.academy .speaker-photo { width: 84px; height: 84px; border-radius: 12px; margin-right: 14px; overflow: hidden; }
+.academy .speaker-name { font-size: 22px; }
+.academy .speech { white-space: normal; align-self: flex-start; max-width: 95%; padding: 14px; margin: 8px 0; background-color: #194363; color: white; border-radius: 16px; border-top-left-radius: 2px; font-size: 17px; }
+.academy .speech.mine { align-self: flex-end; background-color: #83efdc; color: #041c31; border-radius: 16px; border-bottom-right-radius: 2px; }
+.academy .decision-panel { background-color: #102e49; border-radius: 12px; margin: 5px 0; padding: 10px; }
+.academy .decision-panel Button { background-color: #194969; border-radius: 8px; margin: 8px 0 0; min-height: 48px; white-space: normal; }
+.academy .decision-panel Button:active { background-color: #ebff27; color: #081e34; }
+.academy .decision-goal { font-size: 15px; color: white; -unity-font-style: bold; white-space: normal; }
+.academy .decision-effect { font-size: 14px; color: #84f1da; white-space: normal; margin-top: 3px; }
+.handset .mail-scene { width: 48px; height: 48px; margin-right: 12px; border-radius: 10px; overflow: hidden; }
+.handset .mail-crest { width: 42px; height: 42px; margin: 0 15px 0 3px; }
+.handset .mail-copy Label { -unity-text-align: middle-left; }
+.handset #PhoneAlert { -unity-text-align: middle-center; }

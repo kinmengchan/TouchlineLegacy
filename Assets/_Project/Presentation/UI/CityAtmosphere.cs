@@ -107,13 +107,8 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("StreetBack","‹    Keep exploring",()=>OpenMap(scene.area,inside));
             Banner(scene.speaker.ToUpperInvariant(),scene.Returning ? "BACK TOGETHER" : "CHANCE MEETING",scene.area);
-            if(scene.person!=null)
-            {
-                var portrait=CityScreen.Portrait(scene.person);
-                portrait.AddToClassList("city-photo");
-                body.Add(portrait);
-            }
-            Text("“"+scene.line+"”","city-beat");
+            if(scene.person!=null) Speaker(scene.person,scene.person.name,scene.person.job);
+            Dialogue(scene.line);
             Text("Free   ·   Uses this afternoon. Other plans for this slot will close.","city-tag");
             void Choice(bool other,AcademyWeek forecast)
             {
@@ -127,7 +122,7 @@ namespace Touchline.Presentation
                     if(!scene.HasStory) { Draw(); return; }
                     body.Clear(); scroll.scrollOffset=Vector2.zero;
                     Banner(scene.speaker.ToUpperInvariant(),activity.ToUpperInvariant(),scene.area);
-                    Text("“"+scene.Answer(other)+"”","city-beat");
+                    Dialogue(scene.Answer(other));
                     Meters();
                     Option("StreetDone","Continue to evening",()=>Draw(),true);
                 },!other).SetEnabled(forecast!=null);

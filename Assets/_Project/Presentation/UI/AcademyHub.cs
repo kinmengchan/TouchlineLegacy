@@ -786,15 +786,51 @@ namespace Touchline.Presentation
             };
         }
 
+        void Speaker(CityPerson person,string title,string subtitle)
+        {
+            var panel=new VisualElement();
+            panel.AddToClassList("speaker-card"); body.Add(panel);
+            if(person!=null)
+            {
+                var image=CityScreen.Portrait(person);
+                image.AddToClassList("speaker-photo"); panel.Add(image);
+            }
+            var copy=new VisualElement();
+            copy.AddToClassList("speaker-copy"); panel.Add(copy);
+            ProfileText(copy,title,"speaker-name");
+            ProfileText(copy,subtitle,"speaker-role");
+        }
+
+        void Dialogue(string line,bool mine=false)
+        {
+            var bubble=ProfileText(body,line,"speech");
+            bubble.EnableInClassList("mine",mine);
+        }
+
+        void ChoiceCard(Button action,string goal,string effect)
+        {
+            var panel=new VisualElement();
+            panel.AddToClassList("decision-panel");
+            body.Add(panel);
+            ProfileText(panel,goal,"decision-goal");
+            if(!string.IsNullOrEmpty(effect)) ProfileText(panel,effect,"decision-effect");
+            panel.Add(action);
+        }
+
+        static bool ShowMoment(AcademyWeek w,CareerMoment offer) =>
+            offer!=null && (w.Period!=2 || AcademyWeek.IsArc(offer.id));
+
         void TurningPoint(CareerMoment offer)
         {
             var w=Week;
             int slot=w.slot;
             bool arc=AcademyWeek.IsArc(offer.id);
             string start=arc ? AcademyWeek.ArcStart(offer.id) : "";
-            Detail(!arc ? "TURNING POINT" : start==offer.id ? "CAREER STORY    /    1 OF 2" : "CAREER STORY    /    2 OF 2");
-            District? venue=arc ? StoryVenue(start) : null;
-            Banner(offer.title.ToUpperInvariant(),$"S{w.Season:00}    /    {w.Team(0)}",venue);
+            body.Clear(); scroll.scrollOffset=Vector2.zero;
+            Option("WeekBack","‹    Today",()=>Draw());
+            string chapter=!arc ? "TURNING POINT" : start==offer.id ? "CAREER STORY   ·   1 OF 2" : "CAREER STORY   ·   2 OF 2";
+            Banner(offer.title,chapter,arc ? StoryVenue(start) : District.Stadium);
+            Text($"Season {w.Season}   ·   {w.Team(0)}","city-job");
             Text(offer.why,"city-tag");
             string context=offer.id=="arc.home" ? ContactName(w.crises.home)+"   /   Missed evening" : w.MomentContext(offer.id);
             if(context.Length>0) Text(context,"city-meta");
@@ -805,12 +841,13 @@ namespace Touchline.Presentation
             {
                 int choice=i;
                 var route=offer.routes[i];
-                Text($"{route.target} {route.Unit}"+(route.cost>0 ? $"   ·   {route.cost} credits upfront" : ""),"city-meta");
-                Text(route.Reward,"city-tag");
-                Option("Pledge"+i,route.choice,()=>{
+                string goal=$"{route.target} {route.Unit}"+(route.cost>0 ? $"   ·   {route.cost} CR upfront" : "");
+                var action=Option("Pledge"+i,route.choice,()=>{
                     if(Week!=w || !w.Decide(catalogue.Moments,slot,offer.id,choice)) return;
                     save.Store(); Draw();
-                },i==0).SetEnabled(w.credits>=route.cost);
+                });
+                action.SetEnabled(w.credits>=route.cost);
+                ChoiceCard(action,goal,route.Reward+(w.credits<route.cost ? "   ·   Not enough credits" : ""));
             }
             Option("DeclinePledge","Pass for now   ·   No penalty",()=>{
                 if(Week!=w || !w.Decide(catalogue.Moments,slot,offer.id,-1)) return;
@@ -856,27 +893,23 @@ namespace Touchline.Presentation
             var w=Week;
             int slot=w.slot;
             var person=Array.Find(cityPack.people,p=>p.id==talk.person);
-            Detail("DRESSING ROOM");
-            var photo=CityScreen.Portrait(person);
-            photo.AddToClassList("city-photo");
-            body.Add(photo);
-            Text(person.name+"    /    "+person.job,"city-meta");
-            Text(talk.title,"city-name");
+            Detail(talk.title);
+            Speaker(person,person.name,person.job+"   /   Dressing room");
             Text(talk.score,"city-tag");
             if(!string.IsNullOrEmpty(talk.incident)) Text(talk.incident);
-            Text("“"+talk.line+"”","city-beat");
+            Dialogue(talk.line);
             void Answer(int choice)
             {
                 if(save.week!=w || !w.AnswerTalk(slot,talk.round,choice)) return;
                 save.Store(); Draw();
             }
             var drill=AcademyWeek.Sessions[talk.drill];
-            Text("Before the next league match   /   "+drill.name+"   ·   "+drill.cost+" energy","city-tag");
-            if(!w.hideTalkHints) Text(talk.person=="owen" ? "Keep your word to build coach trust." : "Follow through to build a friendship.");
-            Option("TalkTrain",talk.plan,()=>Answer(1)).AddToClassList("story-choice");
-            Text(talk.person=="malik" ? (w.hideTalkHints ? "Score next league game" : "Start a rivalry   /   Score next league game") :
-                "Complete three passes next league game","city-tag");
-            Option("TalkMatch",talk.alternative,()=>Answer(2)).AddToClassList("story-choice");
+            ChoiceCard(Option("TalkTrain",talk.plan,()=>Answer(1)),
+                $"{drill.name}   ·   {drill.cost} energy before the next league match",
+                w.hideTalkHints ? null : talk.person=="owen" ? "Keep your word to build coach trust." : "Follow through to build a friendship.");
+            ChoiceCard(Option("TalkMatch",talk.alternative,()=>Answer(2)),
+                talk.person=="malik" ? "Score next league game" : "Complete three passes next league game",
+                talk.person=="malik" && !w.hideTalkHints ? "Start a rivalry" : null);
             Option("TalkDecline","Keep this private   /   Pass",()=>Answer(3));
         }
 
@@ -1332,7 +1365,7 @@ namespace Touchline.Presentation
                 lastChapter.season+1==w.Season && w.Round==0))
                 Text(lastChapter.outcome,"city-beat");
             var moment=w.Offer(catalogue.Moments);
-            if(moment!=null && (w.Period!=2 || AcademyWeek.IsArc(moment.id)))
+            if(ShowMoment(w,moment))
                 Option("TurningPoint","TURNING POINT    /    "+moment.title+"   ›",()=>TurningPoint(moment)).AddToClassList("turning-point");
             if(w.Round==0 && w.honours!=null && w.honours.Count>0)
             {

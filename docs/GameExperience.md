@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Inbox and conversations
+
+Inbox previews two current invitations above the phone apps. All messages groups time-sensitive items first, followed by football, personal invitations and city events. An invitation remains available until answered or its opportunity passes. A returning letter includes the player's earlier words. Each turning-point decision puts the target, cost and reward together.
+
 ## Before kick-off
 
 Choose another activity on Today to browse the available drills and recovery options. Open a drill for its forecast, then choose live play or simulation. Club → Dressing room puts current decisions above team news and squad relationships. Go to stadium on matchday for the fixture, energy, fatigue, sharpness and expected minutes.

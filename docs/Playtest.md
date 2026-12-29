@@ -1,5 +1,14 @@
 # Touchline Legacy · Glasswater preview
 
+## Career inbox
+
+Open Inbox after signing. The first two invitations open directly. All messages groups current items by deadline, football, personal and city. The counter shows available actions, including turning points. Opening a preview does not mark an invitation complete.
+
+- Open The spare shirt on Monday morning, back out and check the date. Reopen from All messages. Read both targets, choose one and reload. Check the commitment in Today and verify the invitation disappeared.
+- After a match, open a teammate or coach conversation. Compare the training promise with the match challenge. Check the different hints with guidance disabled.
+- Accept an evening plan, then check that the promise appears before optional football offers. Follow a returning letter to see your earlier answer.
+- Drag the city, open Inbox and close it without responding. The map should remain in place.
+
 ## Preparing for a match
 
 - On a free afternoon, open Today → Choose another activity → Finishing. Check the cost and the preview. Choose Change activity to browse without advancing the clock. Play drill starts the live challenge. Simulate advances one period and awards regular practice.
@@ -246,7 +255,7 @@ After signing, check Map for the forecast. The phone Calendar shows the same cur
 
 ## Career phone
 
-Sign for a club and tap **Inbox** in the top bar to open the phone. The live count is the number of current invitations and fixture notices.
+Sign for a club and tap **Inbox** in the top bar to open the phone. The live count is the number of current invitations, turning points and fixture notices.
 
 - Drag the city panorama, open the phone, browse an app, then close it. The same neighbourhood should stay in view.
 - Tap Messages to review an invitation. Check that opening the preview leaves time and credits unchanged. Decline an After Hours invitation and reopen Messages. It should disappear.

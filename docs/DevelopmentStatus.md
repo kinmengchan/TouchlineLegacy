@@ -1,3 +1,41 @@
+# Career inbox · 29 December 2026
+
+[Playtest](Playtest.md#career-inbox) · [Inbox](captures/InboxHome.png) · [List](captures/InboxList.png) · [Event](captures/InboxDecision.png) · [After accepting](captures/InboxAfter.png) · [Coach](captures/InboxCoach.png) · [Letter](captures/InboxLetter.png)
+
+TL010-B partial. Updated Assets/_Project/Presentation/UI/{AcademyHub.cs,CareerPhone.cs,CityAtmosphere.cs,FamilyLifeScreen.cs,Foundation.uss,LetterScreen.cs}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{DevelopmentStatus,Decisions,GameExperience,Playtest,Touchline-v1/Backlog}.md and the six linked images. Presentation of existing events only. No new save fields, events or progression rules.
+
+Compilation, validation, reference, catalogue and specs passed. EditMode 404 passed. PlayMode 13 passed with 5 skipped. Capture and CityCapture passed separately. InboxPreviewsDoNotSpendTimeAndPledgesPersist uses Malaysia, first offer, seed 872101. CaptureMenu verified priority of a pending evening promise. One Editor run showed missing letters despite passing assertions. Inspected fresh captures after a rerun. The cause remains open. Prioritise repeatable text-render checks.
+
+ARM64 signature and SHA-256 passed. On an offline Android API 35 emulator, two Monday morning invitations became one after choosing Feed the forwards. Two cones remained. Physical devices and iOS unverified. Android steps assume a fresh disposable 1080×2400 emulator and fullscreen prompt. Offers vary.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Inbox-arm64.apk && cmp Touchline.apk Touchline-Legacy-Inbox-arm64.apk && shasum -a 256 Touchline-Legacy-Inbox-arm64.apk | tee Touchline-Legacy-Inbox-arm64.apk.sha256) && scripts/unity.sh Capture
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Inbox-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Inbox-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Inbox-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep 1.6; input swipe 525 1810 525 1810 230; sleep 1.6; input swipe 790 796 790 796 230; sleep 1.6; input swipe 537 747 537 747 230; sleep 1.6; input swipe 540 728 540 728 230; sleep 1.6; input swipe 545 760 545 760 230; sleep 1.6; input swipe 916 76 916 76 230; sleep 1.6'
+device exec-out screencap -p > Logs/InboxHome.png
+device shell 'input swipe 520 503 520 503 230; sleep .85'
+device exec-out screencap -p > Logs/InboxDecision.png
+device shell 'input swipe 529 1393 529 1393 230; sleep .85; input swipe 922 73 922 73 230; sleep .85; input swipe 560 723 560 723 230; sleep .85'
+device exec-out screencap -p > Logs/InboxAfter.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career preparation · 29 December 2026
 
 [Playtest](Playtest.md#preparing-for-a-match) · [Drills](captures/PrepChoice.png) · [Preview](captures/PrepFinishing.png) · [Squad](captures/PrepRoom.png) · [Commitment](captures/RoomPreparation.png) · [Matchday](captures/MatchPreparation.png) · [Rotation](captures/RotationPreparation.png) · [Switch](captures/PrepSwitch.png) · [Resume](captures/PrepResume.png)

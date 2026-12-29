@@ -55,14 +55,14 @@ namespace Touchline.Presentation
             int slot=w.slot,revision=w.lifeRevision;
             var story=LetterStory(l);
             Detail(Subject(l));
-            Banner(ContactName(l.person).ToUpperInvariant(),l.Returning ? "A SEASON LATER" : "PERSONAL MAIL",
-                l.role==Correspondent.Home ? District.Home : District.Ground);
+            Speaker(System.Array.Find(cityPack.people,p=>p.id==l.person),ContactName(l.person),
+                l.Returning ? "A season later" : "Personal mail");
             if(!string.IsNullOrEmpty(l.club)) Text(l.club+"    /    S"+l.season.ToString("00"),"city-meta");
             Text(l.origin,"city-tag");
             bool ready=w.LetterReady(l,cityPack);
-            if(!l.Returning || l.Finished || !ready) Text("“"+story.question+"”","city-beat");
-            if(l.Returning) Text("You    /    "+(l.reply==1 ? story.first : story.second),"city-name");
-            if(l.Returning && (ready || l.Finished)) Text("“"+story.next+"”","city-beat");
+            if(!l.Returning || l.Finished || !ready) Dialogue(story.question);
+            if(l.Returning) Dialogue(l.reply==1 ? story.first : story.second,true);
+            if(l.Returning && (ready || l.Finished)) Dialogue(story.next);
             if(l.Finished)
             {
                 Text(l.ending==1 ? story.ending : "You sent a note instead and kept the day free.","city-tag");

@@ -35,41 +35,64 @@ namespace Touchline.Presentation
             phoneHandle.text=count>0 ? $"Inbox   ·   {count}" : "Inbox";
         }
 
-        List<(string id,string title,Action open)> PhoneInbox(AcademyWeek w,GlasswaterGuide guide)
+        enum MailGroup { Deadline, Football, Personal, City }
+
+        sealed class InboxItem
+        {
+            public string id,sender,subject,tab;
+            public MailGroup group;
+            public CityPerson person;
+            public District? venue;
+            public Action open;
+        }
+
+        List<InboxItem> PhoneInbox(AcademyWeek w,GlasswaterGuide guide)
         {
             int slot=w.slot;
-            var items=new List<(string,string,Action)>();
-            var invite=w.PersonalInvite(cityPack,catalogue.familyLife,out string contact);
-            if(w.homeLife.Pending || invite!=PersonalBeat.None)
-                items.Add(("Personal",PersonalLabel(w,w.homeLife.Pending ? w.homeLife.person : contact),PersonalScreen));
-            foreach(var letter in w.letters)
-                if(w.LetterReady(letter,cityPack))
-                    items.Add(("Letter"+letter.role,LetterLabel(letter),()=>ReadLetter(letter)));
-            if(w.RoomTopic(catalogue.squadLife)!=SquadTopic.None)
-                items.Add(("Room","DRESSING ROOM    /    "+RoomTitle(w.RoomTopic(catalogue.squadLife)),SquadDesk));
-            if(w.RivalLive) items.Add(("Bid",BidDeadline(w),Contracts));
-            else if(w.Window && !w.OpenTraining && !w.ManagerAnswered) items.Add(("Manager","MANAGER    /    Your future",ManagerMeeting));
-            if(w.CoachWaiting) items.Add(("CoachDoor","COACH    /    A word before you go",CoachDoor));
-            if(w.InterviewOpen)
-                items.Add(("Interview","PRESS    /    Post-match interview",PressRoom));
+            var items=new List<InboxItem>();
+            void Add(string id,MailGroup group,string sender,string subject,Action open,CityPerson person=null,string tab="Today",District? venue=null)
+                => items.Add(new InboxItem {id=id,group=group,sender=sender,subject=subject,open=open,person=person,tab=tab,venue=venue});
+            CityPerson Find(string id)=>Array.Find(cityPack.people,p=>p.id==id);
             if(w.Matchday)
-                items.Add(("Fixture","MATCHDAY    /    "+(w.International ? w.national.Title : w.CupToday?.title??ClubName(w.Opponent)),()=>OpenMap(District.Stadium,true)));
-            if(guide.evening?.person is CityPerson person)
-                items.Add(("Evening",person.name+"    /    "+guide.evening.Title,()=>OpenMap(GlasswaterGuide.Locate(person.place),true)));
+                Add("Fixture",MailGroup.Deadline,"Matchday",w.International ? w.national.Title : w.CupToday?.title??ClubName(w.Opponent),
+                    ()=>OpenMap(District.Stadium,true),tab:"CityMap");
+            if(w.RivalLive) Add("Bid",MailGroup.Deadline,"Rival bid",
+                $"Before {Days[w.saga.deadline/3%7]} {Times[w.saga.deadline%3]}",Contracts);
+            var invite=w.PersonalInvite(cityPack,catalogue.familyLife,out string contact);
+            if(w.homeLife.Pending)
+            {
+                var h=w.homeLife;
+                Add("Personal",MailGroup.Deadline,ContactName(h.person),"By "+Days[h.due/3%7]+" evening",PersonalScreen,Find(h.person));
+            }
             if(w.Invitation is TeamTalk talk)
             {
-                var speaker=Array.Find(cityPack.people,p=>p.id==talk.person);
-                items.Add(("Team",speaker.name+"    /    "+talk.title,()=>TeamConversation(talk)));
+                var speaker=Find(talk.person);
+                Add("Team",MailGroup.Football,speaker.name,talk.title,()=>TeamConversation(talk),speaker);
             }
-            foreach(var story in guide.visits)
-                items.Add(("Story"+story.id,story.location+"    /    "+story.title,()=>Invitation(story,slot)));
+            if(w.CoachWaiting) Add("CoachDoor",MailGroup.Football,"Coach","A word before you go",CoachDoor);
+            var topic=w.RoomTopic(w.RoomTerms(catalogue));
+            if(topic!=SquadTopic.None) Add("Room",MailGroup.Football,"Dressing room",RoomTitle(topic),SquadDesk);
+            if(!w.RivalLive && w.Window && !w.OpenTraining && !w.ManagerAnswered)
+                Add("Manager",MailGroup.Football,"Manager","Your future",ManagerMeeting);
+            if(w.InterviewOpen) Add("Interview",MailGroup.Football,"Press","Post-match interview",PressRoom);
+            if(w.Offer(catalogue.Moments) is CareerMoment moment && ShowMoment(w,moment))
+                Add("Moment",MailGroup.Football,"Turning point",moment.title,()=>TurningPoint(moment));
             if(guide.club is ClubInvitation club)
-                items.Add(("Club",club.speaker+"    /    "+club.title,()=>ClubVisit(w,slot,club)));
+                Add("Club",MailGroup.Football,club.speaker,club.title,()=>ClubVisit(w,slot,club),Find(club.contact));
+            if(!w.homeLife.Pending && invite!=PersonalBeat.None)
+                Add("Personal",MailGroup.Personal,ContactName(contact),w.homeLife.conflict==contact ? "Can we talk?" : "Evening invitation",PersonalScreen,Find(contact));
+            foreach(var letter in w.letters)
+                if(w.LetterReady(letter,cityPack))
+                    Add("Letter"+letter.role,MailGroup.Personal,ContactName(letter.person),Subject(letter),()=>ReadLetter(letter),Find(letter.person));
+            if(guide.evening?.person is CityPerson person)
+                Add("Evening",MailGroup.Personal,person.name,guide.evening.Title,()=>OpenMap(GlasswaterGuide.Locate(person.place),true),person,"CityMap");
+            foreach(var story in guide.visits)
+                Add("Story"+story.id,MailGroup.City,story.location,story.title,()=>Invitation(story,slot),venue:GlasswaterGuide.Locate(story.location));
             if(guide.outing is LifeEvent outing)
-                items.Add(("Outing",outing.place+"    /    "+outing.title,()=>LifeVisit(outing)));
+                Add("Outing",MailGroup.City,outing.place,outing.title,()=>LifeVisit(outing),venue:GlasswaterGuide.Locate(outing.place));
             if(guide.local is LocalEvent local && (guide.evening?.person==null ||
                 GlasswaterGuide.Locate(guide.evening.person.place)!=local.area))
-                items.Add(("Local",local.host+"    /    "+local.title,()=>OpenMap(local.area,true)));
+                Add("Local",MailGroup.City,local.host,local.title,()=>OpenMap(local.area,true),tab:"CityMap",venue:local.area);
             return items;
         }
 
@@ -146,19 +169,53 @@ namespace Touchline.Presentation
                 card.AddToClassList("phone-card");
                 content.Add(card);
             }
+            void Message(InboxItem item)
+            {
+                var row=new Button(()=>Go(item.open,item.tab)){name=(current=="Home" ? "Quick" : "Phone")+item.id};
+                row.AddToClassList("mail-row");
+                row.EnableInClassList("due",item.group==MailGroup.Deadline);
+                content.Add(row);
+                if(item.person!=null)
+                {
+                    var face=CityScreen.Portrait(item.person);
+                    face.pickingMode=PickingMode.Ignore;
+                    face.AddToClassList("mail-face"); row.Add(face);
+                }
+                else if(item.venue is District area)
+                {
+                    var image=HomeArt(area);
+                    image.name="MailVenue";
+                    image.pickingMode=PickingMode.Ignore;
+                    image.scaleMode=ScaleMode.ScaleAndCrop;
+                    image.AddToClassList("mail-scene"); row.Add(image);
+                }
+                else if(item.group==MailGroup.Football)
+                {
+                    var badge=Crest(w.Team(0));
+                    badge.AddToClassList("mail-crest"); row.Add(badge);
+                }
+                else ProfileText(row,item.group==MailGroup.Deadline ? "!" : "07","mail-badge");
+                var copy=new VisualElement {pickingMode=PickingMode.Ignore};
+                copy.AddToClassList("mail-copy"); row.Add(copy);
+                ProfileText(copy,item.sender,"mail-from");
+                ProfileText(copy,item.subject,"mail-subject");
+                ProfileText(row,"›","mail-next");
+            }
             void Show(string app)
             {
                 current=app;
                 back.text=app=="Reply" ? "‹    THREAD" : app=="Discussion" ? "‹    "+source.ToUpperInvariant() : "‹    HOME";
                 content.Clear(); list.scrollOffset=Vector2.zero;
+                phone.EnableInClassList("inbox-view",app=="Home" || app=="Messages");
                 back.style.visibility=app=="Home" ? Visibility.Hidden : Visibility.Visible;
-                Note($"SEASON {w.Season:00}    /    WEEK {w.Week:00}    ·    {Times[w.Period].ToUpperInvariant()}","phone-meta");
-                Note(app=="Home" ? Days[w.Day] : app=="Circle" ? "Social" : app,"phone-title");
+                Note($"{Days[w.Day].ToUpperInvariant()}   /   {Times[w.Period].ToUpperInvariant()}   ·   WEEK {w.Week}","phone-meta");
+                Note(app=="Home" ? "Inbox" : app=="Circle" ? "Social" : app,"phone-title");
                 if(app=="Home")
                 {
+                    for(int i=0;i<Math.Min(2,inbox.Count);i++) Message(inbox[i]);
                     if(inbox.Count>0)
-                        Card("Alert",inbox.Count+" LIVE    /    "+inbox[0].title,()=>Show("Messages"));
-                    else Card("Alert","UP NEXT    /    "+ClubName(w.Opponent),()=>Show("Calendar"));
+                        Card("Alert",$"All messages   ·   {inbox.Count}    ›",()=>Show("Messages"));
+                    else Card("Alert","No new invitations    /    Calendar    ›",()=>Show("Calendar"));
                     var grid=new VisualElement();
                     grid.AddToClassList("phone-grid"); content.Add(grid);
                     void App(string name,Color32 color,params int[] rows)
@@ -183,9 +240,19 @@ namespace Touchline.Presentation
                 }
                 if(app=="Messages")
                 {
-                    Note(inbox.Count==0 ? "No invitations right now." : "Available this "+Times[w.Period].ToLowerInvariant(),"phone-meta");
-                    foreach(var entry in inbox)
-                        Card(entry.id,entry.title,()=>Go(entry.open,entry.id=="Local" || entry.id=="Evening" || entry.id=="Fixture" ? "CityMap" : "Today"));
+                    if(inbox.Count==0) Note("No invitations right now.");
+                    MailGroup? group=null;
+                    foreach(var item in inbox)
+                    {
+                        if(group!=item.group)
+                        {
+                            group=item.group;
+                            Note(group switch {MailGroup.Deadline=>"TIME SENSITIVE",MailGroup.Football=>"FOOTBALL",
+                                MailGroup.Personal=>"PERSONAL",_=>"AROUND GLASSWATER"},"phone-meta");
+                        }
+                        Message(item);
+                    }
+                    if(w.LastResponse!=null || !string.IsNullOrEmpty(w.city.lastScene)) Note("RECENT","phone-meta");
                     if(w.LastResponse is TeamTalk reply) Note(reply.reply);
                     if(!string.IsNullOrEmpty(w.city.lastScene)) Note(w.city.lastScene);
                     Card("Journal","Story journal   ›",()=>Go(Journal,"Journal"));
