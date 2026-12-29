@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Family film trial
+
+[Two generations](captures/TwoGenerations.png) · The graphics fixture uses Malaysia, first offer and seed 872101. It stages an escape with a closing marker, samples a carry, then plays receive, move and recover. Check the shared replay controls, hide comparisons, leave and reopen the save, then show comparisons from Club → Journal → Match memories. Reduced motion starts paused.
+
+For a career playthrough, pass down a recorded decision during retirement and start the child’s trial. The movement test keeps the usual one-metre requirement. With no parental decision the normal movement layout is used.
+
 ## Retirement testimonial
 
 [One last run](captures/LastRun.png) · [After the whistle](captures/TestimonialTribute.png). The menu capture uses Malaysia seed 872101 and the first offer. It stages an age-33 parent with three honours records, a title and 137 goals. The engine plays the exhibition with timed-out decisions. The sibling-choice fixture separately checks skipping to the academy.

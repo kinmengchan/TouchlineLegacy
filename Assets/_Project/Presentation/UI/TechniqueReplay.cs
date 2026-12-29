@@ -6,6 +6,107 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
+        void ComparisonToggle(System.Action refresh)
+        {
+            var w=Week;
+            Option("ToggleComparison",w.hideComparisonV1 ? "Show family comparisons" : "Hide family comparisons",()=>{
+                if(Week!=w) return;
+                w.hideComparisonV1=!w.hideComparisonV1;
+                save.Store();
+                refresh();
+            });
+        }
+
+        void FamilyComparison()
+        {
+            var w=Week;
+            if(!w.CanCompare || w.hideComparisonV1) { Draw(); return; }
+            Detail("TWO GENERATIONS");
+            Text($"Academy trial   /   {w.IntakeScore} of 3 passed","city-tag");
+            Text((w.intakeMask&2)!=0 ? "You carried the ball into space." :
+                "Keep the ball close as you move a metre upfield.","city-beat");
+            var parent=w.parentMomentV1;
+            var child=w.trialMomentV1;
+            var pair=new VisualElement {name="FamilyClips"};
+            pair.style.flexDirection=FlexDirection.Row;
+            body.Add(pair);
+            int index=0;
+            int count=Mathf.Max(parent.frames.Count,child.frames.Count);
+            void Lane(TechniqueFilm film,string title,string id,Color pitchColor)
+            {
+                var field=new VisualElement {name=id};
+                field.style.width=Length.Percent(50);
+                field.style.paddingRight=3; field.style.paddingLeft=3;
+                pair.Add(field);
+                ProfileText(field,title,"city-meta");
+                var pitch=new VisualElement {pickingMode=PickingMode.Ignore};
+                pitch.style.height=220;
+                pitch.style.backgroundColor=pitchColor;
+                field.Add(pitch);
+                ProfileText(field,film.frames.Count==1 ? "Saved still" : film.closing ? "Closing down" : "Dropping off","city-tag");
+                var first=film.frames[0];
+                float lo=-3000,hi=3000,near=-1600,far=5000;
+                foreach(var f in film.frames)
+                {
+                    lo=Mathf.Min(lo,Mathf.Min(f.playerX,Mathf.Min(f.markerX,f.ballX))-first.playerX-600);
+                    hi=Mathf.Max(hi,Mathf.Max(f.playerX,Mathf.Max(f.markerX,f.ballX))-first.playerX+600);
+                    near=Mathf.Min(near,Mathf.Min(f.playerY,Mathf.Min(f.markerY,f.ballY))-first.playerY-600);
+                    far=Mathf.Max(far,Mathf.Max(f.playerY,Mathf.Max(f.markerY,f.ballY))-first.playerY+600);
+                }
+                pitch.generateVisualContent+=ctx=>{
+                    var pen=ctx.painter2D;
+                    float width=pitch.contentRect.width,height=pitch.contentRect.height;
+                    float scale=Mathf.Min((width-16)/(hi-lo),(height-16)/(far-near));
+                    Vector2 At(int x,int y)=>new Vector2(width/2+(x-first.playerX-(lo+hi)/2)*scale,
+                        height/2-(y-first.playerY-(near+far)/2)*scale);
+                    void Dot(Vector2 position,float r,Color colour)
+                    {
+                        pen.fillColor=colour; pen.BeginPath(); pen.Arc(position,r,0,360); pen.Fill();
+                    }
+                    pen.lineWidth=1;
+                    pen.strokeColor=new Color(1,1,1,.18f);
+                    for(int n=1;n<4;n++)
+                    {
+                        pen.BeginPath(); pen.MoveTo(new Vector2(0,n*height/4));
+                        pen.LineTo(new Vector2(width,n*height/4)); pen.Stroke();
+                    }
+                    int end=Mathf.Min(index,film.frames.Count-1);
+                    for(int i=0;i<end;i++)
+                    {
+                        var trail=film.frames[i];
+                        Dot(At(trail.playerX,trail.playerY),3,new Color(1,1,1,.65f));
+                        Dot(At(trail.markerX,trail.markerY),2,new Color(1,.45f,.27f,.65f));
+                    }
+                    var frame=film.frames[end];
+                    var player=At(frame.playerX,frame.playerY);
+                    Dot(player,12,Color.white);
+                    Dot(player,10,new Color32(22,103,248,255));
+                    Dot(At(frame.markerX,frame.markerY),10,new Color32(255,92,66,255));
+                    Dot(At(frame.ballX,frame.ballY),5,new Color32(229,255,54,255));
+                };
+            }
+            Lane(parent,"PARENT","ParentClip",new Color32(11,83,79,255));
+            Lane(child,"YOU","ChildClip",new Color32(12,100,81,255));
+            Text("Blue   Player      Red   Defender      Lime   Ball","city-meta");
+            Text(parent.closing ? "The defender backed off this time. Could you carry forward before choosing a pass?" :
+                "The defender stepped in this time. Which shoulder left you a way out?","city-beat");
+            bool playing=PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)==0;
+            var timer=pair.schedule.Execute(()=>{
+                index=(index+1)%(count+10);
+                foreach(var lane in pair.Children()) lane[1].MarkDirtyRepaint();
+            }).Every(100);
+            if(!playing) { timer.Pause(); index=count-1; }
+            Button control=null;
+            control=Option("PlayComparison",playing ? "Pause both" : "Play both",()=>{
+                playing=!playing;
+                if(playing) { if(index>=count-1) index=0; timer.Resume(); }
+                else timer.Pause();
+                control.text=playing ? "Pause both" : "Play both";
+            });
+            Option("FinishComparison","Return to Today",()=>Draw(),true);
+            ComparisonToggle(MatchMemories);
+        }
+
         void Watch(TechniqueFilm film,bool archive)
         {
             Detail(archive ? "FAMILY FILM ROOM" : "COACH DEMO");

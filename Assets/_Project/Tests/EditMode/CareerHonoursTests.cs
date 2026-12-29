@@ -1218,6 +1218,53 @@ public class CareerHonoursTests
         Assert.False(w.FarewellAvailable);
     }
 
+    [TestCase(1,true)]
+    [TestCase(2,false)]
+    public void FamilyMovementReflectsTheLaneAndReversesDefenderIntent(int half,bool closing)
+    {
+        var w=Sign(Pack());
+        w.generation=2;
+        w.hideComparisonV1=true;
+        Array.Fill(w.ratings,64);
+        var parent=FullMatch.Start(872101,Situation.Escape);
+        parent.period=half;
+        parent.squad[14].vx=closing ? -80 : 80;
+        var film=w.parentMomentV1=TechniqueFilm.BeginMoment(parent);
+        Assert.AreEqual(14,film.markerSlot);
+        Assert.AreEqual(closing,film.closing);
+        Assert.AreEqual(8000*parent.Direction(0),film.frames[0].playerX);
+        Assert.True(parent.Choose(MatchAction.Carry,0,650));
+        for(int i=0;i<60;i++) { parent.Step(); film.SampleMoment(parent); }
+        Assert.AreEqual(21,film.frames.Count);
+        Assert.True(w.JoinIntake());
+        var game=w.StartIntake(0);
+        for(int step=0;step<3;step++)
+        {
+            for(int i=0;i<180 && !game.pending;i++) game.Step();
+            Assert.True(game.pending);
+            if(step==1)
+            {
+                Assert.AreEqual(!closing,game.familyPressV1);
+                Assert.AreEqual(-parent.Direction(0),Math.Sign(game.squad[14].x-game.squad[FullMatch.User].x));
+            }
+            Assert.True(game.Choose(new[]{MatchAction.Cushion,MatchAction.Carry,MatchAction.Recover}[step],0,650));
+            game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+            for(int i=0;i<240 && !game.finished;i++) game.Step();
+            Assert.True(w.GradeEpisode(game,out var next));
+            game=next;
+        }
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.True(w.CanCompare && w.hideComparisonV1);
+        Assert.AreEqual(3,w.IntakeScore);
+        Assert.AreEqual(90,w.Recommended);
+        var frames=w.trialMomentV1.frames;
+        Assert.Greater(frames.Count,1);
+        Assert.AreEqual(closing,frames[1].markerY>frames[0].markerY);
+        Assert.AreEqual(21,w.parentMomentV1.frames.Count);
+        Assert.Zero(w.xp);
+    }
+
     static CityPack FamilyCity() => JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [TestCase(1)]

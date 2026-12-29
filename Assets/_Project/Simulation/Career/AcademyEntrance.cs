@@ -22,9 +22,15 @@ namespace Touchline.Domain
             return true;
         }
 
+        public TechniqueFilm parentMomentV1,trialMomentV1;
+        public bool hideComparisonV1;
+        public bool FamilyTrial => generation>1 && parentMomentV1?.frames?.Count>0;
+        public bool CanCompare => FamilyTrial && !Assessing && trialMomentV1?.frames?.Count>0;
+
         public FullMatch StartIntake(int expected)
         {
             if(!IntakeOpen || slot!=expected) return null;
+            trialMomentV1=null;
             intakeRound++;
             intakeSlot=slot;
             intakeMask=0;
@@ -36,6 +42,7 @@ namespace Touchline.Domain
         FullMatch Episode()
         {
             var g=FullMatch.Entrance(EpisodeSeed,intakeStep,intakeRound);
+            if(intakeStep==2 && FamilyTrial) g.ReverseMarker(parentMomentV1);
             g.lessonSlot=intakeSlot;
             g.lessonWins=IntakeScore;
             ApplyPlayerProfile(g);
@@ -49,6 +56,7 @@ namespace Touchline.Domain
         {
             next=null;
             if(!CurrentEpisode(g) || !g.finished) return false;
+            if(intakeStep==2 && g.familyLaneV1!=0) trialMomentV1=g.footage;
             if(g.LessonPassed) intakeMask|=1<<(intakeStep-1);
             if(++intakeStep<=3) next=Episode();
             else
@@ -65,6 +73,25 @@ namespace Touchline.Domain
 
     public sealed partial class FullMatch
     {
+        public int familyLaneV1;
+        public bool familyPressV1;
+        internal void ReverseMarker(TechniqueFilm source)
+        {
+            var f=source.frames[0];
+            int flank=f.playerX<0 ? -1 : 1;
+            int side=f.markerX>=f.playerX ? 1 : -1;
+            int start=flank*Math.Clamp(Math.Abs(f.playerX),6500,24000);
+            int gap=Math.Clamp(Math.Abs(f.markerX-f.playerX),1800,3200);
+            int ahead=Math.Clamp(f.markerY-f.playerY,1400,3500);
+            familyLaneV1=-side;
+            familyPressV1=!source.closing;
+            Place(User,start,entranceStart);
+            Place(14,start+familyLaneV1*gap,entranceStart+ahead);
+            Claim(User);
+            footage=TechniqueFilm.BeginMoment(this,14);
+            footage.closing=familyPressV1;
+        }
+
         public bool entrance,entranceExpired;
         public int entranceStart;
         public bool EntranceTrial => Lesson && entrance;
@@ -111,6 +138,7 @@ namespace Touchline.Domain
 
         void StepEntrance()
         {
+            if(familyLaneV1!=0) footage.SampleMoment(this);
             if(finished) return;
             if(decisions==0 && tick<3*Hz && restart==Restart.None && owner<11) return;
             if(decisions>0 && !pending && restart==Restart.None && tick<4*Hz &&

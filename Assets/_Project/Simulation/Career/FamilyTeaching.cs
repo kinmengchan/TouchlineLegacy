@@ -16,6 +16,33 @@ namespace Touchline.Domain
         public string cue;
         public List<Frame> frames=new();
 
+        // A family clip follows one marker and faces upfield in either half.
+        public int markerSlot,startTick;
+        public bool closing;
+        public static TechniqueFilm BeginMoment(FullMatch g,int marker=-1)
+        {
+            var p=g.squad[FullMatch.User];
+            if(marker<0) marker=g.Nearest(1,new Point(p.x,p.y),11);
+            if(marker<12 || marker>=22) return null;
+            var m=g.squad[marker];
+            var clip=new TechniqueFilm {seed=g.seed,markerSlot=marker,startTick=g.tick,
+                closing=(long)(m.x-p.x)*m.vx+(long)(m.y-p.y)*m.vy<0};
+            clip.SampleMoment(g);
+            return clip;
+        }
+
+        public void SampleMoment(FullMatch g)
+        {
+            if(markerSlot<12 || markerSlot>=22 || seed!=g.seed || frames==null || frames.Count>=21 ||
+                g.tick-startTick!=frames.Count*2) return;
+            int d=g.Direction(0);
+            var p=g.squad[FullMatch.User];
+            var m=g.squad[markerSlot];
+            var b=g.TouchPoint;
+            frames.Add(new Frame {playerX=p.x*d,playerY=p.y*d,markerX=m.x*d,markerY=m.y*d,
+                ballX=b.X*d,ballY=b.Y*d,height=g.height});
+        }
+
         public void Record(FullMatch g)
         {
             if(frames.Count>=182) return;

@@ -1558,6 +1558,41 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/TestimonialTribute.png",pixels.EncodeToPNG());
             Submit("ExitAcademy");
+            var pupil=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
+            pupil.generation=2;
+            System.Array.Fill(pupil.ratings,65);
+            var tape=new AcademySave {week=pupil,playVersion=1};
+            var parentMove=FullMatch.Start(872101,Situation.Escape);
+            parentMove.squad[14].vx=-80;
+            tape.parentPlay=JsonUtility.ToJson(parentMove);
+            tape.RestoreFamilyMoment();
+            Assert.AreEqual(1,pupil.parentMomentV1.frames.Count);
+            Assert.True(parentMove.Choose(MatchAction.Carry,-250,650));
+            for(int i=0;i<40;i++) { parentMove.Step(); pupil.parentMomentV1.SampleMoment(parentMove); }
+            Assert.True(pupil.JoinIntake());
+            var trial=pupil.StartIntake(0);
+            foreach(var move in new[]{MatchAction.Cushion,MatchAction.Carry,MatchAction.Recover})
+            {
+                for(int i=0;i<180 && !trial.pending;i++) trial.Step();
+                Assert.True(trial.Choose(move,0,650));
+                for(int i=0;i<240 && !trial.finished;i++) trial.Step();
+                Assert.True(pupil.GradeEpisode(trial,out var nextTrial));
+                trial=nextTrial;
+            }
+            tape.showComparisonV1=true;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(tape));
+            Submit("Academy");
+            Assert.NotNull(doc.rootVisualElement.Q("ParentClip"));
+            Assert.NotNull(doc.rootVisualElement.Q("ChildClip"));
+            yield return new WaitForSecondsRealtime(1.4f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/TwoGenerations.png",pixels.EncodeToPNG());
+            Submit("ToggleComparison");
+            Assert.Null(doc.rootVisualElement.Q("CompareFamily"));
+            Submit("ExitAcademy");
+            Assert.True(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.hideComparisonV1);
+            Submit("Academy"); Submit("ClubTab"); Submit("Journal"); Submit("MatchMemories");
+            Submit("ToggleComparison"); Submit("CompareFamily"); Submit("FinishComparison"); Submit("ExitAcademy");
             var life=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
             life.slot=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");

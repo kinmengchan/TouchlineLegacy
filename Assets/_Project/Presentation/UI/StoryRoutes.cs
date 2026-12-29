@@ -65,6 +65,11 @@ namespace Touchline.Presentation
             var w=Week;
             Detail("MATCH MEMORIES");
             Banner("THE RETURN",$"GEN {w.generation}   /   CLUB ARCHIVE");
+            if(w.CanCompare)
+            {
+                if(!w.hideComparisonV1) Option("CompareFamily","Compare academy films",FamilyComparison,true);
+                ComparisonToggle(MatchMemories);
+            }
             ReplayOffer(false);
             if(!string.IsNullOrEmpty(w.parentStory))
             {

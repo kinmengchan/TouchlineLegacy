@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Family film trial · 29 December 2026
+
+Use the decision chosen at retirement. Capture the player, nearest eligible outfield marker and ball every two simulation ticks for up to 40 ticks following the decision. Rotate both axes for attacks in the second half. The child inherits a bounded location and the opposite defensive lane and movement tendency. The child keeps their own ratings, foot and academy scoring requirements. No extra trial or XP.
+
+Save the two clips outside the family technique collection. A legacy snapshot provides a single observed frame. Do not reconstruct missing motion. Family comparison visibility belongs to the current career. The shared clock holds the last frame of a shorter recording.
+
 ## Retirement testimonial · 29 December 2026
 
 Keep the existing retirement checkpoint and child choice. The optional exhibition starts after retirement confirmation and before summer simulation. It uses the parent’s team, current league opponent and match controls. Its own seed and result handler isolate competitive statistics. An unfinished testimonial blocks advancing the family calendar. Skipping before kick-off remains possible. Injury and mandatory clearance preclude the exhibition.

@@ -36,6 +36,8 @@ namespace Touchline.Presentation
         public string fixture="";
         public CrowdProfile crowdV1,recordedCrowdV1,parentCrowdV1;
         public string recordedPlay,parentPlay,playLabel,parentLabel;
+        public TechniqueFilm recordedMomentV1,farewellMomentV1;
+        public bool showComparisonV1;
         public string farewellPlayV1;
         public bool passFarewellV1;
         public int playVersion,playGame;
@@ -54,7 +56,10 @@ namespace Touchline.Presentation
                 if(week.testimonialLiveV1 && match.pending && match.owner==FullMatch.User &&
                     !match.defending && !match.shotSelected && !match.delegated && !match.finished &&
                     string.IsNullOrEmpty(farewellPlayV1))
+                {
                     farewellPlayV1=JsonUtility.ToJson(match);
+                    farewellMomentV1=TechniqueFilm.BeginMoment(match);
+                }
                 return;
             }
             if(!week.Signed || !week.AwaitingReview || match.Practice || match.clubCup || match.knockout || !match.pending ||
@@ -67,8 +72,17 @@ namespace Touchline.Presentation
             recordedStyleV1=identityV1.style;
             recordedLookV1=Look; recordedAge=week.Age;
             recordedPlay=JsonUtility.ToJson(match);
+            recordedMomentV1=TechniqueFilm.BeginMoment(match);
             playLabel=$"S{week.Season}   R{week.Round+1}   /   {match.Minute}′   ·   "+week.Team(week.Opponent);
         }
+        public void RestoreFamilyMoment()
+        {
+            if(week.generation<=1 || week.FamilyTrial || playVersion!=1 || string.IsNullOrEmpty(parentPlay)) return;
+            var snapshot=JsonUtility.FromJson<FullMatch>(parentPlay);
+            if(snapshot?.squad?.Length>=22 && snapshot.owner==FullMatch.User && snapshot.pending)
+                week.parentMomentV1=TechniqueFilm.BeginMoment(snapshot);
+        }
+
         public static bool Launch,Return,Walkout;
 
         public static AcademySave Load(SquadSheet sheet) => Read(sheet,Key);
@@ -115,6 +129,7 @@ namespace Touchline.Presentation
         {
             this.openMatch=openMatch;
             save=loaded;
+            save.RestoreFamilyMoment();
             Week.EnableWorld(catalogue.worldPlayers);
             Week.EnableMarket(catalogue.market);
             Week.EnableRotation(catalogue.rotation);
@@ -138,6 +153,12 @@ namespace Touchline.Presentation
             Tab("CityMap","CITY",()=>Explore());
             Tab("PlayerTab","PLAYER",Player);
             Draw();
+            if(save.showComparisonV1 && Week.CanCompare && !Week.hideComparisonV1)
+            {
+                save.showComparisonV1=false;
+                save.Store();
+                FamilyComparison();
+            }
         }
 
         void ClubHome()
@@ -628,6 +649,7 @@ namespace Touchline.Presentation
                     if(!string.IsNullOrEmpty(save.farewellPlayV1) && (save.passFarewellV1 || string.IsNullOrEmpty(save.recordedPlay)))
                     {
                         save.recordedPlay=save.farewellPlayV1;
+                        save.recordedMomentV1=save.farewellMomentV1;
                         save.recordedCrowdV1=save.crowdV1;
                         save.recordedStyleV1=save.identityV1.style;
                         save.recordedLookV1=save.Look;
@@ -635,6 +657,8 @@ namespace Touchline.Presentation
                         save.playVersion=1;
                         save.playLabel="Final move   /   "+w.testimonialResultV1;
                     }
+                    next.parentMomentV1=save.recordedMomentV1;
+                    save.recordedMomentV1=save.farewellMomentV1=null;
                     save.passFarewellV1=false; save.farewellPlayV1=null;
                     save.parentCrowdV1=save.recordedCrowdV1;
                     save.crowdV1=save.recordedCrowdV1=default;
@@ -648,7 +672,7 @@ namespace Touchline.Presentation
                     save.parentPlay=save.recordedPlay; save.parentLabel=save.playLabel;
                     save.recordedPlay=save.playLabel=null; save.playGame=0;
                     next.EnableRotation(catalogue.rotation);
-                    save.PassShirt(next); save.Store(); Draw();
+                    save.PassShirt(next); save.RestoreFamilyMoment(); save.Store(); Draw();
                 },true);
             }
             Digest(w);
@@ -987,7 +1011,7 @@ namespace Touchline.Presentation
             foreach(var letter in Week.letters)
                 if(letter.Returning || Week.LetterReady(letter,cityPack))
                     Option("Archive"+letter.role,LetterLabel(letter),()=>ReadLetter(letter));
-            if(Week.callbacks.Count>0 || !string.IsNullOrEmpty(Week.parentStory))
+            if(Week.CanCompare || Week.callbacks.Count>0 || !string.IsNullOrEmpty(Week.parentStory))
                 Option("MatchMemories","Match memories",MatchMemories);
             Option("TalkHints",Week.hideTalkHints ? "Show relationship hints" : "Hide relationship hints",()=>{
                 Week.hideTalkHints=!Week.hideTalkHints;
@@ -1077,6 +1101,12 @@ namespace Touchline.Presentation
             Text("01    RECEIVE","city-meta");
             Text("Let the pass reach you. Tap Touch to settle it or shield the ball.");
             Text("02    MOVEMENT","city-meta");
+            if(w.FamilyTrial)
+            {
+                Text(w.hideComparisonV1 ? "Read the defender before you move." :
+                    "Your parent faced this defender on the other shoulder. Watch the first step and find your own way out.","city-tag");
+                ComparisonToggle(Intake);
+            }
             Text("Slide Touch forward into space. Travel a metre with the ball under control.");
             Text("03    RECOVERY","city-meta");
             Text("Use Recover to get between the attacker and your goal.");

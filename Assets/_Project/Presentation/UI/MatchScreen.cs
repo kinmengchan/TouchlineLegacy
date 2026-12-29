@@ -691,6 +691,7 @@ namespace Touchline.Presentation
                     Button(panel,"NextEpisode",game.lessonAttempt==0 ? "Next   /   Movement" :
                         game.lessonAttempt==1 ? "Next   /   Recovery" : "See coach report",()=>{
                         if(!academy.week.GradeEpisode(game,out var episode)) return;
+                        if(episode==null) academy.showComparisonV1=academy.week.CanCompare && !academy.week.hideComparisonV1;
                         academy.fixture=episode==null ? "" : JsonUtility.ToJson(episode);
                         academy.Store();
                         if(episode!=null) Start(episode,true);
@@ -863,6 +864,8 @@ namespace Touchline.Presentation
             {
                 if(eye.Shoulder!=0) game.RequestReception();
                 game.Step();
+                if(academy!=null && revisit==null && !game.Practice)
+                    (game.testimonialV1 ? academy.farewellMomentV1 : academy.recordedMomentV1)?.SampleMoment(game);
                 if(revisit!=null && (game.pending || game.interval || game.tick-revisitTick>=FullMatch.Hz*6 ||
                     game.restart!=Restart.None || game.celebrate))
                 {

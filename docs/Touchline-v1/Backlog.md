@@ -1,6 +1,8 @@
 # Touchline Legacy • Development backlog v1.0
 
-**GDD §02, §08 and §22 · 29 December 2026** — [Retirement testimonial](../Playtest.md#retirement-testimonial). Optional 87th-minute exhibition, retrospective, legend recognition, film choice and family archive. The child’s mirrored trial and side-by-side comparisons remain separate work.
+**GDD §02 · 29 December 2026** — [Family film trial](../Playtest.md#family-film-trial). Opposite defensive behaviour, post-trial side-by-side playback and a persistent visibility choice. Check the full retirement-to-academy flow on a physical phone.
+
+**GDD §02, §08 and §22 · 29 December 2026** — [Retirement testimonial](../Playtest.md#retirement-testimonial). Optional 87th-minute exhibition, retrospective, legend recognition, film choice and family archive. The subsequent family film trial covers the child’s comparison.
 
 **GDD §12 and §22 · 29 December 2026** — [Veteran career](../Playtest.md#veteran-career). Recovery tracking, supervised reserve return, age-related pace loss, wide playmaker conversion and teammate mentoring. Other positions remain gated by their scenario sets.
 

@@ -1209,6 +1209,12 @@ namespace Touchline.Domain
                     && !reacting && !ShowingFeint;
                 bool running=chasing || closing || i==User && (driving || LiveControl && shield);
                 if(chasing || closing) speed=TopSpeed(i);
+                if(i==14 && familyLaneV1!=0 && EntranceTrial && lessonAttempt==1 && owner==User)
+                {
+                    // Press into the reversed lane or drop to screen it, leaving the other exit open.
+                    px=squad[User].x+familyLaneV1*(familyPressV1 ? 450 : 1800);
+                    py=squad[User].y+(familyPressV1 ? 500 : 4200);
+                }
                 if(driving && i==User)
                 {
                     int pull=lastMove==MatchAction.Feint && carryX==0 && carryY==0 ? 1000 :

@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Two generations
+
+Pass a recorded decision to your child at retirement. During the academy movement drill, look at the defender’s first step. The coach has switched the marker to the opposite shoulder. If the parent faced pressure, the academy defender drops off. If the marker held back, expect pressure.
+
+After the three drills, compare the two plays from above. Blue is the player, red is the marker and lime is the ball. Both views face upfield. Pause together or hide the comparison. To bring it back, open Club → Journal → Match memories. Older saves may show only a still of the parent’s decision.
+
 ## One last run
 
 On Sunday from age 18, open Family and preview retirement. Choose the child who will play next before you confirm. Check the career record, academy year and any remaining film opportunities. Confirming retirement creates a checkpoint.
