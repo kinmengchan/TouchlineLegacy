@@ -87,21 +87,29 @@ namespace Touchline.Presentation
             LevelBar();
             bool canSpend=w.statPoints>0 && string.IsNullOrEmpty(save.fixture);
             Option("Growth",canSpend ? $"Upgrade attributes   ·   {w.statPoints} PT" : "View attributes    ›",()=>Growth(),true);
-            var links=new VisualElement {name="PlayerLinks"};
-            body.Add(links);
-            void Link(string id,string title,string sub,Action open)
-            {
-                var button=new Button(open){name=id};
-                ProfileText(button,title,"link-title");
-                ProfileText(button,sub,"link-sub");
-                links.Add(button);
-            }
-            Link("PlayerTechniques","Techniques",w.skillBook.Slots+" / 3 equipped",Locker);
-            Link("Honours","Honours","Trophy room",Honours);
-            if(w.Signed) Link("Personality","Personality",w.personality.Lead(catalogue.personality)?.name??"Finding your style",PersonalityScreen);
-            Link("PlayerLife","Off the pitch","Family & lifestyle",PlayerLife);
+            var links=HubLinks();
+            HubLink(links,"PlayerTechniques","Techniques",w.skillBook.Slots+" / 3 equipped",Locker);
+            HubLink(links,"Honours","Honours","Trophy room",Honours);
+            if(w.Signed) HubLink(links,"Personality","Personality",w.personality.Lead(catalogue.personality)?.name??"Finding your style",PersonalityScreen);
+            HubLink(links,"PlayerLife","Off the pitch","Family & lifestyle",PlayerLife);
             if(w.Signed || PlayerPrefs.HasKey(AcademySave.LegacyKey))
                 Option("PlayerOptions","Career settings",PlayerOptions);
+        }
+
+        VisualElement HubLinks()
+        {
+            var links=new VisualElement();
+            links.AddToClassList("hub-links");
+            body.Add(links);
+            return links;
+        }
+
+        static void HubLink(VisualElement links,string id,string title,string sub,Action open)
+        {
+            var button=new Button(open){name=id};
+            ProfileText(button,title,"link-title");
+            ProfileText(button,sub,"link-sub");
+            links.Add(button);
         }
 
         void PlayerSection(string title)

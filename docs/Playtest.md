@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Club, City and three careers · 29 December 2026
+
+[Career slots](captures/TwoCareers.png) · [Club](captures/ClubSlots.png) · [City](captures/CitySlots.png)
+
+Main menu → Career slots opens three local careers. Choosing an empty slot opens nation selection. Choosing a nation saves the shortlist. Occupied slots resume. Continue uses the last selected saved career. Existing nation careers occupy slot 1. Classic Glasswater remains separate. No delete or overwrite action.
+
+Club shows the upcoming fixture and league form. City arrows browse destinations. Visit enters the selected location and City Guide follows the selection.
+
 ## Player profile
 
 Sign for a club and open [Player](captures/PlayerAndroid.png). Tap Played, Goals or Reputation for the detailed record. Return and open [View attributes](captures/AttributesAndroid.png). Compare On Ball, Physical and Mental. With a point available, look for Upgrade attributes, preview a rating below 80 and cancel. Confirm on a second attempt. Reopen the career and check that one rating increased by one, one point was spent and the calendar stayed put.

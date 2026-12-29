@@ -1,3 +1,64 @@
+# Club, City and three careers · 29 December 2026
+
+[Career slots](captures/TwoCareers.png) · [Club](captures/ClubSlots.png) · [City](captures/CitySlots.png)
+
+Main menu → Career slots opens three local careers. Choosing an empty slot opens nation selection. Choosing a nation saves the shortlist. Occupied slots resume. Continue uses the last selected saved career. Existing nation careers occupy slot 1. Classic Glasswater remains separate. No delete or overwrite action.
+
+Club shows the upcoming fixture and league form. City arrows browse destinations. Visit enters the selected location and City Guide follows the selection.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,MatchdayMenu.cs,CityExplore.cs,PlayerProfile.cs,Foundation.uss}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{DevelopmentStatus,Decisions,GameExperience,Playtest,Touchline-v1/Backlog}.md and the three linked PNGs.
+
+Compile and validation passed. EditMode passed 404 before the final presentation polish. Final PlayMode passed 12 with 5 skipped. Capture and CityCapture passed separately. ThreeIndependentCareersAndLastPlayed checks all three saves, reload, City selection, calendar isolation and unreadable data. For repeatable signed-career coverage use the 872101 Malaysia first-offer fixture in SceneFlowTests. New career offers in the UI are random.
+
+APK signature and checksum passed. Offline API 35 emulator preserved Seraya Gate Sporting, age 16, overall 69 from the prior APK. Slot 2 retained Seraya Cove City after a cold restart. The first emulator installation failed during startup and succeeded on retry. Physical Android, iOS, switching during suspended matches and multigenerational handovers across slots remain unverified. Test those next.
+
+Run Android commands only on a disposable 1080×2400 emulator with the previous APK available. Allow boot and launch to finish before tapping.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh EditMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Careers-arm64.apk && cmp Touchline.apk Touchline-Legacy-Careers-arm64.apk && shasum -a 256 Touchline-Legacy-Careers-arm64.apk | tee Touchline-Legacy-Careers-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Careers-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Careers-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-PlayerProfile-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1960 525 1960 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 545 760 545 760 230; sleep .85; input swipe 940 2325 940 2325 230; sleep .85'
+device exec-out screencap -p > Logs/BeforeSlots.png
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Careers-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 10
+device shell input tap 451 1980; sleep 2
+device exec-out screencap -p > Logs/PickSlots.png
+device shell 'input swipe 510 1630 510 1630 230; sleep 1.6; input swipe 944 2325 944 2325 230; sleep 1.6'
+device exec-out screencap -p > Logs/AfterSlots.png
+device shell 'input swipe 397 2310 397 2310 230; sleep 1.6'
+device exec-out screencap -p > Logs/ClubSlots.png
+device shell 'input swipe 678 2310 678 2310 230; sleep 1.6'
+device exec-out screencap -p > Logs/CitySlots.png
+device shell 'input swipe 150 74 150 74 230; sleep 1.6; input swipe 520 1970 520 1970 230; sleep 1.6; input swipe 504 1845 504 1845 230; sleep 1.6; input swipe 790 796 790 796 230; sleep 1.6; input swipe 537 747 537 747 230; sleep 1.6; input swipe 540 728 540 728 230; sleep 1.6; input swipe 545 760 545 760 230; sleep 1.6; input swipe 160 73 160 73 230; sleep 1.6; input swipe 530 1972 530 1972 230; sleep 1.6'
+device exec-out screencap -p > Logs/TwoCareers.png
+device shell am force-stop com.touchlinelegacy.game
+device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 9
+device shell 'input swipe 540 1810 540 1810 230; sleep 1.6; input swipe 940 2320 940 2320 230; sleep 1.6'
+device exec-out screencap -p > Logs/ColdPlayer.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Player profile · 29 December 2026
 
 TL010-B partial · [Player](captures/PlayerAndroid.png) · [Attributes](captures/AttributesAndroid.png) · [Playtest](Playtest.md#player-profile)

@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Career storage · 29 December 2026
+
+Keep the original Offers.v1 key for slot 1. Suffix it with .slot2 or .slot3 for additional careers. Each loaded object retains its storage key outside the serialized payload. ActiveSlot selects the last saved career on launch. Preserve Glasswater and per-key handover backups. Preview copies undergo existing upgrade checks without writing. Disable unreadable entries. Browsing an empty slot alone does not change the last saved selection.
+
 ## Player profile · 29 December 2026
 
 Put the current rating, club record and development action together. Keep the calendar in Today. The record strip opens detailed figures. Personal life and career settings have separate destinations. Reuse the existing title illustration until a career portrait is available. Preserve AcademyWeek spending rules and the save format.

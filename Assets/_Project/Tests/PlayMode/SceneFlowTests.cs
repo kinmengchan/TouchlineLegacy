@@ -20,12 +20,85 @@ public class SceneFlowTests
     }
 
 #if UNITY_EDITOR
+    const string ActiveSlot="Touchline.Academy.ActiveSlot";
+    int priorSlot;
+    [SetUp]
+    public void UsePrimaryCareer()
+    {
+        priorSlot=PlayerPrefs.GetInt(ActiveSlot,-1);
+        PlayerPrefs.DeleteKey(ActiveSlot);
+    }
+
+    [TearDown]
+    public void RestoreCareerSelection()
+    {
+        if(priorSlot<0) PlayerPrefs.DeleteKey(ActiveSlot);
+        else PlayerPrefs.SetInt(ActiveSlot,priorSlot);
+        PlayerPrefs.Save();
+    }
+
     [System.Serializable]
     class MemorySave
     {
         public AcademyWeek week;
         public string recordedPlay,playLabel,fixture;
         public int playVersion,playGame;
+    }
+
+    [UnityTest]
+    public IEnumerator ThreeIndependentCareersAndLastPlayed()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string[] keys={key,key+".slot2",key+".slot3"};
+        var prior=keys.Select(k=>PlayerPrefs.HasKey(k) ? PlayerPrefs.GetString(k) : null).ToArray();
+        try
+        {
+            foreach(var k in keys) PlayerPrefs.DeleteKey(k);
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            void Tap(string id)
+            {
+                var button=root.Q<Button>(id);
+                Assert.NotNull(button,id);
+                Assert.True(button.enabledInHierarchy,id);
+                using var e=NavigationSubmitEvent.GetPooled();
+                e.target=button; button.SendEvent(e);
+            }
+            var stored=new string[3];
+            for(int i=0;i<3;i++)
+            {
+                Tap("SaveSlots"); Tap("CareerSlot"+(i+1));
+                Tap("StartAsia"); Tap("StartMAS"); Tap("Offer"+i); Tap("SignClub");
+                Tap("ExitAcademy");
+                stored[i]=PlayerPrefs.GetString(keys[i]);
+                Assert.True(JsonUtility.FromJson<MemorySave>(stored[i]).week.Signed);
+                Assert.AreEqual(i+1,PlayerPrefs.GetInt(ActiveSlot));
+            }
+            Tap("SaveSlots"); Tap("CareerSlot2"); Tap("ExitAcademy");
+            Assert.AreEqual(2,PlayerPrefs.GetInt(ActiveSlot));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Tap("Academy"); Tap("CityMap");
+            string first=root.Q<Button>("VisitSelected").text;
+            Tap("NextPlace"); Assert.AreNotEqual(first,root.Q<Button>("VisitSelected").text);
+            Tap("PreviousPlace"); Assert.AreEqual(first,root.Q<Button>("VisitSelected").text);
+            Tap("VisitSelected"); Assert.NotNull(root.Q("Interior"));
+            Tap("Today"); Tap("NextPeriod"); Tap("Book"); Tap("ExitAcademy");
+            Assert.AreEqual(stored[0],PlayerPrefs.GetString(keys[0]));
+            Assert.AreEqual(stored[2],PlayerPrefs.GetString(keys[2]));
+            Assert.AreEqual(1,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(keys[1])).week.slot);
+            PlayerPrefs.SetString(keys[2],"{}");
+            Tap("SaveSlots");
+            Assert.False(root.Q<Button>("CareerSlot3").enabledSelf);
+            Assert.AreEqual("{}",PlayerPrefs.GetString(keys[2]));
+        }
+        finally
+        {
+            for(int i=0;i<3;i++)
+                if(prior[i]==null) PlayerPrefs.DeleteKey(keys[i]); else PlayerPrefs.SetString(keys[i],prior[i]);
+        }
     }
 
     [UnityTest]

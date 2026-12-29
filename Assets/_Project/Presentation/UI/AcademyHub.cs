@@ -10,7 +10,28 @@ namespace Touchline.Presentation
     {
         public const string LegacyKey="Touchline.Academy.v1";
         public static bool Legacy;
-        public static string Key => Legacy ? LegacyKey : "Touchline.Academy.Offers.v1";
+        const string Selection="Touchline.Academy.ActiveSlot";
+        public const int SlotCount=3;
+        public static int Slot=1;
+        public static string SlotKey(int slot)
+        {
+            if(slot<1 || slot>SlotCount) throw new ArgumentOutOfRangeException(nameof(slot));
+            const string first="Touchline.Academy.Offers.v1";
+            return slot==1 ? first : first+".slot"+slot;
+        }
+        public static string Key => Legacy ? LegacyKey : SlotKey(Slot);
+        public static void RestoreSlot()
+        {
+            Slot=Mathf.Clamp(PlayerPrefs.GetInt(Selection,1),1,SlotCount);
+            if(!PlayerPrefs.HasKey(SlotKey(Slot))) Slot=1;
+        }
+        public static void RememberSlot()
+        {
+            if(Legacy || !PlayerPrefs.HasKey(Key)) return;
+            PlayerPrefs.SetInt(Selection,Slot);
+            PlayerPrefs.Save();
+        }
+        [NonSerialized] string storageKey;
         public AcademyWeek week;
         public string fixture="";
         public string recordedPlay,parentPlay,playLabel,parentLabel;
@@ -30,19 +51,22 @@ namespace Touchline.Presentation
         }
         public static bool Launch,Return;
 
-        public static AcademySave Load(SquadSheet sheet)
+        public static AcademySave Load(SquadSheet sheet) => Read(sheet,Key);
+        public static AcademySave Read(SquadSheet sheet,string key)
         {
-            if(!PlayerPrefs.HasKey(Key))
-                return new AcademySave { week=new AcademyWeek { offerSeed=Guid.NewGuid().GetHashCode()|1, ratings=(int[])sheet.players[FullMatch.User].ratings.Clone() } };
-            var save=JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(Key));
+            if(!PlayerPrefs.HasKey(key))
+                return new AcademySave { storageKey=key,week=new AcademyWeek { offerSeed=Guid.NewGuid().GetHashCode()|1, ratings=(int[])sheet.players[FullMatch.User].ratings.Clone() } };
+            var save=JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(key));
             if(save?.week==null || !save.week.Upgrade() || save.week.ratings?.Length!=sheet.labels.Length)
                 throw new InvalidOperationException("Unsupported academy save");
+            save.storageKey=key;
             save.week.coach??="";
             return save;
         }
         public void Store()
         {
-            PlayerPrefs.SetString(Key,JsonUtility.ToJson(this));
+            PlayerPrefs.SetString(storageKey,JsonUtility.ToJson(this));
+            if(!Legacy && storageKey==Key) PlayerPrefs.SetInt(Selection,Slot);
             PlayerPrefs.Save();
         }
     }
@@ -64,10 +88,10 @@ namespace Touchline.Presentation
         readonly Action openMatch;
         AcademyWeek Week => save.week;
 
-        public AcademyHub(VisualElement root,Action openMatch,Action close)
+        public AcademyHub(VisualElement root,Action openMatch,Action close,AcademySave loaded)
         {
             this.openMatch=openMatch;
-            save=AcademySave.Load(sheet);
+            save=loaded;
             Week.EnableWorld(catalogue.worldPlayers);
             Week.EnableMarket(catalogue.market);
             Week.EnableRotation(catalogue.rotation);
@@ -95,12 +119,21 @@ namespace Touchline.Presentation
 
         void ClubHome()
         {
-            Detail("CLUB");
-            if(Week.Signed) NextFixture(Week);
-            Option("Table","League, fixtures and cups",League,true);
-            Option("WorldFootball","World football and national team",World);
-            Option("Journal","My story and match memories",Journal);
-            if(Week.Signed) Option("ClubRoom","Dressing room",SquadDesk);
+            body.Clear(); scroll.scrollOffset=Vector2.zero;
+            var w=Week;
+            Banner(ClubName(0),$"SEASON {w.Season}    /    WEEK {w.Week}",District.Stadium);
+            if(w.Signed)
+            {
+                int rank=Array.IndexOf(w.Standings(),0)+1;
+                Text(w.Round==0 ? "OPENING ROUND" : $"#{rank}   IN LEAGUE     /     {w.points[0]} PTS     /     {w.scored[0]-w.conceded[0]:+0;-0;0} GD","city-tag");
+                Text("NEXT FIXTURE","city-meta");
+                NextFixture(w);
+            }
+            Option("Table","League, fixtures & cups    ›",League,true);
+            var links=HubLinks();
+            if(w.Signed) HubLink(links,"ClubRoom","Dressing room","Squad & coach",SquadDesk);
+            HubLink(links,"WorldFootball","World football","National team",World);
+            HubLink(links,"Journal","My story","Match memories",Journal);
         }
 
         void SelectTab(string id)

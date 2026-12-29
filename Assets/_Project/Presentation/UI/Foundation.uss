@@ -503,8 +503,8 @@
 .academy #PlayerLevel { margin: 13px 0 3px; justify-content: space-between; }
 .academy .level-number { color: white; font-size: 18px; -unity-font-style: bold-and-italic; }
 .academy #Growth { min-height: 53px; margin: 15px 0 8px; font-size: 18px; border-radius: 9px; }
-.academy #PlayerLinks { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-.academy #PlayerLinks Button { width: 48.8%; min-height: 72px; align-items: flex-start; margin: 4px 0; border-radius: 9px; }
+.academy .hub-links { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.academy .hub-links Button { width: 48.8%; min-height: 72px; align-items: flex-start; margin: 4px 0; border-radius: 9px; }
 .academy .link-title { font-size: 17px; color: white; -unity-font-style: bold-and-italic; margin-bottom: 3px; }
 .academy #PlayerOptions { background-color: transparent; color: #a9c7db; font-size: 14px; min-height: 44px; }
 .academy Button.stat-row { flex-direction: row; align-items: center; margin: 3px 0; padding: 8px 10px; min-height: 54px; }
@@ -729,3 +729,17 @@
 .city .trait-track { height: 5px; margin: 4px 0; background-color: #23425e; }
 .city .trait-track .building { height: 100%; background-color: #00ebd9; }
 .city .trait-track .leading { height: 100%; background-color: #ecff1a; }
+
+#CareerSlots { background-color: rgba(3,21,42,0.96); padding: 18px 15px; border-radius: 14px; }
+#CareerSlots Label { font-size: 18px; color: #00ebd9; margin-bottom: 6px; }
+#CareerSlots Button { width: 100%; min-height: 70px; background-color: #10314b; border-radius: 9px; align-items: flex-start; padding: 0 14px; }
+#CareerSlots Button.selected-slot { background-color: #15516a; border-left-width: 4px; border-left-color: #ecff1a; }
+#CareerSlots Button Label { font-size: 17px; color: white; margin: 0; }
+#CareerSlots Button .slot-detail { font-size: 14px; color: #8fe7ee; }
+#CareerSlots #CloseSlots { min-height: 46px; color: #ecff1a; font-size: 17px; align-items: center; }
+.academy .hub-links #Journal { width: 100%; }
+.academy #VisitSelected { background-color: #ecff1a; color: #03152a; font-size: 19px; width: 62%; min-height: 48px; }
+.academy .explorer .city-meta { margin-top: 2px; }
+.academy #Destination Button { min-height: 48px; }
+.academy .explorer .place-detail { font-size: 14px; color: #a1dfe9; -unity-text-align: middle-center; }
+.academy .explorer #CityGuide { width: 52%; }

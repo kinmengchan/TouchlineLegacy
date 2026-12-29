@@ -1,5 +1,13 @@
 # Touchline Legacy · Playing as No. 7
 
+## Club, City and three careers · 29 December 2026
+
+[Career slots](captures/TwoCareers.png) · [Club](captures/ClubSlots.png) · [City](captures/CitySlots.png)
+
+Main menu → Career slots opens three local careers. Choosing an empty slot opens nation selection. Choosing a nation saves the shortlist. Occupied slots resume. Continue uses the last selected saved career. Existing nation careers occupy slot 1. Classic Glasswater remains separate. No delete or overwrite action.
+
+Club shows the upcoming fixture and league form. City arrows browse destinations. Visit enters the selected location and City Guide follows the selection.
+
 ## Player
 
 Read the card for club, age, position and overall. Tap the record strip to see club and international progress. The yellow action opens attributes. It changes to Upgrade attributes when a point can be spent. Off the pitch groups family, lifestyle and home costs.

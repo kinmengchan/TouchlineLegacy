@@ -1,4 +1,5 @@
 using System;
+using Touchline.Domain;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -18,7 +19,9 @@ namespace Touchline.Presentation
 
         public MatchdayMenu(VisualElement root, Action<string> navigate, MatchAudio sound)
         {
-            groups = new[] { home, gallery, settings };
+            if(!AcademySave.Return) AcademySave.RestoreSlot();
+            var slots=new VisualElement {name="CareerSlots"};
+            groups = new[] { home, gallery, settings, slots };
             root.AddToClassList("matchday");
             stage.AddToClassList("poster");
             root.Add(stage);
@@ -48,20 +51,76 @@ namespace Touchline.Presentation
                 }
             }
 
-            Label careerLabel=null;
+            Label careerLabel=null,slotsLabel=null;
+            var sheet=JsonUtility.FromJson<SquadSheet>(Resources.Load<TextAsset>("Glasswater/SquadRecords").text);
+            string SlotTitle()=>AcademySave.Legacy ? "Career slots   ·   Classic" :
+                PlayerPrefs.HasKey(AcademySave.Key) ? $"Career slots   ·   0{AcademySave.Slot}" : "Career slots";
+            void Careers()
+            {
+                slots.Clear();
+                slots.Add(new Label("CAREER SLOTS"));
+                for(int n=1;n<=AcademySave.SlotCount;n++)
+                {
+                    int slot=n;
+                    string key=AcademySave.SlotKey(slot);
+                    var button=new Button(()=>{
+                        AcademySave.Legacy=false;
+                        AcademySave.Slot=slot;
+                        Academy();
+                    }) {name="CareerSlot"+slot};
+                    string title="New career", detail="Choose your nation    ›";
+                    if(PlayerPrefs.HasKey(key))
+                    {
+                        try
+                        {
+                            var data=AcademySave.Read(sheet,key);
+                            var w=data.week;
+                            title=w.Signed ? w.Team(0) : "Choose a club";
+                            detail=w.Signed ? $"Season {w.Season}   ·   Week {w.Week}   ·   Age {w.Age}" : "Review offers";
+                            if(!string.IsNullOrEmpty(data.fixture)) detail="Resume match";
+                        }
+                        catch(Exception ex)
+                        {
+                            Debug.LogWarning($"Cannot preview slot {slot}: {ex.Message}");
+                            title="Save unavailable"; detail="Data preserved";
+                            button.SetEnabled(false);
+                        }
+                    }
+                    button.Add(new Label($"0{slot}    {title}") {pickingMode=PickingMode.Ignore});
+                    var subtitle=new Label(detail) {pickingMode=PickingMode.Ignore};
+                    subtitle.AddToClassList("slot-detail");
+                    button.Add(subtitle);
+                    button.EnableInClassList("selected-slot",!AcademySave.Legacy && AcademySave.Slot==slot);
+                    slots.Add(button);
+                }
+                slots.Add(new Button(()=>Show(home)){name="CloseSlots",text="‹   Main menu"});
+                Show(slots);
+            }
             string CareerTitle()=>PlayerPrefs.HasKey(AcademySave.Key) ? "CONTINUE CAREER" : "START CAREER";
             void Academy()
             {
+                AcademySave loaded;
+                try { loaded=AcademySave.Load(sheet); }
+                catch(Exception ex)
+                {
+                    Debug.LogWarning("Cannot read career: "+ex.Message);
+                    Careers();
+                    return;
+                }
+                AcademySave.RememberSlot();
                 effects.SetMotion(false);
                 stage.style.display=DisplayStyle.None;
                 new AcademyHub(root,()=>Open("InteractiveMoment3D"),()=>{
                     stage.style.display=DisplayStyle.Flex;
+                    AcademySave.RestoreSlot();
                     careerLabel.text=CareerTitle();
+                    slotsLabel.text=SlotTitle();
                     effects.SetMotion(!reduced);
                     Show(home);
-                });
+                },loaded);
             }
             careerLabel=Add(home,"Academy",CareerTitle(),Academy,true);
+            slotsLabel=Add(home,"SaveSlots",SlotTitle(),Careers);
             Add(gallery,"MatchReview","Match review   /   18 scenarios",()=>{
                 if(leaving) return;
                 MatchScreen.OpenReview=true;
@@ -187,6 +246,13 @@ namespace Touchline.Presentation
                     float a = Mathf.PI * i / 4;
                     var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                     p.BeginPath(); p.MoveTo(new Vector2(x,y)+v*8); p.LineTo(new Vector2(x,y)+v*11); p.Stroke();
+                }
+            }
+            else if (id == "SaveSlots")
+            {
+                for(int i=-1;i<=1;i++)
+                {
+                    p.BeginPath(); p.MoveTo(new Vector2(x-9,y+i*7)); p.LineTo(new Vector2(x+9,y+i*7)); p.Stroke();
                 }
             }
             else if (id == "SceneGallery")

@@ -32,7 +32,7 @@ namespace Touchline.Presentation
             var guide=new GlasswaterGuide(w,catalogue,cityPack);
             var focus=selected ?? guide.focus;
             body.Clear();
-            scroll.style.display=exit.style.display=DisplayStyle.None;
+            scroll.style.display=DisplayStyle.None;
             explorer=new VisualElement {name="Explorer"};
             explorer.AddToClassList("explorer");
             page.Insert(page.IndexOf(dock),explorer);
@@ -109,6 +109,29 @@ namespace Touchline.Presentation
                     pin.Add(badge);
                 }
             }
+            Labelled("Drag or pinch    ·    !  Event    ?  Chance meeting","map-key");
+            var visit=new Button(()=>Enter(stops[index].area)){name="VisitSelected"};
+            var destination=new VisualElement {name="Destination"};
+            destination.AddToClassList("city-tools");
+            explorer.Add(destination);
+            var detail=new Label();
+            detail.AddToClassList("place-detail"); explorer.Add(detail);
+            void RefreshVisit()
+            {
+                var stop=stops[index];
+                string title=stop.area==District.Home && w.apartment ? "FLAT" : stop.label;
+                visit.text="VISIT "+title;
+                detail.text=w.Matchday ? (stop.area==District.Stadium ? "Matchday   ·   Kick-off" : "Play your fixture at the stadium first") :
+                    guide.encounter?.area==stop.area ? "Chance meeting" :
+                    guide.At(stop.area) is CityPerson guest ? guest.name+"   ·   "+guest.job :
+                    guide.Highlight(stop.area) ? "Event available" : stop.area switch {
+                        District.Home=>"Rest & family", District.Ground=>"Training & kit",
+                        District.Stadium=>"Fixtures & archive", District.Pier=>"Walks & nightlife",
+                        District.Cafe=>"Dinner & friends", District.Station=>"Routes & travel",
+                        _=>"Shopping & housing"
+                    };
+            }
+            RefreshVisit();
             Gestures(view,(delta,factor,anchor)=>{
                 if(size.x<=0) return;
                 float old=zoom;
@@ -117,8 +140,8 @@ namespace Touchline.Presentation
                 Layout();
                 for(int i=0;i<stops.Length;i++)
                     if(Mathf.Abs(centre.x*100-stops[i].x)<Mathf.Abs(centre.x*100-stops[index].x)) index=i;
+                RefreshVisit();
             },null);
-            Labelled("Drag or pinch   ·   !  Event    ?  Chance meeting","map-key");
             var bar=new VisualElement();
             bar.AddToClassList("city-tools");
             explorer.Add(bar);
@@ -127,13 +150,14 @@ namespace Touchline.Presentation
             {
                 index=(index+direction+stops.Length)%stops.Length;
                 centre=new Vector2(stops[index].x,stops[index].y)*.01f;
-                Layout();
+                Layout(); RefreshVisit();
             }
-            Tool("PreviousPlace","‹",()=>Step(-1));
-            Tool("CityGuide","GUIDE",()=>{CloseExplorer(); OpenMap(focus);});
+            destination.Add(new Button(()=>Step(-1)){name="PreviousPlace",text="‹"});
+            destination.Add(visit);
+            destination.Add(new Button(()=>Step(1)){name="NextPlace",text="›"});
+            Tool("CityGuide","CITY GUIDE",()=>{CloseExplorer(); OpenMap(stops[index].area);});
             Tool("ZoomOut","−",()=>{zoom=Mathf.Max(1,zoom-.5f); Layout();});
             Tool("ZoomIn","+",()=>{zoom=Mathf.Min(2.5f,zoom+.5f); Layout();});
-            Tool("NextPlace","›",()=>Step(1));
         }
 
         static Button Marker(VisualElement stage,string id,string label,int x,int y,Action act)

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**TL010-B partial · 29 December 2026** — Club fixture card, City destination selector and three local career slots verified. Follow up with suspended match and handover isolation checks.
+
 **TL010-B · Player presentation update · 29 December 2026 (partial)** — Player card, record details, grouped attributes and Off the pitch implemented. Confirm and cancel paths covered in PlayMode. Personalised portrait work remains open.
 
 **TL010-B partial · 29 December 2026.** [Career navigation](../Playtest.md#today). Four tabs, Schedule and Inbox, daily period tracker and fixed confirmation route through to tomorrow. View the [new menu](../captures/CareerMenu.png). Remaining acceptance includes unaided player testing, small physical screens, accessibility and season coverage.
