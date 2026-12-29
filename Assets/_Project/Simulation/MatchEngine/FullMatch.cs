@@ -8,7 +8,7 @@ namespace Touchline.Domain
     public enum Setback { Dispossessed, MissedTackle, Interception, PassOut, Offside, Block, Save, Wide, Over, Short, HeavyTouch, ReboundCleared }
     public enum KeeperOutcome { None, Caught, Parried, Beaten, Wide }
     public enum Restart { None, Kickoff, Penalty, FreeKick, Indirect, Corner, Throw, GoalKick }
-    public enum MatchAction { Pass, Through, Carry, Shield, Shoot, Low, Loft, Cutback, Clear, Tackle, Contain, Head, Cushion, Screen, Recover, Push, Feint }
+    public enum MatchAction { Pass, Through, Carry, Shield, Shoot, Low, Loft, Cutback, Clear, Tackle, Contain, Head, Cushion, Screen, Recover, Push, Feint, Slide }
 
     // Slots 0..10 and 11..21 own formation duties. Actor IDs survive changes of ends.
     // All continuation fields, including the random stream and the active flight, are serializable.
@@ -658,10 +658,11 @@ namespace Touchline.Domain
                 action==MatchAction.Shoot && !AllowsShot(type)) return false;
             if(!pending || finished || interval) return false;
             bool defensive=action==MatchAction.Contain || action==MatchAction.Tackle ||
-                action==MatchAction.Screen || action==MatchAction.Recover;
+                action==MatchAction.Screen || action==MatchAction.Recover || action==MatchAction.Slide;
             if(defending)
             {
                 if(!defensive || recovery[User]>tick || owner<11 || !Manual) return false;
+                if(action==MatchAction.Slide && (Sliding || restart!=Restart.None || inAir)) return false;
                 decisionElapsed=0;
                 nextMoment=tick+4*60*Hz;
                 challengeStart=tick;
@@ -669,6 +670,17 @@ namespace Touchline.Domain
                 challengeVictim=owner;
                 duelUntil=tick+(action==MatchAction.Tackle ? PokeTicks : JockeyTicks);
                 challenged=true; lastMove=action; pending=defending=false; decisions++;
+                if(action==MatchAction.Slide)
+                {
+                    int dx=x-squad[User].x,dy=y-squad[User].y;
+                    if(Math.Abs(side)+Math.Abs(level)>=250)
+                    {
+                        dx=Math.Clamp(side,-1000,1000)*Direction(0);
+                        dy=Math.Clamp(level,-1000,1000)*Direction(0);
+                    }
+                    CommitSlide(User,dx,dy);
+                    return true;
+                }
                 Log(action==MatchAction.Contain ? "Jockeying" : action==MatchAction.Screen ?
                     "Screening return" : action==MatchAction.Recover ? "Recovering goal-side" : "Standing tackle");
                 return true;
@@ -1850,7 +1862,7 @@ namespace Touchline.Domain
         // One committed step. Resolve on the first reachable tick, even for a young possession.
         bool Challenge()
         {
-            if(!challenged || delegated || owner<11 || duelUntil==0) return false;
+            if(!challenged || delegated || owner<11 || duelUntil==0 || Sliding) return false;
             if(lastMove!=MatchAction.Tackle)
             {
                 if(tick<duelUntil) return false;
@@ -1900,9 +1912,9 @@ namespace Touchline.Domain
 
         void Contest()
         {
-            if(Challenge()) return;
+            if(SlideContact() || Challenge()) return;
             var contact=TouchPoint;
-            int rival=Nearest(1-team,contact);
+            int rival=Nearest(1-team,contact,SlideVisible ? slideV1.slot : -1);
             long gap=At(squad[rival]).SquaredDistance(contact);
             if (owner%11==0 || gap>4000000 || age<28 || recovery[rival]>tick) return;
             if(rival==User && challenged && !delegated)
@@ -1987,6 +1999,8 @@ namespace Touchline.Domain
                 ControllingTouch && lastMove==MatchAction.Feint && tick==feintUntil+CommitTicks;
             if(planFeint || (Challenging && tick==challengeStart+1) || tick==feintUntil || tick%6==0 || age==0 && owner>=0 || flight==0 && owner<0) Plan();
             if(CloseOpenShot) CloseKeeperStep((1-team)*11);
+            SlideStride();
+            ChopStride();
             for(int i=0;i<22;i++)
             {
                 ref var a=ref squad[i];
@@ -2017,6 +2031,7 @@ namespace Touchline.Domain
                     ObserveMovement();
                     ObserveFlank();
                 }
+                ReadSlide();
                 Contest();
                 if(owner>=0 && !pending && restart==Restart.None && tick%6==0) AI();
             }

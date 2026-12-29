@@ -108,6 +108,7 @@ namespace Touchline.Domain
             get
             {
                 if(!ControllingTouch) return Ball;
+                if(CuttingAcross) return ChopContact();
                 var actor=squad[User];
                 int ax=actor.faceX,ay=actor.faceY;
                 if(ax==0 && ay==0) ay=Direction(0);
@@ -163,7 +164,7 @@ namespace Touchline.Domain
             ref var a=ref squad[User];
             for(int i=11;i<22;i++)
             {
-                if(cards[i]>=2 || recovery[i]>tick) continue;
+                if(cards[i]>=2 || recovery[i]>tick || Sliding && i==slideV1.slot) continue;
                 ref var b=ref squad[i];
                 int dx=b.x-a.x,dy=b.y-a.y;
                 if(Math.Abs(dx)>=ShoulderWidth || Math.Abs(dy)>=ShoulderWidth) continue;

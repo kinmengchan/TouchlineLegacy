@@ -1865,6 +1865,140 @@ public class FullMatchTests
         Assert.False(g.DefensiveView);
     }
 
+    [TestCase(1,-1)]
+    [TestCase(1,1)]
+    [TestCase(2,-1)]
+    [TestCase(2,1)]
+    public void ChopBeatsACommittedSlideAndReloadKeepsTheExit(int half,int side)
+    {
+        var g=FullMatch.ChopDrill(872101);
+        g.period=half;
+        int d=g.Direction(0);
+        if(half==2)
+        {
+            for(int i=0;i<22;i++)
+            {
+                g.squad[i].x*=-1; g.squad[i].y*=-1;
+                g.squad[i].vy*=-1; g.squad[i].faceY*=-1;
+            }
+            g.x*=-1; g.y*=-1;
+        }
+        Assert.True(g.Choose(MatchAction.Carry,0,1000));
+        for(int i=0;i<12;i++) g.Step();
+        Assert.True(g.Sliding);
+        int path=g.slideV1.dx;
+        g.steerX=side*d*1000;
+        g.Step();
+        var copy=Restore(g);
+        for(int i=0;i<45 && !g.pending;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+        Assert.AreEqual(path,g.slideV1.dx);
+        Assert.AreEqual(SlideResult.Chopped,g.slideV1.result);
+        Assert.AreEqual(FullMatch.User,g.owner);
+        Assert.Greater((g.x-8000*d)*side*d,1000);
+    }
+
+    [Test]
+    public void SlideTimingRespondsToBothProfiles()
+    {
+        int Wins(int control,int read,int tackle)
+        {
+            int wins=0;
+            for(int input=6;input<36;input++)
+            {
+                var g=FullMatch.ChopDrill(872101);
+                g.dribbling=g.agility=g.balance=control;
+                g.SetDuelProfile(15,tackle,read,65);
+                Assert.True(g.Choose(MatchAction.Carry,0,1000));
+                for(int i=0;i<65 && !g.pending;i++)
+                {
+                    if(i==input) g.steerX=1000;
+                    g.Step();
+                }
+                if(g.slideV1.result==SlideResult.Chopped && g.owner==FullMatch.User) wins++;
+            }
+            return wins;
+        }
+        int normal=Wins(65,65,65);
+        Assert.Greater(normal,Wins(25,65,65));
+        Assert.Greater(Wins(95,65,65),normal);
+        Assert.Greater(Wins(65,25,65),Wins(65,95,65));
+        Assert.Greater(Wins(65,65,25),Wins(65,65,95));
+    }
+
+    [Test]
+    public void AQuickerDefenderGetsUpSoonerAfterMissing()
+    {
+        int Cost(int agility)
+        {
+            var g=FullMatch.Start(872101,Situation.Press);
+            g.agility=agility;
+            Assert.True(g.Choose(MatchAction.Slide,1000,0));
+            for(int i=0;i<40 && g.Sliding;i++) g.Step();
+            Assert.AreEqual(SlideResult.Miss,g.slideV1.result);
+            return g.recovery[FullMatch.User]-g.tick;
+        }
+        Assert.Greater(Cost(25),Cost(95));
+    }
+
+    [TestCase(0)]
+    [TestCase(27)]
+    public void StraightOrLateRunLeavesBallLive(int input)
+    {
+        var g=FullMatch.ChopDrill(872101);
+        Assert.True(g.Choose(MatchAction.Carry,0,1000));
+        for(int i=0;i<50 && !g.loose;i++)
+        {
+            if(input!=0 && i==input) g.steerX=1000;
+            g.Step();
+        }
+        Assert.AreEqual(SlideResult.Ball,g.slideV1.result);
+        Assert.True(g.poked && g.loose);
+        Assert.AreEqual(-1,g.owner);
+        Assert.AreEqual(1,g.losses);
+    }
+
+    [Test]
+    public void UnequippedCutStillAllowsOrdinarySteering()
+    {
+        var g=FullMatch.ChopDrill(872101);
+        g.careerLoadout=true; g.equippedMoves=0;
+        Assert.True(g.Choose(MatchAction.Carry,0,1000));
+        for(int i=0;i<24;i++) { if(i==10) g.steerX=-1000; g.Step(); }
+        Assert.Zero(g.slideV1.chop);
+        Assert.Less(g.squad[6].vx,0);
+    }
+
+    [TestCase(0)]
+    [TestCase(1000)]
+    public void SlideCommitsToTheInitialLine(int side)
+    {
+        var g=FullMatch.Start(872101,Situation.Press);
+        Assert.True(g.Choose(MatchAction.Slide,side,0));
+        int path=g.slideV1.dx;
+        g.steerX=-1000;
+        for(int i=0;i<40 && g.Sliding;i++) g.Step();
+        Assert.AreEqual(path,g.slideV1.dx);
+        Assert.AreEqual(side==0 ? SlideResult.Ball : SlideResult.Miss,g.slideV1.result);
+        Assert.AreEqual(side==0 ? 1 : 0,g.tackles);
+        Assert.AreEqual(side==0 ? 0 : 1,g.missedPokes);
+        Assert.Greater(g.recovery[6],g.tick);
+    }
+
+    [TestCase(11000,Restart.FreeKick)]
+    [TestCase(-37000,Restart.Penalty)]
+    public void SlidingThroughTheRunnerFromBehindIsReckless(int y,Restart restart)
+    {
+        var g=FullMatch.Start(872101,Situation.Press);
+        g.y=g.squad[18].y=y;
+        g.squad[6].x=g.x; g.squad[6].y=y+900;
+        Assert.True(g.Choose(MatchAction.Slide));
+        for(int i=0;i<35 && g.restart==Restart.None;i++) g.Step();
+        Assert.AreEqual(restart,g.restart);
+        Assert.AreEqual(1,g.cards[6]);
+        Assert.Zero(g.tackles);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void ShieldOrRearContactPreventsCleanPoke(bool shield)

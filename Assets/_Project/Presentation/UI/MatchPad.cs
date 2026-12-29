@@ -606,7 +606,9 @@ namespace Touchline.Presentation
                     {
                         var v=direction;
                         int d=game.Direction(0);
-                        if(game.Choose(a))
+                        var line=PitchVector(v,stickForward)*d;
+                        bool slide=a==MatchAction.Slide;
+                        if(slide ? game.Choose(a,Mathf.RoundToInt(line.x*1000),Mathf.RoundToInt(line.y*1000)) : game.Choose(a))
                         {
                             Committed();
                             game.steerX=(int)(v.x*d*1000); game.steerY=(int)(v.y*d*1000);
@@ -624,6 +626,8 @@ namespace Touchline.Presentation
                 Action(MatchAction.Contain,"JOCKEY",13,12,96);
                 Action(MatchAction.Tackle,"Tackle",10,117);
                 Action(MatchAction.Screen,"Screen",78,117);
+                if(game.restart==Restart.None && !game.inAir)
+                    Action(MatchAction.Slide,"SLIDE",147,120,54);
                 Action(MatchAction.Recover,"Recover",115,24);
                 return;
             }

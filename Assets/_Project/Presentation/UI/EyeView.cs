@@ -790,6 +790,15 @@ namespace Touchline.Presentation
                     angle-=15*lift;
                     position+=Vector3.ClampMagnitude(ball.position-focus,1.4f)*(.24f*lift);
                 }
+                if(duel && match.SlideVisible && match.slideV1.victim==FullMatch.User)
+                {
+                    // Track the ball across the body without rotating the joystick basis.
+                    float ease=reduced ? 1 : Mathf.SmoothStep(0,1,(match.tick-match.slideV1.start)/10f);
+                    var offset=Vector3.ClampMagnitude(ball.position-focus,1.6f);
+                    offset.y=0;
+                    position+=(offset*.62f-forward*Vector3.forward*1.1f)*ease;
+                    camera.fieldOfView+=5*ease;
+                }
                 position.x=Mathf.Clamp(position.x,-37.7f,37.7f);
                 position.z=Mathf.Clamp(position.z,-54.6f,54.6f);
                 camera.transform.SetPositionAndRotation(position,Quaternion.Euler((wide ? 21 : 20)+8*lift,angle,0));

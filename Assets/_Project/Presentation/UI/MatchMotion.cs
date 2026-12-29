@@ -641,8 +641,57 @@ namespace Touchline.Presentation
                 Quaternion.Euler(trap ? -12 : 16,(2*foot-1)*(trap ? 38 : 9),0),weight);
         }
 
+        void SlidePose(FullMatch match,int recoveryTicks)
+        {
+            var s=match.slideV1;
+            int slot=System.Array.IndexOf(Order,s.slot);
+            if(slot<0) return;
+            var rig=rigs[slot];
+            float age=match.tick+recoveryTicks-s.plant;
+            float restore=match.Sliding ? 1 : 1-Mathf.SmoothStep(0,1,(match.tick+recoveryTicks-s.finish-6)/19f);
+            float plant=Mathf.SmoothStep(0,1,(age+14)/12f)*restore;
+            float slide=Mathf.SmoothStep(0,1,(age+4)/9f)*restore;
+            float load=plant*(1-slide);
+            int lead=s.slot==FullMatch.User ? match.challengeFoot : match.squad[s.slot].foot=="L" ? 0 : 1;
+            float side=lead*2-1;
+            var root=players[slot];
+            var line=new Vector3(s.dx,0,s.dy);
+            if(line.sqrMagnitude>1)
+                root.rotation=Quaternion.Slerp(root.rotation,Quaternion.LookRotation(line),restore);
+            root.position-=Vector3.up*(.135f*load+.61f*slide);
+            rig.torso.localRotation=Quaternion.Slerp(rig.torso.localRotation,
+                Quaternion.Euler(25-59*slide,side*24,side*28*slide),plant);
+            rig.head.localRotation*=Quaternion.Euler(16*slide,-side*12*plant,0);
+            for(int j=0;j<2;j++)
+            {
+                bool extend=j==lead;
+                float sign=j*2-1;
+                int k=2*slot+j;
+                legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,
+                    Quaternion.Euler(-36-(extend ? 47 : 79)*slide,sign*11,sign*(7+13*slide)),plant);
+                knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,
+                    Quaternion.Euler(Mathf.Lerp(64,extend ? 6 : 97,slide),0,0),plant);
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,
+                    Quaternion.Euler(extend ? -45 : 37,0,sign*(extend ? 62 : 31)),plant);
+                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,
+                    Quaternion.Euler(extend ? -45 : -17,0,0),plant);
+            }
+            if(match.CuttingAcross)
+            {
+                float sweep=Mathf.Sin(Mathf.PI*(match.tick-s.chop+1)/14f);
+                int boot=s.side>0 ? 0 : 1;
+                int k=6+boot;
+                legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,
+                    Quaternion.Euler(-38,0,(boot==0 ? 1 : -1)*34),sweep);
+                knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(52,0,0),sweep);
+                rigs[3].torso.localRotation*=Quaternion.Euler(15*sweep,0,(boot==0 ? -1 : 1)*24*sweep);
+                arms[7-boot].localRotation*=Quaternion.Euler(0,0,(boot==0 ? 1 : -1)*54*sweep);
+            }
+        }
+
         void ChallengePose(FullMatch match,int recoveryTicks)
         {
+            if(match.SlideVisible) { SlidePose(match,recoveryTicks); return; }
             int tick=match.tick-match.challengeStart+recoveryTicks;
             if(match.lastMove!=MatchAction.Tackle || tick<0 || tick>=32 || !match.OnPitch) return;
             float reach=Mathf.SmoothStep(0,1,(tick+1)/7f)*(1-Mathf.SmoothStep(0,1,(tick-8)/23f));

@@ -1,5 +1,21 @@
 # ME-01 · Match simulation laboratory
 
+## ME-16 · Slide and chop
+
+For seed 872101, hold defender tackling and anticipation at 65 and try each flick tick from 6 through 35. Raising dribbling, agility and balance together from 25 to 65 to 95 produced 15, 19 and 22 retained chops out of 30 respectively. These counts measure a timing window, not a probability. Separate tests vary defender tackling, anticipation and recovery agility.
+
+The first straight-only approach produced just one AI slide in 632 scripted carries. After allowing projected diagonal approaches, seeds 910201–910220 produced 653 carries, 60 slide commitments, 29 retained chop outcomes and 15 clean contacts. The remaining 16 include other outcomes or interrupted contests. The script flicks at a fixed delay. Human timing remains to be measured.
+
+ME-15 → ME-16, same 160 fixtures. Both sides combined.
+
+| Policy | Changed rows | Goals | Shots | Winger attack windows |
+|---|---:|---:|---:|---:|
+| CPU | 0/80 | 200 → 200 | 1760 → 1760 | 0 → 0 |
+| Scripted | 29/40 | 74 → 80 | 909 → 900 | 3730 → 3835 |
+| Key moments | 31/40 | 95 → 84 | 933 → 922 | 905 → 881 |
+
+All 14,400 isolated strikes matched byte for byte. A slide can change subsequent possession and random draws in manual play. The observed score differences need a larger sample before tuning.
+
 ## ME-14 · Match atmosphere
 
 Presentation-only changes. Seeds 910201–910220 reproduced the ME-13 fixture and strike CSVs byte for byte across 160 games and 14,400 strikes. The 20 paired checks passed. Unity PlayMode tests cover mute, new asset import, score context, saves, goal kicks, duplicate frames, a snapshot, delegated play and current teammate identity.

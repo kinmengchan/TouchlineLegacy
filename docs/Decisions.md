@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-16 · Committed slide and lateral chop
+
+Slide is appended to MatchAction to retain saved enum values. It is a separate defensive action. A neutral stick targets the current ball. A directed input commits along the camera-relative stick. Standing tackle keeps its original rules. The tackler plants then glides for up to 23 ticks along a fixed line. Test the boot against the exposed ball each tick. A clean contact knocks it loose. Illegal body contact goes through Offence, including bookings for reckless contact from behind. Misses lock out the tackler longer. A different defender can still compete.
+
+In manual play, check the visible stride on ticks 4–28 of a forward carry. Require an exposed ball, a goal-side outfield marker and a reachable straight or diagonal approach. The defender cannot read a later exit. Full-speed play continues. A lateral stick change after commitment requests a chop when Cut is available. Normal steering stays universal. The drill uses the existing Escape setup with a running start and a longer approach. Its replay button restores the same setup.
+
+Dribbling, agility and balance feed the existing TechniqueSkill for a 2–10 tick contact delay. Agility and balance also affect lateral speed and dribbling changes ball separation. Tackling scales extension, anticipation changes plant time and agility affects recovery. Use the player profile and actor-indexed squad ratings. World squads only supply overall for AI players, so it stands in for the three defensive ratings. Earlier saves missing those arrays fall back to the existing default profile. No new progression unlock, injury roll or guaranteed win.
+
 ## ME-15 · Goal replay and reactions
 
 The presentation layer buffers a rolling 90 ticks of ball coordinates, all 22 actor states and stride phases during a shot. Require at least four consecutive pre-goal samples plus a confirmed finish. A single detached render model per goal is populated from the recorded positions. Never step the copy. Input, score, RNG and saved career state stay with the live game. The local buffer is discarded on a new match, interruption or skip and is never persisted.

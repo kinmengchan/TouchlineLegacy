@@ -9,6 +9,8 @@ namespace Touchline.Presentation
     internal sealed class MatchSoundscape
     {
         int owner,save,block,tackles,team,goals;
+        SlideResult slide;
+        bool chopping;
         bool pending,ended,danger,shot;
         Restart restart;
         KeeperOutcome outcome;
@@ -51,6 +53,7 @@ namespace Touchline.Presentation
         void Remember(FullMatch g)
         {
             owner=g.owner; team=g.team; shot=g.shot;
+            slide=g.slideV1.result; chopping=g.CuttingAcross;
             save=g.saveTick; block=g.blockTick; tackles=g.tackles;
             goals=g.goals[0]+g.goals[1];
             restart=g.restart; outcome=g.keeperOutcome;
@@ -78,6 +81,8 @@ namespace Touchline.Presentation
             bool end=!ended && (g.interval || g.finished);
             bool foul=restart!=g.restart && (g.restart==Restart.Kickoff || g.restart==Restart.FreeKick || g.restart==Restart.Indirect ||
                 g.restart==Restart.Penalty);
+            bool chopped=!chopping && g.CuttingAcross;
+            bool slideBall=g.slideV1.result==SlideResult.Ball && slide!=SlideResult.Ball;
             bool impact=g.blockTick!=block || tackles!=g.tackles ||
                 owner>=0 && g.owner>=0 && team!=g.team && g.restart==Restart.None;
             bool decision=!pending && g.pending;
@@ -103,6 +108,8 @@ namespace Touchline.Presentation
             if(end && !g.Practice) return PitchSound.FinalWhistle;
             if(foul) return PitchSound.Whistle;
             if(saved) return PitchSound.Glove;
+            if(slideBall) return PitchSound.Challenge;
+            if(chopped) return PitchSound.FirstTouch;
             if(impact && nextContact<=0) { nextContact=.16f; return PitchSound.Challenge; }
             if(decision && Clutch && nextPulse<=0) { nextPulse=4; return PitchSound.Pulse; }
             if(!strike && !(arrival && !shot && restart==Restart.None && !g.loose && !wide)) return PitchSound.None;

@@ -1,3 +1,66 @@
+# ME-16 · Slide and chop · 29 December 2026
+
+[Playtest and captures](Playtest.md#me-16--slide-and-chop) · [Android drill](captures/ME16Android.png) · [Comparison](MatchLab.md#me-16--slide-and-chop) · seed 872101
+
+Branch feature/me-16-slide-chop. Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchSlide,MatchControl,MatchFootwork}.cs and MatchSlide.cs.meta, Simulation/Career/WorldCareer.cs, Presentation/UI/{EyeView,MatchMotion,MatchPad,MatchScreen,MatchSoundscape}.cs and Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs under Assets/_Project. Updated tests/Headless/Program.cs, docs/{Decisions,DevelopmentStatus,Playtest,MatchLab,Touchline-v1/Backlog}.md and captures/ME16{Android,Chop,Defend,Exit,Read,Slide}.png. See Decisions for input, loadout, attribute mapping and AI assumptions.
+
+Unity 6000.7.1f1 compiled and validated. EditMode 545 passed, 1 explicit skipped. PlayMode 34 passed, 7 explicit skipped. MatchCapture and MatchLab passed separately. Corrected a missing local function return and brace in the test. The mouse adapter lost stick capture to Touch, so the graphics test presses the stick again before the lateral gesture. After correcting the timer label, repeated compile, PlayMode and capture. The 78-frame preview shows the scripted drill and tackle at 24 fps with contact effects mixed separately. Python checks, 20 paired matches and a 20-game slide sweep passed with nonfatal CSSM_ModuleLoad warning. Manual match outcomes changed. CPU fixtures and isolated strikes matched ME-15.
+
+Android arm64 v2 verified SHA-256 a0aabfc4192d71c2d2ee9f36e7b73be3a818b02ca7a575dedb1baf42af8699d8. Offline API 35 emulator launch, navigation and drill entry passed after waiting for menu startup. No filtered errors. Physical phone timing, simultaneous fingers, audio balance and iOS unverified. Next compare human timing across ratings and tune early and late slide cues.
+
+Start with ME-15 holdout outputs. Wait for the menu before navigating.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME16-before.csv && cp Logs/MatchStrikes.csv Logs/ME16-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME16-paired.log && grep -c "^Paired " Logs/ME16-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --slide-sweep --holdout
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TOUCHLINE_DUEL_MOVIE=1 scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME16-holdout.log
+python - <<'PY'
+import csv
+before,after=[list(csv.DictReader(open('Logs/'+f+'.csv'))) for f in ('ME16-before','MatchLab')]
+assert len(before)==len(after)==160
+for p in ('cpu','script','key'):
+    pairs=[(a,b) for a,b in zip(before,after) if a['policy']==p]
+    print(p,len(pairs),sum(a!=b for a,b in pairs),'different')
+    if p=='cpu': assert all(a==b for a,b in pairs)
+PY
+cmp Logs/ME16-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME16-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+A=Assets/_Project/Presentation/Resources/Audio
+ffmpeg -v error -y -framerate 24 -start_number 0 -i Logs/ME16Film/%03d.png -i "$A/FirstTouch.wav" -i "$A/Challenge.wav" -filter_complex "[1:a]volume=0.39,adelay=833[t];[2:a]volume=0.52,adelay=2417,apad=whole_dur=3.25[c];[t][c]amix=inputs=2:normalize=0[a]" -map 0:v -map "[a]" -frames:v 78 -t 3.25 -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart -c:a aac -b:a 96k Builds/ME16-Slide-Chop.mp4 && ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration Builds/ME16-Slide-Chop.mp4
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME16-Slide-Chop-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME16-Slide-Chop-arm64.apk && shasum -a 256 Touchline-Legacy-ME16-Slide-Chop-arm64.apk | tee Touchline-Legacy-ME16-Slide-Chop-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME16-Slide-Chop-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME16-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME16-Slide-Chop-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME16Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME16Live.png
+
+device shell 'input swipe 525 1017 525 1017 220; sleep 1'
+device exec-out screencap -p > Logs/ME16Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-15 · Cinematic match · 29 December 2026
 
 [Playtest and captures](Playtest.md#me-15--cinematic-goal-review) · [Android](captures/ME15Android.png) · seed 872101

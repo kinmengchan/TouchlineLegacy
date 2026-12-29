@@ -221,6 +221,7 @@ namespace Touchline.Presentation
             var modes=Box(card,"fixture-row");
             Button(modes,"Key","Key moments",()=>Kickoff(true));
             Button(modes,"League","FULL MATCH",()=>Kickoff(false),"gold");
+            Button(card,"ChopDrill","SLIDE & CHOP    /    1 v 1",()=>Start(FullMatch.ChopDrill(Seed)),"wide");
             Button(card,"Studio","PLAYER STUDIO    /    View squad",()=>{turn=-14; face=true; running=false; seconds=0; expression=nextExpression=EyeView.Expression.Neutral; intensity=0; Studio(3);},"wide");
             int seen=0;
             for (int i=1;i<Titles.Length;i++) if((checkedMask&(1<<i))!=0) seen++;
@@ -861,7 +862,7 @@ namespace Touchline.Presentation
                 Button(panel,"ResumeHalf",game.requestChange ? "Watch second half" : "Second half",()=>{eye.EndPresentation(); presentationTime=0; game.NextHalf(); Save(); BuildControls(); Render();},"primary");
             }
             else if(game.finished && academy==null && !reviewing)
-                Button(panel,"Again","Play again",()=>Start(FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
+                Button(panel,"Again","Play again",()=>Start(game.chopDrillV1 ? FullMatch.ChopDrill(Seed) : FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
             else if(!game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
             if(reviewing && academy==null) Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
             if(academy==null) Button(panel,"Lobby","Match centre",()=>{Save(); Lobby();},"quiet");
@@ -965,7 +966,7 @@ namespace Touchline.Presentation
                 return;
             }
             bool reading=game.ReadingWindow;
-            bool close=reading || game.LinkedPlay || game.Practice || game.TacticalNotice && !game.delegated ||
+            bool close=reading || game.SlideVisible || game.LinkedPlay || game.Practice || game.TacticalNotice && !game.delegated ||
                 !game.delegated && (game.challenged && game.tick-game.challengeStart<60 || game.duelUntil>game.tick);
             budget+=Math.Min(.1f,dt)*FullMatch.Hz*(close || steer>=0 || eye.Shoulder!=0 ? 1 : speed);
             int steps=Math.Min(1800,(int)budget);
@@ -1102,7 +1103,7 @@ namespace Touchline.Presentation
             string home=game.TeamCode(0);
             board.text=$"{home}     {goals[0]}   -   {goals[1]}     {opponent}";
             if(game.EntranceTrial) board.text=$"TRIAL   {game.lessonAttempt+1} / 3";
-            string time=game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
+            string time=game.chopDrillV1 ? "SLIDE & CHOP" : game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
                 $"{game.period}H   {game.Minute:00}:{game.periodTick/60%60:00}"+(game.added>0 ? " +"+game.added/3600 : "");
             if(game.returnLeg && !game.penalties)
             {
@@ -1133,14 +1134,27 @@ namespace Touchline.Presentation
                 game.CanPrepareTouch && incomingTouch!=null ? "INCOMING   /   Scan or set your touch" :
                 game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
+            if(game.chopDrillV1 && game.pending && game.decisions==0)
+                report.text="Hold ↑ and tap TOUCH   /   Flick on the slide";
+            if(!paused && !game.pending && game.SlideVisible)
+            {
+                var slide=game.slideV1;
+                if(slide.result==SlideResult.Chopped) report.text="CHOP   /   Defender beaten";
+                else if(game.Sliding && slide.victim==FullMatch.User && game.Allows(Technique.Cut))
+                    report.text=slide.side==0 ? "SLIDE   /   Flick stick ← or →" : "CHOP";
+            }
             if(game.EntranceTrial && game.pending) report.text=game.EntranceCue;
             else if(game.Lesson && game.pending) report.text=(game.mentorAttempt ? "MENTOR   ·   " : $"{game.lessonAttempt+1}/3   ·   ")+game.LessonCue;
+            if(game.pending && game.defending && !game.followUp && !game.inAir && game.restart==Restart.None)
+                report.text="Tackle standing   /   Aim + SLIDE to commit";
             if(game.pending && game.defending && game.followUp) report.text="CONTAINED    /    Choose your next step";
             if(game.pending && game.owner==FullMatch.User && game.news=="Return intercepted") report.text="INTERCEPTED    /    Start the counter";
             if(game.pending && game.owner==FullMatch.User && game.news=="Poke recovered") report.text="BALL WON    /    Start the counter";
             if(game.loose) report.text=game.touchRace ? "HEAVY TOUCH    /    Chase the ball" : game.poked ? "POKED FREE    /    Race for the ball" :
                 game.LiveBlock ? "BLOCKED    /    Ball still live" : game.keeperOutcome==KeeperOutcome.Parried ?
                 "PARRIED    /    Race for the loose ball" : "LOOSE BALL";
+            if(game.loose && game.poked && game.SlideVisible && game.slideV1.result==SlideResult.Ball)
+                report.text="SLIDE   /   Race for the ball";
             if (game.pending && game.secondChance && !aiming) report.text="SECOND CHANCE    /    Choose your finish";
             if(game.pending && game.regathered) report.text="CONTROLLED    /    Choose your next move";
             if(game.TacticalNotice && !game.delegated && !game.pending && !game.ReadingWindow &&

@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-16 · Slide and chop
+
+Open Training Ground → Play 11 v 11 → Slide & Chop. Hold the stick forward, tap Touch and keep running. When the defender plants and the slide cue appears, flick the stick sharply left or right. Compare an early change of direction, a well-timed chop and running straight. The practice setup includes Cut. Equip Cut for a career match. A defender behind the first can still take the ball.
+
+In Close Down, tap Slide with a neutral stick to attack the ball or aim with the stick to commit to a line. Try it across the runner and from behind. Compare with the standing tackle. A clean slide starts a loose-ball race. A miss costs recovery time.
+
+[Read](captures/ME16Read.png) · [Chop](captures/ME16Chop.png) · [Exit](captures/ME16Exit.png) · [Defend](captures/ME16Defend.png) · [Slide](captures/ME16Slide.png) · [Attribute results](MatchLab.md#me-16--slide-and-chop)
+
 ## ME-15 · Cinematic goal review
 
 Training Ground → Play 11 v 11 → Full Match. Score with reduced motion off. Watch for the replay label, the ball crossing the line, the nearby teammate reaction and the scorer close-up. Tap Skip during a second goal. Confirm the score changed once and the opposition restarts. In Settings enable reduced motion to go straight to the existing celebration.

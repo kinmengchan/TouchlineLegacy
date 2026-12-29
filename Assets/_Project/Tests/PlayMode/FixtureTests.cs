@@ -606,6 +606,45 @@ public class FixtureTests
             Assert.Less(touch.carryX,0,"Joystick must beat opposite thumb drift");
             Assert.Greater(touch.carryX*touch.carryX+touch.carryY*touch.carryY,200*200);
             Assert.AreEqual(Boot.Left,touch.ContactFoot);
+            bool duelMovie=System.Environment.GetEnvironmentVariable("TOUCHLINE_DUEL_MOVIE")=="1";
+            if(duelMovie) Directory.CreateDirectory("Logs/ME16Film");
+            int duelFrame=0;
+            IEnumerator DuelTicks(int count)
+            {
+                for(int i=0;i<count;i++)
+                {
+                    host.MatchTick();
+                    if(duelMovie) yield return Frame($"ME16Film/{duelFrame++:000}",2);
+                }
+            }
+            var chop=FullMatch.ChopDrill(872101);
+            host.LoadControlSample(chop);
+            yield return null; yield return null;
+            Pointer("Stick",EventType.MouseDown,Vector2.zero);
+            Pointer("Stick",EventType.MouseDrag,new Vector2(0,-55));
+            Pointer("Carry",EventType.MouseDown,Vector2.zero);
+            Pointer("Carry",EventType.MouseUp,Vector2.zero);
+            yield return DuelTicks(15);
+            Assert.True(chop.Sliding);
+            yield return Frame("ME16Read");
+            // The mouse adapter has one pointer. Reacquire after TOUCH captured it.
+            Pointer("Stick",EventType.MouseDown,Vector2.zero);
+            Pointer("Stick",EventType.MouseDrag,new Vector2(-55,0));
+            yield return DuelTicks(14);
+            Assert.True(chop.CuttingAcross,$"tick {chop.tick} steer {chop.steerX} phase {chop.slideV1.result} cut {chop.slideV1.chop}");
+            yield return Frame("ME16Chop");
+            yield return DuelTicks(19);
+            Assert.AreEqual(SlideResult.Chopped,chop.slideV1.result);
+            yield return Frame("ME16Exit");
+            Pointer("Stick",EventType.MouseUp,Vector2.zero);
+            var slider=FullMatch.Start(872101,Situation.Press);
+            host.LoadControlSample(slider);
+            yield return Frame("ME16Defend");
+            Tap("Slide");
+            yield return DuelTicks(12);
+            Assert.AreEqual(1,slider.tackles);
+            yield return Frame("ME16Slide");
+            yield return DuelTicks(18);
             var approach=FullMatch.Start(872101);
             approach.hold=0; approach.restart=Restart.None;
             approach.owner=-1; approach.lastKicker=7; approach.receiver=FullMatch.User;

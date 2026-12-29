@@ -81,6 +81,7 @@ namespace Touchline.Domain
                 }
                 match.SetRunner(id,player.overall,player.overall);
                 match.SetThroughPassing(id,player.overall);
+                match.SetDuelProfile(id,player.overall,player.overall,player.overall);
                 // World squads have one overall rating until specialist keeper profiles exist.
                 if(shirt==1)
                 {

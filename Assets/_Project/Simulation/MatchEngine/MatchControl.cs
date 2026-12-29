@@ -26,6 +26,7 @@ namespace Touchline.Domain
             if(ratings==null || ratings.Length<24 || id<1 || id>32) return;
             SetRunner(id,ratings[9],ratings[10]);
             SetThroughPassing(id,ratings[2]);
+            SetDuelProfile(id,ratings[6],ratings[15],ratings[11]);
             if(id==1 || id==12)
             {
                 keeperRatings??=new int[8];
@@ -220,6 +221,7 @@ namespace Touchline.Domain
         void Stoppage()
         {
             EndMovement();
+            slideV1=default;
             advantageUntil=0;
             for(int i=0;i<22;i++)
                 if((bookingMask&(1<<i))!=0)

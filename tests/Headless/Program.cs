@@ -45,6 +45,58 @@ if(args.Contains("--decoy"))
     return;
 }
 
+if(args.Contains("--slide-sweep"))
+{
+    foreach(int skill in new[]{25,65,95})
+    {
+        int wins=0;
+        for(int input=6;input<36;input++)
+        {
+            var g=FullMatch.ChopDrill(872101);
+            g.dribbling=g.agility=g.balance=skill;
+            g.SetDuelProfile(15,65,65,65);
+            Check(g.Choose(MatchAction.Carry,0,1000),"Start run");
+            for(int i=0;i<65 && !g.pending;i++)
+            {
+                if(i==input) g.steerX=1000;
+                g.Step();
+            }
+            if(g.slideV1.result==SlideResult.Chopped && g.owner==FullMatch.User) wins++;
+        }
+        Console.WriteLine($"Chop timing at {skill}: {wins}/30");
+    }
+    int slides=0,beaten=0,clean=0,carries=0;
+    for(int seed=firstFixtureSeed;seed<firstFixtureSeed+20;seed++)
+    {
+        var g=FullMatch.Start(seed,awayFixture:seed%2==0);
+        while(!g.finished && g.tick<410000)
+        {
+            if(g.interval) g.NextHalf();
+            if(g.pending)
+            {
+                bool run=!g.defending && !g.inAir && g.restart==Restart.None &&
+                    g.lastMove!=MatchAction.Carry && g.y*g.Direction(0)<43000;
+                if(run) carries++;
+                Check(g.Choose(g.defending ? MatchAction.Contain : run ? MatchAction.Carry :
+                    g.restart==Restart.Penalty ? MatchAction.Shoot : MatchAction.Pass,0,1000),"Duel decision");
+            }
+            g.steerX=g.Sliding && g.tick-g.slideV1.start>=16 ? -g.Direction(0)*1000 : 0;
+            bool before=g.Sliding;
+            g.Step();
+            if(!before && g.Sliding) slides++;
+            if(before && !g.Sliding)
+            {
+                if(g.slideV1.result==SlideResult.Chopped) beaten++;
+                if(g.slideV1.result==SlideResult.Ball) clean++;
+            }
+        }
+        Check(g.finished,"Duel fixture completed");
+    }
+    Console.WriteLine($"20 matches, carries {carries}, AI slides {slides}, chopped {beaten}, clean {clean}");
+    Check(slides>0,"Live slides present");
+    return;
+}
+
 if(args.Contains("--movement-sweep"))
 {
     int decoys=0,cover=0,support=0,reads=0;
