@@ -1019,6 +1019,42 @@ public class FullMatchTests
         return g;
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FirstTimeKickSurvivesReloadAndOnlyFiresAtContact(bool shoot)
+    {
+        var g=OpenDelivery();
+        Assert.True(shoot ? g.QueueShot(-440,250,82,ShotMethod.Power) : g.QueuePass(8,70));
+        Assert.False(g.PrepareTouch(MatchAction.Carry,0,1000));
+        Assert.False(g.QueuePass(9,65));
+        Assert.Zero(g.decisions);
+        g=Restore(g);
+        for(int i=0;i<44 && g.decisions==0;i++) g.Step();
+        Assert.AreEqual(1,g.decisions);
+        Assert.AreEqual(FullMatch.User,g.lastKicker);
+        Assert.False(g.TouchPrepared);
+        if(shoot)
+        {
+            Assert.True(g.shot);
+            Assert.AreEqual(82,g.shotPower);
+            Assert.AreEqual(ShotMethod.Power,g.method);
+        }
+        else Assert.AreEqual(8,g.receiver);
+    }
+
+    [Test]
+    public void InterceptionCancelsFirstTimeShot()
+    {
+        var g=OpenDelivery();
+        Assert.True(g.QueueShot(0,0,110,ShotMethod.Normal));
+        g.squad[14].x=14000; g.squad[14].y=0;
+        for(int i=0;i<40 && g.owner<0;i++) g.Step();
+        Assert.GreaterOrEqual(g.owner,11);
+        Assert.False(g.TouchPrepared);
+        Assert.Zero(g.shots[0]);
+        Assert.Zero(g.decisions);
+    }
+
     [Test]
     public void QuietReceiptPlaysThroughUntilTheMarkerArrives()
     {

@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-20 · First-time kicks and defensive scanning
+
+In a manual match, call for a ground pass. While it travels, [aim with the stick and use Pass or Shoot](captures/ME20Incoming.png). A tap uses 75% power. Hold and release before contact to vary power. Drag Shoot up for power, down for low driven, left for finesse or right for trivela when equipped. Holding past one second overhits. A [queued kick](captures/ME20Strike.png) commits on release. Wait for normal control if you prefer to choose after the reception.
+
+During a 3D defensive decision [hold Scan](captures/ME20Scan.png) to check for a supporting runner. The last visible outlet is briefly remembered. Look back to the ball before challenging.
+
 ## ME-18 · Defender profiles
 
 Training Ground → Play 11 v 11 → scroll past the 18 situations → Defender Duel. Pick Press, Screen or Read. All three start in the same position. Try a half-stick forward Touch first, then repeat at full stretch.

@@ -727,7 +727,7 @@ namespace Touchline.Presentation
             passFinger=shieldFinger=-1;
             chargeId=-1; defenceSteps=0; game.sprinting=false;
             if(!keepScan) { eye.Shoulder=0; leftLook=rightLook=null; }
-            callPad=null; incomingTouch=null;
+            callPad=null; incomingTouch=null; quickFinger=-1; quickPass=quickShot=null;
             if(keepStick || keepScan)
             {
                 for(int i=hud.childCount-1;i>=0;i--)
@@ -932,6 +932,12 @@ namespace Touchline.Presentation
                 Render();
                 return;
             }
+            if(!game.pending)
+            {
+                if(!game.CanPrepareTouch) quickFinger=passFinger=-1;
+                if(passFinger>=0) passTime+=dt;
+                if(quickFinger>=0 && (quickTime+=dt)>1) QueueStrike();
+            }
             if(game.pending)
             {
                 game.decisionElapsed+=dt;
@@ -988,7 +994,7 @@ namespace Touchline.Presentation
                 if(game.team!=0 || game.restart!=Restart.None) eye.ForgetRunner();
                 if(academy!=null && revisit==null && !game.Practice)
                     (game.testimonialV1 ? academy.farewellMomentV1 : academy.recordedMomentV1)?.SampleMoment(game);
-                if(prepared && !game.TouchPrepared && (game.ControllingTouch || game.touchRace))
+                if(prepared && !game.TouchPrepared && (game.ControllingTouch || game.touchRace || game.lastKicker==FullMatch.User))
                 {
                     eye.ForgetRunner();
                     budget=0;
@@ -1132,7 +1138,9 @@ namespace Touchline.Presentation
                     game.feintRead==MarkerRead.Step ? "STEPS IN    /    Protect the ball" : "HOLDS    /    Find another lane";
             if(game.ChoosingRun) report.text=game.returnPartnerV1<=1 ? "OVERLAP   /   Steer your run" :
                 game.returnCalledV1 ? "CALLED   /   Find space" : "ONE-TWO   /   Run or call";
-            if(game.ReadingWindow) report.text=game.TouchPrepared ?
+            if(game.ReadingWindow) report.text=game.kickQueuedV1 ?
+                (game.firstTouchV1==MatchAction.Shoot ? $"FIRST TIME   /   {game.kickStyleV1} {game.kickPowerV1}%" :
+                    $"FIRST TIME   /   Pass to #{FullMatch.ShirtNumber(game.kickReceiverV1)}") : game.TouchPrepared ?
                 (game.firstTouchV1==MatchAction.Cushion ? "CUSHION" : game.firstTouchV1==MatchAction.Push ? "PUSH" : "CARRY")+
                 (game.firstSideV1<0 ? " LEFT" : game.firstSideV1>0 ? " RIGHT" : "")+
                 " SET   /   Touch to change" :
@@ -1209,8 +1217,13 @@ namespace Touchline.Presentation
                 }
             }
             Show(hud,!paused && !game.finished && !game.interval && !game.celebrate && contactLead<=0);
-            if(eye.Shoulder!=0 && !paused && eye.Active && !game.DefensiveView)
-                eye.ReadShoulder(game);
+            if(eye.Shoulder!=0 && !paused && eye.Active)
+            {
+                if(game.DefensiveView && game.team==1) eye.ReadThreat(game);
+                else eye.ReadShoulder(game);
+            }
+            if(game.DefensiveView && game.team==1 && !paused && eye.Threat(game) is string threat)
+                report.text=threat;
             DrawPad();
             if(eye.Shoulder==0 && !aiming && !picking && !paused && passFinger<0 && shieldFinger<0 &&
                 !game.TouchPrepared && (game.ReadingWindow || game.pending && !game.defending && !game.inAir))

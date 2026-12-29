@@ -626,13 +626,16 @@ namespace Touchline.Domain
         // in older saves and therefore never means a prepared touch.
         public MatchAction firstTouchV1;
         public int firstSideV1,firstLevelV1;
-        public bool TouchPrepared => firstTouchV1==MatchAction.Carry ||
+        public bool kickQueuedV1;
+        public int kickReceiverV1,kickPowerV1;
+        public ShotMethod kickStyleV1;
+        public bool TouchPrepared => kickQueuedV1 || firstTouchV1==MatchAction.Carry ||
             firstTouchV1==MatchAction.Cushion || firstTouchV1==MatchAction.Push;
         public bool CanPrepareTouch => ReadingWindow && lastMove!=MatchAction.Loft && restart==Restart.None;
 
         public bool PrepareTouch(MatchAction action,int side,int level)
         {
-            if(!CanPrepareTouch || action!=MatchAction.Carry && action!=MatchAction.Push &&
+            if(kickQueuedV1 || !CanPrepareTouch || action!=MatchAction.Carry && action!=MatchAction.Push &&
                 action!=MatchAction.Cushion) return false;
             firstTouchV1=action;
             firstSideV1=action==MatchAction.Cushion ? 0 : Math.Clamp(side,-1000,1000);
@@ -641,8 +644,45 @@ namespace Touchline.Domain
             return true;
         }
 
+        // Commit to a player identity, never a stale slot. An interception spends no action.
+        public bool QueuePass(int slot,int power)
+        {
+            if(!CanPrepareTouch || kickQueuedV1 || !CanTarget(slot) || !Available(slot)) return false;
+            ClearPreparedTouch();
+            kickQueuedV1=true; kickReceiverV1=squad[slot].id;
+            kickPowerV1=Math.Clamp(power,1,100);
+            RequestReception();
+            return true;
+        }
+
+        public bool QueueShot(int side,int level,int power,ShotMethod style)
+        {
+            if(!CanPrepareTouch || kickQueuedV1 || !AllowsShot(style)) return false;
+            ClearPreparedTouch();
+            kickQueuedV1=true; firstTouchV1=MatchAction.Shoot;
+            firstSideV1=Math.Clamp(side,-1000,1000); firstLevelV1=Math.Clamp(level,-1000,1200);
+            kickPowerV1=Math.Clamp(power,1,MaxPower+1); kickStyleV1=style;
+            RequestReception();
+            return true;
+        }
+
+        void ExecuteReceipt()
+        {
+            pending=true; readIncoming=false;
+            if(!kickQueuedV1) Choose(firstTouchV1,firstSideV1,firstLevelV1);
+            else if(firstTouchV1==MatchAction.Shoot)
+                Choose(MatchAction.Shoot,firstSideV1,firstLevelV1,kickPowerV1,kickStyleV1);
+            else for(int i=0;i<11;i++)
+                if(squad[i].id==kickReceiverV1 && Available(i))
+                {
+                    Deliver(i,MatchAction.Pass,kickPowerV1);
+                    break;
+                }
+        }
+
         void ClearPreparedTouch()
         {
+            kickQueuedV1=false; kickReceiverV1=kickPowerV1=0; kickStyleV1=default;
             firstTouchV1=default;
             firstSideV1=firstLevelV1=0;
         }
@@ -1082,9 +1122,7 @@ namespace Touchline.Domain
                     // aerial decision if the delivery arrived above boot height.
                     if(!inAir && Manual && !delegated && readIncoming)
                     {
-                        pending=true;
-                        readIncoming=false;
-                        Choose(firstTouchV1,firstSideV1,firstLevelV1);
+                        ExecuteReceipt();
                     }
                     ClearPreparedTouch();
                 }

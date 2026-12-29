@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-20** · [Ground pass and strike queue, defensive scans](../Playtest.md#me-20--first-time-kicks-and-defensive-scanning) from ME-03. VERIFY two-finger timing. ME-18 and ME-16 now preserve the selected drill on Restart.
+
 **ME-19** · [Cover, handoffs and counters](../MatchLab.md#me-19--coordinated-defending). VERIFY opportunity frequency in human play. The key-moment sample had no double teams.
 
 **ME-18 · GDD §§03, 06, 22** — [Defender profiles](../Playtest.md#me-18--defender-profiles) and [same-start comparison](../MatchLab.md#me-18--defender-profiles). VERIFY human readability of the three approaches, recovery and mobile timing. Coordinated cover and handoffs are separate work.

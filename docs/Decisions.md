@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-20 · First-time kicks and defensive scanning
+
+A committed ground reception can specify one kick. Its explicit flag distinguishes a pass from a legacy default enum. Recheck actor identity and availability at contact. Invalid receivers leave normal control available. A defender winning the swept contact clears the order. Use the standard kick solver and the current loadout. The defence scan records visible opponents other than the carrier within 24 m, checks line of sight, limits recall by scan rating and keeps scan state out of simulation.
+
 ## ME-19 · Coordinated defending
 
 Live user possession assigns one marker with a 900 mm retention margin and a goal-side preference. Cover protects the inside and only joins a wide trap when a central runner would not be abandoned. A covered screening defender stays upright. A live regain may launch a quick, onside outlet with a clear lane and receiving space. Existing contact, flight and offside checks resolve it. No simulation RNG is spent on assignment.

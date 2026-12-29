@@ -70,6 +70,37 @@ namespace Touchline.Presentation
                 pressureRead : null;
         }
 
+        int threatSlot=-1,threatOwner=-1;
+        string threatRead;
+        FullMatch threatMatch;
+        ScanMemory threatMemory;
+        public string Threat(FullMatch match) => match==threatMatch && match.team==1 && match.owner==threatOwner &&
+            threatSlot>=12 && match.cards[threatSlot]<2 && match.Remembers(threatMemory) &&
+            threatMemory.Last.id==match.squad[threatSlot].id ? threatRead : null;
+
+        public void ReadThreat(FullMatch match)
+        {
+            var viewer=match.squad[FullMatch.User];
+            int best=24000;
+            Vector3 spot=default;
+            for(int i=12;i<22;i++)
+            {
+                var actor=match.squad[i];
+                if(i==match.owner || match.cards[i]>=2 || !InSight(viewer,actor,out var point)) continue;
+                int gap=Meeting.Distance(Meeting.At(viewer),Meeting.At(actor));
+                if(gap>=best) continue;
+                var memory=new ScanMemory();
+                memory.ObserveSquad(match,i,true);
+                if(!memory.Visible) continue;
+                threatMemory=memory; threatMatch=match;
+                best=gap; spot=point; threatSlot=i; threatOwner=match.owner;
+                string side=(actor.x-viewer.x)*match.Direction(0)<0 ? "LEFT" : "RIGHT";
+                string run=actor.vy*match.Direction(1)>30 ? "RUN" : "OUTLET";
+                threatRead=$"#{FullMatch.ShirtNumber(actor.id)}   {side} {run}   {gap/1000f:0.0}m";
+            }
+            if(best<24000) Tag(dangerTag,spot,"#"+FullMatch.ShirtNumber(match.squad[threatSlot].id));
+        }
+
         public void ReadShoulder(FullMatch match)
         {
             var viewer=match.squad[FullMatch.User];

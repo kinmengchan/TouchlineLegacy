@@ -660,6 +660,10 @@ public class FixtureTests
             var slider=FullMatch.Start(872101,Situation.Press);
             host.LoadControlSample(slider);
             yield return Frame("ME16Defend");
+            Pointer("ScanRight",EventType.MouseDown,Vector2.zero);
+            host.MatchTick();
+            yield return Frame("ME20Scan");
+            Pointer("ScanRight",EventType.MouseUp,Vector2.zero);
             Tap("Slide");
             yield return DuelTicks(12);
             Assert.AreEqual(1,slider.tackles);
@@ -805,6 +809,17 @@ public class FixtureTests
             Tap("SkipGoal");
             Assert.AreEqual(Restart.Kickoff,winner.restart);
             Assert.AreEqual(1,winner.goals[0]);
+            var volley=JsonUtility.FromJson<FullMatch>(delivery);
+            host.LoadControlSample(volley);
+            yield return null; yield return null;
+            Aim(-30,-15);
+            Pointer("ReceiveShot",EventType.MouseDown,Vector2.zero);
+            Pointer("ReceiveShot",EventType.MouseUp,Vector2.zero);
+            Assert.True(volley.kickQueuedV1);
+            host.MatchTick();
+            yield return Frame("ME20Strike");
+            for(int i=0;i<80 && volley.decisions==0;i++) host.MatchTick();
+            Assert.AreEqual(1,volley.shots[0]);
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

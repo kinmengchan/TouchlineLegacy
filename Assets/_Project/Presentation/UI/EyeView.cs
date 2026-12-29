@@ -751,7 +751,8 @@ namespace Touchline.Presentation
                 var centre=focus+Vector3.ClampMagnitude(ball.position-focus,5)*.45f;
                 var offset=new Vector3(-4.2f*d,5.6f,-5.4f*d);
                 camera.fieldOfView=58;
-                camera.transform.SetPositionAndRotation(centre+offset,Quaternion.LookRotation(-offset));
+                var sweep=Quaternion.Euler(0,Shoulder*ScanAngle*.55f,0);
+                camera.transform.SetPositionAndRotation(centre+offset,sweep*Quaternion.LookRotation(-offset));
                 return;
             }
             if (match.scenario==Situation.Rebound && !broadcast && (match.loose || match.shot && match.lastKicker!=FullMatch.User))

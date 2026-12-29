@@ -438,12 +438,12 @@ namespace Touchline.Presentation
         Vector2 passOrigin,passDrag;
 
         // Keep keyboard submit on the staged picker. Touch commits on release.
-        void DirectPass(Button button)
+        void DirectPass(Button button,bool incoming=false)
         {
             passPad=button;
             button.RegisterCallback<PointerDownEvent>(e=>{
                 e.StopImmediatePropagation();
-                if(passFinger>=0 || shieldFinger>=0 || !game.pending) return;
+                if(passFinger>=0 || shieldFinger>=0 || quickFinger>=0 || (incoming ? !game.CanPrepareTouch : !game.pending)) return;
                 passFinger=e.pointerId; passTime=0; passOrigin=e.position; passDrag=default;
                 button.CapturePointer(passFinger);
                 PreviewPass();
@@ -462,8 +462,13 @@ namespace Touchline.Presentation
                 passFinger=-1;
                 if(button.HasPointerCapture(id)) button.ReleasePointer(id);
                 button.text="PASS";
-                if(!deliver || !game.pending || passDrag.magnitude>WingerGestures.Cancel || selected<0) return;
+                if(!deliver || (incoming ? !game.CanPrepareTouch : !game.pending) || passDrag.magnitude>WingerGestures.Cancel || selected<0) return;
                 int power=WingerGestures.PassPower(passTime);
+                if(incoming)
+                {
+                    if(game.QueuePass(selected,power)) Save();
+                    return;
+                }
                 if(useScan ? game.PassFromScan(selected,eye.RunnerMemory(selected),power) :
                     game.Deliver(selected,MatchAction.Pass,power)) Committed();
             }
@@ -668,38 +673,90 @@ namespace Touchline.Presentation
             Extra(MatchAction.Clear,"Clear");
         }
 
-        Button callPad;
+        Button callPad,quickPass,quickShot,ratePad,simulatePad;
+        int quickFinger=-1;
+        double quickTime;
+        ShotMethod quickStyle;
+        void QueueStrike()
+        {
+            var aim=WingerGestures.Aim(direction);
+            int power=quickTime>1 ? FullMatch.MaxPower+1 : WingerGestures.PassPower(quickTime);
+            if(game.QueueShot(aim.X,aim.Y,power,quickStyle)) Save();
+            quickFinger=-1;
+        }
+
+        void FirstTimePads()
+        {
+            TouchPad(true);
+            quickPass=ActionPad("ReceivePass","Pass",77,116,62,()=>{});
+            DirectPass(quickPass,true);
+            quickShot=ActionPad("ReceiveShot","Shoot",10,117,61,()=>{});
+            Vector2 origin=default;
+            quickShot.RegisterCallback<PointerDownEvent>(e=>{
+                e.StopImmediatePropagation();
+                if(!game.CanPrepareTouch || game.kickQueuedV1 || quickFinger>=0 || passFinger>=0) return;
+                origin=e.position; quickFinger=e.pointerId; quickTime=0; quickStyle=ShotMethod.Normal;
+                quickShot.CapturePointer(quickFinger);
+            },TrickleDown.TrickleDown);
+            quickShot.RegisterCallback<PointerMoveEvent>(e=>{
+                if(e.pointerId!=quickFinger) return;
+                Vector2 drag=(Vector2)e.position-origin;
+                var style=drag.magnitude<18 ? ShotMethod.Normal : Mathf.Abs(drag.y)>Mathf.Abs(drag.x) ?
+                    (drag.y<0 ? ShotMethod.Power : ShotMethod.LowDriven) :
+                    (drag.x<0 ? ShotMethod.Finesse : ShotMethod.Trivela);
+                quickStyle=game.AllowsShot(style) ? style : ShotMethod.Normal;
+            });
+            quickShot.RegisterCallback<PointerUpEvent>(e=>{
+                if(e.pointerId!=quickFinger) return;
+                e.StopImmediatePropagation();
+                QueueStrike();
+                if(quickShot.HasPointerCapture(e.pointerId)) quickShot.ReleasePointer(e.pointerId);
+            },TrickleDown.TrickleDown);
+            quickShot.RegisterCallback<PointerCaptureOutEvent>(e=>{ if(e.pointerId==quickFinger) quickFinger=-1; });
+            quickShot.RegisterCallback<PointerCancelEvent>(e=>{ if(e.pointerId==quickFinger) quickFinger=-1; });
+        }
 
         void PlayControls()
         {
             if(game.Manual && !game.delegated)
             {
                 Steering();
-                if(!game.Practice && revisit==null) TouchPad(true);
+                if(!game.Practice && revisit==null) FirstTimePads();
                 callPad=ActionPad("Signal","CALL",12,12,92,()=>game.Call());
                 var sprint=Text(hud,"SPRINT","sprint");
                 Hold(sprint,active=>{ if(game!=null) game.sprinting=active; });
             }
-            Chip("Rate",speed+"x",8,123,()=>{
+            ratePad=Chip("Rate",speed+"x",8,123,()=>{
                 speed=speed==1 ? 4 : speed==4 ? 12 : speed==12 ? 48 : 1;
                 game.delegated=false; BuildControls();
             });
             if(game.Practice)
             {
-                if(!reviewing && !game.Lesson) Chip("ResetPlay","Restart",76,123,()=>Start(FullMatch.Start(game.seed,game.scenario)));
+                if(!reviewing && !game.Lesson) Chip("ResetPlay","Restart",76,123,()=>Start(
+                    game.defenderDrillV1!=DefenderStyle.None ? FullMatch.DefenderDrill(game.seed,game.defenderDrillV1) :
+                    game.chopDrillV1 ? FullMatch.ChopDrill(game.seed) : FullMatch.Start(game.seed,game.scenario)));
             }
-            else if(revisit==null) Chip("Simulate",game.delegated ? "Control" : "Simulate",76,123,()=>{
+            else if(revisit==null) simulatePad=Chip("Simulate",game.delegated ? "Control" : "Simulate",76,123,()=>{
                 game.delegated=!game.delegated; speed=game.delegated ? 240 : 12; BuildControls();
             });
         }
 
         void DrawPad()
         {
-            if(incomingTouch!=null) Show(incomingTouch,game.CanPrepareTouch);
+            if(incomingTouch!=null)
+            {
+                bool ready=game.CanPrepareTouch && !game.kickQueuedV1;
+                Show(incomingTouch,ready); Show(quickPass,ready); Show(quickShot,ready);
+                Show(ratePad,!game.CanPrepareTouch);
+                Show(simulatePad,!game.CanPrepareTouch);
+                if(quickFinger>=0) { quickShot.text=WingerGestures.PassPower(quickTime)+"%"; report.text=quickStyle+"   /   Release before contact"; }
+                else quickShot.text="SHOOT";
+                if(passFinger>=0 && ready) PreviewPass();
+            }
             if(leftLook!=null)
             {
-                bool canLook=!broadcast && !game.DefensiveView && !game.celebrate && game.Manual &&
-                    !game.delegated && game.team==0 && !game.shot && game.restart==Restart.None;
+                bool canLook=!broadcast && !game.celebrate && game.Manual &&
+                    !game.delegated && (game.team==0 || game.DefensiveView) && !game.shot && game.restart==Restart.None;
                 Show(leftLook,canLook); Show(rightLook,canLook);
             }
             Show(sight,aiming && !paused && eye.Active);
