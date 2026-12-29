@@ -751,21 +751,6 @@ namespace Touchline.Presentation
             };
         }
 
-        void Speaker(CityPerson person,string title,string subtitle)
-        {
-            var panel=new VisualElement();
-            panel.AddToClassList("speaker-card"); body.Add(panel);
-            if(person!=null)
-            {
-                var image=CityScreen.Portrait(person);
-                image.AddToClassList("speaker-photo"); panel.Add(image);
-            }
-            var copy=new VisualElement();
-            copy.AddToClassList("speaker-copy"); panel.Add(copy);
-            ProfileText(copy,title,"speaker-name");
-            ProfileText(copy,subtitle,"speaker-role");
-        }
-
         void Dialogue(string line,bool mine=false)
         {
             var bubble=ProfileText(body,line,"speech");
@@ -794,8 +779,9 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("WeekBack","‹    Today",()=>Draw());
             string chapter=!arc ? "TURNING POINT" : start==offer.id ? "CAREER STORY   ·   1 OF 2" : "CAREER STORY   ·   2 OF 2";
-            Banner(offer.title,chapter,arc ? StoryVenue(start) : District.Stadium);
-            OutfitLine(arc ? OutfitAt(StoryVenue(start)) : Attire.Match);
+            var venue=arc ? StoryVenue(start) : District.Stadium;
+            Conversation(offer.title,chapter,venue,OutfitAt(venue),
+                start=="arc.home" ? Reaction.Troubled : Reaction.Determined);
             Text($"Season {w.Season}   ·   {w.Team(0)}","city-job");
             Text(offer.why,"city-tag");
             string context=offer.id=="arc.home" ? ContactName(w.crises.home)+"   /   Missed evening" : w.MomentContext(offer.id);
@@ -834,8 +820,8 @@ namespace Touchline.Presentation
         void ClubVisit(AcademyWeek w,int slot,ClubInvitation invite)
         {
             Detail("THIS WEEK AT THE CLUB");
-            Banner(invite.title.ToUpperInvariant(),invite.speaker+"   /   "+w.Team(0),District.Ground);
-            OutfitLine(Attire.Training);
+            Conversation(invite.title,invite.speaker+"   /   "+w.Team(0),District.Ground,
+                Attire.Training,Reaction.Listening);
             Text(invite.history,"city-meta");
             Text(invite.line,"city-beat");
             Text("One free afternoon this week. Counts as normal training.","city-tag");
@@ -861,7 +847,8 @@ namespace Touchline.Presentation
             int slot=w.slot;
             var person=Array.Find(cityPack.people,p=>p.id==talk.person);
             Detail(talk.title);
-            Speaker(person,person.name,person.job+"   /   Dressing room");
+            Conversation(person.name,person.job+"   /   Dressing room",District.Ground,Attire.Training,
+                talk.person=="malik" ? Reaction.Determined : w.lastResult<0 ? Reaction.Troubled : Reaction.Listening,person);
             Text(talk.score,"city-tag");
             if(!string.IsNullOrEmpty(talk.incident)) Text(talk.incident);
             Dialogue(talk.line);

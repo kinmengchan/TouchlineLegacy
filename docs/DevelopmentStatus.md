@@ -1,3 +1,50 @@
+# Career conversations · 29 December 2026
+
+[Playtest](Playtest.md#career-conversations) · [Family](captures/ConversationFamilyEvening.png) · [Letter](captures/ConversationHomeLetter.png) · [Chance meeting](captures/ConversationGlasswaterChance.png) · [Reply](captures/ConversationStreetResponse.png) · [Coach](captures/ConversationDressingRoom.png) · [Manager](captures/ConversationManagerMeeting.png) · [Press](captures/ConversationPressRoom.png) · [Squad](captures/ConversationSquadLife.png) · [Turning point](captures/ConversationTurningPoint.png)
+
+ART014 and TL010-B partial. Changed Assets/_Project/Presentation/UI/{CareerConversation.cs,CareerConversation.cs.meta,AcademyHub.cs,AppearanceStudio.cs,CareerPhone.cs,CityAtmosphere.cs,FamilyLifeScreen.cs,Foundation.uss,LetterScreen.cs,SquadRoomScreen.cs,TransferScreen.cs}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the linked captures. No simulation, data, source art or save schema changes. Existing NPC portraits are still illustrations. The 3D reaction uses the active player's age and look. Off-duty conversations without a deliberate outfit or identity use a temporary coral tee.
+
+Reproduce the evening invitation with CaptureMenu, Malaysia seed 872101, Mei Tan married, three seasons completed, slot 2. Initial screenshots showed a default club shirt in personal events and little headroom. Updated the fallback and framing. Verified active camera movement, automatic stop, immediate choice availability, save neutrality and reduced motion. The optional 780×1688 silent clip uses 64 actual Unity UI samples at 20 fps. Python checks, compilation, validation, 18 PlayMode and both menu and city captures passed. Five graphics cases skipped in the headless PlayMode run. Next check expression readability on small physical phones and expand speaker poses. Physical Android and iOS unverified.
+
+All 407 EditMode tests passed. The Android ARM64 APK passed SHA-256 and v2 signature verification. Offline API 35 emulator, 1080×2400. Opened the [first decision](captures/TalkDecision.png), chose Feed the forwards, verified removal from [the inbox](captures/TalkPledge.png), then inspected the [club invitation](captures/TalkRoom.png) and [dressing room](captures/TalkSquad.png). No Unity or AndroidRuntime errors in the filtered log. Replay on a disposable emulator with the full-screen notice. Offers vary. Use unused output filenames when repeating local exports.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TOUCHLINE_CONVERSATION_CLIP=1 scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+ffmpeg -loglevel error -n -framerate 20 -i Logs/EveningShot%02d.png -frames:v 64 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart Builds/Review/Touchline-Evening-Plans.mp4 && ffprobe -v error -select_streams v:0 -show_entries stream=width,height,nb_frames,duration Builds/Review/Touchline-Evening-Plans.mp4 && ffmpeg -v error -i Builds/Review/Touchline-Evening-Plans.mp4 -f framemd5 - | awk '!/^#/ {print $NF}' | sort -u | wc -l
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Conversations-arm64.apk && cmp Touchline.apk Touchline-Legacy-Conversations-arm64.apk && shasum -a 256 Touchline-Legacy-Conversations-arm64.apk | tee Touchline-Legacy-Conversations-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Conversations-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Conversations-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Conversations-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/TalkToday.png
+device shell 'input swipe 900 68 900 68 230; sleep .85'
+device exec-out screencap -p > Logs/TalkInbox.png
+device shell 'input swipe 530 512 530 512 230; sleep .85'
+device exec-out screencap -p > Logs/TalkDecision.png
+device shell 'input swipe 530 1563 530 1563 230; sleep .85; input swipe 897 67 897 67 230; sleep .85'
+device exec-out screencap -p > Logs/TalkPledge.png
+device shell 'input swipe 533 516 533 516 230; sleep .85'
+device exec-out screencap -p > Logs/TalkRoom.png
+device shell 'input swipe 413 2315 413 2315 230; sleep .85'
+device exec-out screencap -p > Logs/TalkClub.png
+device shell 'input swipe 251 1264 251 1264 230; sleep .85'
+device exec-out screencap -p > Logs/TalkSquad.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Wardrobe · 29 December 2026
 
 [Playtest](Playtest.md#wardrobe) · [Off duty](captures/KitWardrobe.png) · [Jacket](captures/KitVarsity.png) · [Sage](captures/KitSage.png) · [Pullover](captures/KitWearTraining.png) · [Matchday](captures/KitLongKit.png) · [Trial](captures/KitIntakeTrial.png) · [Story](captures/KitTurningPoint.png) · [Card](captures/KitPlayerTab.png)

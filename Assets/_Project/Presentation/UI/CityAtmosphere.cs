@@ -106,8 +106,9 @@ namespace Touchline.Presentation
             if(after==null) { OpenMap(scene.area,inside); return; }
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("StreetBack","‹    Keep exploring",()=>OpenMap(scene.area,inside));
-            Banner(scene.speaker.ToUpperInvariant(),scene.Returning ? "BACK TOGETHER" : "CHANCE MEETING",scene.area);
-            if(scene.person!=null) Speaker(scene.person,scene.person.name,scene.person.job);
+            Conversation(scene.person?.name ?? scene.speaker,scene.Returning ? "BACK TOGETHER" : "CHANCE MEETING",
+                scene.area,OutfitAt(scene.area),scene.Returning ? Reaction.Warm : Reaction.Listening,scene.person);
+            if(scene.person!=null) Text(scene.person.job,"city-meta");
             Dialogue(scene.line);
             Text("Free   ·   Uses this afternoon. Other plans for this slot will close.","city-tag");
             void Choice(bool other,AcademyWeek forecast)
@@ -121,7 +122,8 @@ namespace Touchline.Presentation
                     save.Store();
                     if(!scene.HasStory) { Draw(); return; }
                     body.Clear(); scroll.scrollOffset=Vector2.zero;
-                    Banner(scene.speaker.ToUpperInvariant(),activity.ToUpperInvariant(),scene.area);
+                    Conversation(scene.speaker,activity.ToUpperInvariant(),scene.area,OutfitAt(scene.area),
+                        other ? Reaction.Determined : Reaction.Warm,scene.person);
                     Dialogue(scene.Answer(other));
                     Meters();
                     Option("StreetDone","Continue to evening",()=>Draw(),true);

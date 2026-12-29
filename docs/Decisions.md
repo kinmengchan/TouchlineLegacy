@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career conversations · 29 December 2026
+
+Stage each conversation over the existing venue art. Keep the speaker’s authored illustration where available and render the active player with their current age, face and wardrobe. Off-duty scenes use a coral tee for players without a saved identity or explicit wardrobe selection. This is a display fallback only.
+
+Choose the reaction from the event state. The portrait animates from the rig's rest transforms, with no simulation random draws or save writes. The camera runs for the opening reaction and then holds the last frame. Reduce Motion starts at the settled pose. Text and actions remain independent of animation timing.
+
 ## Wardrobe · 29 December 2026
 
 The optional Blender outfit export preserves the existing head, blend shapes, vertex tags and skeleton. Each scene loads one complete mesh for the winger. This avoids layering two bodies in the same pose at the cost of repeating head data in the packaged assets. Blender outputs stay in staging until promoted with separate GUIDs. No existing FBX was overwritten.

@@ -97,7 +97,7 @@ namespace Touchline.Presentation
         }
 
         // Render the same rest pose, blend shapes and shader as the match player.
-        sealed class Portrait
+        sealed partial class Portrait
         {
             readonly Camera camera;
             FaceRig rig;
@@ -106,27 +106,28 @@ namespace Touchline.Presentation
             readonly Material kit;
             readonly Transform pivot;
             float focus;
-            public Portrait(VisualElement panel,bool card=false)
+            public Portrait(VisualElement panel,bool card=false,bool conversation=false)
             {
                 if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) return;
-                var image=new Image {name=card ? "ProfileFace" : "LookPreview",
-                    scaleMode=card ? ScaleMode.ScaleAndCrop : ScaleMode.ScaleToFit};
+                var image=new Image {name=conversation ? "Reaction" : card ? "ProfileFace" : "LookPreview",
+                    scaleMode=card || conversation ? ScaleMode.ScaleAndCrop : ScaleMode.ScaleToFit};
                 panel.Add(image);
                 var root=new GameObject("Player portrait");
                 pivot=root.transform;
                 pivot.position=new Vector3(100,0,0);
                 kit=new Material(Resources.Load<Shader>("Stadium"));
                 kit.SetFloat("_Player",1);
-                var target=new RenderTexture(640,400,24);
+                var target=new RenderTexture(conversation ? 448 : 640,400,24);
                 camera=new GameObject("Portrait camera").AddComponent<Camera>();
                 camera.targetTexture=target;
                 camera.orthographic=true;
                 camera.farClipPlane=6;
                 camera.clearFlags=CameraClearFlags.SolidColor;
-                camera.backgroundColor=new Color32(14,73,95,255);
+                camera.backgroundColor=conversation ? Color.clear : new Color32(14,73,95,255);
                 camera.transform.rotation=Quaternion.Euler(0,180,0);
                 image.image=target;
-                if(!card)
+                if(conversation) image.pickingMode=PickingMode.Ignore;
+                else if(!card)
                 {
                     image.RegisterCallback<PointerDownEvent>(e=>image.CapturePointer(e.pointerId));
                     image.RegisterCallback<PointerMoveEvent>(e=>{

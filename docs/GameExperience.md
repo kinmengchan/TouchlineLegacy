@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Career conversations
+
+The player reacts during meetings, dressing room conversations, interviews, career decisions, personal letters, evening plans and chance encounters. Look for a smile on a good night, a lowered gaze after a loss and a nod as the coach speaks. The club kit, training top or off-duty look follows the setting. Replies are available as soon as the scene opens. Reduce Motion keeps the scene still.
+
 ## Wardrobe
 
 Open **Player → Wardrobe** or use Wardrobe during creation. Switch between Off duty, Training and Matchday. Swipe the model to turn. Save outfits applies all three choices together. Cancel discards the changes.

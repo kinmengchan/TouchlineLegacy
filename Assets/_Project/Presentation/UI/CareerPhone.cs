@@ -419,7 +419,8 @@ namespace Touchline.Presentation
             int slot=w.slot;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("WeekBack","‹   Today",()=>Draw());
-            Banner("Post-match interview",report.competition,District.Stadium);
+            Conversation("Post-match interview",report.competition,District.Stadium,Attire.Match,
+                report.result<0 ? Reaction.Troubled : report.result>0 ? Reaction.Proud : Reaction.Reflective);
             Text(report.score,"city-name");
             Text("THE GLASSWATER POST   /   LIVE","city-meta");
             Dialogue(report.Question);

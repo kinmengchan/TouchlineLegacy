@@ -33,7 +33,8 @@ namespace Touchline.Presentation
             var renewal=w.Choices()[0];
             var rival=w.RivalPreview(rules);
             Detail("MANAGER’S OFFICE");
-            Banner(w.Team(0),"PRIVATE TALK   /   RIGHT WING",District.Ground);
+            Conversation(w.Team(0),"PRIVATE TALK   /   RIGHT WING",District.Ground,Attire.Training,
+                w.ClubMinutes==0 ? Reaction.Troubled : Reaction.Listening);
             Dialogue(w.ClubMinutes==0 ? "“I can’t promise a start. Are you willing to fight for your place here?”" :
                 "“I’m planning next season’s attack. Can I count on you, or is your agent taking calls?”");
             Text("Manager preference   /   "+favourite.name,"city-meta");

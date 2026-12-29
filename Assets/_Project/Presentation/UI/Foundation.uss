@@ -766,15 +766,12 @@
 .handset Button.mail-row:active { background-color: #215677; }
 .handset .mail-face, .handset .mail-badge { width: 48px; height: 48px; margin-right: 12px; border-radius: 24px; overflow: hidden; }
 .handset .mail-badge { -unity-text-align: middle-center; color: #092240; background-color: #63ead7; font-size: 17px; -unity-font-style: bold-and-italic; }
-.handset .mail-copy, .academy .speaker-copy { flex-grow: 1; flex-basis: 0; }
-.handset .mail-from, .academy .speaker-role { font-size: 14px; color: #85f4df; -unity-font-style: bold; white-space: normal; }
-.handset .mail-subject, .academy .speaker-name { white-space: normal; font-size: 18px; color: white; -unity-font-style: bold-and-italic; }
+.handset .mail-copy { flex-grow: 1; flex-basis: 0; }
+.handset .mail-from { font-size: 14px; color: #85f4df; -unity-font-style: bold; white-space: normal; }
+.handset .mail-subject { white-space: normal; font-size: 18px; color: white; -unity-font-style: bold-and-italic; }
 .handset .mail-next { font-size: 24px; color: #6de4e2; margin-left: 5px; }
 .handset .due .mail-from { color: #ecff29; }
 .handset .due .mail-badge { background-color: #ecff29; }
-.academy .speaker-card { flex-direction: row; align-items: center; background-color: #102f4d; border-radius: 12px; padding: 10px; margin: 8px 0; }
-.academy .speaker-photo { width: 84px; height: 84px; border-radius: 12px; margin-right: 14px; overflow: hidden; }
-.academy .speaker-name { font-size: 22px; }
 .academy .speech { white-space: normal; align-self: flex-start; max-width: 95%; padding: 14px; margin: 8px 0; background-color: #194363; color: white; border-radius: 16px; border-top-left-radius: 2px; font-size: 17px; }
 .academy .speech.mine { align-self: flex-end; background-color: #83efdc; color: #041c31; border-radius: 16px; border-bottom-right-radius: 2px; }
 .academy .decision-panel { background-color: #102e49; border-radius: 12px; margin: 5px 0; padding: 10px; }
@@ -841,3 +838,12 @@
 .academy #EventOutfit { height: 76px; margin-top: 9px; padding-left: 99px; background-color: #10304b; border-radius: 8px; overflow: hidden; }
 .academy #EventOutfit #ProfileFace { left: 0; right: auto; width: 86px; }
 .academy Button.worn { background-color: #115064; color: #b8fff7; border-left-color: #30eeda; border-left-width: 5px; }
+
+.academy #Conversation { height: 196px; flex-shrink: 0; margin: 6px 0; overflow: hidden; border-radius: 12px; background-color: #12334b; }
+.academy #SceneShade { background-color: rgba(3,19,40,.36); }
+.academy #Reaction { position: absolute; width: 58%; right: -2%; top: 0; bottom: 0; }
+.academy #SceneCaption { position: absolute; left: 0; bottom: 0; width: 49%; padding: 10px 10px 12px; background-color: rgba(4,20,41,.91); border-top-right-radius: 12px; border-left-width: 4px; border-left-color: #21e3cb; }
+.academy #SpeakerArt { width: 86px; height: 86px; border-radius: 9px; overflow: hidden; margin-bottom: 4px; }
+.academy #Conversation .scene-name { margin: 0; font-size: 19px; white-space: normal; color: #fffaf0; }
+.academy #Conversation .scene-role { margin-top: 4px; color: #87efe1; font-size: 12px; white-space: normal; -unity-font-style: bold; }
+.academy #Conversation .scene-player { position: absolute; right: 8px; bottom: 8px; max-width: 48%; padding: 3px 9px; border-radius: 4px; color: #03152a; background-color: #eaff32; -unity-font-style: bold-and-italic; font-size: 13px; }

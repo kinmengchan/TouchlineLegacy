@@ -639,7 +639,11 @@ public class SceneFlowTests
             Tap("ExitAcademy"); Tap("Academy");
             Assert.AreEqual(offer,Root().Q<Button>("Offer1").text);
             Tap("Offer1"); Tap("Compare"); Tap("Offer1"); Tap("SignClub");
-            Tap("TurningPoint"); Tap("Pledge0");
+            string beforeScene=PlayerPrefs.GetString(key);
+            Tap("TurningPoint");
+            Assert.NotNull(Root().Q("Conversation"));
+            Assert.AreEqual(beforeScene,PlayerPrefs.GetString(key));
+            Tap("Pledge0");
             Assert.IsNull(Root().Q("TurningPoint"));
             Tap("ClubTab"); Tap("Journal");
             Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains("completed passes")));
@@ -1088,10 +1092,30 @@ public class SceneFlowTests
             household.city.stories=new[]{new CityStory {person="mei",decisions=new[]{Connection.Meet,Connection.Date,
                 Connection.Cooperate,Connection.Couple,Connection.Marry}}};
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(household)+"}");
+            PlayerPrefs.SetInt(motion,0);
+            var originalHousehold=PlayerPrefs.GetString(key);
             Submit("Academy"); Submit("OpenPhone"); Submit("PhoneMessages"); Submit("PhonePersonal");
-            yield return new WaitForSecondsRealtime(.5f);
-            WeatherPixels();
-            File.WriteAllBytes("Logs/FamilyEvening.png",pixels.EncodeToPNG());
+            Assert.True(doc.rootVisualElement.Q("Conversation").ClassListContains("reaction-Warm"));
+            Assert.NotNull(doc.rootVisualElement.Q("SpeakerArt"));
+            Assert.NotNull(GameObject.Find("Street07(Clone)"));
+            var shot=GameObject.Find("Portrait camera").GetComponent<Camera>();
+            float wide=shot.orthographicSize;
+            Assert.True(doc.rootVisualElement.Q<Button>("PromiseEvening").enabledInHierarchy);
+            // Capture the actual reaction, including the final held frame, at 20 samples per second.
+            bool export=System.Environment.GetEnvironmentVariable("TOUCHLINE_CONVERSATION_CLIP")=="1";
+            float started=Time.realtimeSinceStartup;
+            for(int frame=0;frame<64;frame++)
+            {
+                while(Time.realtimeSinceStartup-started<(frame+1)*.05f) yield return null;
+                if(!export && frame!=18) continue;
+                WeatherPixels();
+                var png=pixels.EncodeToPNG();
+                if(export) File.WriteAllBytes($"Logs/EveningShot{frame:00}.png",png);
+                if(frame==18) File.WriteAllBytes("Logs/FamilyEvening.png",png);
+            }
+            Assert.False(shot.enabled,"The reaction camera must stop when the pose settles");
+            Assert.Less(shot.orthographicSize,wide);
+            Assert.AreEqual(originalHousehold,PlayerPrefs.GetString(key));
             Submit("PromiseEvening"); Submit("ExitAcademy"); Submit("Academy");
             Assert.NotNull(doc.rootVisualElement.Q<Button>("TodayPersonal"));
             StringAssert.StartsWith("Time with ",CardTitle());
@@ -1384,9 +1408,21 @@ public class SceneFlowTests
             File.WriteAllBytes("Logs/GlasswaterChance.png",pixels.EncodeToPNG());
             Submit("StreetLeave");
             Assert.AreEqual(rainSave,PlayerPrefs.GetString(key));
+            PlayerPrefs.SetInt(motion,1);
             Submit("StreetMeet");
+            Assert.True(doc.rootVisualElement.Q("Conversation").ClassListContains("still"));
+            yield return new WaitForSecondsRealtime(.5f);
+            var fixedPose=WeatherPixels();
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.True(fixedPose.SequenceEqual(WeatherPixels()),"Reduced motion changed the conversation frame");
+            Assert.False(GameObject.Find("Portrait camera").GetComponent<Camera>().enabled);
+            Assert.AreEqual(rainSave,PlayerPrefs.GetString(key));
+            PlayerPrefs.SetInt(motion,0);
             Assert.NotNull(doc.rootVisualElement.Q<Button>("StreetOther"));
             Submit("StreetJoin");
+            yield return new WaitForSecondsRealtime(.6f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/StreetResponse.png",pixels.EncodeToPNG());
             Submit("StreetDone");
             Assert.AreNotEqual(rainSave,PlayerPrefs.GetString(key));
             Submit("ExitAcademy");

@@ -29,7 +29,7 @@ namespace Touchline.Presentation
             var rules=w.RoomTerms(catalogue);
             int slot=w.slot,revision=w.lifeRevision;
             Detail("AFTER THE WHISTLE");
-            Banner("ONE SHIRT","RIGHT WING    /    "+b.club,District.Ground);
+            Conversation("One shirt","RIGHT WING    /    "+b.club,District.Ground,Attire.Match,Reaction.Proud);
             Text(b.score,"city-meta");
             Text($"NO. 7    /    {b.rating/10f:0.0}    ·    {b.goals} goals    ·    {b.passes} passes","city-tag");
             Text("COACH","city-meta");
@@ -58,7 +58,14 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=UnityEngine.Vector2.zero;
             SelectTab("ClubTab");
             Option("WeekBack","‹   Club",ClubHome);
-            Banner("Dressing room",w.room.captain ? "CAPTAIN   /   07" : w.Reserve ? "RESERVES" : $"RIGHT WING   /   {w.Recommended} MIN",District.Ground);
+            Conversation("Dressing room",w.room.captain ? "CAPTAIN   /   07" : w.Reserve ? "RESERVES" :
+                $"RIGHT WING   /   {w.Recommended} MIN",District.Ground,Attire.Training,topic switch {
+                    SquadTopic.Dispute=>Reaction.Troubled,
+                    SquadTopic.ShirtRace=>Reaction.Determined,
+                    SquadTopic.Armband=>Reaction.Proud,
+                    SquadTopic.Partnership=>Reaction.Warm,
+                    _=>Reaction.Listening
+                });
             Text(w.Team(0),"city-name");
             var numbers=new VisualElement {name="RoomStats"};
             numbers.AddToClassList("prep-stats"); body.Add(numbers);

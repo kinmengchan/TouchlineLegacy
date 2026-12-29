@@ -55,8 +55,9 @@ namespace Touchline.Presentation
             int slot=w.slot,revision=w.lifeRevision;
             var story=LetterStory(l);
             Detail(Subject(l));
-            Speaker(System.Array.Find(cityPack.people,p=>p.id==l.person),ContactName(l.person),
-                l.Returning ? "A season later" : "Personal mail");
+            Conversation(ContactName(l.person),l.Returning ? "A season later" : "Personal mail",
+                District.Home,Attire.OffDuty,l.Returning ? Reaction.Warm : Reaction.Reflective,
+                Array.Find(cityPack.people,p=>p.id==l.person));
             if(!string.IsNullOrEmpty(l.club)) Text(l.club+"    /    S"+l.season.ToString("00"),"city-meta");
             Text(l.origin,"city-tag");
             bool ready=w.LetterReady(l,cityPack);

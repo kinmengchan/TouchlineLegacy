@@ -25,8 +25,11 @@ namespace Touchline.Presentation
             bool child=who==AcademyWeek.ChildContact;
             var story=w.city.Find(who);
             Detail(beat==PersonalBeat.Repair ? "A SECOND CHANCE" : "EVENING PLANS");
-            OutfitLine(Attire.OffDuty);
-            Speaker(Array.Find(cityPack.people,p=>p.id==who),ContactName(who),child ? "Family" : story.Relationship(cityPack.rules));
+            var reaction=beat==PersonalBeat.Repair ? Reaction.Troubled :
+                child || story.Committed ? Reaction.Warm : w.lastResult<0 ? Reaction.Reflective : Reaction.Warm;
+            Conversation(ContactName(who),child ? "Family" : story.Relationship(cityPack.rules),
+                child || story.Committed ? District.Home : District.Cafe,Attire.OffDuty,reaction,
+                Array.Find(cityPack.people,p=>p.id==who));
             Dialogue(beat switch {
                 PersonalBeat.Repair=>"“I waited for you. Can we put the phones away and talk this week?”",
                 PersonalBeat.Marriage=>w.Window || w.Reserved ?

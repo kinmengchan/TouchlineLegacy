@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Career conversations
+
+- Sign with a club, open the first turning point and check the player's match kit. Choose a route immediately. The decision should register once.
+- Open Club → Dressing room. Compare the training outfit and posture against a post-match interview. Check an evening invitation or café encounter with an off-duty outfit saved.
+- Turn on Reduce Motion and reopen a conversation. Expect a static pose and unchanged choices. Leave a chance meeting without replying and confirm the save is unchanged.
+- For the family capture, use the test household with Mei Tan, three seasons completed and slot 2. The graphics test checks the warm reaction, camera movement and stop, and unchanged save before making a promise.
+
 ## Wardrobe
 
 - In a new career preview Varsity. Check that saving is disabled and Cancel leaves the slot empty. Choose a tee, inspect Training and select long sleeves under Matchday. Save, sign and reopen.
