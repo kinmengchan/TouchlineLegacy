@@ -78,6 +78,7 @@ namespace Touchline.Domain
                     match.legacyFaces[id-1]=oldShirt<=11 ? oldSide*11+oldShirt : 23+oldSide*5+oldShirt-12;
                 }
                 match.SetRunner(id,player.overall,player.overall);
+                match.SetThroughPassing(id,player.overall);
                 // World squads have one overall rating until specialist keeper profiles exist.
                 if(shirt==1)
                 {

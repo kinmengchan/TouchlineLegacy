@@ -1,3 +1,104 @@
+# ME-10 · Defensive intelligence · 29 December 2026
+
+[Results](MatchLab.md#me-10--defensive-intelligence) · [Playtest](Playtest.md#me-10--defending-a-through-ball) · [Android Full Match](captures/ME10Match.png)
+
+Branch feature/me-10-defensive-intelligence. Changed Assets/_Project/Simulation/{MatchEngine/FullMatch,MatchEngine/MatchControl,Career/WorldCareer}.cs, Assets/_Project/Tests/{EditMode/FullMatchTests,EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs, tests/Headless/CreationSweep.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and the Android capture. No presentation code changes. See Decisions for recovery rules, passing assumptions and save defaults. Focused seed 872101.
+
+Unity 6000.7.1f1 compiled and validated. 504 EditMode and 27 PlayMode passed with 1 and 7 explicit tests skipped. MatchLab ran separately. Fixed two failures when Unity restored a missing passing profile as an empty array. The original unattended aerial replay no longer reached an aerial choice. A headless probe confirmed that calling every 30 simulated seconds when a teammate has possession created a real reception at tick 114675. Added this input to the aerial test, retaining contact and career isolation assertions. Python checks, paired headless checks and winger and creation sweeps passed. Nonfatal CSSM_ModuleLoad warning. See MatchLab for the additional 80 matches.
+
+Android arm64 SHA-256 e844f0bbee9644644afcb4d5ea077848dbf17b759385e30de999bd3e66e724ae. Verified v2 signature, offline installation and live Full Match on a temporary API 35 emulator. No filtered Unity or AndroidRuntime errors. Tactical outcomes verified in simulation. Physical phone and iOS unverified. Next evaluate opportunity quality and shot volume in career squads before further balance tuning.
+
+Start with the ME-09 holdout CSVs. Use c36bdd8 as the control with the same reporting columns. Wait for the menu before Android navigation.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME10-before.csv && cp Logs/MatchStrikes.csv Logs/ME10-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME10-paired.log && grep -c "^Paired " Logs/ME10-paired.log
+mkdir -p Logs/ME10-control && git archive c36bdd8 tests/Headless tests/Domain Assets/_Project/Core Assets/_Project/Simulation Assets/_Project/Gameplay/Movement Assets/_Project/Art/Resources/Glasswater/AfterHours.json data | tar -x -C Logs/ME10-control
+for src in Logs/ME10-control .; do
+  name=after; if [ "$src" != . ]; then name=before; fi
+  if [ "$name" = before ]; then cp tests/Headless/{CreationSweep,Program}.cs "$src/tests/Headless/"; fi
+  dotnet run --project "$src/tests/Headless" --configuration Release -p:UseSharedCompilation=false -- --winger-sweep --attack --holdout > "Logs/ME10-$name.txt" || exit 1
+  tail -2 "Logs/ME10-$name.txt"
+done
+dotnet run --project Logs/ME10-control/tests/Headless --configuration Release -p:UseSharedCompilation=false -- --creation-sweep --holdout > Logs/ME10-before-creation.csv && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --creation-sweep --holdout > Logs/ME10-after-creation.csv
+python - <<'PY'
+import csv,collections,glob
+for f in sorted(glob.glob('Logs/ME10-*-creation.csv')):
+ t=collections.defaultdict(lambda:[0]*6); ids=set()
+ for r in csv.DictReader(open(f)):
+  ids.add((r["seed"],r["pace"]))
+  for j,k in enumerate(('attempts','offsideTarget','reached','shots','intercepted','otherTeammate')): t[r['delivery']][j]+=int(r[k])
+ print(f,len(ids),dict(t))
+PY
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME10-holdout.log
+cmp Logs/ME10-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME10-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+for variant in before after; do
+  root=../..
+  if [ "$variant" = before ]; then root=../ME10-control; fi
+  dir=Logs/ME10-check-$variant
+  mkdir -p "$dir"
+  echo "<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><ProjectReference Include='$root/tests/Domain/Touchline.Domain.csproj'/></ItemGroup></Project>" > "$dir/check.csproj"
+  cat > "$dir/Program.cs" <<'EOF'
+using Touchline.Domain;
+using System.Text.Json;
+var pack=JsonSerializer.Deserialize<AcademyCatalogue>(File.ReadAllText("Assets/_Project/Art/Resources/Glasswater/Career.json"),new JsonSerializerOptions{IncludeFields=true});
+int shots=0,goals=0,windows=0;
+for(int seed=930201;seed<=930240;seed++)
+foreach(bool away in new[]{true,false}){
+ var g=FullMatch.Start(seed,Situation.League,away);
+ g.homeSupportV1=pack.rotation.homeSupport;
+ int attack=0;
+ for(int n=0;!g.finished;n++){
+  if(n>FullMatch.Half*3)throw new Exception();
+  if(g.interval){g.NextHalf();continue;}
+  if(g.pending){
+   if(!g.defending) attack++;
+   bool carry=!g.defending && g.restart==Restart.None && attack%3==1;
+   var move=g.defending?MatchAction.Tackle:g.restart==Restart.Penalty?MatchAction.Shoot:carry?MatchAction.Carry:MatchAction.Pass;
+   if(!g.Choose(move,0,carry?1000:0))throw new Exception();
+  }
+  g.Step();
+ }
+ shots+=g.shots.Sum();goals+=g.goals.Sum();windows+=attack;
+}
+Console.WriteLine($"shots {shots} goals {goals} windows {windows}");
+EOF
+  echo "$variant"
+  dotnet run --project "$dir" -c Release -p:UseSharedCompilation=false || exit 1
+done
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME10-Defensive-Intelligence-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME10-Defensive-Intelligence-arm64.apk && shasum -a 256 Touchline-Legacy-ME10-Defensive-Intelligence-arm64.apk | tee Touchline-Legacy-ME10-Defensive-Intelligence-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME10-Defensive-Intelligence-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME10-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME10-Defensive-Intelligence-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME10Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME10Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME10Match.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-09 · Chance creation · 29 December 2026
 
 [Results](MatchLab.md#me-09--chance-creation) · [Playtest](Playtest.md#me-09--chance-creation) · [Offline Android](captures/ME09Match.png)

@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-10 · Defending a through ball
+
+In Play 11 v 11 → Full Match, make a diagonal run while the midfielder has time. Repeat under pressure and look for a pass that falls short or runs beyond you. In the wide view watch one defender close the ball and another recover goal-side. Compare an early run with a late one and check that a defender who has already turned the wrong way needs time to recover. The isolated Through Ball drill keeps its scripted setup.
+
 ## ME-09 · Chance creation
 
 Training Ground → Play 11 v 11 → Full Match. When a teammate carries centrally, run diagonally into space on the shoulder of the last defender. Compare an onside start with a late run into a blocked channel. From the wing, wait for a midfielder to arrive behind you before cutting the ball back. Compare the finish with and without a marker. In Key moments, receive a cutback centrally and choose whether to shoot or pass. Use a full fixture for these checks. Isolated drills keep their scripted setups.

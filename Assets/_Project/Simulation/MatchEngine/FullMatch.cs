@@ -1113,34 +1113,74 @@ namespace Touchline.Domain
         const int ForecastTicks=30, TurnTicks=6, MarkDepth=1700, InsideChannel=19000;
         const int BoxThreatLine=26000;
 
+        const int ThroughRead=12, ThroughForecast=48, CoverRadius=13000;
+        bool ReadingThrough => !Practice && owner<0 && !shot && !loose && launchRestart==Restart.None &&
+            lastMove==MatchAction.Through && flight>=ThroughRead && rise==0 && height<=550 &&
+            y*Direction(team)>10000 && (y-originY)*Direction(team)>0;
+
+        bool CanRecover(int i) => cards[i]<2 && recovery[i]<=tick && !(i==User && Manual && !delegated);
+
+        // Pick a visible forward run near the travelled line. Never read the intended recipient.
+        int TrackThrough(int interceptor,out Point mark)
+        {
+            mark=Ball;
+            if(!ReadingThrough) return -1;
+            int d=Direction(team),best=-1,priority=0;
+            for(int j=team*11+1;j<team*11+11;j++)
+            {
+                var a=squad[j];
+                int ahead=(a.y-y)*d;
+                if(cards[j]>=2 || recovery[j]>tick || j==lastKicker || ahead<0 || ahead>OfferRange) continue;
+                int offset=Math.Abs(a.x-x-(int)((long)(x-originX)*(a.y-y)/(y-originY)));
+                if(offset>5000) continue;
+                int value=6000+Math.Max(0,a.vy*d)*20-offset-ahead/6;
+                if(value<=priority) continue;
+                priority=value;
+                mark=new Point(a.x*9/10,a.y+d*MarkDepth);
+            }
+            if(priority==0) return -1;
+            int closest=CoverRadius;
+            for(int i=(1-team)*11+1;i<(2-team)*11;i++)
+            {
+                if(i==interceptor || !CanRecover(i)) continue;
+                int gap=Distance(At(squad[i]),mark);
+                if(gap>=closest) continue;
+                best=i; closest=gap;
+            }
+            return best;
+        }
+
         // Read the travelled line of a ground delivery. Only one outfielder steps out.
         int ReadGroundPass(out Point meet)
         {
             meet=Ball;
             if(Practice || owner>=0 || loose || shot || launchRestart!=Restart.None ||
-                flight<ReadDeliveryTicks || height>550 || rise!=0) return -1;
+                flight<ReadDeliveryTicks && !ReadingThrough || height>550 || rise!=0) return -1;
             int d=Direction(team);
             bool wide=(lastMove==MatchAction.Cutback || lastMove==MatchAction.Low) &&
                 d*originY>BoxThreatLine && Math.Abs(originX)>WideChannel;
             bool inside=(lastMove==MatchAction.Pass || lastMove==MatchAction.Through) &&
                 y*d>BoxThreatLine && Math.Abs(x)<18000 && (y-originY)*d>0;
-            if(!wide && !inside) return -1;
+            bool through=ReadingThrough;
+            if(!wide && !inside && !through) return -1;
             int side=1-team,remaining=duration-flight;
-            for(int dt=6;dt<remaining && dt<=ForecastTicks;dt+=6)
+            for(int dt=6;dt<remaining && dt<=(through ? ThroughForecast : ForecastTicks);dt+=6)
             {
                 meet=new Point(x+(x-originX)*dt/flight,y+(y-originY)*dt/flight);
-                int best=-1,limit=dt*InterceptStride+InterceptReach;
-                long closest=(long)limit*limit;
+                int best=-1;
+                long closest=long.MaxValue;
                 for(int i=side*11+1;i<side*11+11;i++)
                 {
-                    if(cards[i]>=2 || recovery[i]>tick || i==User && Manual && !delegated) continue;
+                    if(!CanRecover(i)) continue;
+                    int stride=through ? TopSpeed(i) : InterceptStride;
+                    int limit=dt*stride+InterceptReach;
                     var defender=squad[i];
                     long gap=At(defender).SquaredDistance(meet);
-                    if(gap>=closest) continue;
+                    if(gap>=closest || gap>=(long)limit*limit) continue;
                     int approach=(meet.X-defender.x)*defender.vx+(meet.Y-defender.y)*defender.vy;
                     if(approach<0)
                     {
-                        int reach=limit-TurnTicks*InterceptStride;
+                        int reach=limit-TurnTicks*stride;
                         if(gap>(long)reach*reach) continue;
                     }
                     best=i; closest=gap;
@@ -1193,6 +1233,7 @@ namespace Touchline.Domain
             int challenger=loose ? Nearest(1-team,landing,poked ? -1 : lastKicker) : -1;
             int cover=Nearest(1-team,Ball,press);
             int interceptor=ReadGroundPass(out var meet);
+            int marker=TrackThrough(interceptor,out var mark);
             bool wideFlight=!Practice && !shot && !loose && owner<0 && launchRestart==Restart.None &&
                 Math.Abs(originX)>WideChannel && originY*Direction(team)>BoxThreatLine;
             int channel=ChannelRunner();
@@ -1363,9 +1404,20 @@ namespace Touchline.Domain
                 if(i==interceptor)
                 {
                     px=meet.X; py=meet.Y;
-                    speed=Math.Min(InterceptStride,Distance(At(a),meet)/6);
+                    speed=Math.Min(ReadingThrough ? TopSpeed(i) : InterceptStride,Distance(At(a),meet)/6);
                 }
-                if(i==receiver) { px=targetX; py=targetY; speed=RunStride; }
+                if(i==marker)
+                {
+                    px=mark.X; py=mark.Y;
+                    speed=Math.Min(TopSpeed(i),Distance(At(a),mark)/6);
+                }
+                if(i==receiver)
+                {
+                    bool adjusting=lastMove==MatchAction.Through && deliverySpread>0 && flight<ThroughRead;
+                    px=adjusting ? requestedPassX : targetX;
+                    py=adjusting ? requestedPassY : targetY;
+                    speed=RunStride;
+                }
                 if(i==owner && k!=0)
                 {
                     int lane=Math.Abs(a.x)>14000 ? 6000*Math.Sign(a.x) : 0;
@@ -1458,9 +1510,10 @@ namespace Touchline.Domain
                 var target=new Point(px,py);
                 var next=here.Towards(target,speed,Distance(here,target));
                 int vx=next.X-a.x, vy=next.Y-a.y;
-                if(running)
+                bool recovering=i==marker || i==interceptor && ReadingThrough;
+                if(running || recovering)
                 {
-                    var stride=Accelerate(i,new Point(vx,vy),elapsed,closing);
+                    var stride=Accelerate(i,new Point(vx,vy),elapsed,closing || recovering);
                     vx=stride.X; vy=stride.Y;
                 }
                 else if(i==User && Manual && heavyLegs)

@@ -496,6 +496,89 @@ public class FullMatchTests
         Assert.Zero(g.createdShotsV1);
     }
 
+    static FullMatch ThroughFlight(int half,int side)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half; g.team=side; g.delegated=true;
+        g.hold=0; g.restart=g.launchRestart=Restart.None;
+        int d=g.Direction(side),back=(1-side)*11+3;
+        g.owner=-1; g.lastKicker=side*11+5; g.receiver=side*11+8;
+        g.lastMove=MatchAction.Through;
+        g.tick=119; g.lastPlanTick=114; g.flight=12; g.duration=60;
+        g.x=g.originX=g.targetX=0;
+        g.originY=17860*d; g.y=22000*d; g.targetY=38560*d;
+        for(int i=0;i<22;i++) { g.squad[i].x=30000; g.squad[i].y=0; }
+        g.squad[g.receiver].x=0; g.squad[g.receiver].y=34000*d;
+        g.squad[back].x=1800*d; g.squad[back].y=28210*d; g.squad[back].vx=-90*d;
+        g.squad[back+1].x=9000*d; g.squad[back+1].y=32000*d;
+        return g;
+    }
+
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,1)]
+    public void OneBackInterceptsWhileTheOtherTracksGoalSide(int half,int side)
+    {
+        var g=ThroughFlight(half,side);
+        int back=(1-side)*11+3,d=g.Direction(side);
+        var redirected=Restore(g);
+        redirected.targetX=6000*d;
+        g.Step(); redirected.Step();
+        Assert.AreEqual(-1,g.owner);
+        Assert.Less(g.squad[back].vx*d,-90);
+        Assert.Greater(g.squad[back+1].vy*d,0);
+        Assert.AreEqual(g.squad[back],redirected.squad[back]);
+        Assert.AreEqual(g.squad[back+1],redirected.squad[back+1]);
+        var copy=Restore(g);
+        for(int i=0;i<25 && g.owner<0;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(back,g.owner);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [Test]
+    public void RecoveringBackCannotWinTheThroughBall()
+    {
+        var g=ThroughFlight(1,0);
+        g.recovery[14]=g.tick+90;
+        for(int i=0;i<60 && g.owner<0;i++) g.Step();
+        Assert.AreEqual(8,g.owner);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void ThroughBallPlacementRespondsToPressureAndPasserSkill(int side)
+    {
+        var open=SplitChance(1,side);
+        var pressed=Restore(open);
+        int marker=(1-side)*11+4;
+        pressed.squad[marker].x=0;
+        pressed.squad[marker].y=pressed.y-1800*pressed.Direction(side);
+        var skilled=Restore(pressed);
+        int id=pressed.squad[pressed.owner].id;
+        pressed.SetThroughPassing(id,40);
+        skilled.SetThroughPassing(id,90);
+        var copy=Restore(pressed);
+        open.Step(); pressed.Step(); skilled.Step(); copy.Step();
+        Assert.AreEqual(MatchAction.Through,pressed.lastMove);
+        Assert.Greater(pressed.deliverySpread,skilled.deliverySpread);
+        Assert.Greater(skilled.deliverySpread,open.deliverySpread);
+        Assert.AreEqual(pressed.requestedPassY,skilled.requestedPassY);
+        Assert.AreEqual(pressed.random,skilled.random);
+        Assert.AreEqual(JsonUtility.ToJson(pressed),JsonUtility.ToJson(copy));
+    }
+
+    [Test]
+    public void RestoredPassingProfilesCanGrowWithoutLosingRatings()
+    {
+        var g=FullMatch.Start(872101);
+        g.throughPassingV1=new[]{81};
+        g=Restore(g);
+        g.SetThroughPassing(32,55);
+        Assert.AreEqual(81,g.throughPassingV1[0]);
+        Assert.AreEqual(55,g.throughPassingV1[31]);
+    }
+
     static FullMatch SplitChance(int half,int side)
     {
         var g=WideBall(half,side,5);

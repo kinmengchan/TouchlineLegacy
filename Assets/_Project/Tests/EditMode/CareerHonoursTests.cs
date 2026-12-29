@@ -332,6 +332,7 @@ public class CareerHonoursTests
         Assert.AreEqual(20,match.legacyFaces[19]);
         Assert.AreEqual(nine.id,match.footballers[19]);
         Assert.AreEqual(nine.overall,match.pace[19]);
+        Assert.AreEqual(nine.overall,match.throughPassingV1[19]);
         for(int k=0;k<4;k++)
         {
             Assert.AreEqual(w.ActiveSquads.Player(club,1).overall,match.keeperRatings[4+k]);

@@ -512,6 +512,10 @@ public class SceneFlowTests
                         game.inAir==aerial) break;
                     game.Timeout();
                 }
+                // Request service in the aerial replay. The teammate and the ball still
+                // have to produce an actual aerial contact under the normal match rules.
+                if(aerial && game.team==0 && game.owner>=0 && game.owner!=FullMatch.User &&
+                    game.tick%(30*FullMatch.Hz)==0) game.Call();
                 game.Step();
             }
             Assert.True(game.pending);

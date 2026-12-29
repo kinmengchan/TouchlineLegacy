@@ -1,5 +1,28 @@
 # ME-01 · Match simulation laboratory
 
+## ME-10 · Defensive intelligence
+
+The 60-fixture creation sweep on seeds 910201–910220 now counts opponents who take possession directly after a delivery and separates other teammates from the intended receiver. Restarts and unresolved loose balls are excluded from those contact counts. Synthetic squads used ME-09 parameters.
+
+| Through balls | ME-09 | ME-10 |
+|---|---:|---:|
+| Attempts | 4072 | 4071 |
+| Intended player reached | 3898 (95.7%) | 3757 (92.3%) |
+| Opponent took possession | 154 | 278 |
+| Other teammate received | 19 | 32 |
+| Direct shots | 537 | 472 |
+
+Cutbacks led to 87 direct shots, down from 97. Total direct shots across the five pass types fell from 1239 to 1181. The separate 20-match attacking winger sweep increased from 303 crosses and 248 shots to 331 and 256.
+
+| MatchLab policy | Fixtures | All shots | Goals | No. 7 attack windows |
+|---|---:|---:|---:|---:|
+| CPU | 80 | 1751 → 1648 | 199 → 187 | — |
+| Full scripted | 40 | 888 → 812 | 90 → 71 | 3726 → 3782 |
+| Key moments | 40 | 870 → 815 | 80 → 74 | 848 → 826 |
+| Additional full scripted, seeds 930201–930240 | 80 | 1672 → 1592 | 148 → 152 | 7920 → 7522 |
+
+The 14,400 isolated shot outcomes were unchanged. The additional paired check used the same pass and carry policy in a headless runner. Shot volume dropped in both scripted samples while the direction of scoring changed. Assess individual involvement and pressure across real career squads before further adjustments.
+
 ## ME-09 · Chance creation
 
 Run `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --creation-sweep --holdout`. The CSV counts open-play passes aimed beyond 17.5 m past halfway, targets offside at release, intended recipients reached and those recipients shooting before the next change of possession. The 60 delegated matches cover seeds 910201–910220 with team zero pace, acceleration and keeper skills set to 55, 70 or 85 against neutral opposition. These are synthetic profiles. Compare 04ecdf1 with the new engine using the same runner.

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-10 · Defending a through ball
+
+For forward ground through balls in advanced play, start reading the travelled path after 12 ticks. One eligible outfielder can step out to meet a reachable crossing within 48 ticks. An additional defender within 13 m tracks the most threatening visible run along that line from the goal side. Acceleration, turn cost, fatigue and player pace limit recovery. Manual players, sent-off players and recovering players are excluded from automatic assignments. The initial read uses observed movement. The intended target and receiver do not determine the marker. The existing swept contact decides possession.
+
+Apply seeded error once to open-play AI through balls beyond 14 m or under pressure within 3.5 m. The receiver initially runs to the requested point before adjusting to the delivery. The profile uses long passing by actor ID, with world overall as the career proxy and 70 as the fallback. Missing or short throughPassingV1 arrays expand on assignment. Existing rated human passing and drill rules remain separate. All distances and timings are initial tuning.
+
 ## ME-09 · Timing the final pass
 
 In advanced open play the passer checks forward runners every half second after the first second. Keep existing one-twos, player calls, shooting and wide delivery priorities. Reject recovering and offside runners, screened routes and targets with insufficient room for the ball to beat cover. Estimate a 1.8–5.2 m lead from travel time and the receiver's planned stride. Preserve explicit human targets and current drill controls. A selected pass still travels through normal interception physics.

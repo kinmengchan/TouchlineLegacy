@@ -10,13 +10,22 @@ namespace Touchline.Domain
         // Indexed as SquadRecords.labels. Missing profiles keep legacy save behaviour.
         public int firstTouch=65,shortPass=65,longPass=65,crossing=65,tackling=65,heading=65,
             strength=65,stamina=65,anticipation=65,positioning=65,scanning=65,communication=65;
-        public int[] keeperRatings;
+        public int[] keeperRatings,throughPassingV1;
+        public void SetThroughPassing(int id,int value)
+        {
+            if(id<1 || id>32) return;
+            // Unity may deserialize a missing array as empty. Retain any earlier actor entries.
+            if(throughPassingV1==null || throughPassingV1.Length<32)
+                Array.Resize(ref throughPassingV1,32);
+            throughPassingV1[id-1]=value;
+        }
         public bool ratedPlayer,scannedPass;
         public int deliverySpread,requestedPassX,requestedPassY;
         public void SetProfile(int id,int[] ratings)
         {
             if(ratings==null || ratings.Length<24 || id<1 || id>32) return;
             SetRunner(id,ratings[9],ratings[10]);
+            SetThroughPassing(id,ratings[2]);
             if(id==1 || id==12)
             {
                 keeperRatings??=new int[8];
@@ -71,6 +80,18 @@ namespace Touchline.Domain
             if(seen) error=error*(120-scanning)/150;
             return HomeSide(team) ? error-error*homeSupportV1.passErrorReductionPercent/100 : error;
         }
+        const int ComfortableThrough=14000, ThroughPressure=3500;
+        int ThroughError(int distance)
+        {
+            int pressure=0;
+            for(int i=(1-team)*11;i<(2-team)*11;i++)
+                if(cards[i]<2 && recovery[i]<=tick)
+                    pressure=Math.Max(pressure,ThroughPressure-GapTo(i));
+            int skill=RatingOrDefault(throughPassingV1,squad[owner].id);
+            int difficulty=Math.Max(0,distance-ComfortableThrough)+pressure*3;
+            return difficulty*(110-skill)/300;
+        }
+
         void PlaceDelivery(MatchAction action,bool human)
         {
             requestedPassX=targetX; requestedPassY=targetY;
@@ -81,6 +102,8 @@ namespace Touchline.Domain
                 deliverySpread=DeliveryError(action,distance,scannedPass,deliveryPower);
             else if(owner%11==0 && keeperRatings?.Length==8 && keeperRatings[owner/11*4+2]>0)
                 deliverySpread=distance*(35-KeeperDelta(owner,2))/1200;
+            else if(!human && !Practice && owner%11!=0 && action==MatchAction.Through &&
+                restart==Restart.None) deliverySpread=ThroughError(distance);
             if(deliverySpread==0) return;
             // Apply one seeded contact error, keeping receiver intent and interception physics intact.
             targetX+=(Roll(1001)-500)*deliverySpread/500;
