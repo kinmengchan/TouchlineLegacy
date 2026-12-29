@@ -37,6 +37,11 @@ namespace Touchline.Domain
         {
             int before=tick;
             StepPlay();
+            if(reviewingCarryV1 && (owner!=User && !touchRace || pending || finished || interval || restart!=Restart.None))
+            {
+                if(owner==User && restart==Restart.None && pending) carryKeepsV1++;
+                reviewingCarryV1=false;
+            }
             if(EntranceTrial) { StepEntrance(); return; }
             if(recordLesson && tick!=before && (tick%2==0 || pending || finished)) footage.Record(this);
             if(!Lesson || decisions==0 || finished) return;

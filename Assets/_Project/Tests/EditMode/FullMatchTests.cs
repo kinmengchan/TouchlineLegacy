@@ -2219,6 +2219,29 @@ public class FullMatchTests
     }
 
     [Test]
+    public void RoleReportOmitsMissingEvidenceAndDoesNotDoubleCountAnAssist()
+    {
+        var g=FullMatch.Start(910201);
+        var empty=g.AssessRole();
+        Assert.AreEqual(-1,empty.Movement);
+        Assert.AreEqual(0,empty.Episodes);
+        g.userPasses=g.completed=g.createdShotsV1=g.assistsV1=1;
+        var assist=g.AssessRole();
+        Assert.True(assist.Limited);
+        Assert.AreEqual(1,assist.Episodes);
+        Assert.AreEqual(-1,assist.Distribution);
+        Assert.AreEqual(-1,assist.Creation);
+        Assert.AreEqual(67,assist.Finishing);
+        g.movementV1.offers=1; g.movementV1.process=85;
+        g.missedPokes=1;
+        var winger=Restore(g).AssessRole();
+        Assert.False(winger.Limited);
+        Assert.AreEqual(67,winger.Movement);
+        Assert.AreEqual(33,winger.Defence);
+        Assert.Greater(winger.Rating,g.AssessRole(true).Rating);
+    }
+
+    [Test]
     public void AgileMarkerBrakesEarlierWhenBeaten()
     {
         int Recovery(int turn)

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-21 · Opportunity review
+
+Use §18 weights for winger and holding midfield, omit unobserved categories and blend two neutral samples per category. Keep the role report provisional alongside the established career result. The active No. 7 UI uses winger weights. No new selection consequence or goalkeeper grade. Passes migrate from distribution to creation or assists. Carries count on commitment, including lost possession. Missed pokes and missed chances enter their denominators. Discipline uses relevant offside and overlap episodes. Offered movement retains its independent process score.
+
+Capture one transient episode when a viable central passing lane can change. Only offer a comparison after the live marker and lane tests confirm a decoy or defensive recovery. Re-simulate from the same snapshot with a fixed direction derived from the original velocity only when the comparison is opened. Stop at a possession change or decision. Never use the replay in planning. This is illustrative evidence, not proof of a unique cause. No replay is stored in the career save.
+
 ## ME-20 · First-time kicks and defensive scanning
 
 A committed ground reception can specify one kick. Its explicit flag distinguishes a pass from a legacy default enum. Recheck actor identity and availability at contact. Invalid receivers leave normal control available. A defender winning the swept contact clears the order. Use the standard kick solver and the current loadout. The defence scan records visible opponents other than the carrier within 24 m, checks line of sight, limits recall by scan rating and keeps scan state out of simulation.

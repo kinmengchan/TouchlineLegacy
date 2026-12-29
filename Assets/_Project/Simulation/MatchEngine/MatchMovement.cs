@@ -44,7 +44,11 @@ namespace Touchline.Domain
             if(Distance(new Point(report.startX,report.startY),At(runner))<1200 || !Available(User)) return;
             if((OffsideMask(0)&(1<<User))!=0)
             {
-                if(GapTo(User)<=OfferRange && report.quality==0) report.offsideMinute=Minute+1;
+                if(GapTo(User)<=OfferRange && report.quality==0)
+                {
+                    report.offsideMinute=Minute+1;
+                    flankV1.wasOffside=true;
+                }
                 return;
             }
             if(!ClearOffer(false,out var target)) return;

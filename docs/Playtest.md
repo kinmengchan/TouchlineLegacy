@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-21 · Review a run
+
+After a successful decoy or defensive recovery, pause or open the match report and choose Compare decoy or Compare recovery. [Both runs](captures/ME21Review.png) use one scale. The left shows actual play and the right holds the initial course until the branch ends. Pause the comparison to examine the lane. Back to report preserves the live match. A clip is available for the most recent qualifying run during that session.
+
 ## ME-20 · First-time kicks and defensive scanning
 
 In a manual match, call for a ground pass. While it travels, [aim with the stick and use Pass or Shoot](captures/ME20Incoming.png). A tap uses 75% power. Hold and release before contact to vary power. Drag Shoot up for power, down for low driven, left for finesse or right for trivela when equipped. Holding past one second overhits. A [queued kick](captures/ME20Strike.png) commits on release. Wait for normal control if you prefer to choose after the reception.

@@ -360,6 +360,7 @@ namespace Touchline.Domain
                 squad[i].id : 0;
             presserV1=coverV1=0; doublingV1=false;
             arrivalSpeedV1=settleV1=0;
+            RecordDuty();
             EndMovement(i);
             finalReceiverV1=0;
             cutbackReceiptV1=false;
@@ -764,6 +765,12 @@ namespace Touchline.Domain
             overhit=action==MatchAction.Shoot && power>MaxPower;
             shotPower=Math.Clamp(power,1,MaxPower); method=type;
             regathered=secondChance=false;
+            if(!Practice && (action==MatchAction.Carry || action==MatchAction.Push ||
+                action==MatchAction.Feint || action==MatchAction.Shield))
+            {
+                carryAttemptsV1++;
+                reviewingCarryV1=true;
+            }
             if(action==MatchAction.Push) { lastMove=action; PushAhead(side,level); return true; }
             if(action==MatchAction.Carry || action==MatchAction.Shield || action==MatchAction.Cushion || action==MatchAction.Feint)
             {
@@ -810,6 +817,7 @@ namespace Touchline.Domain
             int speed=275;
             if(shot)
             {
+                if(owner==User && OnPitch && !penalties) attemptsV1++;
                 shots[team]++;
                 int aim=human ? shotSide*4 : restart==Restart.Penalty ?
                     (Roll(2)==0 ? -1 : 1)*(2350+Roll(1700)) : Roll(13001)-6500;
@@ -890,6 +898,7 @@ namespace Touchline.Domain
             ClearPreparedTouch();
             readIncoming=returningV1 || PlayerOutlet && receiver==User &&
                 (action==MatchAction.Pass || action==MatchAction.Through) && PositiveRun(d);
+            RecordDuty();
             flankV1.actor=0;
             ReleaseMovement();
             lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;

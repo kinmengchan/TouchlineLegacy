@@ -10,7 +10,7 @@ namespace Touchline.Domain
         public int trend,reader,expires,decoys,recoveries,overlaps,anticipations;
         public int supportDepth;
         public int lastOutlet,lastThreat,lastPartner;
-        public bool tracking,learned,followed,covered,supported,anticipated;
+        public bool wasOffside,tracking,learned,followed,covered,supported,anticipated;
         public bool HasEvidence => decoys+recoveries+overlaps+anticipations>0;
     }
 
@@ -55,6 +55,7 @@ namespace Touchline.Domain
                 f.started=tick;
                 f.startX=wing.x; f.startY=wing.y;
                 f.markerX=back.x; f.markerY=back.y; f.markerVx=back.vx; f.markerId=back.id;
+                f.wasOffside=false;
                 f.tracking=f.learned=f.followed=f.covered=f.supported=f.anticipated=false;
                 f.receiver=team==1 ? FlankOutlet(User,false) :
                     Available(OppositeBack) ? FlankOutlet(OppositeBack,true) : -1;

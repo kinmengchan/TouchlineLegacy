@@ -512,6 +512,7 @@ namespace Touchline.Presentation
                 if(fixtureId.Length==0) fixtureId=Guid.NewGuid().ToString("N");
             }
             walkout=walkout && !match.Practice && !match.delegated && match.tick==0;
+            recording=bestRun=null;
             presentationTime=0;
             eye.EndPresentation();
             setbackFrame=null;
@@ -821,7 +822,8 @@ namespace Touchline.Presentation
             }
             VisualElement stats=panel;
             bool movement=game.flankV1.HasEvidence || game.movementV1.offers>0 || game.movementV1.offsideMinute>0;
-            if(movement || CareerFixture && (game.interval || game.finished))
+            bool review=!game.Practice && (game.AssessRole().Episodes>0 || bestRun!=null);
+            if(review || movement || CareerFixture && (game.interval || game.finished))
             {
                 // Keep the tactical cue and next action in reach even on incident-heavy days.
                 stats=new ScrollView(ScrollViewMode.Vertical) {
@@ -829,6 +831,7 @@ namespace Touchline.Presentation
                 };
                 panel.Add(stats);
             }
+            if(review) RoleReview(stats);
             if(movement) MovementReview(stats);
             if(!game.Practice && !game.finished)
             {
@@ -990,6 +993,7 @@ namespace Touchline.Presentation
                 bool prepared=game.TouchPrepared;
                 replay?.BeforeStep(game);
                 game.Step();
+                SampleRun();
                 Listen();
                 if(game.team!=0 || game.restart!=Restart.None) eye.ForgetRunner();
                 if(academy!=null && revisit==null && !game.Practice)

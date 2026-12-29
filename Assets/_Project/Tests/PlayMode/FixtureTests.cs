@@ -617,6 +617,32 @@ public class FixtureTests
                     if(duelMovie) yield return Frame($"ME16Film/{duelFrame++:000}",2);
                 }
             }
+            var decoyReview=FullMatch.Start(872101);
+            decoyReview.hold=0; decoyReview.restart=Restart.None;
+            decoyReview.team=0; decoyReview.owner=7; decoyReview.tick=5; decoyReview.age=0;
+            void SetReviewActor(int i,int x,int y)
+            { decoyReview.squad[i].x=x; decoyReview.squad[i].y=y; }
+            for(int i=0;i<22;i++) SetReviewActor(i,0,i<11 ? 0 : 46000);
+            SetReviewActor(2,-29000,42000);
+            SetReviewActor(7,2734,21000); decoyReview.x=2734; decoyReview.y=21000;
+            SetReviewActor(6,2336,27817); SetReviewActor(8,10298,40560);
+            SetReviewActor(13,4674,31083); SetReviewActor(14,-5500,21000); SetReviewActor(15,-5500,21000);
+            host.LoadControlSample(decoyReview);
+            yield return null; yield return null;
+            decoyReview.steerX=1000;
+            for(int i=0;i<120 && decoyReview.flankV1.decoys==0;i++) host.MatchTick();
+            Assert.AreEqual(1,decoyReview.flankV1.decoys);
+            Tap("PauseFixture");
+            yield return null; yield return null;
+            var frozenRun=JsonUtility.ToJson(decoyReview);
+            Tap("WatchRun");
+            yield return null; yield return null;
+            Assert.NotNull(root.Q("RunComparison"));
+            yield return Frame("ME21Review");
+            Assert.AreEqual(frozenRun,JsonUtility.ToJson(decoyReview));
+            Tap("BackToReport");
+            yield return null;
+            Tap("Resume");
             var screenDuel=FullMatch.DefenderDrill(910201,DefenderStyle.Screen);
             Assert.True(screenDuel.Choose(MatchAction.Carry,0,450));
             host.LoadControlSample(screenDuel);
