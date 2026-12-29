@@ -89,17 +89,21 @@ namespace Touchline.Presentation
             scroll.Add(page);
             scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(e =>
                 page.style.minHeight = e.newRect.height);
-            Text("TL    /    SCENE PREVIEW", "eyebrow");
-            switch (scene)
+            if(scene=="CharacterCreator")
             {
-                case "CharacterCreator": Title("CHARACTER", "CREATOR"); break;
+                root.AddToClassList("city");
+                root.AddToClassList("academy");
+                AcademyHub.Studio(page,FootballerLook.ForPlayer(7),16,null,
+                    code=>{ FootballerLook.Save(code); Navigate("MainMenu"); },()=>Navigate("MainMenu"),true);
+                return;
             }
+            Text("TL    /    SCENE PREVIEW", "eyebrow");
             var field = new VisualElement();
             field.AddToClassList("field");
             field.generateVisualContent += DrawField;
             page.Add(field);
             Text("Placeholder scene", "caption");
-            Link("Back to main menu", "MainMenu", scene == "CharacterCreator");
+            Link("Back to main menu", "MainMenu");
         }
 
         void Navigate(string destination)

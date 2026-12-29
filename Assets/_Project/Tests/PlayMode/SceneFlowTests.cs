@@ -41,7 +41,8 @@ public class SceneFlowTests
     class MemorySave
     {
         public AcademyWeek week;
-        public string recordedPlay,playLabel,fixture;
+        public string recordedPlay,playLabel,fixture,lookV1,parentLookV1,recordedLookV1,parentFilmLookV1;
+        public int recordedAge,parentFilmAge;
         public int playVersion,playGame;
     }
 
@@ -144,6 +145,73 @@ public class SceneFlowTests
             Tap("Academy"); Tap("OpenPhone"); Tap("PhoneMessages");
             Assert.Null(root.Q<Button>("PhoneMoment"),"Ordinary turning points stay off the evening schedule");
             Tap("PhoneClose"); Tap("ExitAcademy");
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator AppearanceIsLocalAndCosmetic()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=Enumerable.Repeat(60,24).ToArray()};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.levelsEarned=1; week.statPoints=1; week.ratings[10]=80;
+            // The hub enables these on load. Compare two fixtures with identical club registrations.
+            week.EnableWorld(pack.worldPlayers);
+            week.EnableMarket(pack.market);
+            week.EnableRotation(pack.rotation);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week,lookV1="000000000",parentLookV1="112211334",recordedLookV1="210112220",recordedAge=17}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            void Tap(string id)
+            {
+                var button=root.Q<Button>(id);
+                Assert.NotNull(button,id);
+                Assert.True(button.enabledInHierarchy,id);
+                using var e=NavigationSubmitEvent.GetPooled();
+                e.target=button; button.SendEvent(e);
+            }
+            Tap("Academy");
+            string before=PlayerPrefs.GetString(key);
+            Tap("PlayerTab");
+            var global=Touchline.Presentation.FootballerLook.ForPlayer(7);
+            Tap("Appearance"); Tap("LookPart5"); Tap("PreviewAge"); Tap("CancelLook");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("Appearance"); Tap("FamilyLook"); Tap("LookPart5"); Tap("UndoLook"); Tap("SaveLook");
+            Tap("ExitAcademy"); Tap("Academy"); Tap("PlayerTab"); Tap("Appearance");
+            StringAssert.Contains("Brown",root.Q<Button>("LookPart7").text);
+            var result=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
+            Assert.AreEqual("112000034",result.lookV1);
+            Assert.AreEqual("112211334",result.parentLookV1);
+            Assert.AreEqual("210112220",result.recordedLookV1);
+            Assert.AreEqual(17,result.recordedAge);
+            Assert.AreEqual(global,Touchline.Presentation.FootballerLook.ForPlayer(7));
+            Assert.AreEqual(week.slot,result.week.slot);
+            CollectionAssert.AreEqual(week.ratings,result.week.ratings);
+            string Play(AcademyWeek season)
+            {
+                season.slot=16;
+                var match=season.Kickoff(true,pack.nations);
+                for(int i=0;i<400000 && !match.finished;i++)
+                {
+                    if(match.interval) match.NextHalf();
+                    if(match.pending) match.Timeout();
+                    match.Step();
+                }
+                Assert.True(match.finished);
+                return JsonUtility.ToJson(match);
+            }
+            Assert.AreEqual(Play(JsonUtility.FromJson<MemorySave>(before).week),Play(result.week));
         }
         finally
         {
@@ -304,7 +372,7 @@ public class SceneFlowTests
                 game.Step();
             }
             Assert.True(game.pending);
-            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week,fixture=JsonUtility.ToJson(game)}));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week,lookV1="112211334",fixture=JsonUtility.ToJson(game)}));
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
             Tap("Academy"); Tap("CareerContinue");
@@ -313,6 +381,8 @@ public class SceneFlowTests
             yield return WaitForScene("MainMenu");
             var saved=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual(game.tick,JsonUtility.FromJson<FullMatch>(saved.recordedPlay).tick);
+            Assert.AreEqual("112211334",saved.recordedLookV1);
+            Assert.AreEqual(week.Age,saved.recordedAge);
             Tap("ClubTab"); Tap("Journal"); Tap("MatchMemories");
             Assert.Null(Root().Q("StoryReplay"));
             Tap("ExitAcademy");
@@ -733,6 +803,12 @@ public class SceneFlowTests
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/CareerToday.png",pixels.EncodeToPNG());
+            Submit("PlayerTab"); Submit("Appearance"); Submit("ResetLook"); Submit("LookPart6");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/CareerStudio.png",pixels.EncodeToPNG());
+            Submit("CancelLook"); Submit("Today");
+            Assert.AreEqual(beforeBrowse,PlayerPrefs.GetString(key));
             Submit("OtherPlans");
             foreach(int id in new[]{2,4,5,9})
                 Assert.AreEqual(1,doc.rootVisualElement.Query<Button>("Plan"+id).ToList().Count);
@@ -1009,14 +1085,28 @@ public class SceneFlowTests
             Submit("ExitAcademy");
             var succession=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             succession.week.slot=18;
+            succession.lookV1="112211334";
+            succession.recordedLookV1="000000000";
+            succession.recordedAge=16;
             PlayerPrefs.SetString(key,JsonUtility.ToJson(succession));
             Submit("Academy"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneFamily");
-            Submit("Retire"); Submit("ReviewSuccessor"); Submit("ChooseSibling"); Submit("ExitAcademy");
+            Submit("Retire");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/RetirementPreview.png",pixels.EncodeToPNG());
+            Submit("ReviewSuccessor"); Submit("ChooseSibling"); Submit("ExitAcademy");
             succession=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual(2044,succession.week.NextYear);
             Assert.True(succession.week.BeginHandover(18));
             PlayerPrefs.SetString(key,JsonUtility.ToJson(succession));
-            Submit("Academy"); Submit("AllSummers"); Submit("Intake"); Submit("StartAsia"); Submit("StartMAS");
+            Submit("Academy"); Submit("AllSummers"); Submit("Intake");
+            Submit("Appearance"); Submit("FamilyLook"); Submit("SaveLook");
+            var heir=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
+            Assert.AreEqual("112000034",heir.lookV1);
+            Assert.AreEqual("112211334",heir.parentLookV1);
+            Assert.AreEqual("000000000",heir.parentFilmLookV1);
+            Assert.AreEqual(16,heir.parentFilmAge);
+            Submit("StartAsia"); Submit("StartMAS");
             Submit("Offer0"); Submit("SignClub"); Submit("OpenPhone"); Submit("PhonePeople"); Submit("PhoneFamily");
             Assert.Null(doc.rootVisualElement.Q<Button>("ChooseSibling"));
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("adopted sibling   /   Age 15")));

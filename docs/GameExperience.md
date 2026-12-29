@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Your look and your successor
+
+Choose **Customise your player** before selecting a region or on the signing screen. Skip it to start straight away. Between fixtures, use **Player → My appearance**. Swipe the 3D model to turn, switch to full body or preview a different age. Tap a feature to cycle the labelled options. Undo reverses one edit. Preset restores the academy winger. Save look commits the draft to this career.
+
+The Family screen marks the selected child and their academy intake year. On Sunday, preview retirement and check the handover year. You can change the successor before confirming. At intake the new player can use family features or choose an independent look.
+
 ## Building a legacy
 
 Club → My story → Career timeline groups commitments and results by season, newest first. Player → Honours shows titles and individual awards for the current player. The award race explains nomination progress. Club → World football shows selection, the upcoming opponent and tournament history.

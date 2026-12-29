@@ -140,6 +140,11 @@ namespace Touchline.Presentation
                 academy=AcademySave.Load(records.sheet);
                 revisit=AcademySave.Revisit;
                 AcademySave.Revisit=null;
+                bool parent=revisit!=null && revisit==academy.parentPlay;
+                string film=parent ? academy.parentFilmLookV1 : academy.recordedLookV1;
+                int age=parent ? academy.parentFilmAge : academy.recordedAge;
+                eye.HeroLook=revisit!=null && FootballerLook.Valid(film) ? film : academy.Look;
+                eye.HeroAge=revisit!=null && age>=16 ? age : academy.week.Age;
                 if(revisit!=null) RestartMemory();
                 else Start(JsonUtility.FromJson<FullMatch>(academy.fixture),true);
             }

@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Appearance and succession
+
+- Start in a free slot. Customise your player, rotate the preview and inspect the kit. Try Randomise, Undo and Cancel. Reopen to check the original look.
+- Sign, open Player → My appearance, change hair and preview an older age. Save and reopen the career. Check the card, date, attributes and first trial. Compare another slot and the separate Training Ground creator.
+- With two children, change the selected successor. Leave and reload, then review retirement on Sunday. Confirm the intended year before retiring on a disposable career. At intake use family features. Check the sibling record and replay a saved parent decision.
+- The GDD's full wardrobe, physique, name, shirt, preferred foot and ambition setup remain open. Age preview currently changes the jaw and hair only.
+
 ## Career history and awards
 
 - Open Club → My story → Career timeline. Check the current commitment and open a completed season to inspect its saved vote. Back from My story returns to Today.

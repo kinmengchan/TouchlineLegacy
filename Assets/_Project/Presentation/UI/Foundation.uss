@@ -823,3 +823,14 @@
 .academy .chapter-meta { font-size: 14px; color: #83f3df; -unity-font-style: bold; white-space: normal; }
 .academy .missed .chapter-meta { color: #ffb697; }
 .academy .chapter-copy { font-size: 14px; color: #c4dfed; white-space: normal; margin-top: 2px; }
+
+.academy #LookPreview { background-color: #0e495f; height: 212px; flex-shrink: 0; border-radius: 12px; overflow: hidden; }
+.academy .look-row { flex-direction: row; margin: 0 -3px; }
+.academy .look-row Button { flex-grow: 1; flex-basis: 0; margin: 3px; font-size: 14px; padding: 5px 2px; }
+.academy .look-row Button.look-part { min-height: 56px; background-color: #10425c; color: #bafdf5; }
+.academy .look-row Button.look-part:active { background-color: #007877; }
+.academy .heir-card { padding: 8px 12px; margin-top: 8px; background-color: #10304b; border-radius: 9px; }
+.academy .heir-card.chosen { border-left-width: 5px; border-left-color: #ecff1a; background-color: #105061; }
+.academy .heir-card .city-name { font-size: 17px; margin-top: 2px; }
+.academy .heir-card Button { background-color: #03152a; }
+.academy #ProfileFace { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; }

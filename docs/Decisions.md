@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career appearance · 29 December 2026
+
+Keep the nine existing feature indices in each career's lookV1 field. A missing or invalid value uses the previous exhibition preference until the next career write. Each subsequent generation begins with the academy preset. Family features copy jaw, eye shape, brows, iris and skin by value. No simulation random numbers are consumed.
+
+The current recorded decision and parent replay have separate appearance and age snapshots. Existing footage without that data falls back to the current look and age. Preview and match share FaceRig. Jaw maturation from 16 to 26 and a subtle silver tint from 30 to 44 are provisional art choices. Neither alters hitboxes, player ratings or the date.
+
 ## Career history and honours · 29 December 2026
 
 Read the saved ballot for completed seasons. The current award race uses the simulation's eligibility and score properties and never runs a fresh vote. Show projected selection separately from a confirmed call-up. Keep past squad decisions labelled as historical. Group completed commitments by their recorded season. Family collection progress uses the catalogue size.

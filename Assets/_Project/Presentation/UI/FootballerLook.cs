@@ -154,13 +154,17 @@ namespace Touchline.Presentation
             }
         }
         string careerKey;
-        public void Bind(int id,string key=null)
+        string boundLook;
+        int boundAge;
+        public void Bind(int id,string key=null,string look=null,int age=16)
         {
-            if(identity==id && careerKey==key && revision==FootballerLook.Revision) return;
+            if(id!=7) { look=null; age=16; }
+            if(identity==id && careerKey==key && revision==FootballerLook.Revision && boundLook==look && boundAge==age) return;
+            boundLook=look; boundAge=age;
             careerKey=key;
             revision=FootballerLook.Revision;
             identity=id;
-            Apply(string.IsNullOrEmpty(key) || id==7 ? FootballerLook.ForPlayer(id) : FootballerLook.CareerLook(key));
+            Apply(look ?? (string.IsNullOrEmpty(key) || id==7 ? FootballerLook.ForPlayer(id) : FootballerLook.CareerLook(key)),age);
         }
         public void Set(string channel,float amount)
         {
@@ -168,15 +172,22 @@ namespace Touchline.Presentation
                 surface.SetBlendShapeWeight(index,100*Mathf.Clamp01(amount));
         }
         static Color Tint(uint rgb) => new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
-        public void Apply(string code)
+        int currentAge;
+        public void Apply(string code,int age=16)
         {
-            if(current==code) return;
+            if(current==code && currentAge==age) return;
+            currentAge=age;
             current=code;
             for(int i=0;i<5;i++) Set(FootballerLook.Parts[i],(code[i]-'0')*.5f);
             Set("Crop",code[5]=='1' ? 1 : 0);
             Set("Lift",code[5]=='2' ? 1 : 0);
             material.SetVector("_LookSkin",Tint(Skin[code[8]-'0']).linear);
-            material.SetVector("_LookHair",code[6]=='0' ? Color.clear : Tint(Hair[code[6]-'0']).linear);
+            // Mature the jaw and soften the hair colour without changing the saved preset.
+            float jaw=(code[0]-'0')*.5f;
+            Set("Jaw",Mathf.Lerp(jaw,1,.18f*Mathf.InverseLerp(16,26,age)));
+            float silver=.35f*Mathf.InverseLerp(30,44,age);
+            var colour=Color.Lerp(Tint(Hair[code[6]-'0']),Tint(0xC2C4CE),silver);
+            material.SetVector("_LookHair",code[6]=='0' && silver==0 ? Color.clear : colour.linear);
             material.SetVector("_LookEye",Tint(Eyes[code[7]-'0']).linear);
         }
     }

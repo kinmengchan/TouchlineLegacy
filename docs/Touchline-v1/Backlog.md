@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**TL008-B and TL010-B partial · 29 December 2026** — [Career appearance and succession](../Playtest.md#appearance-and-succession). Nine editable features, slot saves, age preview, decision snapshots, optional family resemblance and successor review. Full identity setup, wardrobe, physique and broader age art remain open.
+
 **TL010-B partial · 29 December 2026** — Career timeline, trophy room, award race, ballot and national selection screens updated. Keep current-season forecasts separate from confirmed results.
 
 **TL010-B partial · 29 December 2026** — Club transfer shortcut, comparable contract terms, agent and manager conversations, match coverage and interview presentation updated.

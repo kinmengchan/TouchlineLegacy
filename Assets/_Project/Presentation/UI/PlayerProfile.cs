@@ -48,11 +48,12 @@ namespace Touchline.Presentation
             ProfileText(club,team,"club-name");
             ProfileText(club,"AGE "+w.Age,"age-tag");
 
-            // Reuse the title illustration. Ratings and records belong to the current career.
+            // Keep the illustrated card for the academy preset.
             var hero=new VisualElement { name="PlayerCard" };
             body.Add(hero);
-            var portrait=new VisualElement { name="WingerArt",pickingMode=PickingMode.Ignore };
-            hero.Add(portrait);
+            if(save.Look==FootballerLook.Original && w.Age==16)
+                hero.Add(new VisualElement { name="WingerArt",pickingMode=PickingMode.Ignore });
+            else new Portrait(hero,true).Show(save.Look,w.Age,false);
             var sash=new VisualElement {pickingMode=PickingMode.Ignore};
             sash.StretchToParentSize();
             sash.generateVisualContent+=ctx=>{
@@ -94,6 +95,7 @@ namespace Touchline.Presentation
             HubLink(links,"PlayerLife","Off the pitch","Family & lifestyle",PlayerLife);
             if(w.Signed || PlayerPrefs.HasKey(AcademySave.LegacyKey))
                 Option("PlayerOptions","Career settings",PlayerOptions);
+            AppearanceLink(Player);
         }
 
         VisualElement HubLinks()

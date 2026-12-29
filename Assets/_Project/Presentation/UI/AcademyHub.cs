@@ -36,6 +36,9 @@ namespace Touchline.Presentation
         public string fixture="";
         public string recordedPlay,parentPlay,playLabel,parentLabel;
         public int playVersion,playGame;
+        public string lookV1,parentLookV1,recordedLookV1,parentFilmLookV1;
+        public int recordedAge,parentFilmAge;
+        public string Look => FootballerLook.Valid(lookV1) ? lookV1 : FootballerLook.ForPlayer(7);
         public static string Revisit;
 
         public void CaptureDecision(FullMatch match)
@@ -46,6 +49,7 @@ namespace Touchline.Presentation
                 playGame==week.played+1) return;
             playVersion=1;
             playGame=week.played+1;
+            recordedLookV1=Look; recordedAge=week.Age;
             recordedPlay=JsonUtility.ToJson(match);
             playLabel=$"S{week.Season}   R{week.Round+1}   /   {match.Minute}′   ·   "+week.Team(week.Opponent);
         }
@@ -65,6 +69,7 @@ namespace Touchline.Presentation
         }
         public void Store()
         {
+            lookV1=Look;
             PlayerPrefs.SetString(storageKey,JsonUtility.ToJson(this));
             if(!Legacy && storageKey==Key) PlayerPrefs.SetInt(Selection,Slot);
             PlayerPrefs.Save();
@@ -391,6 +396,7 @@ namespace Touchline.Presentation
                             save.Store(); Draw();
                         },true);
                         Option("Compare","Review all three offers",()=>Opening());
+                        AppearanceLink(()=>Opening());
                     });
                     offer.Add(Crest(club));
                 }
@@ -411,6 +417,7 @@ namespace Touchline.Presentation
                     var count=new Label($"{countries} nations   ›") {pickingMode=PickingMode.Ignore};
                     count.AddToClassList("region-count"); card.Add(count); regions.Add(card);
                 }
+                AppearanceLink(()=>Opening());
             }
             else
             {
@@ -550,6 +557,11 @@ namespace Touchline.Presentation
                     if(save.week!=w) return;
                     var next=w.Successor(w.slot,sheet.players[FullMatch.User].ratings);
                     if(next==null) return;
+                    save.parentLookV1=save.Look;
+                    save.parentFilmLookV1=save.recordedLookV1 ?? save.parentLookV1;
+                    save.parentFilmAge=save.recordedAge;
+                    save.recordedLookV1=null; save.recordedAge=0;
+                    save.lookV1=FootballerLook.Original;
                     save.parentPlay=save.recordedPlay; save.parentLabel=save.playLabel;
                     save.recordedPlay=save.playLabel=null; save.playGame=0;
                     next.EnableRotation(catalogue.rotation);
@@ -572,8 +584,9 @@ namespace Touchline.Presentation
         {
             var w=Week;
             int slot=w.slot;
-            Detail($"GENERATION {w.generation}    /    {w.Year}");
-            Text($"Age {w.Age}    ·    Family bond {w.family}    ·    {w.generation-1} retired","city-meta");
+            LegacyHeader("Today",()=>Draw());
+            Banner("My family",$"GENERATION {w.generation}    /    {w.Year}",District.Home);
+            Figures(("Age",w.Age),("Family bond",w.family),("Retired",w.generation-1));
             FamilyLinks(w);
             if(w.films.Count>0)
             {
@@ -617,8 +630,10 @@ namespace Touchline.Presentation
             else Children(w);
             if(w.Age>=18 && w.Day==6)
                 Option("Retire","Preview retirement",()=>{
-                    Detail("PASS THE SHIRT");
-                    Text($"{w.Year} → {w.NextYear}    /    Age 16    /    Next academy intake","city-meta");
+                    LegacyHeader("My family",Family);
+                    Banner("Pass the shirt",$"GENERATION {w.generation}    →    {w.generation+1}",District.Home);
+                    Figures(("Retire at",w.Age),("Intake",w.NextYear),("Start at",16));
+                    Text("Choose your next player’s look at intake. Family resemblance is optional.","city-tag");
                     Text(w.childYear==0 ? "A family epilogue establishes your successor." : "Your child enters the academy.");
                     int selectedYear=w.childYear;
                     if(w.homeLife.otherYear>0)

@@ -76,6 +76,8 @@ namespace Touchline.Presentation
             CancelLook();
         }
         readonly Transform[] legs=new Transform[44], arms=new Transform[44], knees=new Transform[44];
+        public string HeroLook;
+        public int HeroAge=16;
         readonly Shader shader;
         readonly GameObject stadium=new GameObject("Glasswater stadium");
         readonly Color ink=new Color32(15,33,57,255), teal=new Color32(15,224,209,255);
@@ -533,7 +535,7 @@ namespace Touchline.Presentation
                 rigs[slot].BindNumber(FullMatch.ShirtNumber(actorId));
                 int incumbent=match.legacyFaces?.Length==32 ? match.legacyFaces[actorId-1] : 0;
                 if(incumbent>0 && incumbent!=7) faces[slot]?.Bind(incumbent);
-                else faces[slot]?.Bind(actorId,match.footballers?.Length==32 ? match.footballers[actorId-1] : null);
+                else faces[slot]?.Bind(actorId,match.footballers?.Length==32 ? match.footballers[actorId-1] : null,HeroLook,HeroAge);
                 if(slot!=3)
                 {
                     var reaction=match.celebrate ? ((i<11)==(match.team==0) ? Expression.Smile : Expression.Frustration)

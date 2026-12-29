@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Object=UnityEngine.Object;
+
+namespace Touchline.Presentation
+{
+    internal sealed partial class AcademyHub
+    {
+        void AppearanceLink(Action back)
+        {
+            if(!string.IsNullOrEmpty(save.fixture)) return;
+            Option("Appearance",Week.Signed ? "My appearance    ›" : "Customise your player    ›",()=>{
+                body.Clear(); scroll.scrollOffset=Vector2.zero;
+                Studio(body,save.Look,Week.Age,save.parentLookV1,code=>{
+                    save.lookV1=code; save.Store(); back();
+                },back);
+            });
+        }
+
+        internal static void Studio(VisualElement panel,string initial,int age,string family,
+            Action<string> commit,Action cancel,bool exhibition=false)
+        {
+            string draft=initial;
+            int shown=age;
+            bool full=false;
+            var history=new Stack<string>();
+            ProfileText(panel,exhibition ? "TRAINING GROUND    /    EXHIBITION" : "MY PLAYER    /    07    RW","city-meta");
+            ProfileText(panel,"Make it yours","academy-title");
+            var portrait=new Portrait(panel);
+            var caption=ProfileText(panel,"","city-tag");
+
+            VisualElement Row()
+            {
+                var row=new VisualElement();
+                row.AddToClassList("look-row"); panel.Add(row);
+                return row;
+            }
+            Button Key(VisualElement row,string id,string title,Action press)
+            {
+                var key=new Button(press) {name=id,text=title,userData=press};
+                row.Add(key);
+                return key;
+            }
+            var parts=new Button[FootballerLook.Parts.Length];
+            var view=Row();
+            Button zoom=null,preview=null,undo=null;
+            zoom=Key(view,"ZoomLook","",()=>{ full=!full; Refresh(); });
+            preview=Key(view,"PreviewAge","",()=>{
+                shown=shown==age ? (age<25 ? 25 : age<38 ? 38 : 16) : shown==25 && age<25 ? 38 : age;
+                Refresh();
+            });
+            var tools=Row();
+            Key(tools,"ShuffleLook","Randomise",()=>Change(FootballerLook.CareerLook(Guid.NewGuid().ToString("N"))));
+            undo=Key(tools,"UndoLook","Undo",()=>{
+                if(history.Count>0) { draft=history.Pop(); Refresh(); }
+            });
+            Key(tools,"ResetLook","Preset",()=>Change(FootballerLook.Original));
+            if(FootballerLook.Valid(family))
+                Key(panel,"FamilyLook","Use family features",()=>Change(family.Substring(0,3)+draft.Substring(3,4)+family.Substring(7)));
+
+            VisualElement line=null;
+            for(int i=0;i<parts.Length;i++)
+            {
+                if(i%3==0) line=Row();
+                int index=i;
+                parts[i]=Key(line,"LookPart"+i,"",()=>Change(FootballerLook.Next(draft,index)));
+                parts[i].AddToClassList("look-part");
+            }
+            var actions=Row();
+            Key(actions,exhibition ? "MainMenu" : "CancelLook","Cancel",cancel);
+            Key(actions,"SaveLook","Save look",()=>commit(draft)).AddToClassList("active");
+            ProfileText(panel,"The first trial is at right wing. Styling and age previews leave your stats and date unchanged.","city-job");
+            Refresh();
+
+            void Change(string next)
+            {
+                if(draft==next) return;
+                history.Push(draft); draft=next; Refresh();
+            }
+            void Refresh()
+            {
+                portrait.Show(draft,shown,full);
+                caption.text=(shown==age ? "AGE " : "PREVIEW   /   AGE ")+shown+"     ·     Swipe to turn";
+                zoom.text=full ? "Face" : "Full body";
+                preview.text=shown==age ? "Preview age" : shown==25 && age<25 ? "Preview at 38" : "Current age";
+                undo.SetEnabled(history.Count>0);
+                for(int i=0;i<parts.Length;i++)
+                    parts[i].text=FootballerLook.Parts[i]+"\n"+FootballerLook.Label(draft,i);
+            }
+        }
+
+        // Render the same rest pose, blend shapes and shader as the match player.
+        sealed class Portrait
+        {
+            readonly Camera camera;
+            readonly FaceRig rig;
+            readonly Transform pivot;
+            readonly float focus;
+            public Portrait(VisualElement panel,bool card=false)
+            {
+                if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+                var image=new Image {name=card ? "ProfileFace" : "LookPreview",
+                    scaleMode=card ? ScaleMode.ScaleAndCrop : ScaleMode.ScaleToFit};
+                panel.Add(image);
+                var root=new GameObject("Player portrait");
+                pivot=root.transform;
+                pivot.position=new Vector3(100,0,0);
+                var model=Object.Instantiate(Resources.Load<GameObject>("Match/Glasswater07"),pivot,false);
+                var skin=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                Transform Bone(string id)=>Array.Find(skin.bones,b=>b && b.name=="GW_"+id);
+                var forward=Vector3.ProjectOnPlane(Bone("ShinL").position-Bone("HipL").position,Vector3.up);
+                model.transform.rotation=Quaternion.FromToRotation(forward,Vector3.forward)*model.transform.rotation;
+                focus=Bone("Head").position.y+.085f;
+                // Imported expressions include a blink. Clear the pose before fitting the face.
+                for(int i=0;i<skin.sharedMesh.blendShapeCount;i++) skin.SetBlendShapeWeight(i,0);
+                var kit=new Material(Resources.Load<Shader>("Stadium"));
+                kit.SetFloat("_Player",1);
+                rig=new FaceRig(skin,kit);
+                var target=new RenderTexture(640,400,24);
+                camera=new GameObject("Portrait camera").AddComponent<Camera>();
+                camera.targetTexture=target;
+                camera.orthographic=true;
+                camera.farClipPlane=6;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color32(14,73,95,255);
+                camera.transform.rotation=Quaternion.Euler(0,180,0);
+                image.image=target;
+                if(!card)
+                {
+                    image.RegisterCallback<PointerDownEvent>(e=>image.CapturePointer(e.pointerId));
+                    image.RegisterCallback<PointerMoveEvent>(e=>{
+                        if(image.HasPointerCapture(e.pointerId)) pivot.Rotate(0,-e.deltaPosition.x,0);
+                    });
+                    image.RegisterCallback<PointerUpEvent>(e=>image.ReleasePointer(e.pointerId));
+                }
+                else
+                {
+                    image.pickingMode=PickingMode.Ignore;
+                    image.schedule.Execute(()=>{ if(camera) camera.enabled=false; }).StartingIn(250);
+                }
+                image.RegisterCallback<DetachFromPanelEvent>(_=>{
+                    if(camera)
+                    {
+                        camera.enabled=false;
+                        camera.targetTexture=null;
+                        Object.Destroy(camera.gameObject);
+                    }
+                    Object.Destroy(root);
+                    Object.Destroy(kit);
+                    Object.Destroy(target);
+                });
+            }
+            public void Show(string code,int age,bool full)
+            {
+                if(!camera) return;
+                rig.Apply(code,age);
+                camera.orthographicSize=full ? 1.08f : .285f;
+                camera.transform.position=pivot.position+new Vector3(0,full ? .9f : focus,4);
+            }
+        }
+    }
+}

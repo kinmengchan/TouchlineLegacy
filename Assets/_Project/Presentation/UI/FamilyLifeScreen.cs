@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.UIElements;
 using Touchline.Domain;
 
 namespace Touchline.Presentation
@@ -106,13 +107,18 @@ namespace Touchline.Presentation
                     int year=selected ? w.childYear : h.otherYear;
                     bool adopted=selected ? w.adopted : h.otherAdopted;
                     string label=(older ? "Older child" : "Younger child")+"   /   Age "+(w.Year-year)+(adopted ? "   ·   Adopted" : "");
-                    Text(label,"city-meta");
+                    var card=new VisualElement();
+                    card.AddToClassList("heir-card");
+                    card.EnableInClassList("chosen",selected);
+                    body.Add(card);
+                    ProfileText(card,label,"city-name");
                     int start=Math.Max(w.Year+1,year+16);
-                    if(selected) Text($"Selected   /   Academy intake {start}","city-tag");
-                    else Option("ChooseSibling",$"Choose this child   /   Start in {start}",()=>{
+                    if(selected) ProfileText(card,$"Selected   /   Academy intake {start}","city-tag");
+                    else card.Add(Option("ChooseSibling",$"Choose this child   /   Start in {start}",()=>{
                         if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !w.SwapSuccessor(slot,rev)) return;
                         save.Store(); Family();
-                    }).SetEnabled(w.CanManageLife);
+                    }));
+                    if(!selected) card.Q<Button>().SetEnabled(w.CanManageLife);
                 }
             }
             else Text($"Successor   /   {(w.adopted ? "Adopted child" : "Child")}   ·   Age {w.Year-w.childYear}","city-name");

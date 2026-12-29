@@ -1,3 +1,51 @@
+# Career appearance and family · 29 December 2026
+
+[Playtest](Playtest.md#appearance-and-succession) · [Creator](captures/IdentityCareerStudio.png) · [Choice](captures/IdentitySuccessorChoice.png) · [Retirement](captures/IdentityRetirementPreview.png) · [Sibling](captures/IdentitySiblingRecord.png)
+
+TL008-B and TL010-B partial. Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,AppearanceStudio.cs,AppearanceStudio.cs.meta,EyeView.cs,FamilyLifeScreen.cs,FootballerLook.cs,Foundation.uss,FoundationScreen.cs,MatchScreen.cs,PlayerProfile.cs}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the linked captures. Save fields are additive. Older saves inherit the exhibition look on first write. No historical age or appearance can be recovered for clips saved before this change.
+
+Seed 872101, Malaysia first offer. Fixed a captured variable compile error, portrait clipping and an imported expression. A second Unity launch encountered a busy project and was rerun after the first closed. The match equivalence test initially compared an unregistered squad with a registered squad. With the normal world, market and rotation setup on both sides, full match JSON is identical across the edit. Cancel, undo, save, reload, family features, age snapshot, sibling selection and parent preservation passed. Unity 6000.7.1f1 compilation and validation passed, 404 EditMode and 14 PlayMode passed. Five graphics cases skipped in headless mode. Menu and city capture suites passed separately. Reference, spec and career fixture checks passed.
+
+The ageing pass covers jaw and hair only. Name, shirt, physique, clothing, preferred foot and ambition setup remain open. Next test identity across the full trial and archived highlights on a physical handset. Physical Android and iOS unverified.
+
+ARM64 APK verified by SHA-256 and APK Signature Scheme v2. API 35 emulator in airplane mode, 1080×2400. [Rotated age preview](captures/IdentityAge.png), [signed player](captures/IdentityCard.png), [restored appearance after cold launch](captures/IdentityRestored.png), [full body](captures/IdentityBody.png). Chestnut saved while previewing age 38, then restored at the correct career age of 16. No Unity or AndroidRuntime errors in the filtered log. Replay these commands on a disposable emulator with the initial full-screen notice. Offers vary.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Identity-arm64.apk && cmp Touchline.apk Touchline-Legacy-Identity-arm64.apk && shasum -a 256 Touchline-Legacy-Identity-arm64.apk | tee Touchline-Legacy-Identity-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Identity-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Identity-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Identity-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1810 525 1810 230; sleep .85'
+device exec-out screencap -p > Logs/IdentityStart.png
+device shell 'input swipe 547 1510 547 1510 230; sleep .85'
+device exec-out screencap -p > Logs/IdentityStudio.png
+device shell 'input swipe 200 1640 200 1640 210; sleep .7; input swipe 760 975 760 975 220; sleep .7; input swipe 760 975 760 975 220; sleep .7; input swipe 460 531 606 531 460; sleep 1'
+device exec-out screencap -p > Logs/IdentityAge.png
+device shell 'input swipe 800 1800 800 1800 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 545 760 545 760 230; sleep .85; input swipe 943 2324 943 2324 230; sleep .85'
+device exec-out screencap -p > Logs/IdentityCard.png
+device shell am force-stop com.touchlinelegacy.game && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1; sleep 11
+device exec-out screencap -p > Logs/IdentityResume.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 943 2324 943 2324 230; sleep .85; input swipe 540 2039 540 2039 230; sleep .85'
+device exec-out screencap -p > Logs/IdentityRestored.png
+device shell 'input swipe 270 1020 270 1020 230; sleep .85'
+device exec-out screencap -p > Logs/IdentityBody.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career history and awards · 29 December 2026
 
 [Playtest](Playtest.md#career-history-and-awards) · [Timeline](captures/LegacyTimeline.png) · [Vote](captures/LegacyVote.png) · [Trophy room](captures/LegacyHonours.png) · [Selection](captures/LegacySelection.png) · [New player](captures/HonoursNew.png) · [Award race](captures/HonoursRace.png) · [My story](captures/HonoursStory.png) · [First season](captures/HonoursFirst.png)
