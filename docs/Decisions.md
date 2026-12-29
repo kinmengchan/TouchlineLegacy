@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-11 · Club and manager tactics
+
+For the academy clubs use the v1.0 catalogue press, width, directness and pattern. The exhibition pair mirrors Glasswater and Kilnbridge, checked against the catalogue. In world competitions generate stable preferences from the team name with a separate deterministic stream. Save the manager focus at kickoff. A wide coach increases width, a transition coach moves the passing decision earlier and a pressing coach expands the press radius. Nations without a club coach retain the team profile only. Older fixtures use neutral defaults. No transfer, youth or player rating rules changed.
+
+Apply GDD §17 press and width formulas. Pass preferences are capped at two points (2000 units in the outlet calculation). Close exposed receptions briefly before returning to containment. A carrier near the touchline turns inside when crowded. At a restart or quiet midfield possession from minute 65, use the current margin including the first leg for a return fixture. Change again from minute 82 for a final push or deeper recovery. Returning level restores the usual role. The revision tick and pending and active roles survive saving. Allow three seconds before applying each change to shape and passing tempo. Existing player input and immediate ball decisions have priority. The thresholds and three-second transition are initial tuning.
+
 ## ME-10 · Defending a through ball
 
 For forward ground through balls in advanced play, start reading the travelled path after 12 ticks. One eligible outfielder can step out to meet a reachable crossing within 48 ticks. An additional defender within 13 m tracks the most threatening visible run along that line from the goal side. Acceleration, turn cost, fatigue and player pace limit recovery. Manual players, sent-off players and recovering players are excluded from automatic assignments. The initial read uses observed movement. The intended target and receiver do not determine the marker. The existing swept contact decides possession.

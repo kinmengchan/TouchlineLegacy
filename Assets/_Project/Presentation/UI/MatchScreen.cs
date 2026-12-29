@@ -738,6 +738,11 @@ namespace Touchline.Presentation
                 };
                 panel.Add(stats);
             }
+            if(!game.Practice && !game.finished)
+            {
+                Text(stats,$"Us   {game.PlanFor(0).Label}    •    Them   {game.PlanFor(1).Label}","description");
+                if(game.announcedIntentV1!=0) Text(stats,game.Instruction,"role");
+            }
             if(stats==panel || game.news!="Half time" && game.news!="Full time")
                 Text(stats,game.news,"role");
             if(game.bookingMask!=0 || game.callbacks>0 || game.Cautions(0)+game.Cautions(1)>0)
@@ -866,7 +871,7 @@ namespace Touchline.Presentation
                 return;
             }
             bool reading=game.ReadingWindow;
-            bool close=reading || game.LinkedPlay || game.Practice ||
+            bool close=reading || game.LinkedPlay || game.Practice || game.TacticalNotice && !game.delegated ||
                 !game.delegated && (game.challenged && game.tick-game.challengeStart<60 || game.duelUntil>game.tick);
             budget+=Math.Min(.1f,dt)*FullMatch.Hz*(close || steer>=0 || eye.Shoulder!=0 ? 1 : speed);
             int steps=Math.Min(1800,(int)budget);
@@ -894,6 +899,8 @@ namespace Touchline.Presentation
                     game.pending=false;
                     game.finished=true;
                 }
+                if(game.TacticalNotice && !game.delegated && game.tick==game.roleRevisionTick &&
+                    !game.pending && revisit==null) { budget=0; break; }
                 // Spend no accelerated ticks inside a new receiving window.
                 if(!reading && game.ReadingWindow && setbackFrame==null) { budget=0; break; }
                 if(setbackFrame!=null)
@@ -1030,6 +1037,9 @@ namespace Touchline.Presentation
                 "PARRIED    /    Race for the loose ball" : "LOOSE BALL";
             if (game.pending && game.secondChance && !aiming) report.text="SECOND CHANCE    /    Choose your finish";
             if(game.pending && game.regathered) report.text="CONTROLLED    /    Choose your next move";
+            if(game.TacticalNotice && !game.delegated && !game.pending && !game.ReadingWindow &&
+                !game.LinkedPlay && game.Manual)
+                report.text=paused && game.announcedIntentV1!=0 ? "MATCH PLAN   /   No. 7" : game.Instruction;
             if(game.Advantage) report.text="ADVANTAGE    /    "+((game.advantageUntil-game.tick)/60f).ToString("0.0")+" s";
             if(!game.Manual && !game.finished) report.text=game.OnPitch ? "SENT OFF    /    Watching" : "SUBSTITUTED    /    Watching";
             if(game.pending && game.news=="Advantage recalled") report.text="ADVANTAGE RECALLED    /    Free kick";

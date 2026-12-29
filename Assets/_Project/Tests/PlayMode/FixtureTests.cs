@@ -673,6 +673,16 @@ public class FixtureTests
             host.LoadControlSample(reportSample);
             Tap("PauseFixture");
             yield return Frame("ME08Creation");
+            var late=FullMatch.Start(872101);
+            late.period=2; late.periodTick=37*60*FullMatch.Hz;
+            late.goals[1]=1;
+            host.LoadControlSample(late);
+            host.MatchTick();
+            Assert.True(late.TacticalNotice);
+            StringAssert.Contains("BEHIND",root.Q<Label>("MatchCue").text);
+            yield return Frame("ME11Push");
+            Tap("PauseFixture");
+            yield return Frame("ME11Plans");
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

@@ -5,7 +5,7 @@ namespace Touchline.Domain
 {
     [Serializable] public sealed class AcademyCatalogue
     {
-        [Serializable] public sealed class Club { public string id,name; public int press,width,direct,youth; }
+        [Serializable] public sealed class Club { public string id,name,pattern; public int press,width,direct,youth; }
         [Serializable] public sealed class Effect { public int trust,chemistry,attention,bond; public string mastery; }
         [Serializable] public sealed class Story
         {

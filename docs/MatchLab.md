@@ -1,5 +1,17 @@
 # ME-01 · Match simulation laboratory
 
+## ME-11 · Match personality
+
+Same seeds 910201–910220 and policies as ME-10. Totals include both teams except individual attack windows.
+
+| Policy | Fixtures | Shots | Goals | No. 7 attack windows |
+|---|---:|---:|---:|---:|
+| CPU | 80 | 1648 → 1760 | 187 → 200 | — |
+| Full scripted | 40 | 812 → 909 | 71 → 74 | 3782 → 3730 |
+| Key moments | 40 | 815 → 933 | 74 → 95 | 826 → 905 |
+
+The 14,400 isolated shot rows matched byte for byte. A separate attacking winger policy produced 208 crosses and 221 shots over 20 matches, down from 331 and 256. Check whether the new approach narrows winger options too often. A separate full-match timeout policy produced 15 aerial choices for No. 7 across 10 of 20 fixtures. The comparisons measure the combined changes across these fixtures.
+
 ## ME-10 · Defensive intelligence
 
 The 60-fixture creation sweep on seeds 910201–910220 now counts opponents who take possession directly after a delivery and separates other teammates from the intended receiver. Restarts and unresolved loose balls are excluded from those contact counts. Synthetic squads used ME-09 parameters.

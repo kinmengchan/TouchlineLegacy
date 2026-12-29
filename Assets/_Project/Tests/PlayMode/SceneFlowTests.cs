@@ -503,6 +503,23 @@ public class SceneFlowTests
             Assert.True(week.Visit(1,pack.events.First(e=>e.id=="court2")));
             week.slot=16;
             var game=week.Kickoff(false);
+            if(aerial)
+            {
+                // Start the career replay fixture at a byline possession. No. 9 is beyond
+                // the line and No. 7 is available at the far post. Let the AI select the
+                // cross and resolve the entire flight before recording the decision.
+                game.restart=Restart.None; game.hold=0; game.team=0; game.owner=10;
+                game.tick=game.periodTick=game.age=179;
+                game.x=game.squad[10].x=-22000;
+                game.y=game.squad[10].y=43000;
+                game.squad[8].y=49000;
+                game.squad[FullMatch.User].x=5500;
+                game.squad[FullMatch.User].y=41500;
+                for(int j=11;j<22;j++) game.squad[j].y=47000;
+                game.Step();
+                Assert.AreEqual(MatchAction.Loft,game.lastMove);
+                Assert.AreEqual(FullMatch.User,game.receiver);
+            }
             for(int i=0;i<400000 && !game.finished;i++)
             {
                 if(game.interval) game.NextHalf();
@@ -512,14 +529,12 @@ public class SceneFlowTests
                         game.inAir==aerial) break;
                     game.Timeout();
                 }
-                // Request service in the aerial replay. The teammate and the ball still
-                // have to produce an actual aerial contact under the normal match rules.
-                if(aerial && game.team==0 && game.owner>=0 && game.owner!=FullMatch.User &&
-                    game.tick%(30*FullMatch.Hz)==0) game.Call();
                 game.Step();
+                if(aerial && i>=150) Assert.Fail("The cross did not produce a decision");
             }
             Assert.True(game.pending);
             Assert.AreEqual(aerial,game.inAir);
+            if(aerial) Assert.Greater(game.height,950);
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week,lookV1="112211334",fixture=JsonUtility.ToJson(game)}));
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;

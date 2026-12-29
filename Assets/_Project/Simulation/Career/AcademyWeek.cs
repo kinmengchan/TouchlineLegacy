@@ -227,6 +227,11 @@ namespace Touchline.Domain
             }
             else if(Signed)
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
+            if(Signed || International || cup!=null)
+            {
+                g.usV1=ClubPlan.Generated(g.squad[0].team,CoachPlan.None);
+                g.themV1=ClubPlan.Generated(g.squad[11].team,CoachPlan.None);
+            }
             if(Signed && !International)
             {
                 g.homeSupportV1=Support;

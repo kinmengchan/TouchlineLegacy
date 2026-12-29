@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-11 · GDD §§03, 07, 17** — [Club tactics, coach focus and late changes](../Playtest.md#me-11--match-personality). [Simulation results](../MatchLab.md#me-11--match-personality). VERIFY live role timing on phones and winger involvement across club profiles.
+
 **ME-10 · GDD §03** — [Through-ball interception, marking and delivery pressure](../Playtest.md#me-10--defending-a-through-ball). [Paired results](../MatchLab.md#me-10--defensive-intelligence). VERIFY recovery timing on phones and revisit completion across career squads.
 
 **ME-09 · GDD §03** — [Through balls, striker movement and cutbacks](../Playtest.md#me-09--chance-creation). [Comparison](../MatchLab.md#me-09--chance-creation). VERIFY defensive recovery and through-ball success across more squads and live phone controls.

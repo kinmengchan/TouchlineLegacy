@@ -6,6 +6,17 @@ using Touchline.Domain;
 public class CareerHonoursTests
 {
     static AcademyCatalogue Pack() => JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+    [Test]
+    public void ExhibitionPlansFollowTheClubCatalogue()
+    {
+        var clubs=Pack().clubs;
+        var g=FullMatch.Start(872101);
+        for(int i=0;i<2;i++)
+            Assert.AreEqual(ClubPlan.From(clubs[i]),g.PlanFor(i));
+        foreach(var club in clubs)
+            Assert.IsNotEmpty(club.pattern);
+    }
+
     [TestCase(PressAnswer.Decline,"P")]
     [TestCase(PressAnswer.Create,"T")]
     [TestCase(PressAnswer.Score,"S")]
@@ -333,6 +344,9 @@ public class CareerHonoursTests
         Assert.AreEqual(nine.id,match.footballers[19]);
         Assert.AreEqual(nine.overall,match.pace[19]);
         Assert.AreEqual(nine.overall,match.throughPassingV1[19]);
+        StringAssert.EndsWith(match.themV1.Label,w.ActiveSquads.Coach(club));
+        Assert.AreEqual(w.ActiveSquads.MatchPlan(club),match.themV1.coach);
+        Assert.AreEqual(w.ActiveSquads.MatchPlan(w.Team(0)),match.usV1.coach);
         for(int k=0;k<4;k++)
         {
             Assert.AreEqual(w.ActiveSquads.Player(club,1).overall,match.keeperRatings[4+k]);

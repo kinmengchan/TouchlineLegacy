@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-11 · Match personality
+
+Open Training Ground → Play 11 v 11 → Full Match. Pause to compare Glasswater’s patient cutbacks with Kilnbridge’s counterpress. Look for earlier pressure on the touchline and compare the space the two teams leave out wide. Try a career match against a manager who prefers quick transitions.
+
+At the next safe break from 65 minutes while trailing, watch for a cue to cut inside. If still behind from 82 minutes, attack the box. When ahead, recover wide and then hold shape. Equalising restores the usual job. Return legs use the combined score. [Late instruction](captures/ME11Push.png) · [Pause view](captures/ME11Plans.png).
+
 ## ME-10 · Defending a through ball
 
 In Play 11 v 11 → Full Match, make a diagonal run while the midfielder has time. Repeat under pressure and look for a pass that falls short or runs beyond you. In the wide view watch one defender close the ball and another recover goal-side. Compare an early run with a late one and check that a defender who has already turned the wrong way needs time to recover. The isolated Through Ball drill keeps its scripted setup.

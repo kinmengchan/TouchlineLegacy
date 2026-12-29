@@ -247,6 +247,9 @@ namespace Touchline.Domain
             for(int i=0;i<22;i++)
                 m.squad[i]=new BreakActor { id=i+1, team=i<11 ? "Glasswater":"Kilnbridge",
                     foot=i%4==2 ? "L":"R" };
+            // Exhibition defaults mirror the two opening clubs in data/clubs.json.
+            m.usV1=new ClubPlan(55,72,20,"cutback");
+            m.themV1=new ClubPlan(92,50,70,"counterpress");
             m.Kickoff(awayFixture ? 1 : 0);
             if (m.Practice) m.Prepare();
             return m;
@@ -518,6 +521,7 @@ namespace Touchline.Domain
                 if(gap>35000) value-=55000;
                 if(Containing)
                 {
+                    value+=OutletPreference(i,gap,progress);
                     if(LaneBlocked(pos,gap)) value-=BlockedLanePenalty;
                     if(i==lastKicker && callUntil<=tick) value-=16000;
                 }
@@ -1096,7 +1100,7 @@ namespace Touchline.Domain
 
         // One defender engages. Cover protects the central route to goal.
         const int FarPostWidth=6500, FarPostDepth=42300, WideChannel=11500, RunStart=16500;
-        const int StandOff=1750, CoverDepth=5200, PressRange=7200;
+        const int StandOff=1750, CoverDepth=5200;
         const int ChallengeInterval=72, TouchReach=720, ChallengePercent=11;
         const int PressStart=98, PressDuration=24, PressOdds=13;
         const int ReleaseAfter=175, ReleaseBy=340, BlockedLanePenalty=42000;
@@ -1258,11 +1262,23 @@ namespace Touchline.Domain
                     px=InsideChannel*d+x/5;
                     py=Depth[9]*d*1000+y/2+1500*d;
                 }
+                if(!Practice && !shot && !loose && k!=0)
+                {
+                    int intent=Intent(side);
+                    if(attack && (k==6 || k==10) && !(i==User && Manual && widePlaymakerV1))
+                    {
+                        int lane=WingLane(side);
+                        if(intent>0 && y*d>RunStart) lane=Math.Min(lane,intent==2 ? 10500 : 15500);
+                        px=Math.Sign(Width[k])*d*lane+x/5;
+                    }
+                    if(k>=5) py+=d*intent*(attack ? 2100 : 1500);
+                    if(!attack && (k==3 || k==4)) py+=d*intent*700;
+                }
                 if(attack && (k==1 || k==2) && Math.Sign(px)==Math.Sign(x))
                 {
-                    py+=d*10800;
+                    py+=d*(Practice ? 10800 : 10800+Intent(side)*2500);
                     int wingerSlot=side*11+(k==1 ? 6 : 10);
-                    if(!Practice && y*d>RunStart && Math.Abs(x)>WideChannel && !shot && !loose &&
+                    if(!Practice && Intent(side)>=0 && y*d>RunStart && Math.Abs(x)>WideChannel && !shot && !loose &&
                         (owner==wingerSlot || receiver==wingerSlot || owner==i || receiver==i))
                     {
                         px=Math.Sign(x)*OutsideLane;
@@ -1383,13 +1399,22 @@ namespace Touchline.Domain
                         px+=a.x<x ? -600 : 600;
                         py-=d*900;
                     }
-                    if(contain && !(StepIn && GoalSide(i)))
+                    int radius=PressRadius(side);
+                    int gap=Distance(At(a),Ball);
+                    // Close an exposed reception, then jockey again once the carrier settles.
+                    bool trigger=contain && age<PressDuration && gap>2600 && gap<=radius && GoalSide(i) &&
+                        (height>250 || squad[owner].faceY*d>0 || Math.Abs(x)>27500);
+                    if(trigger)
+                    {
+                        px-=Math.Clamp(x/14,-800,800);
+                        speed=Math.Min(TopSpeed(i),108);
+                    }
+                    if(contain && !trigger && !(StepIn && GoalSide(i)))
                     {
                         // Shade inside and match the carrier's stride instead of running through him.
                         px-=Math.Clamp(x/12,-650,650);
                         py-=d*StandOff;
-                        int gap=Distance(At(a),Ball);
-                        if(gap<PressRange)
+                        if(gap<radius)
                         {
                             // Plan six ticks at a time. Track a moving target without overshooting.
                             px+=leadX;
@@ -1424,7 +1449,8 @@ namespace Touchline.Domain
                     px=lane; py=d*52000; speed=57;
                     if(contain && GoalSide(press) && Distance(At(squad[press]),Ball)<2600)
                     {
-                        px=x+(squad[press].x>x ? -3000 : 3000);
+                        px=Math.Abs(x)>30000 ? x-Math.Sign(x)*3000 :
+                            x+(squad[press].x>x ? -3000 : 3000);
                         py=y+d*1300;
                         speed=35;
                     }
@@ -1796,8 +1822,14 @@ namespace Touchline.Domain
             else if(!inRange && ReadRun(d)) Launch(MatchAction.Pass,User);
             else if(Containing && !inRange && !inAir && !ChoosingRun && age>=2*RunCheck &&
                 age%RunCheck<6 && y*d>10000 && SplitDefence(d)) return;
-            else if(age>(Containing ? ReleaseBy : 215) || age>(Containing ? ReleaseAfter : 78) && (callUntil>tick && team==0 || Roll(15)==0))
-                Launch((!Containing || y*d<=10000) && Roll(10)==0 ? MatchAction.Through : MatchAction.Pass);
+            else
+            {
+                int urgency=Intent(team);
+                int tempo=urgency*25+(PlanFor(team).coach==CoachPlan.Transition ? 18 : 0);
+                if(age>(Containing ? ReleaseBy-tempo : 215) ||
+                    age>(Containing ? ReleaseAfter-tempo : 78) && (callUntil>tick && team==0 || Roll(15)==0))
+                    Launch((!Containing || y*d<=10000) && Roll(10)==0 ? MatchAction.Through : MatchAction.Pass);
+            }
         }
 
         // One committed step. Resolve on the first reachable tick, even for a young possession.
@@ -1912,6 +1944,7 @@ namespace Touchline.Domain
             tick++; periodTick++;
             if (!penalties && !Practice)
             {
+                UpdateTactics();
                 ManagedSubstitution();
                 if(periodTick==Half) added=Math.Clamp(stoppages/10,1,5)*60*Hz;
                 if(periodTick>=Half+added && !shot && !loose && !Advantage)

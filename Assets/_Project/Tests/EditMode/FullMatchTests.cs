@@ -496,6 +496,71 @@ public class FullMatchTests
         Assert.Zero(g.createdShotsV1);
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void ExposedTouchAtEightMetresTriggersKilnbridgeButNotGlasswater(int half)
+    {
+        var g=WideBall(half,0,7);
+        g.age=0; g.delegated=true;
+        int d=g.Direction(0);
+        g.x=g.squad[7].x=28000*d;
+        g.y=g.squad[7].y=12000*d;
+        g.squad[14].x=g.x;
+        g.squad[14].y=g.y+8000*d;
+        var patient=Restore(g);
+        patient.themV1=g.usV1;
+        Assert.AreEqual(6850,g.PressRadius(0));
+        Assert.AreEqual(9440,g.PressRadius(1));
+        Assert.AreEqual(24240,g.WingLane(0));
+        Assert.AreEqual(20500,g.WingLane(1));
+        g.Step(); patient.Step();
+        Assert.Greater(-d*g.squad[14].vy,-d*patient.squad[14].vy);
+        Assert.AreEqual(g.random,patient.random);
+    }
+
+    [TestCase(64,0,1,0,0)]
+    [TestCase(65,0,1,0,1)]
+    [TestCase(75,1,0,0,-1)]
+    [TestCase(82,2,1,-2,2)]
+    [TestCase(85,0,1,1,0)]
+    [TestCase(87,0,1,2,-2)]
+    public void RoleChangeWaitsForTheNoticeAndUsesAggregate(int minute,int us,int them,int lead,int expected)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=2; g.periodTick=(minute-45)*60*FullMatch.Hz;
+        g.returnLeg=lead!=0; g.aggregateLead=lead;
+        g.goals[0]=us; g.goals[1]=them; g.hold=300;
+        g.Step();
+        Assert.AreEqual(expected!=0,g.TacticalNotice);
+        Assert.Zero(g.Intent(0));
+        g=Restore(g);
+        int revision=g.roleRevisionTick;
+        for(int i=0;i<180;i++) g.Step();
+        Assert.AreEqual(expected,g.Intent(0));
+        Assert.AreEqual(-expected,g.Intent(1));
+        Assert.AreEqual(revision,g.roleRevisionTick);
+        Assert.False(g.TacticalNotice);
+    }
+
+    [Test]
+    public void TacticalRevisionWaitsForABreakAndResetsAfterEqualiser()
+    {
+        var g=ThroughFlight(2,0);
+        g.periodTick=25*60*FullMatch.Hz;
+        g.goals[1]=1; g.Step();
+        Assert.Zero(g.roleRevisionTick);
+        g=FullMatch.Start(872101);
+        g.period=2; g.periodTick=25*60*FullMatch.Hz;
+        g.goals[1]=1; g.hold=450;
+        for(int i=0;i<185;i++) g.Step();
+        Assert.AreEqual(1,g.Intent(0));
+        g.goals[0]=1; g.Step();
+        Assert.True(g.TacticalNotice);
+        StringAssert.Contains("LEVEL",g.Instruction);
+        for(int i=0;i<180;i++) g.Step();
+        Assert.Zero(g.Intent(0));
+    }
+
     static FullMatch ThroughFlight(int half,int side)
     {
         var g=FullMatch.Start(872101);

@@ -57,6 +57,7 @@ namespace Touchline.Domain
         public bool Dismissed(string club) => ManagerSince(club,year)==year && LeagueHistory.CoachSince(club,year)!=year;
         uint CoachSeed(string club,int season) => WorldDraw.Hash("coach/"+country+"/"+club+"/"+ManagerSince(club,season));
         int Focus(string club,int season) => (int)(CoachSeed(club,season)%3);
+        public CoachPlan MatchPlan(string club) => (CoachPlan)(1+Focus(club,year));
         public string Coach(string club) => Name(CoachSeed(club,year))+"   /   "+Styles[Focus(club,year)];
         public WorldPlayer Player(string club,int shirt) => squads[club][shirt];
         public int Strength(string club) => strengths[club];

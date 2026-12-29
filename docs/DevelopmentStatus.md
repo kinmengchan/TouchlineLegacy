@@ -1,3 +1,88 @@
+# ME-11 · Match personality · 29 December 2026
+
+[Results](MatchLab.md#me-11--match-personality) · [Playtest](Playtest.md#me-11--match-personality) · [Live Android](captures/ME11Android.png) · [Staged late cue](captures/ME11Push.png) · [Staged plans](captures/ME11Plans.png) · seed 872101
+
+Branch feature/me-11-match-personality. Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchTactics}.cs and MatchTactics.cs.meta, Simulation/Career/{AcademySeason,AcademyWeek,WorldCareer,WorldSquads}.cs, Presentation/UI/{AcademyHub,MatchScreen}.cs, Tests/EditMode/{FullMatchTests,CareerHonoursTests}.cs and Tests/PlayMode/{FixtureTests,SceneFlowTests}.cs under Assets/_Project. Updated docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and the three captures above. See Decisions for assumptions, including generated club preferences, coach effects, the 82nd minute threshold and transition duration.
+
+Unity 6000.7.1f1 compiled and validated. 514 EditMode and 27 PlayMode passed with 1 and 7 explicit tests skipped in the standard runs. MatchCapture and MatchLab passed separately. Python checks, 20 paired save checks and attacking winger sweeps passed. Nonfatal CSSM_ModuleLoad warning. An early touchline press loop generated 1855 prompts in seed 872103. Limiting the initial press and turning inward near the boundary reduced this to 85 under the unchanged regression limit. Aerial replay initially failed to find a cross during the scripted career match. The test now starts at a repeatable byline possession, asserts AI selection and actual aerial contact, then checks replay and career isolation. An independent check found 15 natural aerial decisions over 20 matches.
+
+Android arm64 SHA-256 066cdc39af703db0ff7a38aa45a4b19b1d268285e6e79941c2126a6e0581fa27. Verified v2 signature, offline install and pause styles in a live API 35 emulator fixture. No filtered Unity or AndroidRuntime errors. Late cue verified in Unity. Physical phones and iOS unverified. Next compare individual chances across club and manager profiles, particularly the drop in winger crosses.
+
+Start with the ME-10 holdout CSVs. Wait for the menu before Android navigation.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME11-before.csv && cp Logs/MatchStrikes.csv Logs/ME11-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME11-paired.log && grep -c "^Paired " Logs/ME11-paired.log
+mkdir -p Logs/ME11-control && git archive b32a65e tests/Headless tests/Domain Assets/_Project/Core Assets/_Project/Simulation Assets/_Project/Gameplay/Movement Assets/_Project/Art/Resources/Glasswater/AfterHours.json data | tar -x -C Logs/ME11-control
+for src in Logs/ME11-control .; do
+  name=after; if [ "$src" != . ]; then name=before; fi
+  if [ "$name" = before ]; then cp tests/Headless/{CreationSweep,Program}.cs "$src/tests/Headless/"; fi
+  dotnet run --project "$src/tests/Headless" --configuration Release -p:UseSharedCompilation=false -- --winger-sweep --attack --holdout > "Logs/ME11-$name.txt" || exit 1
+  tail -2 "Logs/ME11-$name.txt"
+done
+mkdir -p Logs/ME11-air
+cp Logs/Probe6/Probe.csproj Logs/ME11-air/
+cat > Logs/ME11-air/Program.cs <<'EOF'
+using Touchline.Domain;
+int chances=0,fixtures=0;
+for(int seed=910201; seed<910221; seed++)
+{
+ var g=FullMatch.Start(seed,awayFixture:seed%2==0);
+ int count=0;
+ for(int step=0;!g.finished;step++){
+  if(step>FullMatch.Half*3) throw new Exception();
+  if(g.interval)g.NextHalf();
+  if(g.pending){
+   if(!g.defending && g.owner==FullMatch.User && g.inAir && g.restart==Restart.None)count++;
+   g.Timeout();
+  }
+  g.Step();
+ }
+ if(count>0)fixtures++;
+ chances+=count;
+}
+Console.WriteLine($"{chances} aerial decisions in {fixtures} of 20 matches");
+EOF
+dotnet run --project Logs/ME11-air -c Release -p:UseSharedCompilation=false
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME11-holdout.log
+cmp Logs/ME11-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME11-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME11-Match-Personality-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME11-Match-Personality-arm64.apk && shasum -a 256 Touchline-Legacy-ME11-Match-Personality-arm64.apk | tee Touchline-Legacy-ME11-Match-Personality-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME11-Match-Personality-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME11-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME11-Match-Personality-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME11Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME11Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME11Match.png
+
+device shell 'input swipe 74 73 74 73 230; sleep 1'
+device exec-out screencap -p > Logs/ME11Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-10 · Defensive intelligence · 29 December 2026
 
 [Results](MatchLab.md#me-10--defensive-intelligence) · [Playtest](Playtest.md#me-10--defending-a-through-ball) · [Android Full Match](captures/ME10Match.png)

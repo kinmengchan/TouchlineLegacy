@@ -60,6 +60,8 @@ namespace Touchline.Domain
                 var nation=nations==null ? null : Array.Find(nations,n=>rival.StartsWith(n.district+" ",StringComparison.Ordinal));
                 visitors=nation==null ? null : new LeaguePyramid(nation,Year,0,this).squads;
             }
+            match.usV1=ClubPlan.Generated(match.squad[0].team,squads.MatchPlan(Team(0)));
+            match.themV1=ClubPlan.Generated(rival,visitors?.MatchPlan(rival)??CoachPlan.None);
             match.footballers=new string[32];
             if(!string.IsNullOrEmpty(originalSquad)) match.legacyFaces=new int[32];
             for(int side=0;side<2;side++)

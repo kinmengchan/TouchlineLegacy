@@ -348,7 +348,12 @@ namespace Touchline.Presentation
             if(string.IsNullOrEmpty(save.fixture))
             {
                 var game=Week.Kickoff(simulate,catalogue.nations,shortShift);
-                if(!game.knockout && !Week.Signed) for(int i=11;i<22;i++) game.squad[i].team=catalogue.clubs[Week.Opponent].name;
+                if(!game.knockout && !Week.Signed)
+                {
+                    game.usV1=ClubPlan.From(catalogue.clubs[0]);
+                    game.themV1=ClubPlan.From(catalogue.clubs[Week.Opponent]);
+                    for(int i=11;i<22;i++) game.squad[i].team=catalogue.clubs[Week.Opponent].name;
+                }
                 for(int i=0;i<sheet.players.Length;i++)
                 {
                     if(i==FullMatch.User) continue;
