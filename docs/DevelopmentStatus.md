@@ -1,3 +1,36 @@
+# ME-01 · Match laboratory · 29 December 2026
+
+[Lab instructions and results](MatchLab.md) · GDD §§03, 04 and 22 · engine baseline 352a951 · feature/me-01-match-lab
+
+Added reproducible Unity match and strike exports with validated reporting, and a .NET chase comparison. No simulation behaviour, UI, progression, game data or save schema changed. The live career catalogue supplies support modifiers. The bundled reference and live story checks agreed. The default lineups and scripted controls isolate specific interactions. A full league balance assessment, touch feel and animation need further work.
+
+Changed paths include Assets/_Project/Tests/EditMode/MatchLabTests.cs and its .meta, scripts/{unity.sh,match_lab.py}, tests/Headless/{Program,ChaseSweep}.cs, README.md and docs/{MatchLab,DevelopmentStatus,Touchline-v1/Backlog}.md. No visual change, device build or screenshot. Editor 6000.7.1f1 compiled and validated. 440 EditMode passed and one explicit export skipped in that suite. 26 PlayMode passed and seven explicit tests skipped. The export passed separately. Both Python reference checks, specifications, catalogue, headless regression, 20 save/resume pairs, attribute and shot sweeps and both chase sweeps passed. The .NET tool emitted a CSSM_ModuleLoad warning but exited successfully and the default regression output matched the earlier run. Invalid settings were rejected. Removing or duplicating a fixture or shot caused the reporter to reject the data.
+
+A single 1,020-match NUnit export wrote complete files but failed its 180-second timeout. The corrected wrapper ran the same inputs in five bounded batches with the original timeout. The combined 1,020 fixtures and 14,400 shot rows matched the first files byte for byte. A separate 160-fixture comparison included Key Moments. The 120 overlapping fixtures and repeated strike grid matched exactly. The lab does not include simulated seasons outside FullMatch, human decision delays, iOS or Android playtests.
+
+Next ME-02 should test the two carry curves against the 603 mm difference at 85% input, then evaluate defender reaction after a turn. Revisit the weak home signal, match tempo and keeper contact in later phases. No balancing changes are implied by the diagnostic counts.
+
+```sh
+python tests/reference.py
+(cd docs/Touchline-v1/reference && python3 tests/reference.py)
+python tests/verify_specs.py
+python scripts/career_data.py
+bash -n scripts/unity.sh
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+TL_FIRST=872101 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab
+TL_KEYS=0 TL_FIRST=872101 TL_PAIRS=170 TL_STRIKES=200 scripts/unity.sh MatchLab
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --paired-matches
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --attribute-sweep
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --shot-sweep
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --chase-sweep
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --chase-sweep --holdout
+git diff --check
+```
+
 # Family film trial · 29 December 2026
 
 [Playtest](Playtest.md#family-film-trial) · [Two generations](captures/TwoGenerations.png)

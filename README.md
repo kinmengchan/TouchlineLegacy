@@ -44,9 +44,11 @@ See [workstation setup](docs/Tools.md) for Android support, iOS support, Xcode a
 |---|---|
 | `python scripts/career_data.py` | Check the packaged career catalogue against the original story and club data |
 | `python tests/reference.py` | Python 3.10+ reference checks |
+| `dotnet run --project tests/Headless --configuration Release -- --chase-sweep` | Compare acceleration, pace and queued versus live carries in both halves |
 | `dotnet run --project tests/Headless --configuration Release` | .NET 8 fixture and 600-tick replay checks |
 | `scripts/unity.sh Validate` | Check assemblies, Editor version, packages, input, portrait, scene dependencies and build order |
 | `scripts/unity.sh Compile` | Import, compile and check assembly loading without running tests |
+| `scripts/unity.sh MatchLab` | [Matched league fixtures and player shooting tests](docs/MatchLab.md) with local CSV exports |
 | `scripts/unity.sh EditMode` | NUnit settings, deterministic random state and pass tests |
 | `scripts/unity.sh PlayMode` | Bootstrap, menu round trip and frame-boundary replay |
 | `scripts/unity.sh CityCapture` | Check city portraits, title pixels and audio imports in a graphics session |

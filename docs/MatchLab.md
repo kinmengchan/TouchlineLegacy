@@ -1,0 +1,101 @@
+# ME-01 · Match simulation laboratory
+
+Use the project’s pinned Unity Editor with the interactive project closed. From the repository root run one of these commands.
+
+```sh
+scripts/unity.sh MatchLab
+TL_FIRST=872101 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab
+TL_FIRST=872101 TL_PAIRS=170 TL_STRIKES=200 TL_KEYS=0 scripts/unity.sh MatchLab
+TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab
+```
+
+The default is five seeds, two host orientations per seed and four variants per orientation. Each seed uses full regulation time and added time. Set TL_KEYS=0 to omit the Key Moments variant for larger batches. TL_PAIRS and TL_STRIKES accept 1 through 10000. TL_FIRST accepts 1 through 2000000000 and is the first seed for both batches. The wrapper launches Unity separately for groups of up to 40 seeds to stay within the test runner timeout. Only the first batch contributes the shooting grid. Reserve 910201 onward for independent checks after tuning. A single-seed replay takes TL_PAIRS=1 and TL_FIRST set to the seed in the CSV. This replays fixed decisions without loading a career or changing a save.
+
+The command runs an explicit Unity EditMode test and a Python 3.10+ standard-library reporting script. Outputs in Logs are local and replaced on each run. Save copies before comparing revisions. Trust the summary only on a zero exit status. The report rejects missing or duplicate combinations. Re-run the Python stage with the same environment variables and `python3 scripts/match_lab.py`.
+
+## MatchLab.csv
+
+Each row is one match. Both teams use the default FullMatch lineups, without a career roster, progression or pre-match fatigue. The engine still applies in-match fatigue, substitutions, changes of ends and stoppages.
+
+- **cpu-off** delegates both teams. The host kicks off and receives no support modifiers.
+- **cpu-on** keeps the same seed and kickoff. The live Glasswater career catalogue supplies home support. The support column is the extra receiving radius in millimetres. The engine also reads the pass-error reduction. The separate season score generator is outside this experiment.
+- **script-on** controls No. 7 in full mode. The script tackles in defensive windows, shoots penalties, attempts a forward carry on every third attacking prompt starting at one if open play permits, and passes otherwise.
+- **key-on** applies the same policy to Key Moments. A single encounter may contain several prompts. The script responds immediately without scanning or steering. Prompt counts measure decisions, not camera transitions or real time.
+
+Pair home goal difference within each seed and kickoff, then average the two orientations before computing the standard error across seeds. A small difference can reflect sampling noise. The lab never adjusts a score or requires a home win.
+
+### Reading the metrics
+
+- The engine supplies goals, shot attempts, passes, catches, parries and controlled possession ticks. Projected on frame counts intended endpoints after execution error inside the engine’s goal bounds, including blocked shots. It is distinct from official shots on target. The keeper ratio uses catches plus parries divided by those contacts plus goals. A keeper can touch a shot travelling wide.
+- Pass completions and interceptions track the first live recipient after a pass. Restarts and loose balls end tracking. Attempts include deliveries from restarts. Tackles measure direct open-play changes of carrier between teams. A poke into a loose ball is excluded.
+- Fouls count new advantages and immediate free kicks or penalties. A recalled advantage is counted once. Bookings and dismissals measure observed card state changes, with second yellows counted as dismissals. A booking followed by substitution in the same step can be missed.
+- Shirt 7 possessions count entries into controlled open play. Carry retention measures reaching another decision still owning the ball. It does not establish that a player beat a marker. The final random state provides another replay check.
+
+## MatchStrikes.csv
+
+Each seed produces 72 normal shot attempts. Start stationary in the centre at 10, 18 or 30 metres of depth. Use finishing 35, 65 or 90, power 75 or 100 and aim (±800, 900). Use the league goalkeeper. Move outfield opponents away from the lane for the unpressured control. In the pressure variant place one live opponent a metre behind the shooter. Both sides reuse each seed, so the two attempts are correlated. Each outcome stops at the first shot resolution, excluding rebound goals.
+
+The table pools left and right. Save combines caught and parried. Other combines short, blocked and missed attempts. Use the individual CSV rows to check asymmetry. These controlled attempts do not estimate general match scoring odds. Compare the same inputs before and after changes. Keep the existing .NET winger, attribute, shot and save-resume checks alongside this report.
+
+## Baseline · 29 December 2026
+
+The engine at `352a951` is unchanged. MatchLab reads the same simulation used by the game. This baseline uses seeds 872101–872270 with both kickoff orientations and three variants, plus a separate Key Moments comparison for the first 20 seeds.
+
+| Per match | CPU without support | CPU with support | Full control script |
+|---|---:|---:|---:|
+| Matches | 340 | 340 | 340 |
+| Home wins / draws / away wins | 109 / 105 / 126 | 115 / 90 / 135 | 112 / 129 / 99 |
+| Goals | 2.47 | 2.45 | 1.82 |
+| Shots | 19.94 | 19.99 | 17.45 |
+| Projected on frame | 7.84 | 7.82 | 6.76 |
+| Conversion | 12.4% | 12.3% | 10.4% |
+| Keeper saves / (saves + goals) | 49.8% | 50.5% | 57.6% |
+| Passes | 1,139.1 | 1,138.7 | 1,162.7 |
+| Completion | 86.0% | 86.0% | 84.2% |
+| Controlled minutes | 74.36 | 74.37 | 74.17 |
+| Home possession | 49.9% | 50.0% | 50.0% |
+| Direct tackles | 16.78 | 16.70 | 18.58 |
+| Observed fouls | 2.67 | 2.58 | 2.45 |
+
+With support, hosts scored 411 and conceded 422. Without it, hosts scored 407 and conceded 432. The paired improvement in home goal difference was 0.041 per fixture with a seed-level standard error of 0.130. This sample cannot establish a reliable home advantage. Preserve the existing rules while checking whether better reception and passing create extra chances. Avoid a guaranteed goal or winner.
+
+The supported AI attempted more passes but attempted fewer shots than the external reference would suggest. The engine counts about 74 controlled minutes before including ball flight and has a one-second hold for many restarts. Investigate how much match time restarts consume, how quickly defenders close lanes and how often attacks recycle before increasing shot accuracy.
+
+### Prompts and shooting
+
+On the same 40 fixtures per mode, full control gave 86–241 prompts (mean 131.48) and Key Moments gave 18–31 (mean 23.75). These are simulation decision counts. Count consecutive actions in a single 3D sequence separately when evaluating interruptions on device.
+
+| Full power, open lane | Finishing 35 | Finishing 65 | Finishing 90 |
+|---|---:|---:|---:|
+| 10 m | 33.5% | 41.5% | 63.5% |
+| 18 m | 4.0% | 6.5% | 15.5% |
+| 30 m | 1.5% | 1.5% | 3.0% |
+
+Each cell uses 200 seeds and both corners. Of 400 full-power attempts from 10 m by the 90 finisher, 254 scored, 146 missed and none were saved. At 18 m the same shooter had 102 attempts saved. Inspect goalkeeper reach and preparation at close range, alongside the shot animation and aim coordinates on a phone. The long-range top-corner exploit did not reproduce in this specific setup.
+
+## External reference
+
+For context, the [Premier League’s retrospective tables](https://www.premierleague.com/en/news/4271974) report 906 passes, 25.3 shots and 2.85 goals per game in 2022/23, and 941 passes, 27.6 shots and 3.28 goals in 2023/24. These are completed seasons. The 2024/25 column in that article covers only 289 fixtures.
+
+The reference league includes unequal squads and different tactical styles. The laboratory uses a synthetic matchup. Match attempts may count different restart deliveries. Controlled minutes exclude ball flight, so they are a lower bound on time in play. Use this comparison to investigate tempo and chance creation before adjusting finishing. These figures are context, not pass conditions or targets for every division.
+
+## Chasing a winger
+
+```sh
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --chase-sweep
+```
+
+The chase isolates two runners in league movement using the Escape starting state, with other actors excluded. No. 7 starts 4.5 m ahead of a 70 acceleration, 70 pace defender. The winger repeats a forward Carry from rest for two seconds, applying either the queued vector alone or the equivalent world-space live stick. The sweep changes acceleration and pace independently and checks identical distances and strides when attacking in the opposite direction. The three gaps are in millimetres at ticks 40, 80 and 120. Stride uses millimetres per tick. This probe begins at simulation input and does not test finger tracking or camera projection.
+
+### Observed baseline at seed 872101
+
+| Winger acceleration / pace | Input | Queued lead at 2 s | Live lead at 2 s |
+|---|---|---|---|
+| 70 / 70 | 85% | 3.224 m | 2.621 m |
+| 70 / 70 | 100% | 3.901 m | 3.901 m |
+| 70 / 85 | 100% | 4.396 m | 4.396 m |
+| 85 / 85 | 100% | 4.864 m | 4.864 m |
+
+In FullMatch.Plan the queued carry scales speed from 43% to 93%. Live steering scales linearly from zero to 93% while in possession. That difference explains why a nearly full stick can lose ground. A winger with pace 85 and acceleration 70 still runs at 143 mm per tick after two seconds, against 145 for the defender. Raising acceleration to 85 lets the same winger earn a lead early, even though the defender still has the higher final speed.
+
+For ME-02 test matched input curves, deliberate close control at low stick magnitude, and separation after a wrong-footed defender turns. Preserve the cost of carrying the ball and test a genuinely faster defender as the counterexample.
