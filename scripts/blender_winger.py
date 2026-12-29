@@ -12,6 +12,14 @@ if not bpy.app.background or bpy.data.filepath:
 bpy.ops.wm.read_factory_settings(use_empty=True)
 squad = "--squad-head" in sys.argv
 asset = "SquadHead" if squad else "Glasswater07"
+if "--outfit" in sys.argv:
+    asset = sys.argv[sys.argv.index("--outfit")+1]
+    if squad or asset not in ("Street07","Varsity07","Drill07","Sleeves07"):
+        raise ValueError("Expected a wardrobe model")
+street = asset in ("Street07","Varsity07")
+jacket = asset == "Varsity07"
+drill = asset == "Drill07"
+long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
@@ -232,7 +240,16 @@ if not squad:
              (1010,175,115,0,0),(1070,159,103,0,0),(1150,154,100,0,0),
              (1240,182,113,2,0),(1320,208,126,4,0),(1360,214,123,1,0),
              (1410,232,104,-3,0),(1441,214,89,-4,0),(1470,97,76,-5,0),(1475,50,50,-6,0)]
-    loft(body,blue,shirt,n=48)
+    if street or drill:
+        # Relaxed hem, ribbing, and a high collar on the warm-up top.
+        extra = 22 if jacket else 12
+        shirt = [(y,w+extra,d+extra,z,dx) for y,w,d,z,dx in shirt]
+        loft(body,navy,[(899,179,126,0,0),(927,184,133,0,0),(939,180,124,0,0)])
+        if jacket or drill:
+            loft(body,navy,[(1438,124,108,-6,0),(1498,90,85,-6,0),(1513,81,76,-6,0)])
+            loft(body,white,[(1497,91,86,-6,0),(1503,87,82,-6,0)])
+    fabric = 0x293456 if jacket else 0x087675 if drill else blue
+    loft(body,fabric,shirt,n=48)
     loft(body,navy,[(1448,102,89,-5,0),(1477,82,78,-6,0),(1488,72,72,-6,0),(1489,50,52,-6,0)])
     loft(body,mint,[(1473,87,81,-6,0),(1481,80,77,-6,0)])
     oval(body,navy,0,909,0,174,122,118)
@@ -250,23 +267,35 @@ if not squad:
         surface(rows,tint,body,False,back)
 
 
-    # Shoulder piping, inset collar, club crest and two-tone sleeve trim.
-    graphic(navy,[(1409,-1,1),(1440,-50,50),(1469,-70,70)])
-    for side in (-1,1):
-        graphic(0x52A6DF,[(y,*sorted((a*side,b*side))) for y,a,b in
-                          [(1434,87,88),(1440,98,125),(1451,125,140)]])
-        graphic(navy,[(y,*sorted((a*side,b*side))) for y,a,b in
-                      [(1297,0,1),(1363,82,97),(1409,149,160),(1421,180,181)]])
-    graphic(mint,[(1326,-1,1),(1350,-31,31),(1351,-32,32)])
-    for s in (-1,1):
-        graphic(mint,[(y,*sorted((a*s,b*s))) for y,a,b in
-                      [(1349,0,31),(1415,83,119),(1440,148,185),(1443,172,186)]])
-    graphic(mint,[(1251,83,84),(1273,59,107),(1307,56,110),(1319,83,84)])
-    graphic(navy,[(1274,73,94),(1297,83,84)])
-    for x in (-106,-89,-72):
-        graphic(white,[(1266,x,x+10),(1284,x+6,x+16)])
-    graphic(white,[(1070,15,53),(1288,-83,-44),(1320,-83,-44)],True)
-    graphic(white,[(1319,-80,83),(1357,-80,83)],True)
+    if street or drill:
+        if jacket or drill:
+            graphic(white,[(931,-4,4),(1230,-4,4),(1460,-4,4)])
+            for side in (-1,1):
+                graphic(white,[(y,*sorted((l*side,r*side))) for y,l,r in
+                               [(1000,126,135),(1120,83,92)]])
+        if drill:
+            graphic(mint,[(1300,-168,168),(1330,-182,182)])
+        else:
+            # Embroidered lightning emblem.
+            graphic(gold if jacket else white,[(1260,72,73),(1310,83,116),(1311,67,102),(1350,94,123)])
+    else:
+        # Shoulder piping, inset collar, club crest and two-tone sleeve trim.
+        graphic(navy,[(1409,-1,1),(1440,-50,50),(1469,-70,70)])
+        for side in (-1,1):
+            graphic(0x52A6DF,[(y,*sorted((a*side,b*side))) for y,a,b in
+                              [(1434,87,88),(1440,98,125),(1451,125,140)]])
+            graphic(navy,[(y,*sorted((a*side,b*side))) for y,a,b in
+                          [(1297,0,1),(1363,82,97),(1409,149,160),(1421,180,181)]])
+        graphic(mint,[(1326,-1,1),(1350,-31,31),(1351,-32,32)])
+        for s in (-1,1):
+            graphic(mint,[(y,*sorted((a*s,b*s))) for y,a,b in
+                          [(1349,0,31),(1415,83,119),(1440,148,185),(1443,172,186)]])
+        graphic(mint,[(1251,83,84),(1273,59,107),(1307,56,110),(1319,83,84)])
+        graphic(navy,[(1274,73,94),(1297,83,84)])
+        for x in (-106,-89,-72):
+            graphic(white,[(1266,x,x+10),(1284,x+6,x+16)])
+        graphic(white,[(1070,15,53),(1288,-83,-44),(1320,-83,-44)],True)
+        graphic(white,[(1319,-80,83),(1357,-80,83)],True)
 
     for s,suffix in [(-1,"L"),(1,"R")]:
         x = s*104
@@ -275,38 +304,57 @@ if not squad:
         boot = joint("Boot"+suffix,shin,x,112,8)
         arm = joint("Arm"+suffix,body,214*s,1420)
         wrist = joint("Elbow"+suffix,arm,214*s,1130)
-        loft(blend(hip,shin,522,114),skin,[(391,41,44,0,0),(475,55,55,5,0),
-            (510,57,60,10,0),(539,56,63,12,0),(571,61,62,9,0),(654,77,85,3,0),
-            (730,84,97,0,-s*6),(760,71,81,0,-s*7),(792,14,24,0,-s*9)],x)
-        loft(blend(body,hip,862,150),navy,[(690,91,108,0,0),(714,94,110,0,0),
-            (762,96,117,0,-s*6),(800,98,122,0,-s*9),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
-            (956,78,108,0,-s*22)],x)
-        loft(hip,mint,[(692,92,110,0,0),(701,94,111,0,0)],x)
-        loft(shin,blue,[(81,42,43,1,0),(154,37,41,0,0),(202,39,46,-4,0),
-            (320,56,65,-10,0),(389,62,67,-9,0),(452,59,61,2,0),(454,50,54,2,0)],x)
-        for y,col in [(404,mint),(425,navy)]:
-            loft(shin,col,[(y,63,67,-5,0),(y+11,62,66,-4,0)],x)
-        loft(boot,gold,[(24,43,120,62,0),(41,52,129,64,0),(66,53,128,63,0),
-                        (84,51,113,51,0),(106,46,71,12,0),(133,43,49,0,0),(135,31,38,0,0)],x)
-        loft(boot,ink,[(19,42,117,63,0),(29,48,125,63,0)],x)
-        for z in (-28,91,139):
-            for dx in (-23,23):
-                oval(boot,ink,x+dx,18,z,9,16,9,8)
-        # Wrap the instep over the sloping toe box.
-        loft(boot,navy,[(83,26,10,137,0),(91,30,12,119,0),
-                        (102,29,15,89,0),(120,24,15,63,0),(129,22,9,52,0)],x,16)
-        for z,y in [(75,118),(92,108),(111,99)]:
-            oval(boot,white,x,y,z,27,4,4,10)
+        if street:
+            # Tapered trousers, ankle cuffs, trainers with contrast soles and laces.
+            loft(blend(hip,shin,522,160),0x243047,[(110,48,56,1,0),(154,52,57,0,0),
+                 (180,60,62,0,0),(355,77,83,0,0),(480,72,86,6,0),(527,78,92,6,0),
+                 (664,90,102,0,0),(821,98,122,0,-s*8),(957,100,122,0,-s*18)],x)
+            loft(shin,ink,[(113,50,57,0,0),(154,55,59,0,0)],x)
+            loft(boot,white,[(10,51,127,64,0),(44,57,136,64,0),(76,53,130,62,0),
+                             (102,47,82,22,0),(141,53,62,0,0)],x)
+            loft(boot,0x536583,[(26,56,135,64,0),(38,58,138,64,0)],x)
+            for z,y in [(71,122),(91,112),(112,102)]:
+                oval(boot,navy,x,y,z,28,4,5,10)
+        else:
+            loft(blend(hip,shin,522,114),skin,[(391,41,44,0,0),(475,55,55,5,0),
+                (510,57,60,10,0),(539,56,63,12,0),(571,61,62,9,0),(654,77,85,3,0),
+                (730,84,97,0,-s*6),(760,71,81,0,-s*7),(792,14,24,0,-s*9)],x)
+            loft(blend(body,hip,862,150),navy,[(690,91,108,0,0),(714,94,110,0,0),
+                (762,96,117,0,-s*6),(800,98,122,0,-s*9),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
+                (956,78,108,0,-s*22)],x)
+            loft(hip,mint,[(692,92,110,0,0),(701,94,111,0,0)],x)
+            loft(shin,blue,[(81,42,43,1,0),(154,37,41,0,0),(202,39,46,-4,0),
+                (320,56,65,-10,0),(389,62,67,-9,0),(452,59,61,2,0),(454,50,54,2,0)],x)
+            for y,col in [(404,mint),(425,navy)]:
+                loft(shin,col,[(y,63,67,-5,0),(y+11,62,66,-4,0)],x)
+            loft(boot,gold,[(24,43,120,62,0),(41,52,129,64,0),(66,53,128,63,0),
+                            (84,51,113,51,0),(106,46,71,12,0),(133,43,49,0,0),(135,31,38,0,0)],x)
+            loft(boot,ink,[(19,42,117,63,0),(29,48,125,63,0)],x)
+            for z in (-28,91,139):
+                for dx in (-23,23):
+                    oval(boot,ink,x+dx,18,z,9,16,9,8)
+            # Wrap the instep over the sloping toe box.
+            loft(boot,navy,[(83,26,10,137,0),(91,30,12,119,0),
+                            (102,29,15,89,0),(120,24,15,63,0),(129,22,9,52,0)],x,16)
+            for z,y in [(75,118),(92,108),(111,99)]:
+                oval(boot,white,x,y,z,27,4,4,10)
         loft(blend(arm,wrist,1130,105),skin,[(881,28,34,19,39*s),(917,29,35,13,39*s),
             (1030,42,48,5,37*s),(1080,46,50,0,36*s),(1130,41,46,-6,31*s),
             (1202,53,61,1,24*s),(1272,53,62,0,21*s),(1360,56,58,0,14*s)],214*s)
-        loft(arm,blue,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
+        if long_sleeve:
+            sleeve = 0xF6E2BE if jacket else fabric
+            loft(blend(arm,wrist,1130,160),sleeve,[(879,37,44,17,39*s),(942,46,51,14,39*s),
+                (1040,54,62,4,36*s),(1130,61,66,-5,31*s),(1230,65,75,0,24*s),
+                (1290,64,76,0,19*s)],214*s)
+            loft(wrist,navy,[(875,39,45,17,0),(913,46,52,15,0)],253*s)
+            loft(wrist,white,[(887,44,49,17,0),(896,45,51,16,0)],253*s)
+        loft(arm,0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
                        (1396,75,94,0,6*s),(1431,65,82,0,0),(1450,39,57,0,-17*s),
                        (1453,3,7,0,-30*s)],214*s)
-        loft(arm,mint,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
-        if s < 0:
+        loft(arm,navy if street else mint,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
+        if s < 0 and not street and not drill:
             loft(arm,gold,[(1273,72,82,0,-19),(1315,71,84,0,-18)],214*s)
-        if s > 0:
+        if s > 0 and not street and not long_sleeve:
             loft(wrist,white,[(890,32,37,17,0),(938,35,40,12,0)],253*s)
             loft(wrist,navy,[(900,34,39,16,0),(909,34,40,15,0)],253*s)
         oval(wrist,skin,254*s,853,24,28,56,42)
@@ -438,6 +486,8 @@ mesh.materials.append(mat)
 bpy.ops.export_scene.fbx(filepath=str(out/(asset+".fbx")),object_types={'ARMATURE','MESH'},
                          use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False,colors_type='LINEAR')
 print(len(mesh.vertices),"vertices",len(mesh.loop_triangles),"triangles")
+if "--outfit" in sys.argv:
+    sys.exit(0)
 scene.world = bpy.data.worlds.new("Studio")
 scene.world.color = (.27,.34,.44)
 bpy.ops.object.camera_add(location=(.49,-1.8,1.62))

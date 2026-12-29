@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Wardrobe · 29 December 2026
+
+The optional Blender outfit export preserves the existing head, blend shapes, vertex tags and skeleton. Each scene loads one complete mesh for the winger. This avoids layering two bodies in the same pose at the cost of repeating head data in the packaged assets. Blender outputs stay in staging until promoted with separate GUIDs. No existing FBX was overwritten.
+
+The match style snapshot includes sleeve length. New and older careers default to short sleeves and a training pullover for live drills. Academy trials wear match kit. Existing casual indices now select a tee with trousers and trainers. Ownership, credits and equipped jacket state remain in Lifestyle. Wardrobe may toggle a jacket already owned through Shop, with no purchase path. Drafts do not change simulation or progress.
+
 ## Football identity · 29 December 2026
 
 Preferred foot is part of AcademyWeek. A missing preference preserves the original left-footed No. 7. New careers lock it on signing. An existing signed player without a stored preference can choose once on the first identity save. The trial, live lessons and fixtures use the same setup. The ball still determines the actual contact side. Loaded match state retains its existing foot.

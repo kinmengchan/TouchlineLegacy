@@ -10,6 +10,9 @@ namespace Touchline.Presentation
     internal struct MatchStyle
     {
         public int build,trim;
+        public bool longSleeves,trainInKit;
+        public string Model(bool training) => training && !trainInKit ? "Drill07" :
+            longSleeves ? "Sleeves07" : "Glasswater07";
     }
 
     [Serializable]
@@ -51,7 +54,8 @@ namespace Touchline.Presentation
             var draft=save.identityV1;
             bool left=w.PreferredFoot=="L";
             bool locked=w.Signed && !string.IsNullOrEmpty(w.preferredFootV1);
-            bool everyday=draft.casual!=0;
+            bool jacket=w.lifestyle.Wears(LifestyleItem.Jacket);
+            bool everyday=jacket || draft.casual!=0;
             Text("PLAYER IDENTITY    /    GENERATION "+w.generation,"city-meta");
             var portrait=new Portrait(body);
             var badge=ProfileText(body,"","academy-title");
@@ -89,6 +93,7 @@ namespace Touchline.Presentation
                 Refresh();
             });
             styles.Add(build); styles.Add(trim); styles.Add(outfit);
+            outfit.SetEnabled(!jacket);
             var actions=Row();
             actions.Add(Option("CancelIdentity","Cancel",back));
             actions.Add(Option("SaveIdentity","Save player",()=>{
@@ -130,8 +135,9 @@ namespace Touchline.Presentation
                 goal.text=draft.Goal(w);
                 build.text=draft.style.build switch { 1=>"Lean",2=>"Broad",_=>"Athletic" };
                 trim.text=draft.style.trim==1 ? "Pearl trim" : "Gold trim";
-                outfit.text=draft.casual switch {1=>"Coral tee",2=>"Sage tee",_=>"Club kit"};
-                portrait.Show(save.Look,w.Age,true,draft.style,everyday ? draft.casual : 0);
+                outfit.text=jacket ? "Varsity" : draft.casual switch {1=>"Coral tee",2=>"Sage tee",_=>"Club kit"};
+                portrait.Show(save.Look,w.Age,true,draft.style,everyday ? draft.casual : 0,
+                    everyday && jacket ? "Varsity07" : null,!everyday && w.lifestyle.Wears(LifestyleItem.Boots));
             }
         }
     }

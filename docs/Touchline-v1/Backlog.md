@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**TL008-B wardrobe · partial · 29 December 2026** — [Off duty, training and matchday](../Playtest.md#wardrobe). Added four original FBX variants, three saved outfit contexts and event portraits. Open work includes independent sock length and tape options, 3D shirt lettering and handset animation checks.
+
 **TL008-B partial · 29 December 2026** — [Player identity](../Playtest.md#football-identity). Added display and shirt names, preferred foot, personal ambition, build, kit trim, everyday colours, and per-generation setup. The right wing trial retains No. 7. Separate casual garments, custom lettering on the 3D shirt and physical handset review remain open.
 
 **TL008-B and TL010-B partial · 29 December 2026** — [Career appearance and succession](../Playtest.md#appearance-and-succession). Nine editable features, slot saves, age preview, decision snapshots, optional family resemblance and successor review. Full identity setup, wardrobe, physique and broader age art remain open.

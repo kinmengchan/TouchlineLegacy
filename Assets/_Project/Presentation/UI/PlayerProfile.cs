@@ -51,9 +51,9 @@ namespace Touchline.Presentation
             // Keep the illustrated card for the academy preset.
             var hero=new VisualElement { name="PlayerCard" };
             body.Add(hero);
-            if(save.Look==FootballerLook.Original && w.Age==16 && !save.identityV1.created)
+            if(save.Look==FootballerLook.Original && w.Age==16 && !save.identityV1.created && !save.wardrobeV1 && !Week.lifestyle.Wears(LifestyleItem.Jacket))
                 hero.Add(new VisualElement { name="WingerArt",pickingMode=PickingMode.Ignore });
-            else new Portrait(hero,true).Show(save.Look,w.Age,false,save.identityV1.style,save.identityV1.casual);
+            else ShowOutfit(new Portrait(hero,true),Attire.OffDuty,false);
             var sash=new VisualElement {pickingMode=PickingMode.Ignore};
             sash.StretchToParentSize();
             sash.generateVisualContent+=ctx=>{

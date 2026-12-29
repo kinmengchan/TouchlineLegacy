@@ -837,3 +837,7 @@
 .academy .identity-input { flex-grow: 1; flex-basis: 0; margin: 0 3px 6px; }
 .academy .identity-input TextField { min-height: 45px; margin: 4px 0; font-size: 16px; }
 .academy .identity-input .unity-text-field__input { background-color: #effafa; color: #062338; padding: 8px; border-radius: 6px; }
+
+.academy #EventOutfit { height: 76px; margin-top: 9px; padding-left: 99px; background-color: #10304b; border-radius: 8px; overflow: hidden; }
+.academy #EventOutfit #ProfileFace { left: 0; right: auto; width: 86px; }
+.academy Button.worn { background-color: #115064; color: #b8fff7; border-left-color: #30eeda; border-left-width: 5px; }

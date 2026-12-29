@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Wardrobe
+
+- In a new career preview Varsity. Check that saving is disabled and Cancel leaves the slot empty. Choose a tee, inspect Training and select long sleeves under Matchday. Save, sign and reopen.
+- Verify the off-duty portrait on Player, the long sleeves on the trial and the pullover in a resumed live lesson. Compare a booked activity at home and one at the ground. Revisit Wardrobe, select Use match kit and check the next lesson.
+- With the jacket already owned, change back to a tee. Check the jacket remains owned and credits stay constant. Check prior-generation highlights after changing matchwear.
+- Inspect collar, shoulder and elbow clearance during celebrations on physical devices. Outfit presets do not add sock-length or individual wrist-tape controls.
+
 ## Football identity
 
 - In a spare slot choose Player identity. Try a display name up to 18 characters and a shirt name up to nine. Cancel and verify the slot remains empty. Reopen, choose Right, captaincy, Lean, Pearl trim and Coral tee. Save and sign.

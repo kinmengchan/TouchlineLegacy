@@ -77,6 +77,7 @@ namespace Touchline.Presentation
         }
         readonly Transform[] legs=new Transform[44], arms=new Transform[44], knees=new Transform[44];
         public MatchStyle HeroStyle;
+        public bool TrainingKit;
         public string HeroLook;
         public int HeroAge=16;
         readonly Shader shader;
@@ -225,7 +226,7 @@ namespace Touchline.Presentation
         // Bind once in rest pose. Keep the existing animation pivots and procedural fallback.
         void BindWinger(Transform actor,int slot)
         {
-            var asset=Resources.Load<GameObject>("Match/Glasswater07");
+            var asset=Resources.Load<GameObject>("Match/"+HeroStyle.Model(TrainingKit));
             if(!asset) return;
             var original=actor.GetComponentsInChildren<MeshRenderer>(true);
             var model=Object.Instantiate(asset,actor,false);

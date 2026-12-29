@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Wardrobe
+
+Open **Player → Wardrobe** or use Wardrobe during creation. Switch between Off duty, Training and Matchday. Swipe the model to turn. Save outfits applies all three choices together. Cancel discards the changes.
+
+Tee outfits include joggers and trainers. Preview the varsity jacket for free. Buy it with career credits in Lifestyle to wear it. Choose a warm-up pullover or your match kit for live drills. Choose short or long sleeves for the academy trial and fixtures. Equipped Tide boots override the regular trim. Personal invitations, training previews and career events show the player dressed for the setting.
+
 ## Player identity
 
 Before choosing a nation, open **Player identity**. Enter a name for your career and a shorter shirt name. Tap the foot and ambition to cycle choices. Tap the build, trim and shirt colour to compare them on the model. Save player to return. **Customise look** handles facial features. The first academy trial is for the No. 7 right winger.

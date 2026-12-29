@@ -466,6 +466,7 @@ namespace Touchline.Presentation
             }
             setbackFrame=null;
             windup=goalSeconds=contactLead=0; game=match;
+            eye.TrainingKit=academy!=null && match.Lesson && !match.EntranceTrial;
             game.SetbackShown+=StartSetback;
             if(!resume)
             {

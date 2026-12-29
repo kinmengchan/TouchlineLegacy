@@ -20,6 +20,7 @@ namespace Touchline.Presentation
                     save.lookV1=code; save.Store(); back();
                 },back,false,save.identityV1.style);
             }));
+            row.Add(Option("Wardrobe","Wardrobe",()=>Wardrobe(back)));
         }
 
         internal static void Studio(VisualElement panel,string initial,int age,string family,
@@ -99,9 +100,12 @@ namespace Touchline.Presentation
         sealed class Portrait
         {
             readonly Camera camera;
-            readonly FaceRig rig;
+            FaceRig rig;
+            GameObject model;
+            string resource;
+            readonly Material kit;
             readonly Transform pivot;
-            readonly float focus;
+            float focus;
             public Portrait(VisualElement panel,bool card=false)
             {
                 if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) return;
@@ -111,17 +115,8 @@ namespace Touchline.Presentation
                 var root=new GameObject("Player portrait");
                 pivot=root.transform;
                 pivot.position=new Vector3(100,0,0);
-                var model=Object.Instantiate(Resources.Load<GameObject>("Match/Glasswater07"),pivot,false);
-                var skin=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                Transform Bone(string id)=>Array.Find(skin.bones,b=>b && b.name=="GW_"+id);
-                var forward=Vector3.ProjectOnPlane(Bone("ShinL").position-Bone("HipL").position,Vector3.up);
-                model.transform.rotation=Quaternion.FromToRotation(forward,Vector3.forward)*model.transform.rotation;
-                focus=Bone("Head").position.y+.085f;
-                // Imported expressions include a blink. Clear the pose before fitting the face.
-                for(int i=0;i<skin.sharedMesh.blendShapeCount;i++) skin.SetBlendShapeWeight(i,0);
-                var kit=new Material(Resources.Load<Shader>("Stadium"));
+                kit=new Material(Resources.Load<Shader>("Stadium"));
                 kit.SetFloat("_Player",1);
-                rig=new FaceRig(skin,kit);
                 var target=new RenderTexture(640,400,24);
                 camera=new GameObject("Portrait camera").AddComponent<Camera>();
                 camera.targetTexture=target;
@@ -151,16 +146,39 @@ namespace Touchline.Presentation
                         camera.targetTexture=null;
                         Object.Destroy(camera.gameObject);
                     }
+                    if(root) root.SetActive(false);
                     Object.Destroy(root);
                     Object.Destroy(kit);
                     Object.Destroy(target);
                 });
             }
-            public void Show(string code,int age,bool full,MatchStyle style=default,int casual=0)
+            void Wear(string asset)
+            {
+                if(model) { model.SetActive(false); Object.Destroy(model); }
+                resource=asset;
+                var rotation=pivot.rotation;
+                pivot.rotation=Quaternion.identity;
+                model=Object.Instantiate(Resources.Load<GameObject>("Match/"+asset),pivot,false);
+                var skin=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                Transform Bone(string id)=>Array.Find(skin.bones,b=>b && b.name=="GW_"+id);
+                var forward=Vector3.ProjectOnPlane(Bone("ShinL").position-Bone("HipL").position,Vector3.up);
+                model.transform.rotation=Quaternion.FromToRotation(forward,Vector3.forward)*model.transform.rotation;
+                focus=Bone("Head").position.y+.085f;
+                // Imported expressions include a blink. Clear the pose before fitting the face.
+                for(int i=0;i<skin.sharedMesh.blendShapeCount;i++) skin.SetBlendShapeWeight(i,0);
+                pivot.rotation=rotation;
+                rig=new FaceRig(skin,kit);
+            }
+
+            public void Show(string code,int age,bool full,MatchStyle style=default,int casual=0,
+                string asset=null,bool tide=false)
             {
                 if(!camera) return;
+                asset??=casual>0 ? "Street07" : style.Model(false);
+                if(resource!=asset) Wear(asset);
+                kit.SetFloat("_CyanTrim",tide ? 1 : 0);
                 rig.Apply(code,age);
-                rig.Dress(style,casual);
+                rig.Dress(style,asset=="Street07" ? casual : 0);
                 camera.orthographicSize=full ? 1.08f : .285f;
                 camera.transform.position=pivot.position+new Vector3(0,full ? .9f : focus,4);
             }

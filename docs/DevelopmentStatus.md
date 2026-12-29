@@ -1,3 +1,66 @@
+# Wardrobe · 29 December 2026
+
+[Playtest](Playtest.md#wardrobe) · [Off duty](captures/KitWardrobe.png) · [Jacket](captures/KitVarsity.png) · [Sage](captures/KitSage.png) · [Pullover](captures/KitWearTraining.png) · [Matchday](captures/KitLongKit.png) · [Trial](captures/KitIntakeTrial.png) · [Story](captures/KitTurningPoint.png) · [Card](captures/KitPlayerTab.png)
+
+TL008-B partial. Changed scripts/blender_winger.py, Assets/_Project/Art/Resources/Match/{Street07,Varsity07,Drill07,Sleeves07}.fbx with importer metadata, Assets/_Project/Presentation/UI/{AcademyHub,AppearanceStudio,EyeView,FamilyLifeScreen,MatchScreen,PlayerIdentity,PlayerProfile,Wardrobe}.cs, Wardrobe.cs.meta, Foundation.uss, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and linked captures. Original models preserved. Each variant uses the original rig and face channels. Blender 5.3.1 generated the new meshes, with a material use_nodes deprecation warning.
+
+Unity 6000.7.1f1 compile and validation passed. 407 EditMode and 18 PlayMode passed. Five explicit graphics tests skipped in headless mode. The first menu capture lost all font glyphs on Identity. Repeating the same capture without changing the assertion passed. Menu and city captures passed separately. The cause of intermittent Editor glyph loss remains unverified. Added stronger PlayMode assertions after those captures and repeated compile, PlayMode and validation. Confirmed long sleeves in the academy trial and the pullover in a resumed lesson. Verified cancellation, jacket ownership and credits, slot reload and identical complete match output after cosmetic edits with seed 872101 and first Malaysian offer. The illustrated capture career uses a random first offer. Python reference, specifications and catalogue checks passed.
+
+The jacket is wearable after the in-game Lifestyle purchase. Club kit remains the default off-duty selection for legacy saves without casual wear. Independent sock length, wrist tape and 3D lettering remain open. Next check garment clearance during full-speed animation on smaller Android and iOS handsets. Physical devices not tested.
+
+ARM64 APK passed checksum and v2 signature verification. Offline API 35 emulator, 1080×2400. [Jacket](captures/KitJacket.png) · [Practice](captures/KitPractice.png) · [Selection](captures/KitSelected.png) · [Signed](captures/KitSigned.png) · [Restored tee](captures/KitRestored.png) · [Restored match kit](captures/KitRestoredMatch.png). Signed for Seraya Park Stars and verified both selections after a cold restart. No Unity or AndroidRuntime errors in the filtered log. Replay on a disposable emulator with the fullscreen notice. Blender stages assets under Builds/Art/Modular. The one-time import below assumes the new files do not already exist. Use the committed FBX and metadata for normal builds.
+
+```sh
+for name in Street07 Varsity07 Drill07 Sleeves07; do /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --outfit "$name" > "Logs/$name.log" 2>&1 || { tail -12 "Logs/$name.log"; exit 1; }; ls -lh "Builds/Art/Modular/$name.fbx"; done
+# One-time import on a checkout without the four wardrobe assets
+python - <<'PY'
+from pathlib import Path
+u=Path('Assets/_Project/Presentation/UI')
+import uuid,shutil
+d=u.parents[1]/"Art/Resources/Match"
+for name in ["Street07","Varsity07","Drill07","Sleeves07"]:
+ dest=d/(name+".fbx")
+ assert not dest.exists()
+ shutil.copyfile(Path("Builds/Art/Modular")/dest.name,dest)
+ lines=(d/"Glasswater07.fbx.meta").read_text().splitlines()
+ lines[1]="guid: "+uuid.uuid4().hex
+ Path(str(dest)+".meta").write_text("\n".join(lines)+"\n")
+PY
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Wardrobe-arm64.apk && cmp Touchline.apk Touchline-Legacy-Wardrobe-arm64.apk && shasum -a 256 Touchline-Legacy-Wardrobe-arm64.apk | tee Touchline-Legacy-Wardrobe-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Wardrobe-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/Wardrobe-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Wardrobe-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1810 525 1810 230; sleep .85; input swipe 880 1510 880 1510 230; sleep .85'
+device exec-out screencap -p > Logs/KitMobile.png
+device shell 'input swipe 460 1528 460 1528 230; sleep .9; input swipe 450 700 580 700 470; sleep .8'
+device exec-out screencap -p > Logs/KitJacket.png
+device shell 'input swipe 450 1402 450 1402 230; sleep .85; input swipe 540 341 540 341 230; sleep .85'
+device exec-out screencap -p > Logs/KitPractice.png
+device shell 'input swipe 876 340 876 340 230; sleep .85; input swipe 541 1360 541 1360 230; sleep .85; input swipe 533 1521 533 1521 230; sleep .85'
+device exec-out screencap -p > Logs/KitSelected.png
+device shell 'input swipe 775 1685 775 1685 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85; input swipe 943 2324 943 2324 230; sleep .85'
+device exec-out screencap -p > Logs/KitSigned.png
+device shell am force-stop com.touchlinelegacy.game && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1; sleep 13; device shell 'input swipe 515 1810 515 1810 230; sleep 1; input swipe 943 2324 943 2324 230; sleep .9; input swipe 870 2030 870 2030 230; sleep 1'
+device exec-out screencap -p > Logs/KitRestored.png
+device shell 'input swipe 865 380 865 380 230; sleep .85'
+device exec-out screencap -p > Logs/KitRestoredMatch.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Football identity · 29 December 2026
 
 [Playtest](Playtest.md#football-identity) · [Trial kit](captures/ProfileIdentity.png) · [Everyday](captures/ProfileEveryday.png) · [Player](captures/ProfilePlayerTab.png) · [Presets](captures/ProfileCareerStudio.png)

@@ -173,6 +173,27 @@ public class SceneFlowTests
         }
     }
 
+    [TestCase("Street07")]
+    [TestCase("Varsity07")]
+    [TestCase("Drill07")]
+    [TestCase("Sleeves07")]
+    public void OutfitRetainsWingerRigAndFace(string garment)
+    {
+        SkinnedMeshRenderer Load(string id) =>
+            Resources.Load<GameObject>("Match/"+id).GetComponentInChildren<SkinnedMeshRenderer>(true);
+        var reference=Load("Glasswater07");
+        var outfit=Load(garment);
+        CollectionAssert.AreEquivalent(reference.bones.Select(b=>b.name),outfit.bones.Select(b=>b.name));
+        var mesh=outfit.sharedMesh;
+        Assert.AreNotEqual(reference.sharedMesh.vertexCount,mesh.vertexCount);
+        for(int i=0;i<reference.sharedMesh.blendShapeCount;i++)
+        {
+            string channel=reference.sharedMesh.GetBlendShapeName(i).Split('.').Last();
+            Assert.True(Enumerable.Range(0,mesh.blendShapeCount).Any(j=>
+                mesh.GetBlendShapeName(j).Split('.').Last()==channel),channel);
+        }
+    }
+
     [UnityTest]
     public IEnumerator AppearanceIsLocalAndCosmetic()
     {
@@ -207,9 +228,19 @@ public class SceneFlowTests
             var global=Touchline.Presentation.FootballerLook.ForPlayer(7);
             Tap("Appearance"); Tap("VeteranLook"); Tap("LookPart5"); Tap("PreviewAge"); Tap("CancelLook");
             Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("Wardrobe"); Tap("Varsity");
+            Assert.False(root.Q<Button>("SaveWardrobe").enabledSelf);
+            Tap("CancelWardrobe");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
             Tap("Identity"); Tap("Physique"); Tap("Everyday"); Tap("KitTrim"); Tap("SaveIdentity");
+            Tap("Wardrobe"); Tap("Sage"); Tap("WearTraining"); Tap("PracticeKit");
+            Tap("WearMatch"); Tap("LongKit"); Tap("SaveWardrobe");
             Tap("Appearance"); Tap("FamilyLook"); Tap("LookPart5"); Tap("UndoLook"); Tap("SaveLook");
-            Tap("ExitAcademy"); Tap("Academy"); Tap("PlayerTab"); Tap("Appearance");
+            Tap("ExitAcademy"); Tap("Academy"); Tap("PlayerTab"); Tap("Wardrobe");
+            Assert.True(root.Q<Button>("Sage").ClassListContains("worn"));
+            Tap("WearTraining"); Assert.True(root.Q<Button>("PracticeKit").ClassListContains("worn"));
+            Tap("WearMatch"); Assert.True(root.Q<Button>("LongKit").ClassListContains("worn"));
+            Tap("CancelWardrobe"); Tap("Appearance");
             StringAssert.Contains("Brown",root.Q<Button>("LookPart7").text);
             var result=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual("112000034",result.lookV1);
@@ -233,6 +264,18 @@ public class SceneFlowTests
                 return JsonUtility.ToJson(match);
             }
             Assert.AreEqual(Play(JsonUtility.FromJson<MemorySave>(before).week),Play(result.week));
+            Tap("CancelLook"); Tap("ExitAcademy");
+            week.credits=pack.lifestyle.prices[(int)LifestyleItem.Jacket];
+            Assert.True(week.Shop(week.slot,week.lifeRevision,pack.lifestyle,LifestyleItem.Jacket));
+            Assert.True(week.lifestyle.Wears(LifestyleItem.Jacket));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            Tap("Academy"); Tap("PlayerTab"); Tap("Wardrobe");
+            Assert.True(root.Q<Button>("Varsity").ClassListContains("worn"));
+            Tap("Coral"); Tap("SaveWardrobe");
+            var changed=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week;
+            Assert.False(changed.lifestyle.Wears(LifestyleItem.Jacket));
+            Assert.True(changed.lifestyle.Owns(LifestyleItem.Jacket));
+            Assert.AreEqual(week.credits,changed.credits);
         }
         finally
         {
@@ -481,12 +524,14 @@ public class SceneFlowTests
             PlayerPrefs.DeleteKey(key);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            foreach(var id in new[]{"Academy","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","StartIntake"}) Tap(id);
+            foreach(var id in new[]{"Academy","Wardrobe","WearMatch","LongKit","SaveWardrobe",
+                "StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","StartIntake"}) Tap(id);
             yield return WaitForScene("InteractiveMoment3D");
             var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
             host.ManualPlayback=true;
             for(int n=0;n<35;n++) host.MatchTick();
             yield return null;
+            Assert.NotNull(GameObject.Find("Sleeves07(Clone)"),"The academy trial uses the matchday outfit");
             Touch(0);
             for(int n=0;n<60;n++) host.MatchTick();
             Tap("NextEpisode");
@@ -544,6 +589,7 @@ public class SceneFlowTests
             for(int attempt=0;attempt<3;attempt++)
             {
                 yield return null;
+                Assert.NotNull(GameObject.Find("Drill07(Clone)"),"The resumed drill uses the training pullover");
                 var pad=Root().Q<Button>("Shield");
                 Assert.IsNotNull(pad);
                 var input=new Event {type=EventType.MouseDown,button=0,mousePosition=pad.worldBound.center};
@@ -736,7 +782,7 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"Identity","Everyday","SaveIdentity","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"Identity","Everyday","SaveIdentity","Wardrobe","Varsity","Sage","WearTraining","WearMatch","LongKit","SaveWardrobe","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();

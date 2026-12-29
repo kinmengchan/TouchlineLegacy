@@ -37,6 +37,7 @@ namespace Touchline.Presentation
         public string recordedPlay,parentPlay,playLabel,parentLabel;
         public int playVersion,playGame;
         public PlayerIdentity identityV1,parentIdentityV1;
+        public bool wardrobeV1;
         public MatchStyle recordedStyleV1,parentFilmStyleV1;
         public string lookV1,parentLookV1,recordedLookV1,parentFilmLookV1;
         public int recordedAge,parentFilmAge;
@@ -563,7 +564,7 @@ namespace Touchline.Presentation
                     var next=w.Successor(w.slot,sheet.players[FullMatch.User].ratings);
                     if(next==null) return;
                     save.parentIdentityV1=save.identityV1;
-                    save.identityV1=default;
+                    save.identityV1=default; save.wardrobeV1=false;
                     save.parentFilmStyleV1=save.recordedStyleV1;
                     save.recordedStyleV1=default;
                     save.parentLookV1=save.Look;
@@ -794,6 +795,7 @@ namespace Touchline.Presentation
             Option("WeekBack","‹    Today",()=>Draw());
             string chapter=!arc ? "TURNING POINT" : start==offer.id ? "CAREER STORY   ·   1 OF 2" : "CAREER STORY   ·   2 OF 2";
             Banner(offer.title,chapter,arc ? StoryVenue(start) : District.Stadium);
+            OutfitLine(arc ? OutfitAt(StoryVenue(start)) : Attire.Match);
             Text($"Season {w.Season}   ·   {w.Team(0)}","city-job");
             Text(offer.why,"city-tag");
             string context=offer.id=="arc.home" ? ContactName(w.crises.home)+"   /   Missed evening" : w.MomentContext(offer.id);
@@ -833,6 +835,7 @@ namespace Touchline.Presentation
         {
             Detail("THIS WEEK AT THE CLUB");
             Banner(invite.title.ToUpperInvariant(),invite.speaker+"   /   "+w.Team(0),District.Ground);
+            OutfitLine(Attire.Training);
             Text(invite.history,"city-meta");
             Text(invite.line,"city-beat");
             Text("One free afternoon this week. Counts as normal training.","city-tag");
@@ -969,6 +972,7 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("WeekBack","‹    Back to the week",()=>Draw());
             Banner(e.title,e.location,GlasswaterGuide.Locate(e.location));
+            OutfitLine(OutfitAt(GlasswaterGuide.Locate(e.location)));
             if(Callback(e)!="") Text(Callback(e),"city-tag");
             Text(e.beat,"city-beat");
             for(int i=0;i<TechniqueBook.Count;i++)
@@ -993,6 +997,7 @@ namespace Touchline.Presentation
             int slot=w.slot;
             Detail("ACADEMY TRIAL");
             Banner("EARN YOUR PLACE","07   /   RIGHT WING");
+            OutfitLine(Attire.Match);
             if(!string.IsNullOrEmpty(w.parentStory))
             {
                 Text(w.parentStory,"city-tag");
@@ -1178,6 +1183,7 @@ namespace Touchline.Presentation
                 DailyHeader(body,w);
                 var place=preview==0 || preview==11 || preview==12 ? District.Home : District.Ground;
                 Banner(w.ReturnDue ? "Return session" : a.name,VenueTitle(w,place),place);
+                OutfitLine(OutfitAt(place));
                 Text("AFTER THIS ACTIVITY    /    "+NextPeriod(w).ToUpperInvariant(),"city-meta");
                 if(w.homeLife.Pending && w.homeLife.due==slot)
                     Text("This will break your plan with "+ContactName(w.homeLife.person)+".","city-tag");
