@@ -1075,6 +1075,85 @@ public class CareerHonoursTests
         Assert.True(w.RivalLive);
     }
 
+    static AcademyWeek VeteranWeek(AcademyCatalogue pack,int age=33)
+    {
+        var w=Sign(pack);
+        w.seasonsDone=age-16;
+        w.pastGames=w.played=w.SeasonGames*w.seasonsDone;
+        w.slot=w.played*21+1;
+        w.ratings[9]=68; w.ratings[10]=71;
+        w.EnableWorld(pack.worldPlayers);
+        return w;
+    }
+
+    [TestCase(32,68,71,-1)]
+    [TestCase(33,68,71,10)]
+    [TestCase(36,69,68,9)]
+    [TestCase(37,45,45,-1)]
+    public void VeteranPacePreviewMatchesSeasonRollover(int age,int acceleration,int speed,int index)
+    {
+        var pack=Pack();
+        var w=VeteranWeek(pack,age);
+        w.ratings[9]=acceleration; w.ratings[10]=speed;
+        w.played+=w.SeasonGames-1;
+        Assert.AreEqual(index,w.PaceAtRisk);
+        RoomMatch(w);
+        Assert.AreEqual(age+1,w.Age);
+        Assert.AreEqual(speed-(index==10 ? 1 : 0),w.ratings[10]);
+        Assert.AreEqual(acceleration-(index==9 ? 1 : 0),w.ratings[9]);
+        Assert.True(w.Upgrade());
+    }
+
+    [Test]
+    public void VeteranCanRetrainAndMentorOneRealYoungerTeammatePerSeason()
+    {
+        var pack=Pack();
+        var w=VeteranWeek(pack);
+        int shirt=w.JuniorShirt;
+        Assert.Greater(shirt,0);
+        Assert.AreNotEqual(7,shirt);
+        Assert.Less(w.ActiveSquads.Player(w.Team(0),shirt).age,w.Age);
+        string member=w.SquadMember(shirt);
+        Assert.False(w.MentorJunior(w.slot,w.lifeRevision,"stale",pack.squadLife));
+        Assert.True(w.MentorJunior(w.slot,w.lifeRevision,member,pack.squadLife));
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.AreEqual(member,w.mentorIdV1);
+        Assert.AreEqual(pack.squadLife.bondGain,w.SquadBond(shirt));
+        w.slot+=2;
+        Assert.False(w.MentorJunior(w.slot,w.lifeRevision,member,pack.squadLife));
+        Assert.False(w.ChangeWingRole(w.slot,w.lifeRevision-1,true));
+        Assert.True(w.ChangeWingRole(w.slot,w.lifeRevision,true));
+        w.slot=w.played*21+16;
+        Assert.True(w.Kickoff(false).widePlaymakerV1);
+        w.slot+=3;
+        Assert.True(w.ChangeWingRole(w.slot,w.lifeRevision,false));
+        Assert.False(w.playmakerV1);
+    }
+
+    [Test]
+    public void KnockPersistsAndReserveClearanceRequiresReturnSession()
+    {
+        var w=Sign(Pack());
+        w.played=4; w.slot=3*21+17;
+        Assert.True(w.Book(w.slot,0));
+        Assert.True(w.Resting);
+        Assert.AreEqual(1,w.knocksV1);
+        w=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(w));
+        Assert.True(w.Upgrade());
+        Assert.False(w.ReserveRehab(w.slot,w.lifeRevision));
+        w.slot=w.returnSlot;
+        Assert.True(w.ReturnDue);
+        Assert.False(w.ReserveRehab(w.slot,w.lifeRevision));
+        Assert.True(w.Book(w.slot,1));
+        Assert.AreEqual(30,w.HealthMinutes);
+        Assert.True(w.ReserveRehab(w.slot,w.lifeRevision));
+        Assert.False(w.managedReturn);
+        Assert.Greater(w.HealthMinutes,30);
+        Assert.False(w.ReserveRehab(w.slot,w.lifeRevision));
+        Assert.AreEqual(1,w.knocksV1);
+    }
+
     static CityPack FamilyCity() => JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
 
     [TestCase(1)]

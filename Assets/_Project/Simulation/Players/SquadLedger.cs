@@ -11,11 +11,18 @@ namespace Touchline.Domain
         public int[] ratings;
         public int Age(int season) => startingAge+season-joinedSeason;
 
+        // GDD §12. Ties go to speed, never reduce a rating already at or below the floor.
+        public static int PaceLoss(int[] stats,int age,int declineAfter,int floor)
+        {
+            if(age<=declineAfter || stats==null || stats.Length<11) return -1;
+            int index=stats[10]>=stats[9] ? 10 : 9;
+            return stats[index]>floor ? index : -1;
+        }
+
         public void CloseSeason(int season,int declineAfter,int floor)
         {
-            if(Age(season)<=declineAfter) return;
-            int index=ratings[10]>=ratings[9] ? 10 : 9;
-            if(ratings[index]>floor) ratings[index]--;
+            int index=PaceLoss(ratings,Age(season),declineAfter,floor);
+            if(index>=0) ratings[index]--;
         }
     }
 

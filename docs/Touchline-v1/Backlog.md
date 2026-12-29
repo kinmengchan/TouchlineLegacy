@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**GDD §12 and §22 · 29 December 2026** — [Veteran career](../Playtest.md#veteran-career). Recovery tracking, supervised reserve return, age-related pace loss, wide playmaker conversion and teammate mentoring. Other positions remain gated by their scenario sets.
+
 **GDD §07 · 29 December 2026** — [Manager meetings](../Playtest.md#manager-meetings). Role discussions, shared training, tactical disagreements and player-initiated transfer requests. Review pacing following promotion and managerial turnover.
 
 **GDD §07–08 · 29 December 2026** — [Press rivalry](../Playtest.md#press-rivalry). Post-match guarantees, fan response, redemption interviews and an optional higher-fee sponsor appearance. Review fan economy across a full season.

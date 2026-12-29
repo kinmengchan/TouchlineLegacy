@@ -133,6 +133,7 @@ namespace Touchline.Domain
             timeline[entries++%timeline.Length]=$"{offMinute}'   No. 7 off · managed minutes";
         }
         public int offMinute, wonTouches, userPasses;
+        public bool widePlaymakerV1;
         public bool OnPitch => squad[User].id==7;
         public int nextMoment,launchHeight;
         public string[] timeline=new string[8];
@@ -983,6 +984,12 @@ namespace Touchline.Domain
                 if(!attack && k==5) depth=-12;
                 int px=Width[k]*d*(attack ? 1000 : 780)+x/5;
                 int py=depth*d*1000+y/2+(attack ? 1500 : -5800)*d;
+                // Check towards midfield in possession. Live steering and ball races override this base shape.
+                if(i==User && Manual && widePlaymakerV1 && attack && !Practice)
+                {
+                    px=InsideChannel*d+x/5;
+                    py=Depth[9]*d*1000+y/2+1500*d;
+                }
                 if(attack && (k==1 || k==2) && Math.Sign(px)==Math.Sign(x))
                 {
                     py+=d*10800;

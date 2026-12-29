@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## Veteran career
+
+[Veteran screen](captures/VeteranPath.png) · Malaysia seed 872101, first offer. The capture stages 17 completed seasons, age 33, Monday afternoon, acceleration 68 and speed 71. Open Player → Veteran. Check the speed preview, trial wide playmaker and compare where No. 7 offers for a pass in open play. Try mentoring on another free afternoon and reopen the save.
+
+For recovery, leave reduced setbacks off through the fourth league match. After the Sunday knock, rest until cleared for the mandatory return session. Compare the capped appearance against the reserve session on a free afternoon.
+
 ## Manager meetings
 
 [Office conversation](captures/ManagerOffice.png) · Malaysia, first offer, seed 872101, league debut at slot 16. Open Phone → Club → Dressing room before making another squad commitment. Choose the manager conversation, ask to cut inside and reopen the save. Check Today for the scoring target. A teammate scoring should not satisfy it.

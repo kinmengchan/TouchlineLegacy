@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Recovery and veteran years
+
+After a knock, check Player → Fitness & career outlook. Rest, watch film or spend time with family. Once the two days have passed, complete the required return session. Play up to 30 minutes or spend a free afternoon training with the reserves. Selection, congestion and readiness can still limit minutes.
+
+From age 32 check Player for the pace outlook. From 33, try playing deeper as a wide playmaker. The trial costs one afternoon of combination training and lasts until you train back as a right winger. You can also coach a younger teammate once a season. The lesson builds your bond with that person.
+
 ## The manager’s office
 
 After your first league fixture, open Club → Dressing room and discuss your place before answering the squad. The manager wants width. Practise the coach’s preferred drill with No. 14 before the next league game to rebuild your bond and settle the rivalry. Or ask to cut inside and score on your next league appearance. Your own goal counts, even in defeat. Staying on the bench postpones the scoring test.

@@ -4,6 +4,32 @@ using UnityEngine;
 
 public class FullMatchTests
 {
+    [TestCase(1)]
+    [TestCase(2)]
+    public void WidePlaymakerDropsInsideButManualSteeringStillWins(int half)
+    {
+        var game=FullMatch.Start(872101);
+        game.period=half; game.hold=0; game.restart=Restart.None;
+        game.team=0; game.owner=7;
+        int d=game.Direction(0);
+        game.squad[7].x=game.x=0;
+        game.squad[7].y=game.y=0;
+        game.squad[FullMatch.User].x=22000*d;
+        game.squad[FullMatch.User].y=10000*d;
+        game.squad[FullMatch.User].vx=game.squad[FullMatch.User].vy=0;
+        for(int i=11;i<22;i++) game.squad[i].y=39000*d;
+        var winger=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+        game.widePlaymakerV1=true;
+        var manual=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(game));
+        manual.steerX=manual.steerY=700*d;
+        game.Step(); winger.Step(); manual.Step();
+        Assert.Less(game.squad[FullMatch.User].vy*d,0);
+        Assert.Less(game.squad[FullMatch.User].vx*d,0);
+        Assert.Greater(winger.squad[FullMatch.User].vy*d,0);
+        Assert.Greater(manual.squad[FullMatch.User].vy*d,0);
+        Assert.Greater(manual.squad[FullMatch.User].vx*d,0);
+    }
+
     [Test]
     public void BothTeamsKeepRegisteredShirtsThroughSubstitutions()
     {

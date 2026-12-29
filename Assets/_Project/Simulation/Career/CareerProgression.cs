@@ -4,6 +4,87 @@ namespace Touchline.Domain
 {
     public sealed partial class AcademyWeek
     {
+        // GDD §12. Older careers start tracking from their next injury or season end.
+        public const int DeclineAfter=32, PaceFloor=45;
+        public int knocksV1,mentorSeasonV1;
+        public string medicalNoteV1,mentorIdV1,mentorNoteV1,paceNoteV1;
+        public bool playmakerV1;
+        public bool Veteran => Age>DeclineAfter;
+        public int PaceAtRisk => PlayerRecord.PaceLoss(ratings,Age,DeclineAfter,PaceFloor);
+        public string WingRole => playmakerV1 ? "Wide playmaker" : "Right winger";
+
+        void AgeAtSeasonEnd()
+        {
+            int index=PaceAtRisk;
+            if(index<0) return;
+            int before=ratings[index]--;
+            paceNoteV1=$"Age {Age}   /   "+(index==10 ? "Speed" : "Acceleration")+$" {before} → {ratings[index]}";
+            journey.Add(Year,paceNoteV1);
+        }
+
+        void RegisterKnock(string cause)
+        {
+            if(returnSlot==0) knocksV1++;
+            returnSlot=Math.Max(returnSlot,slot+3*RecoveryDays);
+            medicalNoteV1=$"S{Season} W{Week}   /   "+cause;
+        }
+
+        public bool ExtraSessionReady => CanManageLife && !Resting && !ReturnDue && Period==1 && Available(13);
+        public bool ReserveRehab(int expected,int revision)
+        {
+            if(slot!=expected || lifeRevision!=revision || !managedReturn || !ExtraSessionReady || !Book(expected,13)) return false;
+            managedReturn=false;
+            last="Reserve session complete. Regular selection limits apply.";
+            medicalNoteV1+="   /   "+last;
+            lifeRevision++;
+            return true;
+        }
+
+        public bool ChangeWingRole(int expected,int revision,bool playmaker)
+        {
+            if(slot!=expected || lifeRevision!=revision || !Veteran || managedReturn || !ExtraSessionReady ||
+                playmaker==playmakerV1 || !Book(expected,13)) return false;
+            playmakerV1=playmaker;
+            last="Role trial complete   /   "+WingRole;
+            journey.Add(Year,last);
+            lifeRevision++;
+            return true;
+        }
+
+        public int JuniorShirt
+        {
+            get
+            {
+                if(!Veteran || ActiveSquads is not WorldSquads squad) return 0;
+                int best=0,age=Age;
+                for(int shirt=2;shirt<=11;shirt++)
+                {
+                    if(shirt==FullMatch.User+1) continue;
+                    int candidate=squad.Player(Team(0),shirt).age;
+                    if(candidate>=age) continue;
+                    best=shirt; age=candidate;
+                }
+                return best;
+            }
+        }
+
+        public bool MentorJunior(int expected,int revision,string member,SquadRules rules)
+        {
+            if(slot!=expected || lifeRevision!=revision || !rules.Valid || !ExtraSessionReady ||
+                managedReturn || mentorSeasonV1==Season) return false;
+            int shirt=JuniorShirt;
+            if(shirt==0 || SquadMember(shirt)!=member) return false;
+            string name=ActiveSquads.Player(Team(0),shirt).name;
+            if(!Book(expected,13)) return false;
+            mentorIdV1=member;
+            mentorSeasonV1=Season;
+            continuity.Remember("bond/"+member,Clamp(SquadBond(shirt)+rules.bondGain));
+            mentorNoteV1=last=$"Season {Season}   /   {name} spotted the return pass. Bond {SquadBond(shirt)}.";
+            journey.Add(Year,last);
+            lifeRevision++;
+            return true;
+        }
+
         // These additive fields default to zero in existing careers.
         public int levelsEarned, xp, statPoints, xpRemainder, lastXp;
         public bool lastLevelUp;

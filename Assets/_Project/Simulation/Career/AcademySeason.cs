@@ -278,6 +278,7 @@ namespace Touchline.Domain
             CloseCampaign(!tied && table[0]==0,nations);
             if(Signed)
             {
+                AgeAtSeasonEnd();
                 RollDivisions(startYear+Season-1);
                 ContractEnd();
                 SettleAgreement(Season+1,startYear+Season);

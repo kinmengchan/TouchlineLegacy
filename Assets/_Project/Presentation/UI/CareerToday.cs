@@ -125,6 +125,8 @@ namespace Touchline.Presentation
                 Offer("MediaRequest",District.Stadium,"Still in your kit","The cameras are waiting. What will you say about the match?","Meet the press");
                 Offer("ClubGoodbye",District.Stadium,"One last lap","Say goodbye to "+w.formerClub+".","Watch the farewell");
                 Offer("Ceremony",District.Stadium,"The season in lights","The awards have been announced.","See the results");
+                if(w.managedReturn) Offer("TodayPath",District.Ground,"Return to play","A short appearance or a supervised reserve session.","Compare options");
+                else if(w.Veteran) Offer("TodayPath",District.Ground,"Your next role","Review pace and your role before the season ends.","View career outlook");
                 if(w.ReturnDue) Session(1,"The physio needs to clear you before full training.");
                 if(moment!=null && AcademyWeek.IsArc(moment.id))
                 {

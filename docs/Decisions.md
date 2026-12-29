@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Recovery and veteran years · 29 December 2026
+
+GDD §§12 and 22 retain the two-day absence and mandatory clearance. The supervised reserve option uses existing combination training after clearance. It clears the return cap only. Injury count and latest note start with tracked knocks. Old saves keep their original medical restrictions.
+
+Both the squad ledger and main career choose the higher pace attribute after age 32, breaking ties toward speed. The floor is 45. The season forecast reflects current ratings. The winger restriction remains in force. A reversible wide playmaker trial changes the default attacking support position, with steering, ball races and set pieces taking precedence. Mentoring selects the youngest eligible starting outfielder on the actual club roster, stores their identity and uses squad bond tuning. Each new career starts with fresh progression fields.
+
 ## Manager meetings · 29 December 2026
 
 Reuse squad commitments and the existing manager turnover schedule. An office decision takes the current squad conversation and is available at most once per half-season at a club. Store the next window as a cumulative league game count to support different league sizes. Older saves default to no meeting. A new manager releases an unsettled tactical promise. Transfers clear the squad state.

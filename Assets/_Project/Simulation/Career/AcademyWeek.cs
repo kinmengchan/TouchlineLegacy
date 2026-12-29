@@ -104,7 +104,9 @@ namespace Touchline.Domain
             chapters??=new System.Collections.Generic.List<CareerChapter>();
             if(intakeVersion<0 || intakeVersion>1 || intakeStep<0 || intakeStep>3 ||
                 intakeMask<0 || intakeMask>7 || Assessing && (intakeSlot!=slot || !Signed)) return false;
-            return version==CurrentVersion && UpgradeSelection();
+            return knocksV1>=0 && mentorSeasonV1>=0 && mentorSeasonV1<=Season &&
+                (mentorSeasonV1==0 || !string.IsNullOrEmpty(mentorIdV1)) &&
+                version==CurrentVersion && UpgradeSelection();
         }
         public int Seed => 872101+(startYear-2026)*14+slot/21;
         public int Duty => Day switch { 1=>3, 2=>4, 3=>5, _=>1 };
@@ -192,7 +194,7 @@ namespace Touchline.Domain
             ReviewSelection();
             if(Period!=0) return;
             if(Signed && !reducedSetbacks && played==AssessmentGame && Day==6)
-                returnSlot=slot+3*RecoveryDays;
+                RegisterKnock("Training knock");
             energy=Clamp(energy+25); fatigue=Clamp(fatigue-15);
             if(trained) inactive=0;
             else if(!recovered && ++inactive>2) sharpness=Clamp(sharpness-3);
@@ -235,6 +237,7 @@ namespace Touchline.Domain
             g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;
             g.lowEnergy=energy<35;
             g.heavyLegs=fatigue>=70;
+            g.widePlaymakerV1=playmakerV1;
             g.keyMoments=true;
             g.delegated=simulate;
             g.careerLoadout=true;
@@ -245,6 +248,7 @@ namespace Touchline.Domain
         int ApplyMatchLoad(FullMatch g)
         {
             int minutes=g.offMinute>0 ? Math.Min(90,g.offMinute) : 90;
+            if(managedReturn) medicalNoteV1+=$"   /   Return completed   /   {minutes} minutes.";
             RecordLoad(g,minutes);
             energy=Clamp(energy-(minutes+1)/2);
             fatigue=Clamp(fatigue+(minutes+2)/3+g.SprintLoad);

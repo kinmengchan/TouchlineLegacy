@@ -84,7 +84,7 @@ namespace Touchline.Domain
             // Keep the medical roll independent of the engine's replay stream.
             uint seed=WorldDraw.Hash("load/"+game.seed+"/"+slot);
             if(risk>0 && WorldDraw.Roll(ref seed,100)<risk)
-                returnSlot=slot+3*RecoveryDays;
+                RegisterKnock("Fixture overload");
             int day=slot/3;
             recentMinutes.RemoveAll(a=>a.day<day-rotation.windowDays);
             recentMinutes.Add(new Appearance {day=day,minutes=minutes});

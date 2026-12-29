@@ -1,3 +1,39 @@
+# Veteran career · 29 December 2026
+
+[Playtest](Playtest.md#veteran-career) · [Veteran screen](captures/VeteranPath.png)
+
+GDD §§12 and 22. Under Assets/_Project changed Simulation/Career/{AcademySeason,AcademyWeek,CareerProgression,FixtureRotation}.cs, Simulation/MatchEngine/FullMatch.cs, Simulation/Players/SquadLedger.cs, Presentation/UI/{AcademyHub,CareerToday,PlayerProfile}.cs and Tests/{EditMode/CareerHonoursTests,EditMode/FullMatchTests,PlayMode/SceneFlowTests}.cs. Updated docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and the capture above. Tracks knock count and latest recovery, with the existing two-day absence. The role trial stays within the playable right wing. No other position scenario sets or injury types added.
+
+Unity 6000.7.1f1 compiled and validated. Final run 435 EditMode and 25 PlayMode passed. Seven explicit tests skipped in the standard run. Capture passed separately. Malaysia seed 872101, first offer, age 33 staged with 17 completed seasons. First capture revealed an unnecessary rehab reminder. Corrected the condition and rechecked. Tests cover league rollover, pace floor, one younger teammate per season, reserve rehab, player role switching and off-ball movement versus manual steering in both halves. Reference, specs and catalogue passed.
+
+Android API 35 emulator installed the signed APK and signed at Seraya Gate Sporting offline. No Unity or AndroidRuntime errors in the filtered check. Verified signature and SHA-256 95d12b3247a67f258453bcc7a9d9be4b5a78c431e736430ae348780541a5d736. Veteran and rehabilitation paths tested in Unity only. Full natural career progression, physical devices and iOS remain unverified.
+
+```sh
+python tests/reference.py
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Veteran-Career-arm64.apk && cmp Touchline.apk Touchline-Legacy-Veteran-Career-arm64.apk && shasum -a 256 Touchline-Legacy-Veteran-Career-arm64.apk | tee Touchline-Legacy-Veteran-Career-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Veteran-Career-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/VeteranCareer-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Veteran-Career-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 6; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/VeteranLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/VeteranSigned.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Manager meetings · 29 December 2026
 
 [Playtest](Playtest.md#manager-meetings) · [Manager’s office](captures/ManagerOffice.png)

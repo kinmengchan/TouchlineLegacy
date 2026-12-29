@@ -70,7 +70,7 @@ namespace Touchline.Presentation
             ProfileText(hero,"OVERALL","overall-label");
             ProfileText(hero,w.Overall.ToString(),"overall-score").AddToClassList("academy-title");
             ProfileText(hero,"07   /   "+(save.identityV1.created ? save.identityV1.shirt : "RW"),"shirt-label");
-            ProfileText(hero,save.identityV1.created ? "RW   ·   "+(w.PreferredFoot=="L" ? "Left" : "Right")+" foot" : "Right wing","wing-label");
+            ProfileText(hero,w.playmakerV1 ? w.WingRole : save.identityV1.created ? "RW   ·   "+(w.PreferredFoot=="L" ? "Left" : "Right")+" foot" : "Right wing","wing-label");
             if(save.identityV1.created)
                 ProfileText(body,save.identityV1.display+"   ·   "+save.identityV1.Goal(w),"city-tag");
 
@@ -90,6 +90,8 @@ namespace Touchline.Presentation
             LevelBar();
             bool canSpend=w.statPoints>0 && string.IsNullOrEmpty(save.fixture);
             Option("Growth",canSpend ? $"Upgrade attributes   ·   {w.statPoints} PT" : "View attributes    ›",()=>Growth(),true);
+            if(w.Signed && (w.Age>=AcademyWeek.DeclineAfter || w.knocksV1>0 || w.returnSlot>0 || w.managedReturn))
+                Option("CareerPath",w.Veteran ? "Veteran   /   Role, mentoring & fitness" : "Fitness & career outlook",CareerPath);
             var links=HubLinks();
             HubLink(links,"PlayerTechniques","Techniques",w.skillBook.Slots+" / 3 equipped",Locker);
             HubLink(links,"Honours","Honours","Trophy room",Honours);
@@ -121,6 +123,57 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             Option("ProfileBack","‹   Player",Player);
             Text(title,"academy-title");
+        }
+
+        void CareerPath()
+        {
+            var w=Week;
+            int slot=w.slot,rev=w.lifeRevision;
+            PlayerSection(w.Veteran ? "THE VETERAN" : "FITNESS");
+            Banner(w.WingRole.ToUpperInvariant(),$"AGE {w.Age}   /   {w.Team(0)}",District.Ground);
+            bool free=w.ExtraSessionReady && string.IsNullOrEmpty(save.fixture);
+            int energy=AcademyWeek.Sessions[13].cost;
+            void Commit(Func<bool> act)
+            {
+                if(w!=Week || !string.IsNullOrEmpty(save.fixture) || !act()) return;
+                save.Store(); Draw();
+            }
+            if(w.Resting) Text($"Knock   /   {(w.returnSlot-slot+2)/3} days left. Rest, watch film or spend time with family.","city-tag");
+            else if(w.ReturnDue) Text("Complete your return session from Today before training.","city-tag");
+            else if(w.managedReturn)
+            {
+                Text("Play up to 30 minutes on your return or finish a supervised session with the reserves. Selection and fatigue limits still apply.");
+                Option("ReserveRehab",$"Reserve session   /   −{energy} energy",()=>Commit(()=>w.ReserveRehab(slot,rev)),true).SetEnabled(free);
+            }
+            if(!string.IsNullOrEmpty(w.medicalNoteV1)) Text($"Knocks {w.knocksV1}   /   "+w.medicalNoteV1,"city-meta");
+            if(w.Age<AcademyWeek.DeclineAfter)
+            {
+                if(w.managedReturn && !free) Text("Reserve sessions require a free afternoon and enough energy.");
+                return;
+            }
+            int loss=w.PaceAtRisk;
+            Text(loss>=0 ? $"Season end   /   {sheet.labels[loss]} {w.ratings[loss]} → {w.ratings[loss]-1}" :
+                w.Veteran ? "Season end   /   No further pace loss at these ratings." :
+                "From age 33, speed or acceleration may drop one point each season. Role trials open then.","city-tag");
+            if(!string.IsNullOrEmpty(w.paceNoteV1)) Text(w.paceNoteV1,"city-meta");
+            if(!w.Veteran) return;
+            Text(w.playmakerV1 ? "Return to the higher, wider starting position on attacks." :
+                "Drop towards midfield to receive and create chances. You still control every run.");
+            bool ready=free && !w.managedReturn;
+            Option("RoleTrial",w.playmakerV1 ? "Trial   /   Right winger" : "Trial   /   Wide playmaker",
+                ()=>Commit(()=>w.ChangeWingRole(slot,rev,!w.playmakerV1)),true).SetEnabled(ready);
+            if(!string.IsNullOrEmpty(w.mentorNoteV1)) Text(w.mentorNoteV1,"city-tag");
+            int shirt=w.JuniorShirt;
+            if(shirt>0 && w.mentorSeasonV1!=w.Season)
+            {
+                var junior=w.ActiveSquads.Player(w.Team(0),shirt);
+                var rules=w.RoomTerms(catalogue);
+                Text($"No. {shirt}   /   {junior.name}, {junior.age}","city-name");
+                Text($"Teach the return pass once this season. Bond +{rules.bondGain}.");
+                Option("MentorJunior","Train together",()=>Commit(()=>w.MentorJunior(slot,rev,junior.id,rules))).SetEnabled(ready);
+            }
+            Text($"Each session uses a free afternoon and {energy} energy."+
+                (w.Resting || w.ReturnDue || w.managedReturn ? " Finish rehabilitation first." : ""),"city-meta");
         }
 
         void PlayerLife()

@@ -1274,6 +1274,8 @@ namespace Touchline.Presentation
             if(w.Resting) Text($"Knock   /   {(w.returnSlot-w.slot+2)/3} days of rest remaining. Film and social time available.","city-tag");
             else if(w.ReturnDue) Text("Return session required before training.","city-tag");
             else if(w.managedReturn) Text("Cleared   /   First appearance capped at 30 minutes.","city-tag");
+            if(w.managedReturn || w.Veteran && w.Round+1==w.SeasonGames)
+                Option("TodayPath",w.managedReturn ? "Review return options" : "Review season-end pace",CareerPath);
             if(w.FocusAvailable && w.Period==1 && !w.Matchday && !w.Resting)
                 Text("Academy focus   /   +1 practice on your first afternoon drill below 80 this week.","city-tag");
             if(w.energy<35 || w.fatigue>=70) Text("Heavy legs   /   Consider recovery","city-tag");
