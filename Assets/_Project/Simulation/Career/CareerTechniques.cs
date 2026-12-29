@@ -117,7 +117,7 @@ namespace Touchline.Domain
             g.mentorAttempt=skillBook.mentorSession;
             g.lessonSession=session; g.lessonSkill=trial; g.lessonSlot=skillBook.activeSlot;
             g.lessonAttempt=attempt; g.lessonWins=wins;
-            g.SetProfile(FullMatch.User+1,ratings);
+            ApplyPlayerProfile(g);
             g.squad[FullMatch.User].x=g.x=side*(session==2 ? 1800 : 8000);
             int gap=(mirror ? 1250 : 1550)+attempt*130;
             g.squad[14].x=g.x+side*gap;

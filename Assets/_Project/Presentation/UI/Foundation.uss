@@ -493,7 +493,7 @@
     background-image: url("../../Art/Textures/Matchday.png"); background-size: cover; }
 .academy .overall-label { margin: 16px 0 0 18px; letter-spacing: 2px; }
 .academy #PlayerCard .overall-score { font-size: 74px; height: 85px; margin: -6px 0 0 14px; color: #efff2a; -unity-font-style: bold-and-italic; }
-.academy .shirt-label { font-size: 21px; margin: 3px 0 0 18px; color: white; -unity-font-style: bold-and-italic; }
+.academy .shirt-label { font-size: 16px; margin: 3px 0 0 18px; color: white; -unity-font-style: bold-and-italic; }
 .academy .wing-label { margin: 1px 0 0 18px; color: #bfdbec; font-size: 14px; }
 .academy #PlayerRecord { flex-direction: row; align-items: center; padding: 10px 6px; margin-top: 7px; }
 .academy .record-cell { flex-basis: 0; flex-grow: 1; align-items: center; }
@@ -834,3 +834,6 @@
 .academy .heir-card .city-name { font-size: 17px; margin-top: 2px; }
 .academy .heir-card Button { background-color: #03152a; }
 .academy #ProfileFace { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; }
+.academy .identity-input { flex-grow: 1; flex-basis: 0; margin: 0 3px 6px; }
+.academy .identity-input TextField { min-height: 45px; margin: 4px 0; font-size: 16px; }
+.academy .identity-input .unity-text-field__input { background-color: #effafa; color: #062338; padding: 8px; border-radius: 6px; }

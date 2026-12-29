@@ -36,6 +36,8 @@ namespace Touchline.Presentation
         public string fixture="";
         public string recordedPlay,parentPlay,playLabel,parentLabel;
         public int playVersion,playGame;
+        public PlayerIdentity identityV1,parentIdentityV1;
+        public MatchStyle recordedStyleV1,parentFilmStyleV1;
         public string lookV1,parentLookV1,recordedLookV1,parentFilmLookV1;
         public int recordedAge,parentFilmAge;
         public string Look => FootballerLook.Valid(lookV1) ? lookV1 : FootballerLook.ForPlayer(7);
@@ -49,6 +51,7 @@ namespace Touchline.Presentation
                 playGame==week.played+1) return;
             playVersion=1;
             playGame=week.played+1;
+            recordedStyleV1=identityV1.style;
             recordedLookV1=Look; recordedAge=week.Age;
             recordedPlay=JsonUtility.ToJson(match);
             playLabel=$"S{week.Season}   R{week.Round+1}   /   {match.Minute}′   ·   "+week.Team(week.Opponent);
@@ -388,11 +391,13 @@ namespace Touchline.Presentation
                         body.Add(Crest(club));
                         Text("ACADEMY    /    SIGNING","city-meta");
                         Text(club,"academy-title");
+                        Text(save.identityV1.Summary(w),"city-tag");
                         Text(country.name+"   /   "+country.leagues[country.leagues.Length-1],"city-tag");
                         Text("This will be your first club. Your nation stays with you for this career. National selection depends on your overall and reputation.","city-beat");
                         Option("SignClub","Sign for "+club,()=>{
                             if(!w.Sign(catalogue.nations,country.code,club)) return;
                             w.JoinIntake();
+                            w.preferredFootV1=w.PreferredFoot;
                             save.Store(); Draw();
                         },true);
                         Option("Compare","Review all three offers",()=>Opening());
@@ -557,6 +562,10 @@ namespace Touchline.Presentation
                     if(save.week!=w) return;
                     var next=w.Successor(w.slot,sheet.players[FullMatch.User].ratings);
                     if(next==null) return;
+                    save.parentIdentityV1=save.identityV1;
+                    save.identityV1=default;
+                    save.parentFilmStyleV1=save.recordedStyleV1;
+                    save.recordedStyleV1=default;
                     save.parentLookV1=save.Look;
                     save.parentFilmLookV1=save.recordedLookV1 ?? save.parentLookV1;
                     save.parentFilmAge=save.recordedAge;
@@ -587,6 +596,8 @@ namespace Touchline.Presentation
             LegacyHeader("Today",()=>Draw());
             Banner("My family",$"GENERATION {w.generation}    /    {w.Year}",District.Home);
             Figures(("Age",w.Age),("Family bond",w.family),("Retired",w.generation-1));
+            if(!string.IsNullOrEmpty(save.parentIdentityV1.display))
+                Text("Previous generation    /    "+save.parentIdentityV1.display,"city-tag");
             FamilyLinks(w);
             if(w.films.Count>0)
             {

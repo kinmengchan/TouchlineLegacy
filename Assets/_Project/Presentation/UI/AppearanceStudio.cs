@@ -11,16 +11,19 @@ namespace Touchline.Presentation
         void AppearanceLink(Action back)
         {
             if(!string.IsNullOrEmpty(save.fixture)) return;
-            Option("Appearance",Week.Signed ? "My appearance    ›" : "Customise your player    ›",()=>{
+            var row=new VisualElement();
+            row.AddToClassList("look-row"); body.Add(row);
+            row.Add(Option("Identity","Player identity",()=>Identity(back)));
+            row.Add(Option("Appearance",Week.Signed ? "Appearance" : "Customise look",()=>{
                 body.Clear(); scroll.scrollOffset=Vector2.zero;
                 Studio(body,save.Look,Week.Age,save.parentLookV1,code=>{
                     save.lookV1=code; save.Store(); back();
-                },back);
-            });
+                },back,false,save.identityV1.style);
+            }));
         }
 
         internal static void Studio(VisualElement panel,string initial,int age,string family,
-            Action<string> commit,Action cancel,bool exhibition=false)
+            Action<string> commit,Action cancel,bool exhibition=false,MatchStyle style=default)
         {
             string draft=initial;
             int shown=age;
@@ -56,7 +59,8 @@ namespace Touchline.Presentation
             undo=Key(tools,"UndoLook","Undo",()=>{
                 if(history.Count>0) { draft=history.Pop(); Refresh(); }
             });
-            Key(tools,"ResetLook","Preset",()=>Change(FootballerLook.Original));
+            Key(tools,"ResetLook","Academy",()=>Change(FootballerLook.Original));
+            Key(tools,"VeteranLook","Veteran",()=>Change(FootballerLook.Veteran));
             if(FootballerLook.Valid(family))
                 Key(panel,"FamilyLook","Use family features",()=>Change(family.Substring(0,3)+draft.Substring(3,4)+family.Substring(7)));
 
@@ -81,7 +85,7 @@ namespace Touchline.Presentation
             }
             void Refresh()
             {
-                portrait.Show(draft,shown,full);
+                portrait.Show(draft,shown,full,style);
                 caption.text=(shown==age ? "AGE " : "PREVIEW   /   AGE ")+shown+"     ·     Swipe to turn";
                 zoom.text=full ? "Face" : "Full body";
                 preview.text=shown==age ? "Preview age" : shown==25 && age<25 ? "Preview at 38" : "Current age";
@@ -152,10 +156,11 @@ namespace Touchline.Presentation
                     Object.Destroy(target);
                 });
             }
-            public void Show(string code,int age,bool full)
+            public void Show(string code,int age,bool full,MatchStyle style=default,int casual=0)
             {
                 if(!camera) return;
                 rig.Apply(code,age);
+                rig.Dress(style,casual);
                 camera.orthographicSize=full ? 1.08f : .285f;
                 camera.transform.position=pivot.position+new Vector3(0,full ? .9f : focus,4);
             }

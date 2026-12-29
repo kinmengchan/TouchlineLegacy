@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Football identity
+
+- In a spare slot choose Player identity. Try a display name up to 18 characters and a shirt name up to nine. Cancel and verify the slot remains empty. Reopen, choose Right, captaincy, Lean, Pearl trim and Coral tee. Save and sign.
+- On Player check the shirt name, ambition and portrait. Exit and reopen through Career slots. Confirm the foot is locked and the other two careers are unchanged.
+- Check a neutral contact and a ball arriving on the opposite side. The actual foot follows the ball. Review the name on the pause panel. At succession confirm a fresh identity and optional family look.
+- Existing saves without a preference get one selection. The Academy and Veteran face presets are cosmetic. Body options adjust torso width. Casual options are colour variants of the football mesh. Shirt text appears in the UI only.
+
 ## Appearance and succession
 
 - Start in a free slot. Customise your player, rotate the preview and inspect the kit. Try Randomise, Undo and Cancel. Reopen to check the original look.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**TL008-B partial · 29 December 2026** — [Player identity](../Playtest.md#football-identity). Added display and shirt names, preferred foot, personal ambition, build, kit trim, everyday colours, and per-generation setup. The right wing trial retains No. 7. Separate casual garments, custom lettering on the 3D shirt and physical handset review remain open.
+
 **TL008-B and TL010-B partial · 29 December 2026** — [Career appearance and succession](../Playtest.md#appearance-and-succession). Nine editable features, slot saves, age preview, decision snapshots, optional family resemblance and successor review. Full identity setup, wardrobe, physique and broader age art remain open.
 
 **TL010-B partial · 29 December 2026** — Career timeline, trophy room, award race, ballot and national selection screens updated. Keep current-season forecasts separate from confirmed results.

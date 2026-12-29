@@ -76,6 +76,7 @@ namespace Touchline.Presentation
             CancelLook();
         }
         readonly Transform[] legs=new Transform[44], arms=new Transform[44], knees=new Transform[44];
+        public MatchStyle HeroStyle;
         public string HeroLook;
         public int HeroAge=16;
         readonly Shader shader;
@@ -536,6 +537,7 @@ namespace Touchline.Presentation
                 int incumbent=match.legacyFaces?.Length==32 ? match.legacyFaces[actorId-1] : 0;
                 if(incumbent>0 && incumbent!=7) faces[slot]?.Bind(incumbent);
                 else faces[slot]?.Bind(actorId,match.footballers?.Length==32 ? match.footballers[actorId-1] : null,HeroLook,HeroAge);
+                if(i==FullMatch.User) faces[slot]?.Dress(actorId==7 ? HeroStyle : default);
                 if(slot!=3)
                 {
                     var reaction=match.celebrate ? ((i<11)==(match.team==0) ? Expression.Smile : Expression.Frustration)

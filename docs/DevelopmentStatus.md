@@ -1,3 +1,51 @@
+# Football identity · 29 December 2026
+
+[Playtest](Playtest.md#football-identity) · [Trial kit](captures/ProfileIdentity.png) · [Everyday](captures/ProfileEveryday.png) · [Player](captures/ProfilePlayerTab.png) · [Presets](captures/ProfileCareerStudio.png)
+
+TL008-B partial. Changed Assets/_Project/Presentation/UI/{PlayerIdentity.cs,PlayerIdentity.cs.meta,AcademyHub.cs,AppearanceStudio.cs,EyeView.cs,FootballerLook.cs,Foundation.uss,MatchScreen.cs,MatchdayMenu.cs,PlayerProfile.cs}, Presentation/Resources/Stadium.shader, Simulation/Career/{AcademyWeek,AcademyEntrance,CareerTechniques}.cs, Tests/{EditMode/CareerHonoursTests,PlayMode/SceneFlowTests}.cs under Assets/_Project, docs/{Decisions,DevelopmentStatus,GameExperience,Playtest,Touchline-v1/Backlog}.md and linked captures. No source art or balance data changes.
+
+Replay AppearanceIsLocalAndCosmetic with offer seed 872101, Malaysia first offer. The full fixture state is identical after changing physique, trim, clothing and face. ThreeIndependentCareersAndLastPlayed checks cancellation, accented text, markup filtering, foot lock and slot isolation. PreferredFootAppliesToTrialAndMatch covers unset, left and right. The menu capture starts a fresh career as Kai Azlan. Clubs vary. The first compile caught an unsupported TextField property. The first capture had broken glyphs and failed on a missing academy title. Using the existing title style fixed the missing title. Final captures were inspected visually.
+
+The trial remains RW 07. The veteran preset changes features only. Casual wear shares the football mesh, physique uses torso width, and shirt lettering is shown on the card and reports only. Ambitions use existing records without rewards. No physical device or iOS verification. Next check player model clearance during close contact and test name entry on smaller phones.
+
+Unity 6000.7.1f1 compile and validation passed. 407 EditMode and 14 PlayMode tests passed. Five graphics tests skipped in headless mode. Menu and city captures passed separately. Python reference, specs and catalogue checks passed. Android build passed SHA-256 and v2 signature verification. API 35 emulator in airplane mode, 1080×2400. [Keyboard](captures/ProKeyboard.png) · [Custom player](captures/ProDressed.png) · [Signing](captures/ProOffer.png) · [Player card](captures/ProCard.png) · [Slots](captures/ProSlots.png) · [Restored](captures/ProReload.png). Kai Azlan joined Seraya Park Stars, then retained both names, locked right foot, captaincy goal, build and clothing after a cold start. No Unity or AndroidRuntime errors in the filtered emulator log. Replay on a disposable emulator with the fullscreen notice and standard keyboard.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh Capture && scripts/unity.sh CityCapture && scripts/unity.sh EditMode
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ProProfile-arm64.apk && cmp Touchline.apk Touchline-Legacy-ProProfile-arm64.apk && shasum -a 256 Touchline-Legacy-ProProfile-arm64.apk | tee Touchline-Legacy-ProProfile-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ProProfile-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ProProfile-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ProProfile-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1810 525 1810 230; sleep .85; input swipe 250 1510 250 1510 230; sleep .85'
+device exec-out screencap -p > Logs/ProCreate.png
+device shell 'input tap 235 1060; sleep 1; input text Kai%sAzlan; sleep 1'
+device exec-out screencap -p > Logs/ProKeyboard.png
+device shell 'input tap 978 1430; sleep 1; input tap 727 1060; sleep 1; input text Azlan; sleep .8; input tap 978 1430; sleep 1; input swipe 241 1222 241 1222 230; sleep .8; input swipe 770 1222 770 1222 230; sleep .8; input swipe 183 1375 183 1375 230; sleep .8; input swipe 554 1375 554 1375 230; sleep .8; input swipe 844 1375 844 1375 230; sleep .9'
+device exec-out screencap -p > Logs/ProDressed.png
+device shell 'input swipe 770 1530 770 1530 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85'
+device exec-out screencap -p > Logs/ProOffer.png
+device shell 'input swipe 540 816 540 816 230; sleep .85; input swipe 943 2324 943 2324 230; sleep .85'
+device exec-out screencap -p > Logs/ProCard.png
+device shell am force-stop com.touchlinelegacy.game && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1; sleep 12; device shell 'input swipe 515 1990 515 1990 230; sleep 1'
+device exec-out screencap -p > Logs/ProSlots.png
+device shell 'input swipe 510 1624 510 1624 230; sleep .85; input swipe 943 2324 943 2324 230; sleep .85; input swipe 269 2087 269 2087 230; sleep .85'
+device exec-out screencap -p > Logs/ProReload.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career appearance and family · 29 December 2026
 
 [Playtest](Playtest.md#appearance-and-succession) · [Creator](captures/IdentityCareerStudio.png) · [Choice](captures/IdentitySuccessorChoice.png) · [Retirement](captures/IdentityRetirementPreview.png) · [Sibling](captures/IdentitySiblingRecord.png)

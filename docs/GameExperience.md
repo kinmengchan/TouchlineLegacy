@@ -1,5 +1,11 @@
 # Touchline Legacy · Playing as No. 7
 
+## Player identity
+
+Before choosing a nation, open **Player identity**. Enter a name for your career and a shorter shirt name. Tap the foot and ambition to cycle choices. Tap the build, trim and shirt colour to compare them on the model. Save player to return. **Customise look** handles facial features. The first academy trial is for the No. 7 right winger.
+
+Between fixtures, **Player → Player identity** lets you change the card, style and current ambition. The existing cap, club captain and goal records drive the ambition label. The next generation gets a new choice of football identity, even when using family facial features.
+
 ## Your look and your successor
 
 Choose **Customise your player** before selecting a region or on the signing screen. Skip it to start straight away. Between fixtures, use **Player → My appearance**. Swipe the 3D model to turn, switch to full body or preview a different age. Tap a feature to cycle the labelled options. Undo reverses one edit. Preset restores the academy winger. Save look commits the draft to this career.

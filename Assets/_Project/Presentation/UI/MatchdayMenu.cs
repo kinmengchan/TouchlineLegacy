@@ -77,6 +77,11 @@ namespace Touchline.Presentation
                             var w=data.week;
                             title=w.Signed ? w.Team(0) : "Choose a club";
                             detail=w.Signed ? $"Season {w.Season}   ·   Week {w.Week}   ·   Age {w.Age}" : "Review offers";
+                            if(!string.IsNullOrEmpty(data.identityV1.display))
+                            {
+                                detail=w.Signed ? title+"   ·   S"+w.Season+" / W"+w.Week : detail;
+                                title=data.identityV1.display;
+                            }
                             if(!string.IsNullOrEmpty(data.fixture)) detail="Resume match";
                         }
                         catch(Exception ex)

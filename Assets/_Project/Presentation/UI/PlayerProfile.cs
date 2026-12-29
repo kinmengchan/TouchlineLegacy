@@ -51,9 +51,9 @@ namespace Touchline.Presentation
             // Keep the illustrated card for the academy preset.
             var hero=new VisualElement { name="PlayerCard" };
             body.Add(hero);
-            if(save.Look==FootballerLook.Original && w.Age==16)
+            if(save.Look==FootballerLook.Original && w.Age==16 && !save.identityV1.created)
                 hero.Add(new VisualElement { name="WingerArt",pickingMode=PickingMode.Ignore });
-            else new Portrait(hero,true).Show(save.Look,w.Age,false);
+            else new Portrait(hero,true).Show(save.Look,w.Age,false,save.identityV1.style,save.identityV1.casual);
             var sash=new VisualElement {pickingMode=PickingMode.Ignore};
             sash.StretchToParentSize();
             sash.generateVisualContent+=ctx=>{
@@ -69,8 +69,10 @@ namespace Touchline.Presentation
             hero.Add(sash);
             ProfileText(hero,"OVERALL","overall-label");
             ProfileText(hero,w.Overall.ToString(),"overall-score").AddToClassList("academy-title");
-            ProfileText(hero,"07   /   RW","shirt-label");
-            ProfileText(hero,"Right wing","wing-label");
+            ProfileText(hero,"07   /   "+(save.identityV1.created ? save.identityV1.shirt : "RW"),"shirt-label");
+            ProfileText(hero,save.identityV1.created ? "RW   ·   "+(w.PreferredFoot=="L" ? "Left" : "Right")+" foot" : "Right wing","wing-label");
+            if(save.identityV1.created)
+                ProfileText(body,save.identityV1.display+"   ·   "+save.identityV1.Goal(w),"city-tag");
 
             var record=Option("PlayerRecord","",PlayerRecord);
             void Metric(string title,int value)

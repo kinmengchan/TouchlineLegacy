@@ -3,6 +3,8 @@ Shader "Touchline/Stadium"
     Properties {
         _Tint("Tint", Color)=(1,1,1,1)
         _Player("Kit lighting", Float)=0
+        _Everyday("Casual palette", Float)=0
+        _PearlTrim("Pearl accents", Float)=0
         _CyanTrim("Winger boot and armband trim", Float)=0
     }
     SubShader
@@ -16,7 +18,7 @@ Shader "Touchline/Stadium"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Player, _CyanTrim;
+            float _Player, _CyanTrim, _Everyday, _PearlTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
             struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; };
@@ -39,8 +41,16 @@ Shader "Touchline/Stadium"
                     if(abs(kit.a-.92)<.01) kit.rgb=_LookEye.rgb;
                 }
                 // Glasswater07 has matching gold boots and captain's band (#FFC345).
-                if (_CyanTrim>.5 && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
-                    kit.rgb=float3(.005,.61,.95);
+                if ((_CyanTrim>.5 || _PearlTrim>.5) && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
+                    kit.rgb=_CyanTrim>.5 ? float3(.005,.61,.95) : float3(.96,.94,.85);
+                // Only the off-duty preview remaps the authored blue and mint fabric.
+                if (_Everyday>.5 && kit.a>.98)
+                {
+                    if (kit.r<.03 && abs(kit.b-.402)<.03)
+                        kit.rgb=_Everyday<1.5 ? float3(.74,.125,.08) : float3(.15,.44,.29);
+                    else if (kit.r<.05 && kit.g>.8 && kit.b>.5)
+                        kit.rgb=float3(.95,.87,.69);
+                }
                 o.kit=kit;
                 o.clip=TransformObjectToHClip(pos);
                 o.normal=TransformObjectToWorldNormal(normal);

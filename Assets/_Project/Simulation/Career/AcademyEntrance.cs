@@ -38,7 +38,7 @@ namespace Touchline.Domain
             var g=FullMatch.Entrance(EpisodeSeed,intakeStep,intakeRound);
             g.lessonSlot=intakeSlot;
             g.lessonWins=IntakeScore;
-            g.SetProfile(FullMatch.User+1,ratings);
+            ApplyPlayerProfile(g);
             return g;
         }
 

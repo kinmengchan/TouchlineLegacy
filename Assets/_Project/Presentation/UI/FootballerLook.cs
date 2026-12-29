@@ -9,6 +9,7 @@ namespace Touchline.Presentation
     {
         public const string SaveKey="Touchline.Look.v1.Glasswater.AcademyWinger";
         public const string Original="000000000";
+        public const string Veteran="212111132";
         public static readonly string[] Parts={"Jaw","Eyes","Brows","Nose","Mouth","Hair","Hair colour","Iris","Skin"};
         static readonly string[][] Labels={
             new[]{"Taper","Soft","Square"},new[]{"Sharp","Almond","Level"},
@@ -172,6 +173,27 @@ namespace Touchline.Presentation
                 surface.SetBlendShapeWeight(index,100*Mathf.Clamp01(amount));
         }
         static Color Tint(uint rgb) => new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+        Transform spine;
+        Vector3 restScale;
+        int lastBuild=-1,lastTrim=-1,lastOutfit=-1;
+        public void Dress(MatchStyle style,int casual=0)
+        {
+            if(lastBuild==style.build && lastTrim==style.trim && lastOutfit==casual) return;
+            if(lastBuild<0)
+            {
+                spine=Array.Find(surface.bones,b=>b && b.name=="GW_Spine");
+                if(spine) restScale=spine.localScale;
+            }
+            if(spine)
+            {
+                float width=style.build switch {1=>.94f,2=>1.06f,_=>1f};
+                spine.localScale=new Vector3(restScale.x*width,restScale.y,restScale.z);
+            }
+            material.SetFloat("_PearlTrim",style.trim);
+            material.SetFloat("_Everyday",casual);
+            lastBuild=style.build; lastTrim=style.trim; lastOutfit=casual;
+        }
+
         int currentAge;
         public void Apply(string code,int age=16)
         {

@@ -70,13 +70,33 @@ public class SceneFlowTests
             for(int i=0;i<3;i++)
             {
                 Tap("SaveSlots"); Tap("CareerSlot"+(i+1));
+                if(i==1)
+                {
+                    Tap("Identity"); Tap("PreferredFoot"); Tap("CancelIdentity");
+                    Assert.False(PlayerPrefs.HasKey(keys[i]));
+                    Tap("Identity");
+                    root.Q<TextField>("DisplayName").value="  João Lim  ";
+                    root.Q<TextField>("ShirtName").value="<Lim>";
+                    Tap("PreferredFoot"); Tap("Ambition"); Tap("KitTrim"); Tap("Physique"); Tap("Everyday");
+                    Tap("SaveIdentity");
+                }
                 Tap("StartAsia"); Tap("StartMAS"); Tap("Offer"+i); Tap("SignClub");
                 Tap("ExitAcademy");
                 stored[i]=PlayerPrefs.GetString(keys[i]);
                 Assert.True(JsonUtility.FromJson<MemorySave>(stored[i]).week.Signed);
                 Assert.AreEqual(i+1,PlayerPrefs.GetInt(ActiveSlot));
             }
-            Tap("SaveSlots"); Tap("CareerSlot2"); Tap("ExitAcademy");
+            Tap("SaveSlots"); Tap("CareerSlot2"); Tap("PlayerTab"); Tap("Identity");
+            Assert.AreEqual("João Lim",root.Q<TextField>("DisplayName").value);
+            Assert.AreEqual("LIM",root.Q<TextField>("ShirtName").value);
+            Assert.False(root.Q<Button>("PreferredFoot").enabledSelf);
+            Assert.AreEqual("Lean",root.Q<Button>("Physique").text);
+            Assert.AreEqual("Coral tee",root.Q<Button>("Everyday").text);
+            Assert.AreEqual("Pearl trim",root.Q<Button>("KitTrim").text);
+            Assert.AreEqual("Captain my club",root.Q<Button>("Ambition").text);
+            for(int i=0;i<3;i++)
+                Assert.AreEqual(i==1 ? "R" : "L",JsonUtility.FromJson<MemorySave>(stored[i]).week.PreferredFoot);
+            Tap("CancelIdentity"); Tap("ExitAcademy");
             Assert.AreEqual(2,PlayerPrefs.GetInt(ActiveSlot));
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
@@ -185,8 +205,9 @@ public class SceneFlowTests
             string before=PlayerPrefs.GetString(key);
             Tap("PlayerTab");
             var global=Touchline.Presentation.FootballerLook.ForPlayer(7);
-            Tap("Appearance"); Tap("LookPart5"); Tap("PreviewAge"); Tap("CancelLook");
+            Tap("Appearance"); Tap("VeteranLook"); Tap("LookPart5"); Tap("PreviewAge"); Tap("CancelLook");
             Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("Identity"); Tap("Physique"); Tap("Everyday"); Tap("KitTrim"); Tap("SaveIdentity");
             Tap("Appearance"); Tap("FamilyLook"); Tap("LookPart5"); Tap("UndoLook"); Tap("SaveLook");
             Tap("ExitAcademy"); Tap("Academy"); Tap("PlayerTab"); Tap("Appearance");
             StringAssert.Contains("Brown",root.Q<Button>("LookPart7").text);
@@ -715,11 +736,16 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"Identity","Everyday","SaveIdentity","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();
                 click.target=b; b.SendEvent(click);
+                if(id=="Identity")
+                {
+                    doc.rootVisualElement.Q<TextField>("DisplayName").value="Kai Azlan";
+                    doc.rootVisualElement.Q<TextField>("ShirtName").value="Azlan";
+                }
                 // A slow import frame can consume the whole wall-clock wait before text renders.
                 for(int frame=0;frame<8;frame++) yield return null;
                 yield return new WaitForSecondsRealtime(.5f);
@@ -1100,6 +1126,10 @@ public class SceneFlowTests
             Assert.True(succession.week.BeginHandover(18));
             PlayerPrefs.SetString(key,JsonUtility.ToJson(succession));
             Submit("Academy"); Submit("AllSummers"); Submit("Intake");
+            Submit("Identity");
+            Assert.AreEqual("",doc.rootVisualElement.Q<TextField>("DisplayName").value);
+            Assert.True(doc.rootVisualElement.Q<Button>("PreferredFoot").enabledSelf);
+            Submit("CancelIdentity");
             Submit("Appearance"); Submit("FamilyLook"); Submit("SaveLook");
             var heir=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual("112000034",heir.lookV1);

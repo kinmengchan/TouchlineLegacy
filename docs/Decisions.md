@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Football identity · 29 December 2026
+
+Preferred foot is part of AcademyWeek. A missing preference preserves the original left-footed No. 7. New careers lock it on signing. An existing signed player without a stored preference can choose once on the first identity save. The trial, live lessons and fixtures use the same setup. The ball still determines the actual contact side. Loaded match state retains its existing foot.
+
+Display and shirt names, ambition, build and colour choices are per-generation presentation data. Previous identity and match style snapshots are copied at handover. The three builds use modest torso width changes without changing the simulation. Pearl trim is cosmetic and equipped Tide boots have priority. Off-duty options reuse the kit geometry with two fabric palettes. Club number and position remain fixed in this trial.
+
 ## Career appearance · 29 December 2026
 
 Keep the nine existing feature indices in each career's lookV1 field. A missing or invalid value uses the previous exhibition preference until the next career write. Each subsequent generation begins with the academy preset. Family features copy jaw, eye shape, brows, iris and skin by value. No simulation random numbers are consumed.

@@ -143,6 +143,8 @@ namespace Touchline.Presentation
                 bool parent=revisit!=null && revisit==academy.parentPlay;
                 string film=parent ? academy.parentFilmLookV1 : academy.recordedLookV1;
                 int age=parent ? academy.parentFilmAge : academy.recordedAge;
+                eye.HeroStyle=revisit==null ? academy.identityV1.style :
+                    parent ? academy.parentFilmStyleV1 : academy.recordedStyleV1;
                 eye.HeroLook=revisit!=null && FootballerLook.Valid(film) ? film : academy.Look;
                 eye.HeroAge=revisit!=null && age>=16 ? age : academy.week.Age;
                 if(revisit!=null) RestartMemory();
@@ -644,6 +646,8 @@ namespace Touchline.Presentation
             if(game.penalties) outcome=game.penGoals[0]>game.penGoals[1] ? "VICTORY" : "DEFEAT";
             string result=game.EntranceTrial ? game.EntranceStage : game.overhit ? "OVERHIT" : game.scored>0 ? "GOAL!" : "DRILL COMPLETE";
             Text(panel,game.finished ? game.Practice ? result : outcome : game.interval ? "HALF TIME" : "PAUSED","mast");
+            if(academy!=null && academy.identityV1.created)
+                Text(panel,"07    "+academy.identityV1.shirt+"    /    RW","kicker");
             if(game.finished && game.Lesson && academy!=null)
             {
                 if(game.EntranceTrial)

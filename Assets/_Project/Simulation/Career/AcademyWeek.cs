@@ -5,6 +5,16 @@ namespace Touchline.Domain
     [Serializable]
     public sealed partial class AcademyWeek
     {
+        // Unset careers retain the original academy winger's left foot.
+        public string preferredFootV1;
+        public string PreferredFoot => preferredFootV1=="R" ? "R" : "L";
+
+        void ApplyPlayerProfile(FullMatch match)
+        {
+            match.SetProfile(FullMatch.User+1,ratings);
+            match.squad[FullMatch.User].foot=PreferredFoot;
+        }
+
         // GDD §§05 and 12. Practice is stored in half points, distances and match
         // simulation stay in FullMatch. No real-world time advances this calendar.
         public sealed class Activity
@@ -217,7 +227,7 @@ namespace Touchline.Domain
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
             if(Signed && !International) RegisterSquads(g,nations);
             PrepareLineup(g);
-            g.SetProfile(FullMatch.User+1,ratings);
+            ApplyPlayerProfile(g);
             g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;
             g.lowEnergy=energy<35;
             g.heavyLegs=fatigue>=70;

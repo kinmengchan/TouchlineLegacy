@@ -2171,6 +2171,24 @@ public class CareerHonoursTests
         Assert.False(w.Upgrade());
     }
 
+    [TestCase(null,"L")]
+    [TestCase("L","L")]
+    [TestCase("R","R")]
+    public void PreferredFootAppliesToTrialAndMatch(string foot,string expected)
+    {
+        var w=Sign(Pack());
+        w.preferredFootV1=foot;
+        Assert.True(w.JoinIntake());
+        Assert.AreEqual(expected,w.StartIntake(0).squad[FullMatch.User].foot);
+        var season=Sign(Pack());
+        season.preferredFootV1=foot;
+        season.slot=16;
+        var game=season.Kickoff(false);
+        Assert.AreEqual(expected,game.squad[FullMatch.User].foot);
+        game.ballFoot=Boot.Auto;
+        Assert.AreEqual(expected=="R" ? Boot.Right : Boot.Left,game.ContactFoot);
+    }
+
     [TestCase(0,30)]
     [TestCase(1,30)]
     [TestCase(2,30)]
