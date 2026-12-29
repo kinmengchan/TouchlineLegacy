@@ -1,3 +1,41 @@
+# Historical outfits and family milestones · 29 December 2026
+
+[Playtest](Playtest.md#career-milestones) · [Player’s award](captures/HistoricalMeridian.png) · [Family league replay](captures/FamilyLeague33.png) · [Family Rising Star](captures/FamilyRisingStar33.png)
+
+ART014 and TL010-B partial. In Assets/_Project/Presentation/UI, MilestoneAlbum.cs and its meta add per-save outfit history. AcademyHub.cs, CareerLegacyUI.cs, CupScreen.cs, ClubStoryScreen.cs and MilestoneStage.cs record and replay earned outfits and expose the family album. Changed Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, scripts/unity.sh, docs/Decisions.md, GameExperience.md, Playtest.md, Touchline-v1/Backlog.md, this log and the captures above. No simulation changes.
+
+Malaysia seed 872101, first offer. Stage the first season with a custom face, long sleeves and pearl trim. Restore the default look, save and reopen. Check the portrait material, cycle the awards, then view the old league and Rising Star wins as generation two. The graphics fixture stages awards and a successor. Standard tests separately cover legacy saves, independent international and league outfits, multiple club cups, a confirmed transfer, repeated stores, reload and the child's empty honours. The transfer fixture initially attempted a move before the window opened. Advanced it to the season boundary.
+
+The archive uses the current shared shirt assets and stores the available personal options. Only the most recent club departure per player is retained. Pre-update wins still use fallback visuals and cannot supply historical outfits for the family album. Real device and iOS review remain open.
+
+Unity 6000.7.1f1 compilation and validation passed. EditMode 414 passed, PlayMode 20 passed and 7 explicit tests skipped. MilestoneCapture and Capture passed separately. Metal batch runs initially showed missing or oversized text. Both capture commands now use direct graphics mode and passed with unchanged pixel assertions. A running shell invocation encountered an EOF when the script changed during execution. Syntax check and fresh runs passed. ARM64 APK checksum and v2 signature verified. API 35 emulator installed and launched offline, created a career and reached Player → Honours with zero wins. Family replays were tested in Unity. Use a fresh output path and disposable emulator for the commands below.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MilestoneCapture && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh Capture
+bash -n scripts/unity.sh
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Family-Album-arm64.apk && cmp Touchline.apk Touchline-Legacy-Family-Album-arm64.apk && shasum -a 256 Touchline-Legacy-Family-Album-arm64.apk | tee Touchline-Legacy-Family-Album-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Family-Album-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/FamilyAlbum-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Family-Album-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 5; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/AlbumLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 540 816 540 816 230; sleep .85; input swipe 935 2310 935 2310 230; sleep .85; input swipe 767 1460 767 1460 230; sleep .85'
+device exec-out screencap -p > Logs/AlbumFresh.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Career milestones · 29 December 2026
 
 [Playtest](Playtest.md#career-milestones) · [Golden Meridian](captures/PrizeMeridian33.png) · [League](captures/PrizeLeague33.png) · [Club](captures/PrizeClubCup.png) · [International](captures/PrizeInternational33.png) · [Rising Star](captures/PrizeRisingStar33.png) · [Transfer](captures/PrizeTransfer33.png) · [Retirement](captures/PrizeRetirement33.png) · [Android](captures/MilestoneAndroid.png)

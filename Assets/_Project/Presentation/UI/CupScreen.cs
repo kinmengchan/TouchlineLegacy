@@ -33,7 +33,12 @@ namespace Touchline.Presentation
                 else Text("Continental draw opens after a full season. Win the top division to qualify.","city-job");
             }
             else Text("Your club enters the draw at the start of next season.");
-            for(int i=w.clubTrophies.Count-1;i>=0;i--) Text(w.clubTrophies[i],"city-tag");
+            for(int i=w.clubTrophies.Count-1;i>=0;i--)
+            {
+                int index=i;
+                if(i==w.clubTrophies.Count-1) Text(w.clubTrophies[i],"city-tag");
+                else Option("PastCup"+i,w.clubTrophies[i],()=>ReplayCup(index));
+            }
 
             void ShowDraw(CupDraw draw)
             {
@@ -62,12 +67,15 @@ namespace Touchline.Presentation
             }
         }
 
-        void LiftCup()
+        void LiftCup() => ReplayCup(Week.clubTrophies.Count-1);
+
+        void ReplayCup(int index)
         {
             var w=Week;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             dock.style.display=DisplayStyle.None;
-            MilestoneStage(Milestone.ClubCup,w.clubTrophies[w.clubTrophies.Count-1],w.Age);
+            MilestoneStage(Milestone.ClubCup,w.clubTrophies[index],w.Age,
+                save.clubCupsV1?.FindLast(item=>item.number==index+1)??default);
             if(w.cupCelebration) Text(w.cupResult,"city-tag");
             Option("CupContinue","Back to the week",()=>{
                 if(w.cupCelebration) { w.cupCelebration=false; save.Store(); }

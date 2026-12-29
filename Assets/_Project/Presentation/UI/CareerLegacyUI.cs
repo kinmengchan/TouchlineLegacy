@@ -33,7 +33,8 @@ namespace Touchline.Presentation
             if(n.trophies>0)
                 Option("NationalLift","Relive an international trophy lift",()=>{
                     LegacyHeader("National team",World);
-                    MilestoneStage(Milestone.International,Country(n.country).name,w.Age);
+                    MilestoneStage(Milestone.International,Country(n.country).name,w.Age,
+                        save.internationalsV1?.FindLast(item=>item.number==n.trophies)??default);
                     Text(n.trophies+" international trophies","city-meta");
                     Option("NationalReturn","Back to the national team",World,true);
                 });
@@ -200,7 +201,8 @@ namespace Touchline.Presentation
                     Milestone.Meridian=>"WORLD PLAYER OF THE YEAR",
                     _=>"UNDER 21   /   "+h.club
                 };
-                MilestoneStage(kind,h.year+"   /   "+context,Math.Max(16,16+h.year-Week.startYear));
+                MilestoneStage(kind,h.year+"   /   "+context,Math.Max(16,16+h.year-Week.startYear),
+                    save.SeasonLook(h.year,kind==Milestone.International));
                 if(prizes.Count>1)
                 {
                     int next=(selected+1)%prizes.Count;

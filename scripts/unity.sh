@@ -26,7 +26,7 @@ case "${1:-}" in
         filter=()
         if [[ "$1" == Capture ]]; then
             mode=PlayMode
-            graphics=()
+            graphics=(-force-gfx-direct)
             export TOUCHLINE_CAPTURE=1
             filter=(-testFilter SceneFlowTests.CaptureMenu)
         elif [[ "$1" == PitchCapture ]]; then
@@ -35,7 +35,8 @@ case "${1:-}" in
             filter=(-testFilter PitchTests.CapturePitch)
         elif [[ "$1" == MilestoneCapture ]]; then
             mode=PlayMode
-            graphics=()
+            # Avoid missing or oversized UI Toolkit glyphs in Metal batch captures.
+            graphics=(-force-gfx-direct)
             filter=(-testFilter SceneFlowTests.CaptureMilestones)
         elif [[ "$1" == MatchdayCapture ]]; then
             mode=PlayMode

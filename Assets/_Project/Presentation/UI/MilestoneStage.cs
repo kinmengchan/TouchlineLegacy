@@ -8,7 +8,19 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
-        enum Milestone { League, ClubCup, International, Meridian, RisingStar, Transfer, Retirement }
+        // Serialized in the family album. Keep these values stable.
+        internal enum Milestone { League=0, ClubCup=1, International=2, Meridian=3, RisingStar=4, Transfer=5, Retirement=6 }
+
+        void FamilyCeremony(int index)
+        {
+            LegacyHeader("My family",Family);
+            var album=save.familyPrizesV1;
+            var memory=album[index];
+            MilestoneStage(memory.kind,memory.caption,memory.look.age,memory.look);
+            Text($"GEN {memory.generation}    /    {index+1} of {album.Count}","city-meta");
+            if(index>0) Option("OlderPrize","‹   "+PrizeName(album[index-1].kind),()=>FamilyCeremony(index-1));
+            if(index+1<album.Count) Option("NewerPrize",PrizeName(album[index+1].kind)+"   ›",()=>FamilyCeremony(index+1));
+        }
 
         static string PrizeName(Milestone kind) => kind switch {
             Milestone.Meridian=>"Golden Meridian", Milestone.RisingStar=>"Rising Star",
@@ -16,7 +28,7 @@ namespace Touchline.Presentation
             Milestone.ClubCup=>"Cup winners", Milestone.Transfer=>"One last lap", _=>"Pass the shirt"
         };
 
-        void MilestoneStage(Milestone kind,string caption,int age)
+        void MilestoneStage(Milestone kind,string caption,int age,MilestoneLook history)
         {
             bool farewell=kind==Milestone.Transfer || kind==Milestone.Retirement;
             bool gala=kind==Milestone.Meridian || kind==Milestone.RisingStar;
@@ -90,8 +102,9 @@ namespace Touchline.Presentation
             var player=new Portrait(stage,conversation:true);
             var image=stage.Q<Image>("Reaction");
             if(image!=null) image.scaleMode=ScaleMode.ScaleToFit;
-            var style=save.identityV1.style;
-            player.Show(save.Look,age,false,style,asset:style.Model(false));
+            var style=history.Valid ? history.style : save.identityV1.style;
+            player.Show(history.Valid ? history.face : save.Look,history.Valid ? history.age : age,
+                false,style,asset:style.Model(false),tide:history.Valid && history.boots);
             player.MilestonePose(stage,kind,PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0,
                 seconds=>{phase=seconds; lights.MarkDirtyRepaint();});
             var strip=new VisualElement {name="MilestoneTitle"};

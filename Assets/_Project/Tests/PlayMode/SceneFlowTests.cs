@@ -1,4 +1,5 @@
 using Touchline.Domain;
+using Touchline.Presentation;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -632,6 +633,74 @@ public class SceneFlowTests
             PlayerPrefs.Save();
         }
     }
+    [Test]
+    public void MilestonesPreserveOutfitsAcrossReloadAndResetForTheNextPlayer()
+    {
+        string key="Touchline.Test.Outfits."+System.Guid.NewGuid();
+        var sheet=JsonUtility.FromJson<SquadSheet>(Resources.Load<TextAsset>("Glasswater/SquadRecords").text);
+        var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+        try
+        {
+            var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(w.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(w.Sign(pack.nations,"MAS",w.offers[0]));
+            w.clubTrophies.Add("Legacy win");
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=w,lookV1=FootballerLook.Original}));
+            var slot=AcademySave.Read(sheet,key);
+            slot.Store();
+            Assert.IsEmpty(slot.clubCupsV1);
+            w=slot.week;
+            int year=w.Year;
+            w.national.trophies++;
+            w.national.championYear=year;
+            w.clubTrophies.Add("Second cup");
+            w.lifestyle.owned=w.lifestyle.wearing=1<<(int)LifestyleItem.Boots;
+            slot.Store();
+            slot.lookV1=FootballerLook.Veteran;
+            slot.identityV1.style=new MatchStyle {build=1,longSleeves=true,trim=1};
+            w.lifestyle.wearing=0;
+            w.honours.Add(new SeasonRecord {year=year,club=w.Team(0),leagueTitle=true,cup=true});
+            w.clubTrophies.Add("Third cup");
+            w.seasonsDone=1; w.pastGames=w.played=w.SeasonGames; w.slot=w.played*21;
+            w.national.Schedule(w.startYear,294);
+            slot.Store();
+            Assert.True(w.AcceptDeal(w.Season,1));
+            slot.Store();
+            slot.lookV1=FootballerLook.Original;
+            slot.identityV1.style=default;
+            slot.Store();
+            var loaded=AcademySave.Read(sheet,key);
+            loaded.Store();
+            var league=loaded.SeasonLook(year,false);
+            Assert.AreEqual(16,league.age);
+            Assert.AreEqual(FootballerLook.Veteran,league.face);
+            Assert.True(league.style.longSleeves);
+            Assert.AreEqual(1,league.style.trim);
+            Assert.AreEqual(1,league.style.build);
+            Assert.False(league.boots);
+            Assert.True(loaded.SeasonLook(year,true).boots);
+            Assert.AreEqual(FootballerLook.Original,loaded.SeasonLook(year,true).face);
+            Assert.AreEqual(1,loaded.seasonsV1.Count);
+            Assert.AreEqual(2,loaded.clubCupsV1.Count);
+            Assert.AreEqual(2,loaded.clubCupsV1[0].number);
+            Assert.AreEqual(FootballerLook.Veteran,loaded.clubCupsV1[1].face);
+            Assert.AreEqual(FootballerLook.Veteran,loaded.departureV1.face);
+            loaded.PassShirt(new AcademyWeek {generation=2,ratings=new int[24]});
+            loaded.Store();
+            loaded=AcademySave.Read(sheet,key);
+            Assert.AreEqual(5,loaded.familyPrizesV1.Count);
+            Assert.True(loaded.familyPrizesV1.All(prize=>prize.generation==1));
+            Assert.AreEqual(FootballerLook.Veteran,loaded.familyPrizesV1.Single(prize=>
+                prize.kind==AcademyHub.Milestone.League).look.face);
+            Assert.IsEmpty(loaded.week.honours);
+            Assert.IsEmpty(loaded.seasonsV1);
+            Assert.IsEmpty(loaded.clubCupsV1);
+            Assert.IsEmpty(loaded.internationalsV1);
+            Assert.False(loaded.departureV1.Valid);
+        }
+        finally { PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }
+    }
+
     [UnityTest, Explicit("Use scripts/unity.sh MilestoneCapture with graphics")]
     public IEnumerator CaptureMilestones()
     {
@@ -650,7 +719,7 @@ public class SceneFlowTests
             using var submit=NavigationSubmitEvent.GetPooled();
             submit.target=button; button.SendEvent(submit);
         }
-        IEnumerator Watch(string id,bool movie=false)
+        IEnumerator Watch(string id,bool movie=false,string prefix="Prize")
         {
             var mark=Root().Q("Milestone");
             Assert.NotNull(mark,id);
@@ -669,7 +738,7 @@ public class SceneFlowTests
                 pixels.ReadPixels(new Rect(0,0,780,1688),0,0);
                 pixels.Apply();
                 RenderTexture.active=previous;
-                File.WriteAllBytes($"Logs/Prize{id}{i:00}.png",pixels.EncodeToPNG());
+                File.WriteAllBytes($"Logs/{prefix}{id}{i:00}.png",pixels.EncodeToPNG());
                 if(i==33)
                 {
                     var title=mark.Q<Label>(className:"medal-title").worldBound;
@@ -719,14 +788,40 @@ public class SceneFlowTests
             target.Create(); panel.targetTexture=target;
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return new WaitForSecondsRealtime(.6f);
-            Load(); Tap("Ceremony");
+            var sheet=JsonUtility.FromJson<SquadSheet>(Resources.Load<TextAsset>("Glasswater/SquadRecords").text);
+            var first=w.honours[0];
+            w.honours.Clear();
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=w}));
+            w.honours.Add(first);
+            var career=AcademySave.Read(sheet,key);
+            career.week.honours.Add(first);
+            career.lookV1=FootballerLook.Veteran;
+            career.identityV1.style=new MatchStyle {longSleeves=true,trim=1};
+            career.Store();
+            career.lookV1=FootballerLook.Original;
+            career.identityV1.style=default;
+            career.Store();
+            Tap("Academy"); Tap("Ceremony");
             yield return Watch("Meridian",true);
+            var winner=GameObject.Find("Prize Meridian").transform.parent.GetComponentInChildren<SkinnedMeshRenderer>();
+            Assert.AreEqual(1f,winner.sharedMaterial.GetFloat("_PearlTrim"));
+            Assert.Greater(winner.sharedMaterial.GetVector("_LookHair").w,0f);
             Tap("NextPrize"); yield return Watch("League",true);
             Tap("NextPrize"); yield return Watch("International");
             Tap("NextPrize"); yield return Watch("RisingStar");
             Tap("AllYears"); yield return null;
             Assert.Null(GameObject.Find("Prize RisingStar"));
             Tap("ExitAcademy");
+            var heir=new AcademyWeek {offerSeed=872101,ratings=new int[24],generation=2};
+            Assert.True(heir.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(heir.Sign(pack.nations,"MAS",heir.offers[0]));
+            career.PassShirt(heir);
+            career.Store();
+            Tap("Academy"); Tap("OpenPhone"); Tap("PhonePeople"); Tap("PhoneFamily"); Tap("FamilyPrizes");
+            yield return Watch("RisingStar",false,"Family");
+            Tap("OlderPrize"); Tap("OlderPrize");
+            yield return Watch("League",false,"Family");
+            Tap("NewerPrize"); Tap("WeekBack"); Tap("ExitAcademy");
             var record=w.honours[0];
             record.rank=2; record.risingStar=record.leagueTitle=record.cup=false;
             Load(); Tap("Ceremony");

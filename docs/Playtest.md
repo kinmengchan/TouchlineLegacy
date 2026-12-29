@@ -2,6 +2,10 @@
 
 ## Career milestones
 
+- Win with long sleeves and pearl trim. Change your hairstyle, trim and sleeves, reload the slot, then replay the year from Player → Honours. Check the original look and compare it with the current player page.
+- Change clothes between an international win and league title. Check both ceremonies and replay two different club cups. A pre-update save should still open.
+- After intake and signing, open My family → Relive family milestones. Move backward and forward. Confirm that the new player's own trophy counts start at zero.
+
 - Open Player → Honours and select a completed year. Compare each Next prize view with that year’s recorded results. A season with no wins keeps its results screen. The Golden Meridian is reserved for rank one.
 - Win a club cup and return to the week. Reopen the cup history and replay the lift. Check the national team page after an international title. Trophy counts should stay fixed.
 - Accept a transfer, then use One last lap on Today or replay the farewell in the first shirt story. A midseason agreement must wait for registration. Check the old and new clubs.

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Historical outfits · 29 December 2026
+
+Store versioned appearance values in AcademySave alongside recorded film. Compare completed outcomes at each save with counters initialised on read. Older records have no reliable face or clothing data, so leave them unmarked and use the existing fallback. Preserve a season award outfit by year, an international win by tournament year and ordinal, and each club cup by its original ledger position. Store the latest departure and retirement separately. Match kits share the existing shirt assets. Preserve their configurable trim, sleeve length and boots along with face, build and age.
+
+At intake, copy earned ceremony captions and outfits to a family list before clearing the active album. Stable ceremony numbers let future builds interpret these records. Only the family view reads inherited prizes. Simulation, club registration, voting, stats and ownership are unchanged.
+
 ## Trophy presentations and farewells · 29 December 2026
 
 Read completed season records directly. First place alone earns the Golden Meridian. League titles, international cup wins and Rising Star use their own flags. The national panel and club cup history use their existing trophy totals and records. Do not rescore a season, allocate XP, change ownership or consume match randomness during a replay.

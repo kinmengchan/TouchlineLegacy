@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace Touchline.Presentation
 {
     [Serializable]
-    internal sealed class AcademySave
+    internal sealed partial class AcademySave
     {
         public const string LegacyKey="Touchline.Academy.v1";
         public static bool Legacy;
@@ -69,11 +69,13 @@ namespace Touchline.Presentation
                 throw new InvalidOperationException("Unsupported academy save");
             save.storageKey=key;
             save.week.coach??="";
+            save.RememberResults();
             return save;
         }
         public void Store()
         {
             lookV1=Look;
+            RecordMilestones();
             PlayerPrefs.SetString(storageKey,JsonUtility.ToJson(this));
             if(!Legacy && storageKey==Key) PlayerPrefs.SetInt(Selection,Slot);
             PlayerPrefs.Save();
@@ -540,7 +542,7 @@ namespace Touchline.Presentation
             dock.style.display=DisplayStyle.None;
             if(w.continuity.digest.Count==0)
             {
-                MilestoneStage(Milestone.Retirement,$"GEN {w.generation}    →    GEN {w.generation+1}",w.Age);
+                MilestoneStage(Milestone.Retirement,$"GEN {w.generation}    →    GEN {w.generation+1}",w.Age,save.retirementV1);
                 Text(w.childYear>0 ? "One last wave to the stand. Your child is waiting by the tunnel, wearing your number." :
                     "You stay on the pitch until the last flags come down. Tonight the shirt goes home.","city-beat");
             }
@@ -582,7 +584,7 @@ namespace Touchline.Presentation
                     save.parentPlay=save.recordedPlay; save.parentLabel=save.playLabel;
                     save.recordedPlay=save.playLabel=null; save.playGame=0;
                     next.EnableRotation(catalogue.rotation);
-                    save.week=next; save.Store(); Draw();
+                    save.PassShirt(next); save.Store(); Draw();
                 },true);
             }
             Digest(w);
@@ -606,6 +608,8 @@ namespace Touchline.Presentation
             Figures(("Age",w.Age),("Family bond",w.family),("Retired",w.generation-1));
             if(!string.IsNullOrEmpty(save.parentIdentityV1.display))
                 Text("Previous generation    /    "+save.parentIdentityV1.display,"city-tag");
+            if(save.familyPrizesV1?.Count>0)
+                Option("FamilyPrizes","Relive family milestones   ›",()=>FamilyCeremony(save.familyPrizesV1.Count-1));
             FamilyLinks(w);
             if(w.films.Count>0)
             {

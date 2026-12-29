@@ -2,6 +2,8 @@
 
 ## Career milestones
 
+New trophies remember your look when you won them, even after you change your hair, sleeves or shirt trim. Open Club cups for past finals. Your successor can open My family → Relive family milestones to see the previous generations in their original outfits. Wins recorded before this update still use the current look.
+
 After the final league game, look for The season in lights on Today. Return to a year in the trophy room to see every prize earned that season. A confirmed move gives you one last lap in front of the old supporters. At retirement the final wave leads into the summers before your successor starts.
 
 ## Career matchday
