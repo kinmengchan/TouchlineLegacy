@@ -30,6 +30,11 @@ public class CityViewTests
             var doc = Object.FindAnyObjectByType<UIDocument>();
             var root = doc.rootVisualElement;
             for (int i=0;i<10;i++) yield return null;
+            using(var open=NavigationSubmitEvent.GetPooled())
+            {
+                var gallery=root.Q<Button>("SceneGallery");
+                open.target=gallery; gallery.SendEvent(open);
+            }
             foreach (string name in new[]{"CityStories","FollowEvent","Directory","NextNight","FollowEvent","ExitCity","Settings"})
             {
                 Assert.IsNull(root.Q<Button>("Meet-mei"));

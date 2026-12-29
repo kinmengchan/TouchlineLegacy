@@ -29,6 +29,62 @@ public class SceneFlowTests
     }
 
     [UnityTest]
+    public IEnumerator AdvanceMondayFromTodayWithoutSkippingPlans()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            void Tap(string id)
+            {
+                var button=root.Q<Button>(id);
+                Assert.NotNull(button,id);
+                Assert.True(button.enabledInHierarchy,id);
+                using var e=NavigationSubmitEvent.GetPooled();
+                e.target=button; button.SendEvent(e);
+            }
+            Tap("Academy");
+            string before=PlayerPrefs.GetString(key);
+            Tap("ShowWeek");
+            Assert.AreEqual(DisplayStyle.Flex,root.Q("WeekDetails").style.display.value);
+            Assert.AreEqual(DisplayStyle.None,root.Q("AdvanceBar").style.display.value);
+            Tap("ShowWeek"); Tap("NextPeriod"); Tap("Rethink");
+            Tap("ClubTab"); Assert.IsNull(root.Q("NextPeriod"));
+            Tap("Today");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            int expected=0;
+            foreach(var next in new[]{"Afternoon","Evening","Tuesday morning"})
+            {
+                yield return null; yield return null;
+                var action=root.Q<Button>("NextPeriod");
+                StringAssert.Contains(next,action.text);
+                Assert.Greater(action.worldBound.height,40);
+                Assert.LessOrEqual(action.worldBound.yMax,root.worldBound.yMax);
+                if(next=="Evening") { Tap("OtherPlans"); Tap("Plan2"); }
+                else Tap("NextPeriod");
+                StringAssert.Contains(next,root.Q<Button>("Book").text);
+                Tap("Book");
+                Assert.AreEqual(++expected,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.slot);
+            }
+            Tap("ExitAcademy"); Tap("Academy");
+            StringAssert.Contains("Tuesday",root.Q<Label>("DayTitle").text);
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator RehearseLeagueDecisionWithoutChangingCareer()
     {
         const string key="Touchline.Academy.Offers.v1";
@@ -83,14 +139,14 @@ public class SceneFlowTests
             yield return WaitForScene("MainMenu");
             var saved=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual(game.tick,JsonUtility.FromJson<FullMatch>(saved.recordedPlay).tick);
-            Tap("Journal"); Tap("MatchMemories");
+            Tap("ClubTab"); Tap("Journal"); Tap("MatchMemories");
             Assert.Null(Root().Q("StoryReplay"));
             Tap("ExitAcademy");
             game.finished=true;
             Assert.True(saved.week.Complete(game));
             saved.fixture="";
             PlayerPrefs.SetString(key,JsonUtility.ToJson(saved));
-            Tap("Academy"); Tap("Journal"); Tap("MatchMemories");
+            Tap("Academy"); Tap("ClubTab"); Tap("Journal"); Tap("MatchMemories");
             string before=PlayerPrefs.GetString(key);
             Tap("StoryReplay");
             yield return WaitForScene("InteractiveMoment3D");
@@ -274,10 +330,10 @@ public class SceneFlowTests
             Tap("Offer1"); Tap("Compare"); Tap("Offer1"); Tap("SignClub");
             Tap("TurningPoint"); Tap("Pledge0");
             Assert.IsNull(Root().Q("TurningPoint"));
-            Tap("Journal");
+            Tap("ClubTab"); Tap("Journal");
             Assert.True(Root().Query<Label>().ToList().Any(l=>l.text.Contains("completed passes")));
             Tap("WeekBack");
-            Tap("WorldFootball"); Tap("RegionEurope"); Tap("NationENG"); Tap("Tier2");
+            Tap("ClubTab"); Tap("WorldFootball"); Tap("RegionEurope"); Tap("NationENG"); Tap("Tier2");
             Tap("BackWorld"); Tap("RegionAsia"); Tap("NationMAS");
             Assert.IsNull(Root().Q("Tier1"));
             Assert.IsNull(Root().Q("RepresentMAS"));
@@ -290,7 +346,7 @@ public class SceneFlowTests
             Tap("PlayFilm"); Tap("FilmBack");
             Tap("WeekBack");
             Tap("PlayerTab"); Tap("Honours"); Tap("WeekBack");
-            Tap("Table"); Tap("WeekBack"); Tap("Journal"); Tap("WeekBack");
+            Tap("ClubTab"); Tap("Table"); Tap("WeekBack"); Tap("ClubTab"); Tap("Journal"); Tap("WeekBack");
             for(int i=0;i<16;i++)
             {
                 if(i==1) { Tap("Storyshirt0"); Tap("Visit"); continue; }
@@ -341,7 +397,7 @@ public class SceneFlowTests
             using var e=NavigationSubmitEvent.GetPooled();
             e.target=button; button.SendEvent(e);
         }
-        Tap("MatchReview");
+        Tap("SceneGallery"); Tap("MatchReview");
         yield return WaitForScene("InteractiveMoment3D");
         Tap("Check7"); Tap("Repeat"); Tap("PauseFixture"); Tap("ReviewIndex");
         Tap("ReviewExit");
@@ -358,6 +414,12 @@ public class SceneFlowTests
                      "CharacterCreator", "MainMenu", "InteractiveMoment3D", "Match2D", "MainMenu" })
         {
             var document = Object.FindAnyObjectByType<UIDocument>();
+            if(SceneManager.GetActiveScene().name=="MainMenu")
+            {
+                var gallery=document.rootVisualElement.Q<Button>("SceneGallery");
+                using var open=NavigationSubmitEvent.GetPooled();
+                open.target=gallery; gallery.SendEvent(open);
+            }
             var button = document.rootVisualElement.Q<Button>(destination);
             Assert.That(button, Is.Not.Null, destination);
             using (var submit = NavigationSubmitEvent.GetPooled())
@@ -409,7 +471,7 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();
@@ -525,7 +587,7 @@ public class SceneFlowTests
             scoutWeek.pastGames=scoutWeek.played=3*scoutWeek.SeasonGames;
             scoutWeek.slot=scoutWeek.played*21+1;
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=scoutWeek}));
-            Submit("Academy"); Submit("Table"); Submit("ScoutLeague");
+            Submit("Academy"); Submit("ClubTab"); Submit("Table"); Submit("ScoutLeague");
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/WorldScouting.png",pixels.EncodeToPNG());
@@ -552,7 +614,7 @@ public class SceneFlowTests
             var movedWeek=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week;
             Assert.AreNotEqual("MAS",movedWeek.ClubCountry);
             Assert.AreEqual("MAS",movedWeek.national.country);
-            Submit("Table");
+            Submit("ClubTab"); Submit("Table");
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/OverseasLeague.png",pixels.EncodeToPNG());
@@ -560,7 +622,7 @@ public class SceneFlowTests
             var cupWeek=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
             cupWeek.PrepareCups(pack.nations);
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=cupWeek}));
-            Submit("Academy"); Submit("Table"); Submit("ClubCups");
+            Submit("Academy"); Submit("ClubTab"); Submit("Table"); Submit("ClubCups");
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/CupDraw.png",pixels.EncodeToPNG());
@@ -622,7 +684,7 @@ public class SceneFlowTests
             Assert.True(trip.AnswerManager(trip.slot,trip.lifeRevision,true,pack.lifestyle.transfers));
             Assert.True(trip.AcceptDeal(trip.Season,1));
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=trip}));
-            Submit("Academy"); Submit("Journal"); Submit("ClubStory");
+            Submit("Academy"); Submit("ClubTab"); Submit("Journal"); Submit("ClubStory");
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/FirstShirt.png",pixels.EncodeToPNG());
@@ -637,7 +699,7 @@ public class SceneFlowTests
             trip.pastGames=trip.played;
             trip.slot=trip.played*21+1;
             PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=trip}));
-            Submit("Academy"); Submit("Journal"); Submit("ClubStory");
+            Submit("Academy"); Submit("ClubTab"); Submit("Journal"); Submit("ClubStory");
             yield return new WaitForSecondsRealtime(.5f);
             WeatherPixels();
             File.WriteAllBytes("Logs/Homecoming.png",pixels.EncodeToPNG());
@@ -879,7 +941,7 @@ public class SceneFlowTests
             RenderTexture.active=previous;
             File.WriteAllBytes("Logs/Budget.png",pixels.EncodeToPNG());
             Submit("BudgetEvent"); Submit("LifeRoute0"); Submit("ExitAcademy"); Submit("Academy");
-            Submit("Journal");
+            Submit("ClubTab"); Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("OFF THE PITCH")));
             Submit("ExitAcademy");
             var rainy=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
@@ -943,7 +1005,7 @@ public class SceneFlowTests
             Submit("PhoneNow");
             Assert.NotNull(doc.rootVisualElement.Q("Interior"));
             Submit("LocalEvent"); Submit("Rethink"); Submit("CityMap"); Submit("CityGuide"); Submit("PinCafe");
-            Submit("MapSession12"); Submit("Book"); Submit("Journal");
+            Submit("MapSession12"); Submit("Book"); Submit("ClubTab"); Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("Family  3")));
             Submit("ExitAcademy");
             life.slot=17; life.played=1; life.lastScored=1;
@@ -1077,8 +1139,8 @@ public class SceneFlowTests
             File.WriteAllBytes("Logs/DressingRoom.png",pixels.EncodeToPNG());
             Submit("TalkTrain"); Submit("ExitAcademy"); Submit("Academy");
             Assert.Null(doc.rootVisualElement.Q<Button>("TeamTalk"));
-            Submit("Journal"); Submit("TalkHints"); Submit("Routes"); Submit("StoryHints");
-            Submit("Journal"); Submit("MatchMemories");
+            Submit("ClubTab"); Submit("Journal"); Submit("TalkHints"); Submit("Routes"); Submit("StoryHints");
+            Submit("ClubTab"); Submit("Journal"); Submit("MatchMemories");
             yield return new WaitForSecondsRealtime(.5f);
             RenderTexture.active=target;
             pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
@@ -1098,7 +1160,7 @@ public class SceneFlowTests
             File.WriteAllBytes("Logs/ClubInvite.png",pixels.EncodeToPNG());
             Submit("ClubDrill13"); Submit("ExitAcademy"); Submit("Academy");
             Assert.Null(doc.rootVisualElement.Q<Button>("ClubInvite"));
-            Submit("Journal");
+            Submit("ClubTab"); Submit("Journal");
             Assert.True(doc.rootVisualElement.Query<Label>().ToList().Any(l=>l.text.Contains("Last club session")));
             Submit("ExitAcademy");
             week.talks.Clear();

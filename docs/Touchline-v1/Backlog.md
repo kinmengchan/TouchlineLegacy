@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**TL010-B partial · 29 December 2026.** [Career navigation](../Playtest.md#today). Four tabs, Schedule and Inbox, daily period tracker and fixed confirmation route through to tomorrow. View the [new menu](../captures/CareerMenu.png). Remaining acceptance includes unaided player testing, small physical screens, accessibility and season coverage.
+
 **Match playtest · 29 December 2026.** [Touch, scanning and finishing](../Playtest.md#touch-scanning-and-finishing). Stick priority, automatic contact foot, attribute effects, measured passes and shot dispersion. Remaining checks include simultaneous two-thumb play on a handset and human balance feedback.
 
 **Match control review · TL011-B partial · 28 December 2026.** [Playtest](../Playtest.md#star-review). Saved aim, method and receiver, charge prompt and registered shirt numbers. Full pacing acceptance, physical multitouch and moderated testing remain open.

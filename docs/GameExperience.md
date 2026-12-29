@@ -34,18 +34,18 @@ Hold a shoulder arrow before receiving or during a decision. Check whether a def
 
 | Home action | First meaningful choice | Safe return |
 |---|---|---|
-| Academy Career | First visit chooses a nation and club. Later visits open the current slot. | Main menu. A paused fixture stays attached to the career. |
-| Match Review | Choose a specific move or play all 18 in order. | Pause → All scenarios → Main menu. Review stores flags separately from career results. |
-| Play 11 v 11 | Resume, play a full match or play only key moments. | Pause → Match centre → Main menu. |
-| After Hours | Follow tonight’s situation or move to another evening. | Return to the home poster. Career meetings start from an evening in Today. |
+| Start or Continue Career | First visit chooses a nation and club. Later visits open the current slot. | Main menu. A paused fixture stays attached to the career. |
+| Training Ground → Match Review | Choose a specific move or play all 18 in order. | Pause → All scenarios → Main menu. Review stores flags separately from career results. |
+| Training Ground → Play 11 v 11 | Resume, play a full match or play only key moments. | Pause → Match centre → Main menu. |
+| Training Ground → After Hours | Follow tonight’s situation or move to another evening. | Return to the home poster. Career meetings start from an evening in Today. |
 
 ## Career rhythm
 
 **Choose a shirt.** The city banner establishes place. The region cards narrow the country list. Compare three crests, inspect the contract and confirm. Returning to an offer keeps the same draw. Crests are drawn from the club name, so a promoted club looks familiar.
 
-**Make a day count.** Today puts the current period, match readiness, next fixture and available actions together. The highlight on the week strip is the current day. Matchdays replace the training choices with Play or Simulate. A training preview changes nothing until confirmed. The player can rest, spend time with someone or jump straight to a match without opening a separate calendar.
+**Make a day count.** On [Today](captures/TodayPeriod.png), the yellow Continue button opens a plan for one period. Review its cost and confirm to advance. The evening action names tomorrow. Schedule contains the full week and the longer skip. On [matchday](captures/TodayStadium.png) go to the stadium to choose how to participate.
 
-**Look beyond today.** League answers who is ahead and who visits next. World shows international selection, the tournament draw and other countries. Story collects earlier choices. Player holds family succession, awards, practice progress and reduced setbacks. The dock stays available while browsing. Returning to Today restores the actual slot.
+**Look beyond today.** The dock contains Today, [Club](captures/ClubNavigation.png), City and Player. Club groups League, World football and My story. League answers who is ahead and who visits next. World shows international selection, the tournament draw and other countries. Story collects earlier choices. Player holds family succession, awards, practice progress and reduced setbacks. The dock stays available while browsing. Returning to Today restores the actual slot.
 
 ## Match rhythm
 

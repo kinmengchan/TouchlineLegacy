@@ -2,7 +2,7 @@
 
 ## Touch, scanning and finishing
 
-Use **Match review** on a new attempt. Seed 872101 repeats the same situation on Retry.
+Use **Training Ground → Match review** on a new attempt. Seed 872101 repeats the same situation on Retry.
 
 - In **Beat the press**, point the stick left, then tap Touch. Keep holding through the decision. Try a longer right-thumb drag in the opposite direction. The stick sets direction and the drag sets weight. A neutral stick leaves directional swipes available. A neutral tap cushions. Repeat on the right and watch the foot used on the next shot or pass.
 - Hold **SCAN** toward a teammate. [Watch the run and the marker](captures/ScanAssist.png). Release and tap the highlighted Pass button to use the remembered runner. A screened route can still be intercepted. Deliberately steer to choose another teammate.
@@ -11,7 +11,7 @@ Use **Match review** on a new attempt. Seed 872101 repeats the same situation on
 
 ## Star review
 
-For the playable controls, launch **Match review → Play all 18** or choose a specific situation. [Full scenario list](#review-the-match). Use the left stick, choose a shot type, hold the kick pad and release at the desired power. HOLD means the charge has not begun. Overcharging still costs the attempt. Selecting Shoot locks that decision.
+For the playable controls, launch **Training Ground → Match review → Play all 18** or choose a specific situation. [Full scenario list](#review-the-match). Use the left stick, choose a shot type, hold the kick pad and release at the desired power. HOLD means the charge has not begun. Overcharging still costs the attempt. Selecting Shoot locks that decision.
 
 In an exhibition or career match, pause before charging, exit to the menu, then resume. Check the [aim marker, Power choice and remaining time](captures/ResumeAim.png). A selected pass should resume with the same runner. The runner label uses the shirt of the current player even after a substitution. Pausing while charging a shot commits it.
 
@@ -106,7 +106,7 @@ The window lasts three calendar days including the event day. Private posts, exp
 
 ## Football feed
 
-Swipe up for the phone. Open **News**, then **Read the reactions**. Back returns to the source feed. Answer a post-match interview, reopen **Social** and check your exact quote on the Terrace. Open **Read discussion** for supporter replies. The following appearance checks your promise. Benched matches keep it pending.
+Tap **Inbox** to open the phone. Open **News**, then **Read the reactions**. Back returns to the source feed. Answer a post-match interview, reopen **Social** and check your exact quote on the Terrace. Open **Read discussion** for supporter replies. The following appearance checks your promise. Benched matches keep it pending.
 
 Use **Inner Circle** for personal messages. A teammate or rival reacts to a match, while a coach or friend can react to a milestone. Family arrivals and dressing-room stories stay here. Compare a transfer rumour with the announcement after registration. First caps, international trophies, captaincy and season honours can also make the front page.
 
@@ -155,11 +155,13 @@ For the automated case use seed 872101, Malaysia, first offer, Monday afternoon 
 
 ## Today
 
-Sign for a club. Swipe horizontally on the illustration or use the arrows. Check the day, energy and credits stay put. Tap the picture or the bright action to open the plan. Scroll down for the fixture and full schedule. Review a drill, choose another activity and check that time only moves when you book.
+From **Start Career**, choose a country and sign for a club. Use **Continue Career** for a saved player. [Today](captures/TodayPeriod.png) shows the day and highlights Morning, Afternoon or Evening. Use the yellow **Continue** button to review the suggested activity. Review costs, missed plans and the next period, then confirm or simulate. A playable drill has its own option. Back to Today cancels the preview.
+
+Try **Choose another activity** in the afternoon. At night the button names the next morning. Check that the day changes only once after confirming. Reopen the career to check the save. **Schedule** opens the full list including **Advance to next fixture**. The longer skip has a separate confirmation and can miss invitations. Swipe the story illustration or use the arrows to browse without spending time. Tap **Inbox** to open the phone.
 
 Try a promised family evening. Open Today at night and check the plan takes priority. At the deadline, preview an alternative session to see the warning. On matchday, tap the stadium and choose how to participate. Entering the stadium alone should leave the fixture unplayed.
 
-Replay the automated examples with seed 872101, Malaysia, first offer. [Monday afternoon](captures/CareerToday.png) uses slot 1. [Saturday kickoff](captures/TodayFixture.png) uses slot 16.
+Replay the automated examples with seed 872101, Malaysia, first offer. [Monday afternoon](captures/TodayPeriod.png) uses slot 1. [Saturday kickoff](captures/TodayStadium.png) uses slot 16.
 
 ## Family evenings
 
@@ -226,7 +228,7 @@ After signing, check Map for the forecast. The phone Calendar shows the same cur
 
 ## Career phone
 
-Sign for a club and swipe up from the phone strip above the bottom tabs, or tap PHONE. The live count is the number of current invitations and fixture notices.
+Sign for a club and tap **Inbox** in the top bar to open the phone. The live count is the number of current invitations and fixture notices.
 
 - Drag the city panorama, open the phone, browse an app, then close it. The same neighbourhood should stay in view.
 - Tap Messages to review an invitation. Check that opening the preview leaves time and credits unchanged. Decline an After Hours invitation and reopen Messages. It should disappear.
@@ -434,14 +436,14 @@ The offline Android playtest includes an 11v11 exhibition, a scenario review, th
 
 | What you want | Route | Where you land |
 |---|---|---|
-| Continue your football life | Academy Career → Today | Current time slot, readiness and next fixture |
-| Play the next match | Today → Advance to next fixture → Confirm → Play key moments | Return to the academy after the whistle |
-| Find a call-up | World → National team | Selection, draw and international record |
-| Check the title race | League | Standings and both legs of upcoming games |
-| Revisit choices | Story | Collected events and callbacks |
+| Continue your football life | Continue Career → Today | Current time slot, readiness and next fixture |
+| Play the next match | Today → Schedule → Advance to next fixture → Confirm → Play key moments | Return to the academy after the whistle |
+| Find a call-up | Club → World football → National team | Selection, draw and international record |
+| Check the title race | Club → League | Standings and both legs of upcoming games |
+| Revisit choices | Club → My story | Collected events and callbacks |
 | See family or awards | Player → Family or Career honours | Generations, trophies and training progress |
-| Practise without changing your career | Match review → Play all 18 or a drill card | Retry the same play, flag it or advance |
-| Play an exhibition | Play 11 v 11 → Full match | Separate local exhibition |
+| Practise without changing your career | Training Ground → Match review → Play all 18 or a drill card | Retry the same play, flag it or advance |
+| Play an exhibition | Training Ground → Play 11 v 11 → Full match | Separate local exhibition |
 
 ## Academy Career
 
@@ -508,7 +510,7 @@ Open **Play 11 v 11 → Player Studio**. Select Glasswater 07, 08 or 09, or Kiln
 
 ## Review the match
 
-From the main menu tap **Match review / 18 scenarios** to bypass the academy entirely. Pick any situation by name, or tap **Play all 18** for a fresh pass from situation 1. Use **II → All scenarios** to change drills. Flags and completion marks are on this device, separate from your player’s career. The alternate route below resumes from unfinished situations.
+From the main menu tap **Training Ground → Match review / 18 scenarios** to bypass the academy entirely. Pick any situation by name, or tap **Play all 18** for a fresh pass from situation 1. Use **II → All scenarios** to change drills. Flags and completion marks are on this device, separate from your player’s career. The alternate route below resumes from unfinished situations.
 
 Open **Play 11 v 11 → Review All**. The sequence starts at the first unmarked situation. **Retry** repeats the same setup, **Flag** marks a problem and advances, and **Next** marks the situation reviewed and advances. You can move on without waiting for the whistle. **II → Match centre → Review notes** reopens the list. Tap a row to revisit it. Marks persist on the device. A completed list can be replayed from the start.
 

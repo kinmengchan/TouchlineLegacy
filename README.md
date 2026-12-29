@@ -8,15 +8,15 @@ Offline football RPG for Android and iOS. [GDD v1.0](docs/Touchline-v1/Touchline
 
 See the [screen tour and navigation guide](docs/GameExperience.md) for the career, exhibition and practice routes.
 
-To test only the match mechanics, tap **Match review / 18 scenarios** on the home screen. Choose a situation or **Play all 18**. Retry, flag and advance without a career. [Review guide](docs/Playtest.md#review-the-match).
+To test only the match mechanics, choose **Training Ground → Match review / 18 scenarios**. Choose a situation or **Play all 18**. Retry, flag and advance without a career. [Review guide](docs/Playtest.md#review-the-match).
 
-Open **Academy Career** to choose a nation and one of three clubs from its lowest division. After signing, use **World** to browse [64 countries, 102 fictional divisions and international call-ups](docs/WorldFootball.md). Each club plays every opponent home and away. Malaysia has 12 clubs and 22 league games. England starts with 24 clubs and 46 games. See [season sizes](docs/WorldFootball.md#full-league-seasons).
+Open **Start Career** to choose a nation and one of three clubs from its lowest division. After signing, use **Club → World football** to browse [64 countries, 102 fictional divisions and international call-ups](docs/WorldFootball.md). Each club plays every opponent home and away. Malaysia has 12 clubs and 22 league games. England starts with 24 clubs and 46 games. See [season sizes](docs/WorldFootball.md#full-league-seasons).
 
-Open **Academy Career** for the [weekly career preview](docs/Playtest.md#academy-career). Train, visit Glasswater, meet people, play key moments or simulate Saturday. Use **Advance to next fixture** to skip optional activities. Academy progress saves locally and separately from exhibition results and the standalone After Hours profile.
+Open **Continue Career** for the [weekly career preview](docs/Playtest.md#academy-career). Train, visit Glasswater, meet people, play key moments or simulate Saturday. Use the yellow [Continue button](docs/Playtest.md#today) to preview one period and confirm to advance. Use **Schedule → Advance to next fixture** to skip optional activities. Academy progress saves locally and separately from exhibition results and the standalone After Hours profile.
 
 [Career honours](docs/Playtest.md#season-and-individual-honours) collects annual Golden Meridian ballots, Rising Star awards, club titles and international honours. These progress during normal academy play.
 
-Open **Play 11 v 11 → Player Studio** to rotate the five featured players, switch between portrait and full kit, and preview their run cycle.
+Open **Training Ground → Play 11 v 11 → Player Studio** to rotate the five featured players, switch between portrait and full kit, and preview their run cycle.
 
 Open **Celebrations** for eight looping goal routines. Choose **Use for No. 7** for a favourite or **Rotate all eight**. Tap **Skip** on the pitch to end the sequence. With reduced motion enabled the preview holds a single pose.
 
@@ -32,7 +32,7 @@ See the [Glasswater playtest guide](docs/Playtest.md) for controls and scope. In
 
 Open the repository root in Unity Hub with Unity 6.7 LTS **6000.7.1f1**. Open `Assets/_Project/Scenes/Bootstrap.unity` and press Play. Explore Demo opens the Glasswater break. Drag the left pad to steer No. 7, release to slow, hold Sprint for pace or tap Call to request a pass. Select Close, Follow or Delay to restart, Switch to mirror and II to pause or return to the menu. Try running straight up the wing in Close to meet the pass, then repeat in Follow to watch No. 8 attack the centre. In Delay, compare an ordinary run with a sprint. Use Touch to cushion or drag for a weighted exit, or choose Pass or Shoot first time. In Guided, keeping control after Touch opens **3 / On Ball** with Dribble, Shield, Pass and Shoot. The drill ends after that move, a first-time pass or shot, or a turnover. Retry restores the same start. Hold either Scan button to look along a shoulder. Lift your thumb on entering first person to let No. 7 meet the pass. A fresh drag takes back control. Receive assist defaults on for practice and can be switched off in Pause. Pause to change timing, toggle scans or show a fading last sighting. The InteractiveMoment3D scene hosts the match centre. The career and character editor remain unfinished.
 
-After Hours opens the [offline city preview](docs/Glasswater.md) with a separate adult profile. Academy evenings use your own match results, training and history. The Story tab remembers people you have met. Settings controls menu music, effects and motion.
+**Training Ground → After Hours** opens the [offline city preview](docs/Glasswater.md) with a separate adult profile. Academy evenings use your own match results, training and history. The Story tab remembers people you have met. Settings controls menu music, effects and motion.
 
 Use the [v1.0 workflow](docs/Touchline-v1/START_HERE.md) and the [live backlog](docs/Touchline-v1/Backlog.md). The original TL001 drill remains a regression. Development builds run it offline at startup and log six seed-71 results. See [TL002-A evidence](docs/TL002-A.md).
 

@@ -12,6 +12,56 @@ namespace Touchline.Presentation
             "arc.home"=>District.Home, "arc.press" or "arc.transfer"=>District.Stadium, _=>District.Ground
         };
 
+        static string NextPeriod(AcademyWeek w) =>
+            w.Period==2 ? Days[(w.Day+1)%7]+" morning" : Times[w.Period+1];
+
+        static void DailyHeader(VisualElement parent,AcademyWeek w)
+        {
+            var title=new Label(Days[w.Day]+"  ·  "+Times[w.Period]) { name="DayTitle" };
+            parent.Add(title);
+            var track=new VisualElement { name="DayProgress" };
+            parent.Add(track);
+            for(int i=0;i<Times.Length;i++)
+            {
+                var phase=new Label(Times[i]);
+                phase.AddToClassList(i==w.Period ? "now" : i<w.Period ? "done" : "later");
+                track.Add(phase);
+            }
+        }
+
+        // The owner disappears when the scroll content is replaced, including via the phone.
+        void PinAdvance(Button action,VisualElement owner)
+        {
+            advanceBar.Clear();
+            advanceBar.Add(action);
+            advanceBar.style.display=DisplayStyle.Flex;
+            owner.RegisterCallback<DetachFromPanelEvent>(_=>{
+                if(action.parent!=advanceBar) return;
+                advanceBar.Clear();
+                advanceBar.style.display=DisplayStyle.None;
+            });
+        }
+
+        void ChooseActivity()
+        {
+            var w=Week;
+            int slot=w.slot;
+            Detail("CHOOSE AN ACTIVITY");
+            Text(Days[w.Day]+" "+Times[w.Period]+"    →    "+NextPeriod(w),"city-name");
+            Text("Review your plan before time moves on.");
+            foreach(int id in new[]{1,0,12,2,3,4,5,6,7,8,9,10,11,13})
+            {
+                if(!w.Offered(id)) continue;
+                var a=AcademyWeek.Sessions[id];
+                string name=w.ReturnDue ? "Return session" : a.name;
+                string cost=a.cost==0 ? "Free" : $"{-a.cost:+0;-0} energy";
+                bool available=w.Available(id);
+                Option("Plan"+id,name+"    /    "+(available ? cost : "Rest needed"),()=>{
+                    if(w==Week && slot==w.slot && w.Available(id)) Draw(id);
+                }).SetEnabled(available);
+            }
+        }
+
         // Use the schedule's enabled routes so the two views share eligibility and confirmations.
         void DrawToday(VisualElement root,GlasswaterGuide guide,CareerMoment moment)
         {
@@ -104,7 +154,8 @@ namespace Touchline.Presentation
             }
             bool Current() => w==Week && slot==w.slot && root.parent==body;
             int index=0;
-            Caption(root,$"{Days[w.Day].ToUpperInvariant()}   /   {Times[w.Period].ToUpperInvariant()}   ·   S{w.Season:00}   WEEK {w.Week:00}   ·   {w.credits} CR","today-clock");
+            Caption(root,$"{w.Team(0)}   /   WEEK {w.Week:00}   ·   {w.credits} CR","today-clock");
+            DailyHeader(root,w);
             var scene=new VisualElement {name="TodayScene"};
             scene.AddToClassList("today-scene"); root.Add(scene);
             var storyBox=new VisualElement();
@@ -129,7 +180,7 @@ namespace Touchline.Presentation
             Button launch=null;
             if(cards.Count>1) Control("TodayPrev","‹",()=>Step(-1));
             launch=Control("TodayOpen","",Open);
-            launch.AddToClassList("active");
+            launch.AddToClassList("today-link");
             if(cards.Count>1) Control("TodayNext","›",()=>Step(1));
             void Show()
             {
@@ -144,7 +195,7 @@ namespace Touchline.Presentation
                 if(cards.Count>1) Caption(scene,$"SWIPE    {index+1} / {cards.Count}","today-count");
                 headline.text=card.title;
                 line.text=card.line;
-                launch.text=card.prompt+"    ›";
+                launch.text=(w.Matchday ? "Match details" : card.prompt)+"    ›";
             }
             Gestures(scene,(delta,scale,point)=>{
                 if(Mathf.Abs(delta.y)>Mathf.Abs(delta.x)) scroll.scrollOffset-=Vector2.up*delta.y;
@@ -153,13 +204,53 @@ namespace Touchline.Presentation
             },Open);
             Show();
 
-            foreach(string id in new[]{"TodayPersonal","MailHome","MailCoach","MailTeammate","MailRival","TeamTalk","TodaySquad","ClubInvite","CareerCity"})
+            // Keep the full schedule reachable without competing with the next action.
+            var details=new VisualElement { name="WeekDetails" };
+            Meters(root);
+            NextFixture(w,root);
+            while(body.childCount>1) details.Add(body[1]);
+            details.style.display=DisplayStyle.None;
+            var schedule=new Button { name="ShowWeek",text="Schedule" };
+            header.Insert(1,schedule);
+            root.RegisterCallback<DetachFromPanelEvent>(_=>schedule.RemoveFromHierarchy());
+            schedule.clicked+=()=>{
+                if(!Current()) return;
+                bool expand=details.style.display.value==DisplayStyle.None;
+                details.style.display=expand ? DisplayStyle.Flex : DisplayStyle.None;
+                root.style.display=advanceBar.style.display=expand ? DisplayStyle.None : DisplayStyle.Flex;
+                schedule.text=expand ? "Back to Today" : "Schedule";
+                scroll.scrollOffset=Vector2.zero;
+            };
+            body.Add(details);
+
+            if(w.Matchday)
             {
-                if(Route(id) is not Action action) continue;
-                var link=new Button(action){name="TodayMessage",text=body.Q<Button>(id).text+"    ›",userData=action};
-                link.AddToClassList("city-choice"); root.Add(link);
-                break;
+                // One route to the stadium, including substitutes and resumed fixtures.
+                nav.style.display=DisplayStyle.None;
+                launch.text=string.IsNullOrEmpty(save.fixture) ? "Go to stadium    ›" : "Return to stadium    ›";
+                launch.AddToClassList("active");
+                PinAdvance(launch,root);
+                return;
             }
+            int suggested=w.ReturnDue ? 1 : w.Resting || w.energy<35 || w.fatigue>=70 ? 0 :
+                w.Period==2 ? 12 : w.Period==1 ? w.CoachDrill(w.Team(0),w.Year) : w.Duty;
+            if(!w.Available(suggested)) suggested=w.Available(1) ? 1 : 0;
+            if(!w.Available(suggested)) return;
+            var activity=AcademyWeek.Sessions[suggested];
+            string label=w.ReturnDue ? "Return session" : activity.name;
+            var advance=new Button(()=>{ if(Current() && w.Available(suggested)) Draw(suggested); })
+                { name="NextPeriod", text="Continue   →   "+NextPeriod(w) };
+            advance.AddToClassList("active");
+            PinAdvance(advance,root);
+            string cost=activity.cost==0 ? "Free" : $"{-activity.cost:+0;-0} energy";
+            var summary=new Label(label+"   /   "+cost);
+            advanceBar.Insert(0,summary);
+            int available=0;
+            for(int i=0;i<AcademyWeek.Sessions.Length;i++) if(w.Available(i)) available++;
+            if(available<2) return;
+            var other=new Button(()=>{ if(Current()) ChooseActivity(); })
+                { name="OtherPlans",text="Choose another activity" };
+            advanceBar.Add(other);
         }
     }
 }

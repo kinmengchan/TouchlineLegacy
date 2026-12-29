@@ -443,7 +443,7 @@
 .academy Button { border-radius: 5px; -unity-font-style: bold-and-italic; }
 .academy Button.academy-exit { min-height: 36px; margin: 0; padding: 0 16px; -unity-text-align: middle-left; background-color: #03152a; font-size: 12px; color: #81dfef; }
 .academy .career-dock { flex-direction: row; flex-shrink: 0; height: 58px; background-color: #08243f; }
-.academy .career-dock Button { font-size: 11px; width: 16.666%; padding: 0; margin: 0; border-radius: 0; background-color: transparent; color: #a7c7d8; }
+.academy .career-dock Button { font-size: 13px; width: 25%; padding: 0; margin: 0; border-radius: 0; background-color: transparent; color: #a7c7d8; }
 .academy .career-dock Button.current { border-top-width: 4px; border-top-color: #ebff38; color: #ebff38; background-color: #113550; }
 .academy .career-banner { height: 144px; flex-shrink: 0; overflow: hidden; border-radius: 8px; justify-content: flex-end; align-items: flex-start; }
 .academy .career-banner .career-badge { background-color: #eaff32; color: #051e32; font-size: 12px; padding: 4px 10px; -unity-font-style: bold-and-italic; }
@@ -603,12 +603,23 @@
     border-radius: 12px; background-color: #ff5739; color: white; font-size: 15px; -unity-font-style: bold;
     -unity-text-align: middle-center; border-color: white; border-width: 2px; }
 
-.academy .career-dock.connected { height: 102px; padding-top: 44px; }
-.academy .career-dock #PhoneStrip { position: absolute; top: 0; left: 0; width: 100%; height: 44px; }
-.academy .career-dock #OpenPhone {
-    width: 100%; height: 44px; min-height: 44px;
-    background-color: #0d3049; color: #47f5d4; font-size: 13px; letter-spacing: 1px;
-}
+.academy #CareerHeader { flex-direction: row; justify-content: space-between; align-items: center; flex-shrink: 0; }
+.academy #CareerHeader #ShowWeek { margin: 0; padding: 6px; }
+.academy #CareerHeader #OpenPhone { margin: 4px 16px 4px 0; min-height: 44px; padding: 6px 14px; color: #66efdb; font-size: 14px; }
+.academy #DayTitle { font-size: 27px; color: white; -unity-font-style: bold-and-italic; }
+.academy #DayProgress { flex-direction: row; margin: 10px 0 13px; }
+.academy #DayProgress Label { flex-grow: 1; flex-basis: 0; -unity-text-align: middle-center; font-size: 14px; padding-top: 5px; margin: 0 2px; border-top-width: 4px; border-top-color: #315371; color: #b5cbdc; }
+.academy #DayProgress .now { border-top-color: #edff21; color: #edff21; -unity-font-style: bold; }
+.academy #DayProgress .done { border-top-color: #55e4cc; color: #55e4cc; }
+.academy #PlanResult { flex-direction: row; background-color: #113550; border-radius: 9px; padding: 14px 0; margin: 8px 0; }
+.academy #PlanResult > VisualElement { flex-grow: 1; flex-basis: 0; }
+.academy #PlanResult Label { -unity-text-align: middle-center; color: #cfebff; font-size: 14px; }
+.academy #PlanResult .plan-value { color: #70f7de; font-size: 18px; -unity-font-style: bold; margin-top: 5px; }
+.academy #AdvanceBar { background-color: #08243f; flex-shrink: 0; padding: 10px 16px 4px; border-top-width: 1px; border-top-color: #23445e; }
+.academy #AdvanceBar Label { color: #81efdc; font-size: 14px; -unity-text-align: middle-center; margin-bottom: 4px; }
+.academy #AdvanceBar Button { align-self: center; width: 100%; max-width: 478px; margin: 2px 0; }
+.academy #AdvanceBar Button.active { background-color: #efff28; color: #03152a; font-size: 20px; min-height: 54px; border-radius: 10px; }
+.academy #AdvanceBar #OtherPlans, .academy #CareerHeader #ShowWeek { min-height: 44px; background-color: transparent; color: #bfdbec; font-size: 15px; }
 .academy .handset { background-color: #04172a; align-items: center; }
 .handset .phone-tint { background-color: rgba(3,15,39,.60); }
 .handset .phone-frame { width: 100%; max-width: 510px; flex-grow: 1; flex-basis: 0; padding: 12px 20px; }
@@ -649,7 +660,7 @@
 .academy .squad-mood { height: 6px; flex-shrink: 0; margin: 3px 0 8px; background-color: #153c53; border-radius: 3px; }
 .academy .squad-mood > VisualElement { height: 6px; background-color: #ebff38; border-radius: 3px; }
 
-.academy .today-clock { color: #71efdc; font-size: 13px; -unity-font-style: bold; margin: 4px 0 10px; }
+.academy .today-clock { color: #71efdc; font-size: 13px; -unity-font-style: bold; margin: 4px 0; }
 .academy .today-scene { height: 186px; overflow: hidden; border-top-left-radius: 14px; border-top-right-radius: 14px; background-color: #113652; }
 .academy .today-scene Label { position: absolute; padding: 5px 9px; border-radius: 5px; font-size: 12px; background-color: rgba(3,21,42,0.9); color: white; -unity-font-style: bold; }
 .academy .today-scene .today-place { top: 9px; left: 9px; background-color: #ecff1a; color: #03152a; }
@@ -660,7 +671,7 @@
 .academy .today-line { font-size: 15px; color: #cfebff; margin: 4px 0 0; }
 .academy .today-nav { flex-direction: row; background-color: #10304b; padding: 0 6px 6px; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
 .academy .today-nav Button { width: 48px; margin: 2px 3px; font-size: 25px; padding: 4px; }
-.academy .today-nav Button.active { flex-grow: 1; font-size: 16px; }
+.academy .today-nav Button.today-link { flex-grow: 1; font-size: 16px; color: #67f4df; background-color: #143d59; }
 
 .handset .post-cover { height: 133px; justify-content: flex-end; border-top-left-radius: 13px; border-top-right-radius: 13px; overflow: hidden; }
 .handset .feed-tabs { flex-direction: row; margin: 0 0 6px; }

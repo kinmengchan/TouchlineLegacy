@@ -1,3 +1,71 @@
+# Daily career navigation · 29 December 2026
+
+TL010-B partial · [Playtest steps](Playtest.md#today) · [Menu](captures/CareerMenu.png) · [Today](captures/TodayPeriod.png) · [Club](captures/ClubNavigation.png) · [Stadium](captures/TodayStadium.png).
+
+Time advances through the existing activity booking. The pinned Continue button opens a preview and names the next period, including tomorrow morning. Players may choose another activity when one is available. A match sends them to the stadium. Schedule exposes the complete week and longer skip. The phone now opens from Inbox. Club groups league, world football, story and dressing room. Start Career changes to Continue Career for a saved slot. Standalone activities moved to Training Ground.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub,CareerPhone,CareerToday,MatchdayMenu}.cs and Foundation.uss, Assets/_Project/Tests/PlayMode/{CityViewTests,SceneFlowTests}.cs, README.md, docs/{DevelopmentStatus,Decisions,GameExperience,Playtest,Touchline-v1/Backlog}.md and docs/captures/{CareerMenu,ClubNavigation,TodayPeriod,TodayStadium,DaySecondEvening,DayWednesday,DayPlan}.png.
+
+Replay seed 872101, Malaysia first offer. AdvanceMondayFromTodayWithoutSkippingPlans checks that Schedule toggles, cancelling a preview and browsing Club leave the save unchanged, choosing an alternative works, each confirmation advances one slot and the saved day is Tuesday after reopening. A local variable collision failed the first compilation and was corrected. Compilation, validation, ten standard PlayMode tests and Python checks passed. Five graphics tests are skipped by the regular command. Capture and CityCapture ran separately before the final plan artwork pass. The other three graphics suites and iOS were outside this check.
+
+Android API 35 offline emulator, 1080×2400. Verified the development APK signature and checksum. Selected Asia, Malaysia and the first offer. Advanced through Monday, exited and reopened Tuesday. Updated the APK in place with the final [preview](captures/DayPlan.png). Tuesday persisted. Advanced to [Tuesday evening](captures/DaySecondEvening.png) and confirmed overnight recovery. Reopened [Wednesday morning](captures/DayWednesday.png). No filtered Unity or AndroidRuntime errors. Android draws fresh offers. The seeded test above is the deterministic replay. Next observe a first-time player on a physical phone without walking them through the buttons.
+
+Verification commands follow. Use unused APK filenames for rebuilds. The first APK was built before polishing the plan screen. Both build commands now use the current source. Wait for the Android menu before each tap sequence and dismiss the initial fullscreen prompt only when present.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+scripts/unity.sh Capture && scripts/unity.sh CityCapture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-CareerDay-arm64.apk && cmp Touchline.apk Touchline-Legacy-CareerDay-arm64.apk && shasum -a 256 Touchline-Legacy-CareerDay-arm64.apk | tee Touchline-Legacy-CareerDay-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-CareerDay-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Today-arm64.apk && cmp Touchline.apk Touchline-Legacy-Today-arm64.apk && shasum -a 256 Touchline-Legacy-Today-arm64.apk | tee Touchline-Legacy-Today-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Today-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/CareerDay-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-CareerDay-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 920 500 920 500 230; sleep .85; input swipe 525 1960 525 1960 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85; input swipe 545 760 545 760 230; sleep .85'
+device exec-out screencap -p > Logs/DayMonday.png
+device shell 'input swipe 530 2140 530 2140 230; sleep .85'
+device exec-out screencap -p > Logs/DayConfirm.png
+device shell 'input swipe 533 2140 533 2140 230; sleep .85; input swipe 538 2060 538 2060 230; sleep .85'
+device exec-out screencap -p > Logs/DayAfternoon.png
+device shell 'input swipe 540 2140 540 2140 230; sleep .85'
+device exec-out screencap -p > Logs/DayEvening.png
+device shell 'input swipe 531 2010 531 2010 230; sleep .85; input swipe 542 2142 542 2142 230; sleep .85; input swipe 140 78 140 78 230; sleep .85'
+device exec-out screencap -p > Logs/DayReturn.png
+device shell 'input swipe 520 1955 520 1955 230; sleep .85'
+device exec-out screencap -p > Logs/DayTuesday.png
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Today-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 14
+device shell 'input swipe 520 1960 520 1960 230; sleep .85'
+device exec-out screencap -p > Logs/DayResumed.png
+device shell 'input swipe 526 2010 526 2010 230; sleep .85'
+device exec-out screencap -p > Logs/DayPlan.png
+device shell 'input swipe 540 2140 540 2140 230; sleep .85; input swipe 540 2010 540 2010 230; sleep .85; input swipe 540 2140 540 2140 230; sleep .85'
+device exec-out screencap -p > Logs/DaySecondEvening.png
+device shell 'input swipe 535 2012 535 2012 230; sleep .85; input swipe 538 2140 538 2140 230; sleep .85; input swipe 130 82 130 82 230; sleep .85; input swipe 530 1960 530 1960 230; sleep .85'
+device exec-out screencap -p > Logs/DayWednesday.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Player controls and attribute checks · 29 December 2026
 
 [Playtest guide](Playtest.md#touch-scanning-and-finishing) · seed 872101 · [Scan](captures/ScanAssist.png) · [Placement](captures/ShotArea.png). In the 18 FullMatch scenarios and playable fixtures, Touch now follows the stick in camera space. The right thumb supplies weight. Shots and passes use ball side and retain the striking foot in the animation. The amber area previews typical execution error. A remembered runner improves pass placement. Profiles now apply in matches, academy assessments and lessons. The separate original winger prototype shares the stick priority fix and retains its own FirstContact model.

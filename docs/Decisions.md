@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Finding the next day · 29 December 2026
+
+Use one fixed action above the four career tabs. It names the next period and opens the same session preview as the schedule. The evening destination is the next weekday. Preview and confirmation stay separate because a session can consume energy or break a promise. A story card still opens its own event. Opening the stadium offers the existing match choices. A longer jump to the next fixture stays in Schedule.
+
+Keep the regular career save as the sole start or continue action. Do not expose a second New Career action that could overwrite progress. Group exhibition, drills and standalone previews in Training Ground. Keep Today, Club, City and Player on the dock. Inbox opens the existing phone and its live items. Preserve the full schedule and prior eligibility rules. No simulation or save schema changes.
+
 ## Touch and execution · 29 December 2026
 
 Preserve a held stick through reception and close control. Freeze the pitch basis when the gesture begins so a camera glance cannot change the lane. Use the incoming ball side or last directional touch for the striking foot. A centred ball and restarts use the preferred foot. Keep heading and throws separate. Stick and charge remain the playtest controls following player feedback.

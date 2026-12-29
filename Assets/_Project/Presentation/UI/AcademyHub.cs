@@ -57,7 +57,8 @@ namespace Touchline.Presentation
         readonly AcademyCatalogue catalogue=JsonUtility.FromJson<AcademyCatalogue>(
             Resources.Load<TextAsset>("Glasswater/Career").text);
         AcademySave save;
-        readonly VisualElement dock=new();
+        readonly VisualElement dock=new(), header=new() { name="CareerHeader" };
+        readonly VisualElement advanceBar=new() { name="AdvanceBar" };
         readonly Button exit;
         readonly CityPack cityPack=JsonUtility.FromJson<CityPack>(Resources.Load<TextAsset>("Glasswater/AfterHours").text);
         readonly Action openMatch;
@@ -74,9 +75,10 @@ namespace Touchline.Presentation
             root.Add(page);
             scroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;
             exit=new Button(()=>{page.RemoveFromHierarchy(); close();}) { name="ExitAcademy",text="‹   MAIN MENU" };
-            exit.AddToClassList("academy-exit"); page.Add(exit);
+            exit.AddToClassList("academy-exit"); header.Add(exit); page.Add(header);
             page.Add(scroll);
             body.AddToClassList("city-content"); scroll.Add(body);
+            advanceBar.style.display=DisplayStyle.None; page.Add(advanceBar);
             dock.AddToClassList("career-dock"); page.Add(dock);
             void Tab(string id,string name,Action open)
             {
@@ -85,16 +87,25 @@ namespace Touchline.Presentation
             }
             InstallPhone();
             Tab("Today","TODAY",()=>Draw());
-            Tab("CityMap","MAP",()=>Explore());
-            Tab("Table","LEAGUE",League);
-            Tab("WorldFootball","WORLD",World);
-            Tab("Journal","STORY",Journal);
+            Tab("ClubTab","CLUB",ClubHome);
+            Tab("CityMap","CITY",()=>Explore());
             Tab("PlayerTab","PLAYER",Player);
             Draw();
         }
 
+        void ClubHome()
+        {
+            Detail("CLUB");
+            if(Week.Signed) NextFixture(Week);
+            Option("Table","League, fixtures and cups",League,true);
+            Option("WorldFootball","World football and national team",World);
+            Option("Journal","My story and match memories",Journal);
+            if(Week.Signed) Option("ClubRoom","Dressing room",SquadDesk);
+        }
+
         void SelectTab(string id)
         {
+            if(id=="Table" || id=="WorldFootball" || id=="Journal") id="ClubTab";
             dock.style.display=Week.Choosing ? DisplayStyle.None : DisplayStyle.Flex;
             RefreshPhone();
             foreach(var button in dock.Children()) button.EnableInClassList("current",button.name==id);
@@ -155,9 +166,9 @@ namespace Touchline.Presentation
             Club(away);
         }
 
-        void Meters()
+        void Meters(VisualElement parent=null)
         {
-            var row=new VisualElement(); row.AddToClassList("meter-row"); body.Add(row);
+            var row=new VisualElement(); row.AddToClassList("meter-row"); (parent??body).Add(row);
             void Meter(string label,int value,string style)
             {
                 var meter=new VisualElement(); meter.AddToClassList("meter"); row.Add(meter);
@@ -297,7 +308,7 @@ namespace Touchline.Presentation
         void Detail(string heading)
         {
             body.Clear(); scroll.scrollOffset=Vector2.zero;
-            Option("WeekBack","‹    Back to the week",()=>Draw());
+            Option("WeekBack","‹    Today",()=>Draw());
             Text(heading,"academy-title");
         }
         Nation Country(string code) => Array.Find(catalogue.nations,n=>n.code==code);
@@ -1111,15 +1122,66 @@ namespace Touchline.Presentation
                 return;
             }
             int slot=w.slot;
+            if(preview>=0)
+            {
+                var next=w.Preview(preview);
+                var a=AcademyWeek.Sessions[preview];
+                if(next==null) { Draw(); return; }
+                DailyHeader(body,w);
+                var place=preview==0 || preview==11 || preview==12 ? District.Home : District.Ground;
+                Banner(w.ReturnDue ? "Return session" : a.name,VenueTitle(w,place),place);
+                Text("AFTER THIS ACTIVITY    /    "+NextPeriod(w).ToUpperInvariant(),"city-meta");
+                if(w.homeLife.Pending && w.homeLife.due==slot)
+                    Text("This will break your plan with "+ContactName(w.homeLife.person)+".","city-tag");
+                if(w.LocalNow is LocalEvent local)
+                    Text((preview==local.session ? "Join " : "Will miss ")+local.host+"   /   "+local.title,"city-tag");
+                var result=new VisualElement { name="PlanResult" };
+                body.Add(result);
+                void Change(string title,int current,int after)
+                {
+                    var column=new VisualElement();
+                    result.Add(column);
+                    column.Add(new Label(title));
+                    var value=new Label($"{current} → {after}");
+                    value.AddToClassList("plan-value");
+                    column.Add(value);
+                }
+                Change("Energy",w.energy,next.energy);
+                Change("Fatigue",w.fatigue,next.fatigue);
+                Change("Readiness",w.Readiness,next.Readiness);
+                Text($"Recommended playing time    /    {next.Recommended} min");
+                if(w.Period==2) Text("Includes overnight recovery","city-tag");
+                if(a.skill>=0)
+                {
+                    int i=a.skill;
+                    Text($"{sheet.labels[i]}   {w.ratings[i]} → {next.ratings[i]}     /     Practice   {next.practice[i]*.5f:0.#} of 10","city-tag");
+                    if(next.ratings[i]>=80) Text("Further levels require mastery.");
+                }
+                if(next.family>w.family) Text($"Family bond   {w.family} → {next.family}");
+                if(next.chemistry>w.chemistry) Text($"Chemistry   {w.chemistry} → {next.chemistry}");
+                if(Array.IndexOf(TechniqueBook.Session,preview)>=0 && string.IsNullOrEmpty(save.fixture))
+                {
+                    string cue=preview==2 ? "Score past the keeper" : preview==9 ? "Hold Shield for a beat and release away from pressure" :
+                        preview==5 ? "Look over a shoulder and complete a pass" : "Carry forward into the open lane";
+                    Text(cue+" twice in three live attempts to progress. Simulating gives regular training only.");
+                    Option("LiveTraining","Play the drill   /   "+a.name,()=>OpenLesson(slot,preview));
+                }
+                bool playable=body.Q("LiveTraining")!=null;
+                var book=Option("Book",(playable ? "Simulate" : "Confirm")+"   →   "+NextPeriod(w),()=>{
+                    if(!w.Book(slot,preview)) return;
+                    save.Store(); Draw();
+                },true);
+                Option("Rethink","‹   Back to Today",()=>Draw());
+                PinAdvance(book,body.Q<Label>("DayTitle"));
+                return;
+            }
             string day=Days[w.Day].ToUpperInvariant();
             string stage=w.Matchday ? "MATCHDAY" : w.Resting ? "RECOVERY" : day+"   ·   "+Times[w.Period];
             VisualElement today=null;
-            if(w.Signed && preview<0)
+            if(w.Signed)
             {
                 today=new VisualElement {name="TodayPlans"};
                 body.Add(today);
-                Meters();
-                NextFixture(w);
                 Text("FULL SCHEDULE","city-meta");
             }
             else Banner(stage,$"SEASON {w.Season:00}    /    WEEK {w.Week:00}    /    {w.credits} CR");
@@ -1138,40 +1200,6 @@ namespace Touchline.Presentation
             if(w.FocusAvailable && w.Period==1 && !w.Matchday && !w.Resting)
                 Text("Academy focus   /   +1 practice on your first afternoon drill below 80 this week.","city-tag");
             if(w.energy<35 || w.fatigue>=70) Text("Heavy legs   /   Consider recovery","city-tag");
-            if(preview>=0)
-            {
-                var next=w.Preview(preview);
-                var a=AcademyWeek.Sessions[preview];
-                if(w.homeLife.Pending && w.homeLife.due==slot)
-                    Text("This will break your plan with "+ContactName(w.homeLife.person)+".","city-tag");
-                if(w.LocalNow is LocalEvent local)
-                    Text((preview==local.session ? "Join " : "Will miss ")+local.host+"   /   "+local.title,"city-tag");
-                Text(a.name.ToUpperInvariant(),"city-meta");
-                Text($"Energy   {w.energy} → {next.energy}       Fatigue   {w.fatigue} → {next.fatigue}","city-name");
-                Text($"Readiness   {w.Readiness} → {next.Readiness}     /     {next.Recommended} min");
-                if(w.Period==2) Text("Includes overnight recovery","city-tag");
-                if(a.skill>=0)
-                {
-                    int i=a.skill;
-                    Text($"{sheet.labels[i]}   {w.ratings[i]} → {next.ratings[i]}     /     Practice   {next.practice[i]*.5f:0.#} of 10","city-tag");
-                    if(next.ratings[i]>=80) Text("Further levels require mastery.");
-                }
-                if(next.family>w.family) Text($"Family bond   {w.family} → {next.family}");
-                if(next.chemistry>w.chemistry) Text($"Chemistry   {w.chemistry} → {next.chemistry}");
-                if(Array.IndexOf(TechniqueBook.Session,preview)>=0 && string.IsNullOrEmpty(save.fixture))
-                {
-                    string cue=preview==2 ? "Score past the keeper" : preview==9 ? "Hold Shield for a beat and release away from pressure" :
-                        preview==5 ? "Look over a shoulder and complete a pass" : "Carry forward into the open lane";
-                    Text(cue+" twice in three live attempts to progress. Simulating gives regular training only.");
-                    Option("LiveTraining","Play training   /   "+a.name,()=>OpenLesson(slot,preview),true);
-                }
-                Option("Book","Confirm   /   "+(w.ReturnDue ? "Return session" : a.name),()=>{
-                    if(!w.Book(slot,preview)) return;
-                    save.Store(); Draw();
-                },true);
-                Option("Rethink","Choose another activity",()=>Draw());
-                return;
-            }
             if(w.intakeVersion==1 && w.played<4)
             {
                 if(w.intakeRound>0)
@@ -1319,18 +1347,18 @@ namespace Touchline.Presentation
             if(today!=null) DrawToday(today,guide,moment);
         }
 
-        void NextFixture(AcademyWeek w)
+        void NextFixture(AcademyWeek w,VisualElement parent=null)
         {
             bool national=w.Registered && w.national.selected && (w.International ||
                 w.national.year==w.Year && w.national.nextSlot/21%14+1==w.Week && w.Day<3 &&
                 (w.Day<2 || w.Period<1));
             if(WeekCup(w) is CupDraw tie)
-                Versus(body,tie.Away ? tie.Rival : w.Team(0),tie.Away ? w.Team(0) : tie.Rival,"CUP");
-            else if(national) Versus(body,w.national.country,w.national.Rival,"CUP");
+                Versus(parent??body,tie.Away ? tie.Rival : w.Team(0),tie.Away ? w.Team(0) : tie.Rival,"CUP");
+            else if(national) Versus(parent??body,w.national.country,w.national.Rival,"CUP");
             else
             {
                 string mine=w.Team(0),other=w.Team(w.Opponent);
-                Versus(body,w.Away ? other : mine,w.Away ? mine : other,$"R{w.Round+1:00}\nVS");
+                Versus(parent??body,w.Away ? other : mine,w.Away ? mine : other,$"R{w.Round+1:00}\nVS");
             }
         }
 

@@ -15,7 +15,7 @@ namespace Touchline.Presentation
         void InstallPhone()
         {
             var strip=new VisualElement {name="PhoneStrip"};
-            dock.Add(strip);
+            header.Add(strip);
             strip.Add(phoneHandle);
             phoneHandle.clicked+=OpenPhone;
             // Capture on the strip before the nested button takes ownership of the touch.
@@ -27,13 +27,12 @@ namespace Touchline.Presentation
         void RefreshPhone()
         {
             bool show=PhoneAvailable;
-            dock.EnableInClassList("connected",show);
             phoneHandle.parent.style.display=show ? DisplayStyle.Flex : DisplayStyle.None;
             if(!show) return;
             var w=Week;
             var guide=new GlasswaterGuide(w,catalogue,cityPack);
             int count=PhoneInbox(w,guide).Count;
-            phoneHandle.text="↑   Swipe up for phone"+(count>0 ? "     ·     "+count+" LIVE" : "");
+            phoneHandle.text=count>0 ? $"Inbox   ·   {count}" : "Inbox";
         }
 
         List<(string id,string title,Action open)> PhoneInbox(AcademyWeek w,GlasswaterGuide guide)

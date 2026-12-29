@@ -48,25 +48,28 @@ namespace Touchline.Presentation
                 }
             }
 
+            Label careerLabel=null;
+            string CareerTitle()=>PlayerPrefs.HasKey(AcademySave.Key) ? "CONTINUE CAREER" : "START CAREER";
             void Academy()
             {
                 effects.SetMotion(false);
                 stage.style.display=DisplayStyle.None;
                 new AcademyHub(root,()=>Open("InteractiveMoment3D"),()=>{
                     stage.style.display=DisplayStyle.Flex;
+                    careerLabel.text=CareerTitle();
                     effects.SetMotion(!reduced);
                     Show(home);
                 });
             }
-            Add(home,"Academy","ACADEMY CAREER",Academy,true);
-            Add(home,"MatchReview","Match review   /   18 scenarios",()=>{
+            careerLabel=Add(home,"Academy",CareerTitle(),Academy,true);
+            Add(gallery,"MatchReview","Match review   /   18 scenarios",()=>{
                 if(leaving) return;
                 MatchScreen.OpenReview=true;
                 Open("InteractiveMoment3D");
             });
-            Add(home, "InteractiveMoment3D", "Play 11 v 11", () => Open("InteractiveMoment3D"));
-            Add(home, "Match2D", "Explore demo", () => Open("Match2D"));
-            Add(home, "CityStories", "After Hours", () =>
+            Add(gallery, "InteractiveMoment3D", "Play 11 v 11", () => Open("InteractiveMoment3D"));
+            Add(gallery, "Match2D", "Explore demo", () => Open("Match2D"));
+            Add(gallery, "CityStories", "After Hours", () =>
             {
                 effects.SetMotion(false);
                 stage.style.display = DisplayStyle.None;
@@ -77,11 +80,9 @@ namespace Touchline.Presentation
                     Show(home);
                 });
             });
-            Add(home, "SceneGallery", "Scene gallery", () => Show(gallery));
+            Add(home, "SceneGallery", "Training Ground", () => Show(gallery));
             Add(home, "Settings", "Settings", () => Show(settings));
-            Add(gallery, "Gallery3D", "11 v 11 and scenarios", () => Open("InteractiveMoment3D"));
             Add(gallery, "CharacterCreator", "Character creator", () => Open("CharacterCreator"));
-            Add(gallery, "GalleryMatch", "Match 2D", () => Open("Match2D"));
             Add(gallery, "CloseGallery", "Back", () => Show(home));
             Label motion = null;
             motion = Add(settings, "Motion", MotionLabel(), ToggleMotion);
