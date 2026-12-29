@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-04 · Finishing
+
+Open Training Ground → Match review → 01 One on One. Use Retry to repeat seed 872101. Compare a central normal shot with one aimed into the corner at similar power. The offline Android run produced a [goal](captures/ME04Result.png) and a [save](captures/ME04Central.png). In 04 Cross compare a low ball, loft and cutback. For player ratings and pressure effects use a rated career player. The default exhibition roster does not supply all career ratings.
+
 ## ME-03 · First touch and pressure
 
 In a live 11v11 match, wait for a ground pass to No. 7. When Touch replaces Call, tap with a centred stick to cushion, or aim with the stick and tap to carry. Drag Touch farther to push into space. A deliberate stick direction sets the lane even when the right thumb drifts. Release before the pass arrives. Repeat to change the instruction. If you leave Touch alone the ordinary match rules still decide when to stop for input. [Prepared carry](captures/PreparedTouch.png).

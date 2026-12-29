@@ -204,6 +204,27 @@ public class FullMatchTests
         Assert.AreEqual(closed.targetY,copy.targetY);
     }
 
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,1)]
+    public void OpenFinisherUsesKeeperPositionBeforeRelease(int half,int team)
+    {
+        var left=FinishingChance(half,team,false);
+        var right=Restore(left);
+        int keeper=(1-team)*11;
+        left.squad[keeper].x=-1500;
+        right.squad[keeper].x=1500;
+        left.Step(); right.Step();
+        Assert.True(left.shot && right.shot);
+        Assert.Greater(left.targetX,right.targetX);
+        Assert.AreEqual(left.random,right.random);
+        int committed=left.targetX;
+        left.squad[keeper].x=1700;
+        left.Step();
+        Assert.AreEqual(committed,left.targetX);
+    }
+
     [TestCase(1499,false)]
     [TestCase(1500,true)]
     public void LowContactIsControlledInsteadOfHeading(int height,bool head)
@@ -997,6 +1018,138 @@ public class FullMatchTests
         Assert.True(game.finished);
         Assert.AreNotEqual(game.penGoals[0],game.penGoals[1]);
         Assert.Zero(game.goals[0]+game.goals[1]);
+    }
+
+    static FullMatch CloseShot(int seed,int half,int delay,int reflex)
+    {
+        var g=FullMatch.Start(seed,Situation.Finish);
+        g.scenario=Situation.League;
+        g.period=half; g.tick=delay;
+        int d=g.Direction(0);
+        for(int i=12;i<22;i++) { g.squad[i].x=30000; g.recovery[i]=360; }
+        g.squad[11].y=49700*d;
+        g.squad[FullMatch.User].x=g.x=0;
+        g.squad[FullMatch.User].y=g.y=42111*d;
+        g.finishing=90;
+        var profile=new int[24];
+        System.Array.Fill(profile,65);
+        profile[21]=reflex;
+        g.SetProfile(12,profile);
+        Assert.True(g.Choose(MatchAction.Shoot,800,900,100));
+        return g;
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void KeeperReactsToObservedFlightOnEveryPlanningPhase(int half)
+    {
+        for(int phase=0;phase<6;phase++)
+        {
+            var g=CloseShot(872101,half,phase,65);
+            for(int i=0;i<PassDrill.Reaction;i++)
+            {
+                g.Step();
+                Assert.Zero(g.squad[11].x);
+            }
+            var hidden=Restore(g);
+            hidden.targetX=-g.targetX;
+            hidden.shotPower=1; hidden.shotSide=-800;
+            g.Step(); hidden.Step();
+            Assert.Positive(g.squad[11].x*g.Direction(0));
+            Assert.AreEqual(g.squad[11],hidden.squad[11],"Same observed path until this step");
+            var saved=Restore(g);
+            for(int i=0;i<30;i++) { g.Step(); saved.Step(); }
+            Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(saved));
+        }
+    }
+
+    [Test]
+    public void ChangingObservedFlightSurvivesReloadWithoutReadingShotStyle()
+    {
+        var g=CloseShot(872101,1,0,65);
+        g.bend=-1700;
+        for(int i=0;i<15;i++) g.Step();
+        Assert.Positive(g.observedTurnV1);
+        var copy=Restore(g);
+        copy.method=ShotMethod.Finesse;
+        for(int i=0;i<6;i++)
+        {
+            g.Step(); copy.Step();
+            Assert.AreEqual(g.squad[11],copy.squad[11]);
+            Assert.AreEqual(g.keeperOutcome,copy.keeperOutcome);
+        }
+    }
+
+    [Test]
+    public void ReflexesMatterButCloseCornersCanStillBeatTheKeeper()
+    {
+        int Saves(int reflex)
+        {
+            int saved=0,goals=0;
+            for(int i=0;i<100;i++)
+            {
+                var g=CloseShot(872101+i,1,i%6,reflex);
+                for(int j=0;j<90 && g.shot;j++) g.Step();
+                Assert.False(g.shot);
+                goals+=g.goals[0];
+                saved+=g.catches+g.parries;
+            }
+            Assert.Positive(goals);
+            return saved;
+        }
+        int ordinary=Saves(65);
+        Assert.Greater(ordinary,Saves(35));
+        Assert.Greater(Saves(90),ordinary);
+    }
+
+    [Test]
+    public void PassRangeBlendsSkillsAndIgnoresRecoveringPressure()
+    {
+        var g=FullMatch.Start(872101,Situation.Distribution);
+        g.shortPass=95; g.longPass=35;
+        for(int i=11;i<22;i++) g.recovery[i]=100;
+        int error=g.DeliveryError(MatchAction.Pass,18000,false);
+        Assert.That(error,Is.InRange(600,660));
+        Assert.LessOrEqual(System.Math.Abs(error-g.DeliveryError(MatchAction.Pass,18001,false)),20);
+        int shot=g.PlacementSpread(800,900,75,ShotMethod.Normal);
+        g.squad[14].x=g.x;
+        g.squad[14].y=g.y+700;
+        Assert.AreEqual(error,g.DeliveryError(MatchAction.Pass,18000,false));
+        Assert.AreEqual(shot,g.PlacementSpread(800,900,75,ShotMethod.Normal));
+        g.recovery[14]=0;
+        Assert.Greater(g.DeliveryError(MatchAction.Pass,18000,false),error);
+        Assert.Greater(g.PlacementSpread(800,900,75,ShotMethod.Normal),shot);
+    }
+
+    [TestCase(MatchAction.Low)]
+    [TestCase(MatchAction.Loft)]
+    [TestCase(MatchAction.Cutback)]
+    public void CrossTradeoffsPreserveReceiverAndRequestedPoint(MatchAction action)
+    {
+        var g=FullMatch.Start(872101,Situation.Cross);
+        var stats=new int[24];
+        System.Array.Fill(stats,65);
+        g.SetProfile(7,stats);
+        var driven=Restore(g);
+        var sprint=Restore(g);
+        var skilled=Restore(g);
+        sprint.squad[6].vx=140;
+        skilled.crossing=90;
+        Assert.True(g.Deliver(8,action,75));
+        Assert.True(driven.Deliver(8,action,100));
+        Assert.True(sprint.Deliver(8,action,75));
+        Assert.True(skilled.Deliver(8,action,75));
+        foreach(var comparison in new[]{driven,sprint,skilled})
+        {
+            Assert.AreEqual(8,comparison.receiver);
+            Assert.AreEqual(g.requestedPassX,comparison.requestedPassX);
+            Assert.AreEqual(g.requestedPassY,comparison.requestedPassY);
+            Assert.AreEqual(g.random,comparison.random);
+        }
+        Assert.Less(driven.duration,g.duration);
+        Assert.Greater(driven.deliverySpread,g.deliverySpread);
+        Assert.Greater(sprint.deliverySpread,g.deliverySpread);
+        Assert.Less(skilled.deliverySpread,g.deliverySpread);
     }
 
     [Test]

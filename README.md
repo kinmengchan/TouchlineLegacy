@@ -44,6 +44,7 @@ See [workstation setup](docs/Tools.md) for Android support, iOS support, Xcode a
 |---|---|
 | `python scripts/career_data.py` | Check the packaged career catalogue against the original story and club data |
 | `python tests/reference.py` | Python 3.10+ reference checks |
+| `dotnet run --project tests/Headless --configuration Release -- --contact-sweep` | [Close shots across six release phases and three keeper ratings](docs/MatchLab.md#me-04-finishing) |
 | `dotnet run --project tests/Headless --configuration Release -- --chase-sweep` | Compare acceleration, pace and queued versus live carries in both halves |
 | `dotnet run --project tests/Headless --configuration Release` | .NET 8 fixture and 600-tick replay checks |
 | `scripts/unity.sh Validate` | Check assemblies, Editor version, packages, input, portrait, scene dependencies and build order |

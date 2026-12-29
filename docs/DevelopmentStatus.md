@@ -1,3 +1,58 @@
+# ME-04 · Finishing, passing and crossing · 29 December 2026
+
+[Results](MatchLab.md#me-04-finishing) · [Playtest](Playtest.md#me-04--finishing) · [Goal](captures/ME04Result.png) · [Save](captures/ME04Central.png) · seed 872101
+
+Branch feature/me-04-finishing. Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchControl,ShotContact}.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, tests/Headless/{Program,ContactSweep}.cs, README.md, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and both captures. Keeper response, AI shot selection, delivery error and recovery checks are documented in Decisions. Existing joystick and charge controls retained per owner preference. No gameplay assets or roster changes.
+
+Unity 6000.7.1f1 compiled and validated. 463 EditMode and 26 PlayMode passed. One explicit EditMode and seven explicit PlayMode tests skipped in standard runs. MatchCapture and MatchLab passed separately. The first keeper change broke the existing curl trial. Observed lateral changes now limit adjustment steps and the unmodified academy test passed. BootstrapAndMenuRoundTrip timed out during an interrupted run with a large clock jump. The unchanged PlayMode suite passed on rerun. Python checks, 24 attribute probes, shooting, placement and two contact sweeps and 20 paired save checks passed. The .NET build emitted a CSSM_ModuleLoad warning and completed successfully.
+
+Signed arm64 Android APK SHA-256 c203ef4c5cc937e89b23ee94f4cbf517db65b8cafad930d952b9f74a582601a2. Verified v2 signature, offline installation, launch, aimed goal and central save on a temporary API 35 emulator. No filtered Unity or AndroidRuntime errors. Device controls, iOS, rated crosses on a phone and full-season scoring balance remain unverified. Monitor the lower AI scoring rate and weak keeper results. Next ME-05 should let the player continue a saved shot or return pass without losing the camera or steering.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --contact-sweep > Logs/ME04-after.csv && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --contact-sweep --holdout > Logs/ME04-contact-sweep.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --attribute-sweep > Logs/ME04-attribute-sweep.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --shot-sweep > Logs/ME04-shot-sweep.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --placement-sweep > Logs/ME04-placement-sweep.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false --no-build -- --paired-matches > Logs/ME04-paired-matches.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+scripts/unity.sh MatchCapture
+TL_FIRST=872101 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab
+# Uses ME-02 lab CSV copies saved before the new run
+python3 - <<'PY'
+import csv
+def load(name):
+    with open("Logs/"+name+".csv") as f: return list(csv.DictReader(f))
+a=load("ME04-reference-strikes")
+b=load("MatchStrikes")
+assert len(a)==len(b)==14400
+assert [r for r in a if r['metres']!='10']==[r for r in b if r['metres']!='10']
+print("All 9600 attempts beyond the close range unchanged")
+for rows in (load("ME04-reference"),load("MatchLab")):
+    for mode in ['cpu','script','key']:
+        data=[r for r in rows if r['policy']==mode]
+        print(mode,len(data), sum(int(r['homeGoals'])+int(r['awayGoals']) for r in data)/len(data))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME04-Finishing-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME04-Finishing-arm64.apk && shasum -a 256 Touchline-Legacy-ME04-Finishing-arm64.apk | tee Touchline-Legacy-ME04-Finishing-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME04-Finishing-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME04-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME04-Finishing-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 4; device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2; input swipe 522 1529 522 1529 240; sleep 3; input swipe 268 880 268 880 220; sleep 1.5'
+device exec-out screencap -p > Logs/ME04One.png
+device shell 'input swipe 182 2313 182 2313 220; sleep 1.25; input swipe 959 1736 959 1736 225; sleep .5; input swipe 186 1956 284 1870 235; sleep .4; input swipe 895 1954 895 1954 790; sleep 1.5'
+device exec-out screencap -p > Logs/ME04Result.png
+device shell 'input swipe 182 2313 182 2313 220; sleep 1.25; input swipe 959 1736 959 1736 225; sleep .7; input swipe 895 1954 895 1954 720; sleep 1.6'
+device exec-out screencap -p > Logs/ME04Central.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-03 · First touch and pressure · 29 December 2026
 
 [How to play](Playtest.md#me-03--first-touch-and-pressure) · [Prepared carry](captures/PreparedTouch.png) · [Pressure and passing option](captures/LastPressure.png) · [Android scan](captures/ME03LongVerified.png)

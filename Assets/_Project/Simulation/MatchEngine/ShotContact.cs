@@ -23,10 +23,7 @@ namespace Touchline.Domain
             int metres=Distance(Ball,new Point(side*4*Direction(0),52111*Direction(0)))/1000;
             int beyond=Math.Max(0,metres-12);
             int over=Math.Max(0,power-80);
-            int pressure=0;
-            if(restart==Restart.None)
-                for(int i=11;i<22;i++)
-                    if(cards[i]<2) pressure=Math.Max(pressure,2300-GapTo(i));
+            int pressure=ContactPressure();
             int moving=Math.Min(140,Math.Abs(squad[User].vx)+Math.Abs(squad[User].vy));
             // A given strike-angle error displaces a close rebound far less than a long drive.
             int contact=pressure*(120-composure)/120+moving*(110-balance)/12;

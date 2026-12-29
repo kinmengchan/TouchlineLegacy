@@ -647,6 +647,7 @@ namespace Touchline.Domain
             keeperOutcome=KeeperOutcome.None;
             bool human=owner==User && Manual && !delegated && (Practice || !keyMoments || tick<nextMoment);
             strikeFoot=human && action!=MatchAction.Head && restart!=Restart.Throw ? ContactFoot : Boot.Auto;
+            observedTurnV1=0;
             shot=action==MatchAction.Shoot || action==MatchAction.Head;
             scannedPass=false; deliverySpread=0;
             underhit=false;
@@ -661,6 +662,8 @@ namespace Touchline.Domain
                 shots[team]++;
                 int aim=human ? shotSide*4 : restart==Restart.Penalty ?
                     (Roll(2)==0 ? -1 : 1)*(2350+Roll(1700)) : Roll(13001)-6500;
+                if(!human && !Practice && restart==Restart.None && Math.Abs(x)<=FinishWidth && y*d>FinishDepth)
+                    aim=AimAtOpening(aim);
                 targetX=d*aim; targetY=d*52111;
                 var style=human ? method : ShotMethod.Normal;
                 speed=(style==ShotMethod.Power ? 505 : style==ShotMethod.Finesse ? 345 :
@@ -745,9 +748,31 @@ namespace Touchline.Domain
 
         // Use only observations up to contact. A shot aimed at either corner must
         // leave a set keeper in the same pose through the reaction interval.
+        // Near goal a six-tick planning interval can consume the whole save window.
+        // Use only the launch position and the observed ball path, never the aim.
+        const int CloseRange=14000, SetReach=650, DiveReach=1500;
+        // Lateral disagreement between the most recent stride of the ball and
+        // its average path. Saved so a mid-flight reload preserves the read.
+        public int observedTurnV1;
+        bool CloseOpenShot => shot && launchRestart==Restart.None && !penalties &&
+            Distance(new Point(originX,originY),new Point(0,Direction(team)*52111))<=CloseRange;
+        int ReactionTicks(int slot) => PassDrill.Reaction-KeeperDelta(slot,1)/12;
+
+        void CloseKeeperStep(int slot)
+        {
+            ref var keeper=ref squad[slot];
+            int px=keeper.x,py=keeper.y,speed=0;
+            ReadShot(slot,ref px,ref py,ref speed);
+            var target=new Point(px,py);
+            var here=At(keeper);
+            var step=here.Towards(target,speed,Distance(here,target));
+            keeper.vx=step.X-keeper.x; keeper.vy=step.Y-keeper.y;
+            keeper.faceX=x-keeper.x; keeper.faceY=y-keeper.y;
+        }
+
         void ReadShot(int i,ref int px,ref int py,ref int speed)
         {
-            if (flight<=PassDrill.Reaction-KeeperDelta(i,1)/12)
+            if (flight<ReactionTicks(i)+(CloseOpenShot ? 0 : 1))
             {
                 px=squad[i].x;
                 py=squad[i].y;
@@ -762,6 +787,16 @@ namespace Touchline.Domain
             py=-d*50600;
             // Footwork varies by fixture and contact, independent of hidden aim or power.
             int readiness=(int)((uint)unchecked(seed*2654435761L+(tick-flight)*7919L)%41);
+            if(CloseOpenShot)
+            {
+                // Plant on the current line and drive laterally towards the crossing.
+                py=squad[i].y;
+                // Take adjustment steps while a bending flight is still changing
+                // the crossing estimate. No knowledge of the selected technique.
+                speed=48+readiness*5/2;
+                if(observedTurnV1>45) speed=Math.Min(speed,36+readiness/2);
+                return;
+            }
             speed=lastKicker==User && airLoss>0 ? 34+readiness : 74;
             // A set keeper can push off explosively late in a close-range flight.
             // Use observed closing speed, never the requested goal coordinates.
@@ -841,6 +876,7 @@ namespace Touchline.Domain
                 (shot ? (int)((long)(end-start)*airLoss*arc/(4000*square)) : 0);
             x=AdvanceAxis(originX,targetX)+(int)(bend*arc/square);
             y=AdvanceAxis(originY,targetY);
+            if(shot) observedTurnV1=Math.Abs(x-before.X-(x-originX)/flight);
             height=shot ? rise*flight/duration+(int)(9810L*flight*(duration-flight)/(2*Hz*Hz)) :
                 (int)(rise*arc/square);
             if(shot && chipped)
@@ -859,11 +895,11 @@ namespace Touchline.Domain
                 if (height>(keeper ? 2350 : 1910)) continue;
                 int reach=keeper ? 1260 : 650+ReceiveAllowance(i);
                 if(i==User && Manual && team!=0 && !keeper) reach=InterceptionReach;
-                if(keeper && shot && !Practice)
+                if(keeper && shot && (!Practice || CloseOpenShot))
                 {
                     // Until he can react, only contact within his set stance counts.
-                    int extension=Math.Clamp(flight-PassDrill.Reaction+KeeperDelta(i,1)/12,0,10);
-                    reach=650+61*extension;
+                    int extension=Math.Clamp(flight-ReactionTicks(i),0,10);
+                    reach=CloseOpenShot ? Math.Min(DiveReach,SetReach+104*extension) : SetReach+61*extension;
                 }
                 if(keeper && shot && (airLoss>0 || !Practice))
                     reach-=Math.Clamp((height-1500)/2,0,420);
@@ -1163,7 +1199,11 @@ namespace Touchline.Domain
                     speed=65+KeeperDelta(i,3)/3;
                 }
                 if (!attack && k==0 && owner>=0 && d*y< -44000) { px=x; py=y; speed=100; }
-                if(k==0 && !attack && shot) ReadShot(i,ref px,ref py,ref speed);
+                if(k==0 && !attack && shot)
+                {
+                    if(CloseOpenShot) continue;
+                    ReadShot(i,ref px,ref py,ref speed);
+                }
                 if (i==press && !attack && k!=0 && (owner<0 || owner%11!=0))
                 {
                     px=x; py=y; speed=94;
@@ -1392,8 +1432,9 @@ namespace Touchline.Domain
         public event Action<int,int,int,int,MatchAction> FinishRead;
 
         // Keeper positioning affects the save. Only outfield cover removes a shooting lane.
-        int OpenChannels(Point from)
+        int OpenChannels(Point from,out int mask)
         {
+            mask=0;
             int d=Direction(team),open=0;
             for(int side=-1;side<=1;side++)
             {
@@ -1410,9 +1451,26 @@ namespace Touchline.Domain
                     if(Math.Abs(rx*dy-ry*dx)<(long)length*InterceptReach)
                     { blocked=true; break; }
                 }
-                if(!blocked) open++;
+                if(!blocked) { open++; mask|=1<<(side+1); }
             }
             return open;
+        }
+
+        // Use the same available lanes as FinishOrCombine, in pitch coordinates.
+        // Resolve placement once with the existing draw. Never adjust after launch.
+        int AimAtOpening(int draw)
+        {
+            if(OpenChannels(Ball,out int mask)==0) return draw;
+            int d=Direction(team);
+            int keeper=squad[(1-team)*11].x;
+            int side=Math.Abs(keeper)>500 ? -Math.Sign(keeper) : draw<0 ? -d : d;
+            bool Open(int lane) => (mask & (1<<(lane+1)))!=0;
+            if(!Open(side)) side=Open(-side) ? -side : 0;
+            int room=GapTo(Nearest(1-team,Ball));
+            int depth=Math.Max(0,GoalLine-y*d);
+            int spread=1850+depth/10+Math.Max(0,3000-room)/2+(inAir ? 600 : 0);
+            int error=(Math.Abs(draw)-3250)*spread/3250;
+            return side*GoalChannel*d+error;
         }
 
         int SquareOption(int channels)
@@ -1427,7 +1485,7 @@ namespace Touchline.Domain
                     Math.Abs(pos.X)>8000 || LaneBlocked(pos,gap)) continue;
                 int room=Distance(pos,At(squad[Nearest(1-team,pos)]));
                 if(room<ClosePressure) continue;
-                int clear=OpenChannels(pos);
+                int clear=OpenChannels(pos,out _);
                 if(clear==0 || clear<=channels && Math.Abs(pos.X)+2500>=Math.Abs(x)) continue;
                 int value=clear*3000+Math.Min(room,4500)-Math.Abs(pos.X)-gap/4;
                 if(value>score) { best=i; score=value; }
@@ -1438,7 +1496,7 @@ namespace Touchline.Domain
         bool FinishOrCombine()
         {
             int depth=GoalLine-y*Direction(team);
-            int channels=OpenChannels(Ball);
+            int channels=OpenChannels(Ball,out _);
             int room=GapTo(Nearest(1-team,Ball));
             // At a tight angle favour a square ball. A central finish stays viable near the line.
             bool angle=Math.Abs(x)<=Math.Max(3500,depth*19/20);
@@ -1643,6 +1701,7 @@ namespace Touchline.Domain
             bool planFeint=ShowingFeint && tick==controlStart+1 || read ||
                 ControllingTouch && lastMove==MatchAction.Feint && tick==feintUntil+CommitTicks;
             if(planFeint || (Challenging && tick==challengeStart+1) || tick==feintUntil || tick%6==0 || age==0 && owner>=0 || flight==0 && owner<0) Plan();
+            if(CloseOpenShot) CloseKeeperStep((1-team)*11);
             for(int i=0;i<22;i++)
             {
                 ref var a=ref squad[i];

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-04 · GDD §03 · 29 December 2026** — [Finishing, keeper response and rated deliveries](../MatchLab.md#me-04-finishing). [Android playtest](../Playtest.md#me-04--finishing). VERIFY scoring balance on more squads and physical controls. ME-05 continues into linked 3D actions.
+
 **ME-03 · GDD §03 · 29 December 2026** — [Ground first touch and pressure](../Playtest.md#me-03--first-touch-and-pressure). Optional queue, held shoulder check, close marker recall and scan pass cue. [Evidence](../DevelopmentStatus.md). VERIFY physical two-thumb input. First-time pass and shot queueing and defensive scans remain open.
 
 **ME-02 · GDD §03 · 29 December 2026** — Shared carry response, dribbling influence and braking on a defender reversal. [Chase results](../MatchLab.md#me-02-movement-check) and [Android verification](../DevelopmentStatus.md). VERIFY physical device feel. ME-03 follows with first touch and scanning.

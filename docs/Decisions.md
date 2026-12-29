@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-04 · 29 December 2026
+
+For open shots within 14 m of goal centre, update the keeper’s lateral step on each 60 Hz simulation tick once the reaction interval expires. Use observed ball positions to estimate where the ball crosses the keeper’s line. Save the difference between recent and average lateral travel in observedTurnV1. Older saves start at zero and refresh it on the next shot step. A changing path limits the step until the estimate settles. Use the existing seed and strike tick for readiness. Keep the penalty and longer-range response separate.
+
+AI close finishes use the outfield lane mask and keeper location at release. Reuse the original aim draw for placement error and never change the target in flight. Blend ordinary short and long passing from 12 to 24 m. Through balls and clearances use long passing. Low crosses, lofted crosses and cutbacks use crossing. Sprinting, pressure and power above 80 increase rated delivery error. Preserve receiver identity, scan and home adjustments. Defenders who are still recovering do not contribute contact pressure to a pass or shot. These are playtest values.
+
 ## ME-03 · 29 December 2026
 
 Reuse the current reading window for optional ground touches. The two thumb controls share WingerGestures.Touch with the winger drill. The stick chooses the lane and Touch controls weight. Save the resulting attack-relative vector with the current delivery. The default action in old saves does not prepare a touch. Resolve after actual ball contact through the existing Choose path. Interceptions, delegated play and restarts invalidate the instruction. Aerial arrivals retain the normal decision.

@@ -41,12 +41,33 @@ namespace Touchline.Domain
         public int InterceptionReach => 650+(anticipation-65)*3;
         public int TackleReach => PokeReach+(tackling-65)*3;
         public int ContainReach => 1600+(positioning-65)*5;
-        public int DeliveryError(MatchAction action,int distance,bool seen)
+        // Sample actual pressure at contact. A beaten defender still recovering from
+        // a challenge cannot spoil the kick, even if the animation is close by.
+        const int PressureRadius=2300, ShortRange=12000, LongRange=24000;
+        int ContactPressure()
+        {
+            if(restart!=Restart.None) return 0;
+            int pressure=0;
+            for(int i=11;i<22;i++)
+                if(cards[i]<2 && recovery[i]<=tick)
+                    pressure=Math.Max(pressure,PressureRadius-GapTo(i));
+            return pressure;
+        }
+
+        public int DeliveryError(MatchAction action,int distance,bool seen,int power=75)
         {
             bool cross=action==MatchAction.Low || action==MatchAction.Loft || action==MatchAction.Cutback;
-            int skill=cross ? crossing : action==MatchAction.Through || action==MatchAction.Clear ||
-                distance>18000 ? longPass : shortPass;
+            int blend=Math.Clamp(distance-ShortRange,0,LongRange-ShortRange);
+            int skill=cross ? crossing : action==MatchAction.Through || action==MatchAction.Clear ?
+                longPass : shortPass+(longPass-shortPass)*blend/(LongRange-ShortRange);
             int error=distance*Math.Clamp(100-skill+WeakPenalty,1,120)/1000;
+            // Hard deliveries trade accuracy for time. A sprinting cross also tests
+            // balance. Apply these costs before scan and home adjustments.
+            int pressure=ContactPressure()*(110-composure)/PressureRadius;
+            int moving=Math.Min(145,Math.Abs(squad[User].vx)+Math.Abs(squad[User].vy));
+            int stride=moving*(110-balance)/290;
+            int driven=Math.Max(0,power-80);
+            error=error*(100+pressure+stride+driven)/100;
             if(seen) error=error*(120-scanning)/150;
             return HomeSide(team) ? error-error*homeSupportV1.passErrorReductionPercent/100 : error;
         }
@@ -57,7 +78,7 @@ namespace Touchline.Domain
             deliverySpread=0;
             int distance=Distance(Ball,new Point(targetX,targetY));
             if(human && ratedPlayer && restart!=Restart.Throw)
-                deliverySpread=DeliveryError(action,distance,scannedPass);
+                deliverySpread=DeliveryError(action,distance,scannedPass,deliveryPower);
             else if(owner%11==0 && keeperRatings?.Length==8 && keeperRatings[owner/11*4+2]>0)
                 deliverySpread=distance*(35-KeeperDelta(owner,2))/1200;
             if(deliverySpread==0) return;

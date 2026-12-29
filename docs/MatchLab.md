@@ -113,3 +113,19 @@ The same 120-tick chase with a 4.5 m starting lead now gives the following resul
 | 85 / 85 | 100% | 5.096 m |
 
 [Replay instructions and Android evidence](DevelopmentStatus.md). The 603 mm discrepancy at 85% disappeared in this comparison. The faster defender still closes the gap. This measures a straight chase, with a separate EditMode check for a reversing marker in both halves.
+
+## ME-04 finishing
+
+Use `dotnet run --project tests/Headless --configuration Release -- --contact-sweep` and repeat with `--holdout` appended. Each row covers 400 open shots at 10 m, normal style, both high corners, power 100. The first 200 seeds start at 872101. The independent batch starts at 910201. The release tick cycles modulo six. Movement times below refer to the first lateral step after release.
+
+| Keeper reflexes | Before, first step | After, first step | Goals against 90 finishing | Saves | Misses |
+|---|---|---|---:|---:|---:|
+| 35 | 16–21 | 15 | 254 | 0 | 146 |
+| 65 | 14–19 | 13 | 216 | 40 | 144 |
+| 90 | 12–17 | 11 | 138 | 142 | 120 |
+
+The 65 keeper saved 38 of 400 in the independent batch. Contact counts include balls that might otherwise go wide. The weak keeper still made no saves against these elite corner shots in either sample.
+
+The standard Unity lab fixes the release tick instead of varying it. At 10 m, rating 90, open lane and full power, the baseline was 254 goals, zero saves and 146 misses. ME-04 produced 224 goals, 32 saves and 144 misses. With a defender one metre behind, 192 scored. All 9,600 shot rows from 18 and 30 m reproduced the previous build exactly.
+
+Across the same 20 seeds in both venue orientations, AI-only goals per match fell from 2.54 to 2.11 across 80 fixtures. Supported AI games averaged 2.27, against 2.38 previously. Full-control scripted games averaged 1.75 and Key Moments 1.85. The first keeper-only trial averaged 1.40 without support. Using visible lanes for aim raised that figure to 1.95. Test a larger range of squads before treating the scoring rate as settled. Check crossing under pressure with live controls as well as the targeted EditMode tests.
