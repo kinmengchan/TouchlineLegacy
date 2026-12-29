@@ -1,3 +1,63 @@
+# ME-15 · Cinematic match · 29 December 2026
+
+[Playtest and captures](Playtest.md#me-15--cinematic-goal-review) · [Android](captures/ME15Android.png) · seed 872101
+
+Branch feature/me-15-cinematic-match. Changed Assets/_Project/Presentation/UI/{GoalReplay,EyeView,MatchMotion,MatchScreen}.cs, GoalReplay.cs.meta, Presentation/Resources/Stadium.shader and Tests/PlayMode/{FixtureTests,SceneFlowTests}.cs. Updated docs/{DevelopmentStatus,Playtest,Decisions,Touchline-v1/Backlog}.md and captures/ME15{Android,Replay,Team,Close}.png. See Decisions for replay, camera and near-miss assumptions.
+
+Unity 6000.7.1f1 compiled and validated. EditMode 532 passed, 1 explicit skipped. PlayMode 34 passed, 7 explicit skipped. MatchCapture passed with a staged 87th-minute goal. Confirmed the live game stayed unchanged during playback and Skip produced a single goal and kickoff. Tightened camera framing after the first capture. Corrected the staging fixture to switch ends before the shot and reran capture. Builds/ME15-Replay.mp4 contains 88 Unity frames at 30 fps with local crowd effects mixed separately. The review buttons belong to the capture harness.
+
+Python checks and 20 paired matches passed with nonfatal CSSM_ModuleLoad warning. MatchLab produced identical ME-14 and ME-15 outputs across 160 fixtures and 14,400 strikes before the final presentation-only camera and stadium adjustments.
+
+Android arm64 SHA-256 717c2bce4a5cf0cba60edac1537776bc81a4b1dcb43f834c40687dd8574a0505. Signature v2 verified. Streaming install failed. Non-streaming retry installed offline. API 35 emulator launch, full fixture and pause passed with no filtered errors. No physical phone, Android replay timing, audio or iOS test. Next profile goal-frame allocations and check close and angled shots on hardware.
+
+Start with ME-14 holdout outputs. Wait for the menu before navigation.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME15-before.csv && cp Logs/MatchStrikes.csv Logs/ME15-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME15-paired.log && grep -c "^Paired " Logs/ME15-paired.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME15-holdout.log
+cmp Logs/ME15-before.csv Logs/MatchLab.csv
+cmp Logs/ME15-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME15-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TOUCHLINE_REPLAY_MOVIE=1 scripts/unity.sh MatchCapture
+A=Assets/_Project/Presentation/Resources/Audio
+ffmpeg -v error -y -framerate 30 -start_number 0 -i Logs/ME15Film/%03d.png -i "$A/Roar.wav" -i "$A/Terrace.wav" -filter_complex "[1:a]volume=0.71[r];[2:a]volume=0.12[t];[r][t]amix=inputs=2:normalize=0,afade=t=out:st=2.54:d=0.38[a]" -map 0:v -map "[a]" -t 2.933333 -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart -c:a aac -b:a 96k Builds/ME15-Replay.mp4 && ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration Builds/ME15-Replay.mp4
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME15-Cinematic-Match-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME15-Cinematic-Match-arm64.apk && shasum -a 256 Touchline-Legacy-ME15-Cinematic-Match-arm64.apk | tee Touchline-Legacy-ME15-Cinematic-Match-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME15-Cinematic-Match-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME15-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME15-Cinematic-Match-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME15Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME15Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME15Match.png
+
+device shell 'input swipe 74 73 74 73 230; sleep 1'
+device exec-out screencap -p > Logs/ME15Android.png
+
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-14 · Match atmosphere · 29 December 2026
 
 [Playtest](Playtest.md#me-14--match-atmosphere) · [Evidence](MatchLab.md#me-14--match-atmosphere) · [Staged late goal](captures/ME14Goal.png) · [Offline emulator](captures/ME14Android.png) · seed 872101

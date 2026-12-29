@@ -703,6 +703,49 @@ public class FixtureTests
             lateGoal.squad[14].x=-1200; lateGoal.squad[14].y=-42100;
             host.LoadControlSample(lateGoal);
             yield return Frame("ME14Goal");
+            var winner=FullMatch.Start(872101);
+            winner.period=2; winner.periodTick=42*60*FullMatch.Hz;
+            // Start() positions both sides for the first half. Change ends before staging the shot.
+            for(int i=0;i<22;i++)
+            {
+                winner.squad[i].x*=-1;
+                winner.squad[i].y*=-1;
+                winner.squad[i].faceY=winner.Direction(i/11);
+            }
+            winner.owner=winner.receiver=-1; winner.hold=0; winner.restart=Restart.None;
+            winner.team=0; winner.lastKicker=6; winner.lastMove=MatchAction.Shoot;
+            winner.originY=winner.y=-37711; winner.targetY=-52111;
+            winner.targetX=-2900; winner.rise=1450; winner.duration=32; winner.shot=true;
+            winner.squad[6].x=0; winner.squad[6].y=winner.y;
+            winner.squad[8].x=2500; winner.squad[8].y=winner.y-1200;
+            winner.squad[14].x=-2600; winner.squad[14].y=winner.y-1800;
+            winner.squad[11].x=2200; winner.squad[11].y=-49000;
+            for(int i=11;i<22;i++) winner.recovery[i]=60;
+            host.LoadControlSample(winner);
+            for(int i=0;i<50 && !winner.celebrate;i++) host.MatchTick();
+            Assert.True(winner.celebrate);
+            var frozenGoal=JsonUtility.ToJson(winner);
+            bool filmGoal=System.Environment.GetEnvironmentVariable("TOUCHLINE_REPLAY_MOVIE")=="1";
+            if(filmGoal) Directory.CreateDirectory("Logs/ME15Film");
+            for(int i=0;i<32;i++)
+            {
+                host.MatchTick();
+                if(filmGoal && i%2==1) yield return Frame($"ME15Film/{i/2:000}",2);
+            }
+            StringAssert.Contains("REPLAY",root.Q<Label>("DecisionClock").text);
+            Assert.AreEqual(frozenGoal,JsonUtility.ToJson(winner));
+            yield return Frame("ME15Replay");
+            for(int i=32;i<176;i++)
+            {
+                host.MatchTick();
+                if(filmGoal && i%2==1) yield return Frame($"ME15Film/{i/2:000}",2);
+                if(i==118) yield return Frame("ME15Team");
+                if(i==169) yield return Frame("ME15Close");
+            }
+            Assert.True(winner.celebrate);
+            Tap("SkipGoal");
+            Assert.AreEqual(Restart.Kickoff,winner.restart);
+            Assert.AreEqual(1,winner.goals[0]);
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

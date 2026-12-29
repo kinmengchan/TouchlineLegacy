@@ -748,6 +748,57 @@ public class SceneFlowTests
         }
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    public void ReplayUsesTheRecordedFlightAndLeavesTheLiveScoreAlone(int half)
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half; g.owner=-1; g.shot=true; g.lastKicker=6;
+        var film=new GoalReplay();
+        for(int i=0;i<100;i++)
+        {
+            g.tick=g.flight=i;
+            g.x=i*30; g.height=i*12; g.squad[11].x=-i*8; g.stridePhase[2]=3*i;
+            film.BeforeStep(g);
+        }
+        g.tick=g.flight=100; g.x=3000; g.y=52111*g.Direction(0);
+        g.celebrate=true; g.shot=false; g.goals[0]=1;
+        string before=JsonUtility.ToJson(g);
+        film.Confirm(g);
+        var first=film.Frame();
+        Assert.AreEqual(11,first.tick);
+        Assert.AreEqual(330,first.x);
+        Assert.AreEqual(-88,first.squad[11].x);
+        Assert.AreEqual(33,first.stridePhase[2]);
+        Assert.True(first.shot && !first.celebrate);
+        film.Advance(1.56f);
+        Assert.AreEqual(g.y,film.Frame().y);
+        film.Advance(.2f);
+        Assert.False(film.Playing);
+        Assert.AreEqual(before,JsonUtility.ToJson(g));
+    }
+
+    [Test]
+    public void ReboundOrInterruptedShotCannotBeReplayed()
+    {
+        var g=FullMatch.Start(872101);
+        var film=new GoalReplay();
+        g.shot=true;
+        for(int i=0;i<20;i++) { g.tick=i; film.BeforeStep(g); }
+        g.loose=true; g.shot=false; g.tick++;
+        film.BeforeStep(g);
+        g.celebrate=true; g.tick++;
+        film.Confirm(g);
+        Assert.False(film.Playing);
+        g.x=-3730; g.y=-52111; g.height=1200;
+        Assert.True(EyeView.NearMiss(g,Setback.Wide));
+        g.x=4500;
+        Assert.False(EyeView.NearMiss(g,Setback.Wide));
+        g.x=500; g.height=2450;
+        Assert.True(EyeView.NearMiss(g,Setback.Over));
+        Assert.False(EyeView.NearMiss(g,Setback.Save));
+    }
+
     [Test]
     public void PitchSoundsLoadAndFollowTheEffectsSwitch()
     {

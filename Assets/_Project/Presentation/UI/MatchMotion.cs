@@ -345,6 +345,14 @@ namespace Touchline.Presentation
                 camera.transform.rotation=Quaternion.Slerp(contactRotation,Quaternion.LookRotation(line),ease);
         }
 
+        public static bool NearMiss(FullMatch frame,Setback kind)
+        {
+            if(Mathf.Abs(frame.y)<=52110) return false;
+            int side=Mathf.Abs(frame.x);
+            return kind==Setback.Wide && side>=3550 && side<=4050 && frame.height<2330 ||
+                kind==Setback.Over && side<3550 && frame.height>=2330 && frame.height<=2830;
+        }
+
         public void ShowSetback(FullMatch frame,Setback kind,int rival,float elapsed,bool reduced)
         {
             float t=reduced ? .34f : Mathf.Clamp01(elapsed);
@@ -439,6 +447,15 @@ namespace Touchline.Presentation
                 // See past the shooter's shoulders, even on a straight penalty.
                 from+=(contactRotation*Vector3.right*2.2f+Vector3.up*.85f)*follow;
                 focus=ball.position;
+            }
+            if(!reduced && NearMiss(frame,kind))
+            {
+                // Keep the recorded miss and the closest post or bar together in frame.
+                var rim=new Vector3(Mathf.Clamp(frame.x,-3550,3550)*.001f,
+                    Mathf.Clamp(frame.height*.001f,.11f,2.33f),Mathf.Sign(frame.y)*52.11f);
+                float push=Mathf.SmoothStep(0,1,(t-.12f)/.6f);
+                focus=Vector3.Lerp(focus,Vector3.Lerp(rim,ball.position,.35f),push);
+                from=Vector3.Lerp(from,rim+new Vector3(-Mathf.Sign(frame.x)*3,1.45f,-Mathf.Sign(frame.y)*6),push);
             }
             var direction=focus-from;
             camera.fieldOfView=contactFov*(1-(save || clearance ? .25f : .09f)*follow*settle);

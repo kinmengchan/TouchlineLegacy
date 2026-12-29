@@ -136,7 +136,7 @@ Shader "Touchline/Stadium"
                     float3 crowd=lerp(float3(.013,.052,.12),float3(.01,.48,.46),step(.5,pick));
                     crowd=lerp(crowd,float3(.85,.85,.72),step(.84,pick));
                     crowd=lerp(crowd,float3(.96,.19,.07),step(.93,pick));
-                    float scarf=0;
+                    float scarf=0,arms=0;
                     if(_Ground.x>.5)
                     {
                         crowd=lerp(primary,accent,step(.68,pick));
@@ -148,6 +148,9 @@ Shader "Touchline/Stadium"
                         float wave=sin(.38*id.x+_Time.y*_Ground.y*(2+.13*_Ground.x+1.2*_Crowd.w));
                         c.y-=(.05+.075*lift)*wave;
                         scarf=step(.92-.8*lift,pick)*step(abs(c.y-.36),.048+.035*lift)*step(abs(c.x),.45);
+                        // Raise hands to the scarf in the celebrating end, with stable gaps between fans.
+                        float reach=step(.92-.8*lift,pick)*step(.02,c.y)*step(c.y,.36);
+                        arms=reach*step(abs(abs(c.x)-(.22+.42*c.y)),.05);
                         crowd=lerp(crowd,accent,.26*lift);
                     }
                     float3 base=float3(.008,.029,.061);
@@ -155,6 +158,7 @@ Shader "Touchline/Stadium"
                     float head=step(length(c-float2(0,.18)),.17);
                     float3 terrace=lerp(base,crowd,body);
                     terrace=lerp(terrace,float3(.42,.22,.12),head);
+                    terrace=lerp(terrace,float3(.51,.29,.16),arms);
                     terrace=lerp(terrace,accent,scarf);
                     return float4(lerp(terrace,float3(.01,.07,.11),.22+step(.9,frac(w.y/1.2))*.7),1);
                 }

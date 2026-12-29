@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-15 · Cinematic goal review
+
+Training Ground → Play 11 v 11 → Full Match. Score with reduced motion off. Watch for the replay label, the ball crossing the line, the nearby teammate reaction and the scorer close-up. Tap Skip during a second goal. Confirm the score changed once and the opposition restarts. In Settings enable reduced motion to go straight to the existing celebration.
+
+Try a narrow miss in the penalty drill and compare a shot well wide. A parried shot in live play must keep the second ball playable. [Replay frame](captures/ME15Replay.png) · [Team](captures/ME15Team.png) · [Close-up](captures/ME15Close.png)
+
 ## ME-14 · Match atmosphere
 
 Enable effects and open Training Ground → Play 11 v 11 → Full Match. Listen for the opening whistle, different boot contacts and the rise on a dangerous approach. Pause and resume during play. Turn effects off in settings and check a second match with music enabled independently.

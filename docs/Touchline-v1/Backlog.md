@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-15 · GDD §§03, 22** — [Goal replays, reactions and near misses](../Playtest.md#me-15--cinematic-goal-review). VERIFY physical device timing and camera framing across shot angles. Local instant replays are transient.
+
 **ME-14 · GDD §§03, 17–18** — [Pitch effects, home and away reactions, squad gestures and decisive moments](../Playtest.md#me-14--match-atmosphere). [Evidence](../MatchLab.md#me-14--match-atmosphere). VERIFY speaker balance and gesture visibility on physical devices. No changes to simulation tuning.
 
 **ME-13 · GDD §§17–18** — [Manual winger patterns, overlap depth, decoy and recovery feedback](../Playtest.md#me-13--reading-the-winger). [Results](../MatchLab.md#me-13--flank-behaviour). VERIFY frequency in human play, career squad variation and real phones. Broader role profiles and counterfactual clips remain open.

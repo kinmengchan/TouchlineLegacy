@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-15 · Goal replay and reactions
+
+The presentation layer buffers a rolling 90 ticks of ball coordinates, all 22 actor states and stride phases during a shot. Require at least four consecutive pre-goal samples plus a confirmed finish. A single detached render model per goal is populated from the recorded positions. Never step the copy. Input, score, RNG and saved career state stay with the live game. The local buffer is discarded on a new match, interruption or skip and is never persisted.
+
+Play the finish for 0.64–1.55 seconds with a 120 ms end hold before the original two-second celebration. Preserve the normal Skip action. Omit automatic replays during practice, shootouts, delegated play, archive footage and reduced motion. Do not interrupt live rebounds. A miss within 500 mm of a post or crossbar gets a tighter view within the existing setback duration. The celebration widens to include the nearest outfield teammate within 5.5 m, then closes on the scorer. Exhibition stands now react without changing player kit identity.
+
 ## ME-14 · Match atmosphere
 
 Use the existing offline Python synthesis workflow. Ten original mono 24 kHz PCM effects complement the terrace loop, supporters and menu audio. The match mix uses independent pitch, stand and reaction sources under the effects setting. No new music, network calls or licensed samples. Run scripts/match_sfx.py to regenerate these ten files. The preview script checks source levels and mixes an illustrative 12 seconds in Builds.

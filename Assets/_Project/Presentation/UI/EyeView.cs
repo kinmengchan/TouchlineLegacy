@@ -91,6 +91,18 @@ namespace Touchline.Presentation
                 crowdFrame=frame;
             }
         }
+        public void ExhibitionEnd(bool active,bool away,bool reduced)
+        {
+            if(host.Active) return;
+            if(!active) { terrace.SetVector("_Ground",Vector4.zero); return; }
+            // Neutral strip colours without changing the players' saved kits.
+            Color blue=new Color32(12,93,174,255),red=new Color32(222,55,39,255);
+            terrace.SetVector("_ClubShirt",(away ? red : blue).linear);
+            terrace.SetVector("_ClubTrim",away ? Color.white : teal.linear);
+            terrace.SetVector("_Visitors",(away ? blue : red).linear);
+            terrace.SetVector("_Ground",new Vector4(2,reduced ? 0 : 1,0,0));
+        }
+
         public void SetClubs(string ours,string theirs,bool away,bool reduced)
         {
             var home=ClubStrip.Home(away ? theirs : ours);
@@ -134,6 +146,7 @@ namespace Touchline.Presentation
             this.field=field;
             stadium.SetActive(false);
             shader=Resources.Load<Shader>("Stadium");
+            terrace=new Material(shader);
             image.StretchToParentSize();
             image.style.display=DisplayStyle.None;
             field.Add(image);
@@ -721,7 +734,9 @@ namespace Touchline.Presentation
             if(match.celebrate && !broadcast && match.lastKicker>=0)
             {
                 var scorer=players[System.Array.IndexOf(Order,match.lastKicker)];
-                GoalCamera(scorer.position,-match.Direction(match.team),move);
+                int dGoal=match.Direction(match.team);
+                GoalCamera(scorer.position,-dGoal,move);
+                if(!reduced && !match.Practice) CelebrationShot(match,scorer,dGoal,goalTick);
                 return;
             }
             if(!broadcast && (match.FollowingShot || match.shot && match.lastKicker==FullMatch.User && match.lastMove!=MatchAction.Head))
@@ -800,6 +815,51 @@ namespace Touchline.Presentation
 
         Transform backdrop;
         Material paper;
+        public void ShowReplay(FullMatch frame,float progress)
+        {
+            ShowFixture(frame,true);
+            int d=frame.Direction(frame.team);
+            float sweep=Mathf.SmoothStep(0,1,progress);
+            float side=frame.originX>0 ? -1 : 1;
+            var goal=new Vector3(0,1.15f,d*52.11f);
+            // Keep the finish in the same portrait frame as the ball, including angled shots.
+            var path=goal-new Vector3(frame.originX*.001f,goal.y,frame.originY*.001f);
+            var forward=path.sqrMagnitude>1 ? path.normalized : Vector3.forward*d;
+            var lateral=Vector3.Cross(Vector3.up,forward);
+            var rail=ball.position-forward*(10-2*sweep)+lateral*(side*d*(3.2f-1.4f*sweep));
+            rail.y=4.25f-1.8f*sweep;
+            var target=Vector3.Lerp(ball.position,goal,.32f);
+            camera.fieldOfView=Mathf.Lerp(61,49,sweep);
+            camera.transform.SetPositionAndRotation(rail,Quaternion.LookRotation(target-rail));
+        }
+
+        void CelebrationShot(FullMatch match,Transform scorer,int direction,int tick)
+        {
+            var centre=scorer.position;
+            float nearest=5.5f;
+            int partner=-1;
+            for(int slot=0;slot<Order.Length;slot++)
+            {
+                int i=Order[slot];
+                if(i/11!=match.team || i==match.lastKicker || match.cards[i]>=2 || i%11==0) continue;
+                float gap=Vector3.Distance(centre,players[slot].position);
+                if(gap<nearest) { nearest=gap; partner=slot; }
+            }
+            float pull=Mathf.SmoothStep(0,1,tick/54f);
+            float close=Mathf.SmoothStep(0,1,(tick-74)/40f);
+            var aim=centre+Vector3.up*(1.1f+.26f*close);
+            float distance=Vector3.Distance(camera.transform.position,aim);
+            if(partner>=0)
+            {
+                float share=pull*(1-close);
+                aim+=(players[partner].position-centre)*(.5f*share);
+                distance=Mathf.Lerp(distance,Mathf.Max(distance,(nearest+2.3f)/(camera.aspect*.55f)),share);
+            }
+            float arc=direction*(pull-.5f)*.38f;
+            var from=aim+new Vector3(arc,.04f,-direction).normalized*(distance*(1-.27f*close));
+            camera.transform.SetPositionAndRotation(from,Quaternion.LookRotation(aim-from));
+        }
+
         void GoalCamera(Vector3 origin,int direction,int move)
         {
             camera.fieldOfView=32;

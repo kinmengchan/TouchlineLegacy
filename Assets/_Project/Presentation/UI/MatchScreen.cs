@@ -13,12 +13,15 @@ namespace Touchline.Presentation
         readonly MatchAudio audio;
         MatchCrowd crowd;
         MatchSoundscape soundscape;
+        GoalReplay replay;
 
         void ResetSound()
         {
+            eye.ExhibitionEnd(false,false,reduced);
             audio.ResetMatch();
             crowd=null;
             soundscape=null;
+            replay=null;
         }
 
         void Listen()
@@ -332,6 +335,7 @@ namespace Touchline.Presentation
         void SkipGoal()
         {
             if(game==null || !game.celebrate || paused) return;
+            replay?.Clear();
             if(game.finished) goalSeconds=2;
             else
             {
@@ -509,6 +513,7 @@ namespace Touchline.Presentation
             ResetSound();
             windup=goalSeconds=contactLead=0; game=match;
             soundscape=new MatchSoundscape(match);
+            if(!match.Practice && !match.delegated && !reduced && revisit==null) replay=new GoalReplay();
             if(!resume && !match.delegated && revisit==null)
             {
                 if(match.pending && soundscape.Clutch) audio.Play(PitchSound.Pulse,.36f);
@@ -533,6 +538,7 @@ namespace Touchline.Presentation
             }
             else if(!match.Practice && !match.delegated && revisit==null)
             {
+                eye.ExhibitionEnd(true,match.awayFixture,reduced);
                 var profile=new CrowdProfile { capacity=20000,attendance=15000 };
                 crowd=new MatchCrowd(profile,match);
                 eye.CrowdFrame(crowd.Frame(0));
@@ -868,7 +874,7 @@ namespace Touchline.Presentation
         {
             if(!paused && !studio) soundscape?.Advance(dt);
             if(crowd!=null && !paused && !game.delegated)
-                eye.CrowdFrame(crowd.Frame(dt));
+                eye.CrowdFrame(crowd.Frame(replay?.Playing==true ? dt*.35f : dt));
             if(studio)
             {
                 if(preview>=0 && reduced) return;
@@ -946,6 +952,12 @@ namespace Touchline.Presentation
             }
             if(game.celebrate && !game.delegated)
             {
+                if(replay?.Playing==true)
+                {
+                    replay.Advance(dt);
+                    Render();
+                    return;
+                }
                 budget+=dt*FullMatch.Hz;
                 while(budget>=1 && game.celebrate) { game.Step(); budget--; }
                 if(!game.celebrate) budget=0;
@@ -964,6 +976,7 @@ namespace Touchline.Presentation
             {
                 if(eye.Shoulder!=0) game.RequestReception();
                 bool prepared=game.TouchPrepared;
+                replay?.BeforeStep(game);
                 game.Step();
                 Listen();
                 if(game.team!=0 || game.restart!=Restart.None) eye.ForgetRunner();
@@ -1000,6 +1013,7 @@ namespace Touchline.Presentation
                 if(game.celebrate && !game.delegated)
                 {
                     SelectGoalMove();
+                    if(!game.finished) replay?.Confirm(game);
                     if(!game.finished) { budget=0; break; }
                 }
                 if(game.pending || game.interval || game.finished)
@@ -1075,6 +1089,8 @@ namespace Touchline.Presentation
                 Show(panel,false); Show(hud,false); Show(sight,false); Show(dispersion,false);
                 foreach(var target in targets) Show(target,false);
                 report.text=SetbackLabel();
+                if(EyeView.NearMiss(setbackFrame,setbackKind))
+                    report.text=setbackKind==Setback.Over ? "JUST OVER   /   Crossbar" : "JUST WIDE   /   Post";
                 if(!game.Practice && setbackTime>.56f && !reduced)
                     report.text=MatchSoundscape.Reply(setbackFrame,setbackKind) ?? report.text;
                 clock.text=game.Practice ? Titles[(int)game.scenario].ToUpperInvariant() : $"{game.Minute:00}′";
@@ -1148,9 +1164,16 @@ namespace Touchline.Presentation
             }
             bool player=eye.Shoulder!=0 || game.celebrate && !game.delegated || game.pending || game.DefensiveView && !game.delegated || game.scenario==Situation.Rebound || game.LinkedPlay;
             bool live=player || broadcast!=game.Practice;
-            angle.SetEnabled(!aiming && !picking);
+            bool showingReplay=replay?.Playing==true && !paused && !game.delegated;
+            angle.SetEnabled(!aiming && !picking && !showingReplay);
             angle.text=player ? (broadcast ? "BACK" : "WIDE") : live ? "2D" : "3D";
-            if(live && field.contentRect.width>0 && field.contentRect.height>0)
+            if(showingReplay && field.contentRect.width>0 && field.contentRect.height>0)
+            {
+                clock.text="REPLAY   /   "+game.TeamCode(game.team)+"   ·   "+time;
+                report.text=$"GOAL   /   #{FullMatch.ShirtNumber(game.squad[game.lastKicker].id)}";
+                eye.ShowReplay(replay.Frame(),replay.Progress);
+            }
+            else if(live && field.contentRect.width>0 && field.contentRect.height>0)
                 eye.ShowFixture(game,!player || broadcast || picking,windup,method,effort,goalSeconds,goalMove,reduced,contactLead);
             else eye.Hide();
             if(game.ChoosingRun && eye.Active && !broadcast && eye.Shoulder==0 && game.owner>=0)
