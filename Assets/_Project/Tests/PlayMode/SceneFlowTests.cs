@@ -990,6 +990,8 @@ public class SceneFlowTests
             Assert.False(ClubStrip.Clash(ours.shirt,theirs.shirt));
             Assert.True(Object.FindObjectsByType<SkinnedMeshRenderer>()
                 .Any(s=>s.sharedMaterial && s.sharedMaterial.GetVector("_ClubShirt")== (Vector4)ours.shirt.linear));
+            Assert.NotNull(GameObject.Find(ClubStrip.Ground(week.Team(0))));
+            Assert.Positive(sample.homeSupportV1.receiveMillimetres);
             Assert.AreEqual(original,PlayerPrefs.GetString(key));
             Tap("SkipWalkout");
             Assert.Null(Root().Q("SkipWalkout"));
@@ -1067,6 +1069,33 @@ public class SceneFlowTests
             yield return WaitForScene("InteractiveMoment3D");
             Assert.Null(Root().Q("SkipWalkout"));
             Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Tap("ExitAcademy");
+            PlayerPrefs.SetInt(motion,0);
+            week.played=1; week.slot=37;
+            Assert.True(week.Away);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            Tap("Academy"); Tap("TodayOpen");
+            yield return new WaitForSecondsRealtime(.9f);
+            Capture("AwayArrival");
+            Tap("CareerPlay");
+            yield return WaitForScene("InteractiveMoment3D");
+            host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            yield return Sequence("AwayTunnel");
+            var awayGame=JsonUtility.FromJson<FullMatch>(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).fixture);
+            Assert.True(awayGame.awayFixture);
+            Assert.NotNull(GameObject.Find(ClubStrip.Ground(week.Team(week.Opponent))));
+            Assert.True(awayGame.HomeSide(1));
+            Tap("SkipWalkout");
+            awayGame.periodTick=FullMatch.Half+60*FullMatch.Hz-1;
+            awayGame.tick=awayGame.periodTick;
+            awayGame.added=60*FullMatch.Hz;
+            host.LoadControlSample(awayGame);
+            host.MatchTick();
+            Assert.True(awayGame.interval);
+            yield return Sequence("AwayBreak");
+            Tap("ResumeHalf"); Tap("PauseFixture"); Tap("BackToWeek");
             yield return WaitForScene("MainMenu");
         }
         finally

@@ -474,7 +474,7 @@ namespace Touchline.Presentation
             eye.TrainingKit=academy!=null && match.Lesson && !match.EntranceTrial;
             if(academy!=null && !match.Practice && (!match.knockout || match.clubCup))
             {
-                eye.SetClubs(match.squad[0].team,match.squad[11].team,match.awayFixture);
+                eye.SetClubs(match.squad[0].team,match.squad[11].team,match.awayFixture,reduced);
                 board.style.borderLeftColor=eye.OurStrip.shirt;
                 board.style.borderRightColor=eye.TheirStrip.shirt;
             }

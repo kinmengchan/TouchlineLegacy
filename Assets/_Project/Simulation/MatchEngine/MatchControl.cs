@@ -47,7 +47,8 @@ namespace Touchline.Domain
             int skill=cross ? crossing : action==MatchAction.Through || action==MatchAction.Clear ||
                 distance>18000 ? longPass : shortPass;
             int error=distance*Math.Clamp(100-skill+WeakPenalty,1,120)/1000;
-            return seen ? error*(120-scanning)/150 : error;
+            if(seen) error=error*(120-scanning)/150;
+            return HomeSide(team) ? error-error*homeSupportV1.passErrorReductionPercent/100 : error;
         }
         void PlaceDelivery(MatchAction action,bool human)
         {

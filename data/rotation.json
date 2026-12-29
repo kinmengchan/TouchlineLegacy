@@ -1,4 +1,9 @@
 {
+  "homeSupport": {
+    "receiveMillimetres": 40,
+    "passErrorReductionPercent": 5,
+    "goalThresholdBonus": 8
+  },
   "windowDays": 6,
   "rotateAt": 90,
   "protectAt": 150,

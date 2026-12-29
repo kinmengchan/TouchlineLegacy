@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Home grounds
+
+On club matchdays, the host colours fill the ground and the away fans gather in one corner. Watch for the ground name in the tunnel. The host has a little more room to control a pass, and your own passes have a tighter spread at home. The advantage belongs to your opponent when you travel. It leaves your shooting controls, decision time and running speed unchanged.
+
 ## Club colours
 
 Your club issues a home shirt and an away shirt. Compare both in Player → Wardrobe → Matchday. Your match shirt is selected automatically. The visiting team changes to a light or dark alternative if the colours are too close. Your sleeves, boots and appearance are personal choices.

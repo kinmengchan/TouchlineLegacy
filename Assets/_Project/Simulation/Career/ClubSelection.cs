@@ -105,9 +105,9 @@ namespace Touchline.Domain
             if(International) return WatchInternational();
             if(CupToday!=null) return SimulateCupBench();
             uint state=unchecked((uint)Seed^WorldDraw.Hash(Team(0)));
-            var g=FullMatch.Start(Seed);
-            g.goals[0]=LeaguePyramid.Goals(ref state);
-            g.goals[1]=LeaguePyramid.Goals(ref state);
+            var g=FullMatch.Start(Seed,awayFixture:Away);
+            g.goals[0]=LeaguePyramid.Goals(ref state,Away ? 0 : Support.goalThresholdBonus);
+            g.goals[1]=LeaguePyramid.Goals(ref state,Away ? Support.goalThresholdBonus : 0);
             string score=Team(0)+"  "+g.goals[0]+" – "+g.goals[1]+"  "+Team(Opponent);
             if(HasPledge) pledgeStart++;
             campaign.year=Year; campaign.club=Team(0); campaign.tier=division+1;

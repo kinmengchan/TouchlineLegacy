@@ -22,6 +22,90 @@ public class WorldFootballTests
         return w;
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void HomeSupportFollowsHostThroughReloadAndHalfTime(bool away)
+    {
+        var rules=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).rotation;
+        var week=SignedPlayer("MAS");
+        week.EnableRotation(rules);
+        week.played=away ? 1 : 0;
+        week.slot=week.played*21+16;
+        var original=week.Kickoff(false,nations);
+        Assert.AreEqual(away,original.awayFixture);
+        Assert.Positive(original.homeSupportV1.receiveMillimetres);
+        var game=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(original));
+        int host=away ? 1 : 0;
+        game.team=host;
+        int homeError=game.DeliveryError(MatchAction.Pass,15000,false);
+        game.team=1-host;
+        Assert.Less(homeError,game.DeliveryError(MatchAction.Pass,15000,false));
+        for(int half=1;half<=2;half++)
+        for(int side=0;side<=1;side++)
+        {
+            var g=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(original));
+            g.period=half; g.delegated=true; g.team=side; g.hold=0; g.restart=Restart.None;
+            g.owner=-1; g.lastKicker=side*11+3; g.receiver=side*11+7; g.lastMove=MatchAction.Pass;
+            g.tick=100; g.duration=30; g.flight=10;
+            g.x=g.originX=g.targetX=g.originY=0; g.targetY=9000; g.y=3000;
+            for(int i=0;i<22;i++) { g.squad[i].x=10000; g.squad[i].y=0; }
+            g.squad[g.receiver].x=650+rules.homeSupport.receiveMillimetres/2;
+            g.squad[g.receiver].y=3200;
+            g.Step();
+            Assert.AreEqual(side==host ? side*11+7 : -1,g.owner);
+        }
+        game.team=host;
+        game.knockout=true;
+        Assert.Zero(game.ReceiveAllowance(host*11+7));
+        game.clubCup=true;
+        Assert.Positive(game.ReceiveAllowance(host*11+7));
+        game.penalties=true;
+        Assert.Zero(game.ReceiveAllowance(host*11+7));
+        var drill=FullMatch.Start(71,Situation.ThroughBall);
+        drill.homeSupportV1=rules.homeSupport;
+        Assert.False(drill.HomeSide(0));
+        Assert.Zero(FullMatch.Start(71).ReceiveAllowance(7));
+    }
+
+    [Test]
+    public void SimulatedHomeBonusAddsChancesOnlyForTheScheduledHost()
+    {
+        var rules=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).rotation;
+        int extra=0,fixtures=0,awayWins=0;
+        foreach(string code in new[]{"MAS","ENG","GER"})
+        {
+            var baseline=SignedPlayer(code);
+            var supported=Restore(baseline);
+            supported.EnableRotation(rules);
+            for(int round=0;round<baseline.SeasonGames-1;round++)
+            {
+                int[] before=(int[])supported.scored.Clone(),prior=(int[])baseline.scored.Clone();
+                foreach(var w in new[]{baseline,supported})
+                {
+                    w.slot=round*21+16;
+                    var game=w.Kickoff(true,nations);
+                    game.finished=true;
+                    Assert.True(w.Complete(game,nations));
+                }
+                int day=AcademyWeek.CalendarDay(round,baseline.Teams);
+                for(int pair=1;pair<baseline.Teams/2;pair++)
+                {
+                    int a=AcademyWeek.Club(day,pair,false,baseline.Teams);
+                    int b=AcademyWeek.Club(day,pair,true,baseline.Teams);
+                    int home=supported.scored[a]-before[a],away=supported.scored[b]-before[b];
+                    Assert.AreEqual(baseline.scored[b]-prior[b],away);
+                    int gain=home-(baseline.scored[a]-prior[a]);
+                    Assert.GreaterOrEqual(gain,0);
+                    extra+=gain; fixtures++;
+                    if(away>home) awayWins++;
+                }
+            }
+        }
+        Debug.Log($"Home support: {extra} additional home goals in {fixtures} remote fixtures, {awayWins} away wins");
+        Assert.Positive(extra);
+        Assert.Positive(awayWins);
+    }
+
     [TestCase(TerraceChoice.Answer)]
     [TestCase(TerraceChoice.Support)]
     [TestCase(TerraceChoice.Challenge)]

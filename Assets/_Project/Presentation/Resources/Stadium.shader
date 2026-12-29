@@ -6,6 +6,8 @@ Shader "Touchline/Stadium"
         [HideInInspector] _ClubShirt("Club shirt", Vector)=(0,0,0,0)
         [HideInInspector] _ClubTrim("Club trim", Vector)=(0,0,0,0)
         [HideInInspector] _ClubNumber("Club number", Vector)=(0,0,0,0)
+        [HideInInspector] _Ground("Stand design and motion", Vector)=(0,0,0,0)
+        [HideInInspector] _Visitors("Away supporters", Vector)=(0,0,0,0)
         _Everyday("Casual palette", Float)=0
         _PearlTrim("Pearl accents", Float)=0
         _CyanTrim("Winger boot and armband trim", Float)=0
@@ -20,7 +22,7 @@ Shader "Touchline/Stadium"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber;
+            float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber, _Ground, _Visitors;
             float _Player, _CyanTrim, _Everyday, _PearlTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
@@ -104,6 +106,25 @@ Shader "Touchline/Stadium"
                 }
                 bool endStand=abs(w.z)>55.2 && abs(n.z)>.95;
                 bool sideStand=abs(w.x)>38.4 && abs(n.x)>.95;
+                float along=endStand ? w.x : w.z;
+                // The visiting block sits in one corner regardless of the half.
+                bool guests=(endStand && w.z<0 && w.x>20) || (sideStand && w.x>0 && w.z<-32);
+                float3 primary=guests ? _Visitors.rgb : _ClubShirt.rgb;
+                float3 accent=guests ? float3(.96,.95,.88) : _ClubTrim.rgb;
+                if(_Ground.x>.5)
+                {
+                    if(!endStand && !sideStand) return float4(.012,.034,.066,1);
+                    if(w.y<1.18 || w.y>8.32 || (w.y>4.79 && w.y<5.95))
+                    {
+                        float y=frac((w.y+.02)/1.2);
+                        float x=frac(along/(3+fmod(_Ground.x,4)));
+                        float weave=_Ground.x<4.5 ? x : abs(x*2-1);
+                        float band=step(.65,frac(weave+.46*y));
+                        float3 flag=lerp(primary,accent,band);
+                        flag=lerp(accent,flag,step(.1,y)*step(y,.9));
+                        return float4(flag*(.86+.14*abs(2*x-1)),1);
+                    }
+                }
                 if ((endStand || sideStand) && w.y>1.18 && w.y<8.32)
                 {
                     float2 uv=float2((endStand ? w.x : w.z)*1.53,w.y*1.68);
@@ -114,11 +135,21 @@ Shader "Touchline/Stadium"
                     float3 crowd=lerp(float3(.013,.052,.12),float3(.01,.48,.46),step(.5,pick));
                     crowd=lerp(crowd,float3(.85,.85,.72),step(.84,pick));
                     crowd=lerp(crowd,float3(.96,.19,.07),step(.93,pick));
+                    float scarf=0;
+                    if(_Ground.x>.5)
+                    {
+                        crowd=lerp(primary,accent,step(.68,pick));
+                        crowd*=.58+.42*frac(pick*7);
+                        float wave=sin(.38*id.x+_Time.y*_Ground.y*(2+.13*_Ground.x));
+                        c.y-=.08*wave;
+                        scarf=step(.78,pick)*step(abs(c.y-.38),.055)*step(abs(c.x),.45);
+                    }
                     float3 base=float3(.008,.029,.061);
                     float body=step(abs(c.x),.33)*step(c.y,.04);
                     float head=step(length(c-float2(0,.18)),.17);
                     float3 terrace=lerp(base,crowd,body);
                     terrace=lerp(terrace,float3(.42,.22,.12),head);
+                    terrace=lerp(terrace,accent,scarf);
                     return float4(lerp(terrace,float3(.01,.07,.11),.22+step(.9,frac(w.y/1.2))*.7),1);
                 }
                 float key=dot(n,normalize(float3(-.55,.82,-.38)));

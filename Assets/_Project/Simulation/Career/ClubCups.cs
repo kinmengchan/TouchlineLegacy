@@ -60,7 +60,7 @@ namespace Touchline.Domain
         }
 
         // A bye advances without recording an appearance. Remote ties use a separate stream.
-        internal void Resolve(FullMatch game)
+        internal void Resolve(FullMatch game,int homeBonus=0)
         {
             int byes=Byes,position=Position;
             var winners=new string[(Remaining+byes)/2];
@@ -70,8 +70,8 @@ namespace Touchline.Domain
             for(int i=byes;i<Remaining;i+=2)
             {
                 bool ours=position==i || position==i+1;
-                scores[i]=ours ? game.goals[position-i] : LeaguePyramid.Goals(ref seed);
-                scores[i+1]=ours ? game.goals[1-(position-i)] : LeaguePyramid.Goals(ref seed);
+                scores[i]=ours ? game.goals[position-i] : LeaguePyramid.Goals(ref seed,second ? 0 : homeBonus);
+                scores[i+1]=ours ? game.goals[1-(position-i)] : LeaguePyramid.Goals(ref seed,second ? homeBonus : 0);
                 int margin=scores[i]-scores[i+1]+(second ? first[i]-first[i+1] : 0);
                 string line=field[i]+" "+scores[i]+"–"+scores[i+1]+" "+field[i+1];
                 if(second) line+=$"   ·   agg {first[i]+scores[i]}–{first[i+1]+scores[i+1]}";
@@ -165,8 +165,8 @@ namespace Touchline.Domain
         void RemoteCups()
         {
             if(cupVersion!=1 || cupYear!=Year) return;
-            if(domesticCup?.Next==slot && !domesticCup.Playing) domesticCup.Resolve(null);
-            if(continentalCup?.Next==slot && !continentalCup.Playing) continentalCup.Resolve(null);
+            if(domesticCup?.Next==slot && !domesticCup.Playing) domesticCup.Resolve(null,Support.goalThresholdBonus);
+            if(continentalCup?.Next==slot && !continentalCup.Playing) continentalCup.Resolve(null,Support.goalThresholdBonus);
         }
 
         void SetCupTeams(FullMatch game,CupDraw draw)
@@ -183,15 +183,15 @@ namespace Touchline.Domain
             var draw=CupToday;
             var game=FullMatch.Start(FixtureSeed,awayFixture:draw.Away);
             SetCupTeams(game,draw);
-            SimulateBenchScore(game,draw.Lead);
+            SimulateBenchScore(game,draw.Lead,Support.goalThresholdBonus);
             return FinishCup(game,true);
         }
 
-        static void SimulateBenchScore(FullMatch game,int lead)
+        static void SimulateBenchScore(FullMatch game,int lead,int homeBonus=0)
         {
             uint rng=unchecked((uint)game.seed);
-            game.goals[0]=LeaguePyramid.Goals(ref rng);
-            game.goals[1]=LeaguePyramid.Goals(ref rng);
+            game.goals[0]=LeaguePyramid.Goals(ref rng,game.awayFixture ? 0 : homeBonus);
+            game.goals[1]=LeaguePyramid.Goals(ref rng,game.awayFixture ? homeBonus : 0);
             if(game.knockout && game.goals[0]+lead==game.goals[1])
             {
                 game.penalties=true;
@@ -229,7 +229,7 @@ namespace Touchline.Domain
             }
             else { lastXp=0; lastLevelUp=false; }
             bool final=draw.Remaining==2;
-            draw.Resolve(game);
+            draw.Resolve(game,Support.goalThresholdBonus);
             cupResult=draw.title+"   /   "+media.Latest.score;
             if(final && draw.field[0]==Team(0))
             {

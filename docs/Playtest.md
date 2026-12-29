@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Home grounds
+
+- Play a league game at home and one away. Look for the ground name at stadium arrival and again in the tunnel. Compare the roof, floodlights, banners and scarves. The visiting supporters have a corner of the ground.
+- Watch the walkout and check the control message. Try a pass under pressure on each trip. Home players get a small reception margin. They can still lose possession.
+- Pause and resume. The stadium and host should stay the same across half-time. Reduce Motion keeps the supporters still and skips the tunnel.
+- Run scripts/unity.sh MatchdayCapture for Malaysia seed 872101 at slots 16 and 37. MatchdayBreak12 and MatchdayAwayBreak12 show both stands. Run scripts/unity.sh EditMode to compare controlled receptions and remote league fixtures.
+
 ## Club colours
 
 - Sign a club. Compare its crest on the offer, player page and Player → Wardrobe → Matchday. Preview the away shirt, turn the model and cancel. Check that sleeves and accessories stay unchanged.

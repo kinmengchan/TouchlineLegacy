@@ -38,8 +38,11 @@ namespace Touchline.Presentation
             angle.SetEnabled(false);
             Show(hud,walkout); Show(skipGoal,false); Show(sight,false); Show(dispersion,false);
             foreach(var target in targets) Show(target,false);
-            clock.text=walkout ? "IN THE TUNNEL    /    07" : time+(game.finished ? "    /    FULL TIME" : "    /    BREAK");
-            report.text=walkout ? "Walk out with the team" : game.interval ? "Half-time team talk" :
+            string arrival=string.IsNullOrEmpty(eye.Ground) ? "IN THE TUNNEL    /    07" :
+                (game.awayFixture ? "AWAY   /   " : "HOME   /   ")+eye.Ground;
+            clock.text=walkout ? arrival : time+(game.finished ? "    /    FULL TIME" : "    /    BREAK");
+            report.text=walkout ? (game.homeSupportV1.receiveMillimetres==0 ? "Walk out with the team" :
+                game.awayFixture ? "Away • Hosts have the crowd behind them" : "Home • Better control on passes") : game.interval ? "Half-time team talk" :
                 Margin>0 ? "Celebrate with the team" : Margin<0 ? "The final whistle" : "Honours even";
             eye.Matchday(game,walkout,reduced ? 2.15f : presentationTime,Margin);
         }
@@ -58,19 +61,24 @@ namespace Touchline.Presentation
             root.localPosition=new Vector3(0,0,-27);
             void Beam(float x,float y,float z,float w,float h,float d,Color tint) =>
                 Shape(root,new Vector3(x,y,z),new Vector3(w,h,d),tint);
+            var stripe=host.Active ? host.trim : teal;
+            Color wall=host.Active ? Color.Lerp(ink,host.shirt,.66f) : new Color32(27,68,102,255);
             Beam(0,0,-5,5,.02f,10,ink);
             Beam(0,3.2f,-5,5,.1f,10,ink);
             Beam(0,1.6f,-10,5,3.2f,.1f,ink);
             for(int i=0;i<5;i++)
             {
-                Beam(0,3.04f,-2*i,4.7f,.16f,.21f,new Color32(44,99,124,255));
+                Beam(0,3.04f,-2*i,4.7f,.16f,.21f,wall);
+                if(host.Active)
+                    Shape(root,new Vector3(0,2.73f,-2*i),new Vector3(4.64f,.34f,.05f),
+                        i%2==0 ? host.shirt : stripe);
                 Beam(0,2.95f,-2*i,2.6f,.035f,.16f,Color.white);
                 Beam(0,.012f,-2*i,4.65f,.004f,.045f,new Color32(47,75,90,255));
             }
             foreach(int side in new[]{-1,1})
             {
-                Beam(2.5f*side,1.6f,-5,.1f,3.2f,10,new Color32(27,68,102,255));
-                Beam(2.41f*side,1.1f,-5,.1f,.13f,10,teal);
+                Beam(2.5f*side,1.6f,-5,.1f,3.2f,10,wall);
+                Beam(2.41f*side,1.1f,-5,.1f,.13f,10,stripe);
                 Beam(2.4f*side,.16f,-5,.12f,.05f,10,Color.white);
                 for(int i=0;i<5;i++)
                 {

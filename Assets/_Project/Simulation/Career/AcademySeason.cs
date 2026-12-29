@@ -255,7 +255,7 @@ namespace Touchline.Domain
                 int a=Club(day,pair,false,Teams),b=Club(day,pair,true,Teams);
                 if(a>=Teams || b>=Teams) continue;
                 int edge=squads?.Edge(Team(a),Team(b))??0;
-                Record(a,b,Goals(edge),Goals(-edge));
+                Record(a,b,Goals(edge+Support.goalThresholdBonus),Goals(-edge));
             }
             if(Round+1!=SeasonGames) return;
             var table=Standings();

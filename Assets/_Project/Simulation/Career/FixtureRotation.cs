@@ -4,10 +4,20 @@ using System.Collections.Generic;
 namespace Touchline.Domain
 {
     [Serializable]
+    public struct HomeSupport
+    {
+        public int receiveMillimetres,passErrorReductionPercent,goalThresholdBonus;
+        public bool Valid => receiveMillimetres>=0 && receiveMillimetres<=100 &&
+            passErrorReductionPercent>=0 && passErrorReductionPercent<=15 &&
+            goalThresholdBonus>=0 && goalThresholdBonus<=16;
+    }
+
+    [Serializable]
     public sealed class RotationRules
     {
+        public HomeSupport homeSupport;
         public int windowDays,rotateAt,protectAt,fatigueThreshold,knockPercent,teammateDays,teammatePercent,wingRating,spotlightRating;
-        public bool Valid => windowDays>0 && windowDays<7 && rotateAt>0 && protectAt>rotateAt &&
+        public bool Valid => homeSupport.Valid && windowDays>0 && windowDays<7 && rotateAt>0 && protectAt>rotateAt &&
             fatigueThreshold>0 && fatigueThreshold<=100 && knockPercent>0 && knockPercent<=100 &&
             teammateDays>0 && teammatePercent>0 && teammatePercent<=100 && wingRating>0 && wingRating<=100 && spotlightRating>=wingRating && spotlightRating<=100;
     }
@@ -18,6 +28,7 @@ namespace Touchline.Domain
         public struct Appearance { public int day,minutes; }
         public List<Appearance> recentMinutes=new();
         [NonSerialized] RotationRules rotation;
+        internal HomeSupport Support => Signed && rotation!=null ? rotation.homeSupport : default;
 
         public void EnableRotation(RotationRules rules)
         {

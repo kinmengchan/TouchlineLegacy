@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## Home grounds and home support · 29 December 2026
+
+Resolve the host from the recorded teams and awayFixture. The player remains on side zero in both legs. Use the home club's colours and motif for the tunnel, canopy, floodlights and terrace banners. A shared stadium material draws supporters and scarves without objects per spectator. Reduce Motion freezes the wave. International fixtures and drills retain the neutral presentation.
+
+Read homeSupport in data/rotation.json with the rest of the club fixture rules. Snapshot it as homeSupportV1 for new signed league and club cup games. A missing snapshot means no bonus. Live hosts get 40 mm extra reception range on passes and crosses, excluding loose balls, keepers, tackles and shots. Reduce the controlled player's delivery error by 5% at home. Keep AI pass targeting, user shot placement, foul decisions, penalties, time and pace intact.
+
+Remote fixtures and unused substitute scorelines use six draws per team. Add 8 to the host's threshold out of 256, equivalent to 0.1875 expected additional goals per match before sampling. Preserve the visitor threshold and number of draws. Reverse the host for second legs. This is an initial balancing choice. Measure full-length match results separately from instant scores. Previously stored results remain intact. Reconstructed remote tables can change under new tuning.
+
 ## Club colours · 29 December 2026
 
 GDD §07 supplies eight authored palettes and badge motifs. Derive the other clubs from their full fictional names with stable arithmetic independent of match RNG, season, tier and slot. A future rename needs an alias. Reverse the colours for away fixtures. When brightness or hue is too close to the home shirt use a neutral change shirt with club trim. Only the visitor changes. Retain the keeper colours, player number contrast and personal accessories.

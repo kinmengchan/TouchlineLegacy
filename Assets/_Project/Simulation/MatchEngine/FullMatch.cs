@@ -187,6 +187,14 @@ namespace Touchline.Domain
         }
 
         public bool awayFixture;
+        // Snapshot at kickoff. Absent in legacy fixtures, drills and neutral games.
+        public HomeSupport homeSupportV1;
+        public bool HomeSide(int side) => !Practice && (!knockout || clubCup) && !penalties &&
+            side==(awayFixture ? 1 : 0);
+        public int ReceiveAllowance(int slot) => !shot && slot%11!=0 && slot/11==team && HomeSide(team)
+            && !touchRace && !loose && !poked && (lastMove==MatchAction.Pass || lastMove==MatchAction.Through ||
+                lastMove==MatchAction.Low || lastMove==MatchAction.Loft || lastMove==MatchAction.Cutback)
+            ? homeSupportV1.receiveMillimetres : 0;
         public static FullMatch Start(int seed,Situation scenario=Situation.League,bool awayFixture=false)
         {
             var m=new FullMatch { seed=seed,random=seed,scenario=scenario,awayFixture=awayFixture };
@@ -780,7 +788,7 @@ namespace Touchline.Domain
                 if(!loose && lastKicker%11==0 && flight<PassDrill.Reaction && i/11!=team) continue;
                 bool keeper=i%11==0 && Math.Abs(squad[i].x)<20160 && squad[i].y*Direction(i/11)<-35500;
                 if (height>(keeper ? 2350 : 1910)) continue;
-                int reach=keeper ? 1260 : 650;
+                int reach=keeper ? 1260 : 650+ReceiveAllowance(i);
                 if(i==User && Manual && team!=0 && !keeper) reach=InterceptionReach;
                 if(keeper && shot && !Practice)
                 {

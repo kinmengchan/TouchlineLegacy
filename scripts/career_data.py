@@ -54,6 +54,10 @@ for campaign in style["campaigns"]:
     if not 0 < campaign["share"] < campaign["fee"] or campaign["energy"] > 100:
         raise SystemExit("Invalid endorsement costs")
 rotation = catalogue["rotation"]
+support = rotation["homeSupport"]
+for key, limit in (("receiveMillimetres", 100), ("passErrorReductionPercent", 15), ("goalThresholdBonus", 16)):
+    if type(support.get(key)) is not int or not 0 <= support[key] <= limit:
+        raise SystemExit("Invalid home support tuning")
 if not all(positive(rotation, field) for field in (
     "windowDays", "rotateAt", "protectAt", "fatigueThreshold", "knockPercent", "teammatePercent", "teammateDays", "wingRating", "spotlightRating"
 )) or rotation["spotlightRating"] < rotation["wingRating"] or rotation["windowDays"] >= 7 or rotation["rotateAt"] >= rotation["protectAt"] or max(

@@ -100,7 +100,8 @@ namespace Touchline.Domain
                         // Remote history uses its established year-by-year results. Only the active
                         // pyramid has persisted tables that carry a squad adjustment into next year.
                         int edge=domestic ? squads?.Edge(a.name,b.name)??0 : 0;
-                        int x=Goals(ref state,edge),y=Goals(ref state,-edge);
+                        int bonus=career?.Support.goalThresholdBonus??0;
+                        int x=Goals(ref state,edge+bonus),y=Goals(ref state,-edge);
                         if(r<from) continue;
                         a.goals+=x; a.against+=y; b.goals+=y; b.against+=x;
                         if(x>y) a.wins++; else if(y>x) b.wins++;

@@ -47,6 +47,17 @@ namespace Touchline.Presentation
             return new ClubStrip(primary,accent,(int)(hash>>20)&7);
         }
 
+        public static string Ground(string club)
+        {
+            if(string.IsNullOrEmpty(club)) return "";
+            string district=club.LastIndexOf(' ')>0 ? club.Substring(0,club.LastIndexOf(' ')) : club;
+            string end=Home(club).motif switch {
+                0=>"Locks", 1=>"Furnace", 2=>"Pier", 3=>"Arch",
+                4=>"Marsh", 5=>"Gardens", 6=>"Yards", _=>"Summit"
+            };
+            return district+" "+end;
+        }
+
         public ClubStrip Away => Active ? new ClubStrip(trim,shirt,motif) : default;
 
         public static bool Clash(Color a,Color b)

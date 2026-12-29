@@ -79,10 +79,24 @@ namespace Touchline.Presentation
         public MatchStyle HeroStyle;
         public ClubStrip OurStrip,TheirStrip;
 
-        public void SetClubs(string ours,string theirs,bool away)
+        ClubStrip host;
+        Material terrace;
+        public string Ground { get; private set; }
+        public void SetClubs(string ours,string theirs,bool away,bool reduced)
         {
             var home=ClubStrip.Home(away ? theirs : ours);
-            var visitor=ClubStrip.Home(away ? ours : theirs).Visiting(home);
+            host=home;
+            var travellers=ClubStrip.Home(away ? ours : theirs);
+            var visitor=travellers.Visiting(home);
+            Ground=ClubStrip.Ground(away ? theirs : ours);
+            if(host.Active)
+            {
+                stadium.name=Ground;
+                if(!terrace) terrace=new Material(shader);
+                host.Apply(terrace);
+                terrace.SetVector("_Visitors",travellers.shirt.linear);
+                terrace.SetVector("_Ground",new Vector4(host.motif+1,reduced ? 0 : 1,0,0));
+            }
             OurStrip=away ? visitor : home;
             TheirStrip=away ? home : visitor;
         }
@@ -373,13 +387,22 @@ namespace Touchline.Presentation
                 for(int i=0;i<8;i++)
                 {
                     Color tint=i==0 ? teal : i==6 ? Color.white : i%2==0 ? ink : new Color32(37,69,91,255);
-                    Box(0,i*1.2f+.58f,side*(56+i),96,1.2f,1,tint);
-                    Box(side*(39+i),i*1.2f+.58f,0,1,1.2f,128,tint);
+                    // One shared stand material per ground, including crowd and flags.
+                    var end=Shape(root,new Vector3(0,i*1.2f+.58f,side*(56+i)),new Vector3(96,1.2f,1),tint);
+                    var wing=Shape(root,new Vector3(side*(39+i),i*1.2f+.58f,0),new Vector3(1,1.2f,128),tint);
+                    if(terrace)
+                    {
+                        end.GetComponent<Renderer>().sharedMaterial=terrace;
+                        wing.GetComponent<Renderer>().sharedMaterial=terrace;
+                    }
                 }
-                for(int j=-3;j<=3;j++)
+                int banks=host.Active ? 2+host.motif%3 : 3;
+                for(int j=-banks;j<=banks;j++)
                 {
-                    Box(side*45,14,j*18,.35f,10,.35f,ink);
-                    Box(side*45,19,j*18,.7f,2.2f,6,Color.white);
+                    float height=host.Active ? 7+host.motif%4*1.5f : 10;
+                    float z=j*54f/banks;
+                    Box(side*45,9+height/2,z,.35f,height,.35f,ink);
+                    Box(side*45,9+height,z,.7f,2.2f,6,Color.white);
                 }
             }
             for(int j=0;j<64;j++)
@@ -391,10 +414,16 @@ namespace Touchline.Presentation
             }
             for(int side=-1;side<=1;side+=2)
             {
-                Box(0,9.8f,side*60,95,.28f,10,ink);
-                Box(0,9.57f,side*55.3f,95,.16f,.18f,Color.white);
-                Box(side*42,9.8f,0,10,.28f,112,ink);
-                Box(side*37.1f,9.57f,0,.18f,.16f,112,Color.white);
+                float depth=host.Active ? 6+host.motif%4*2 : 10;
+                float slope=host.Active ? (host.motif<4 ? 9 : 17) : 0;
+                var fascia=host.Active ? host.trim : Color.white;
+                float lift=Mathf.Sin(slope*Mathf.Deg2Rad)*depth;
+                Shape(root,new Vector3(0,9.8f+lift/2,side*(65-depth/2)),new Vector3(95,.3f,depth),ink)
+                    .localRotation=Quaternion.Euler(side*slope,0,0);
+                Box(0,9.8f+lift,side*(65-depth),95,.3f,.18f,fascia);
+                Shape(root,new Vector3(side*(47-depth/2),9.8f+lift/2,0),new Vector3(depth,.3f,112),ink)
+                    .localRotation=Quaternion.Euler(0,0,-side*slope);
+                Box(side*(47-depth),9.8f+lift,0,.18f,.3f,112,fascia);
                 for(int post=-1;post<=1;post+=2)
                 {
                     Box(post*34,.68f,side*52,.04f,1.36f,.04f,Color.white);
@@ -836,6 +865,7 @@ namespace Touchline.Presentation
             foreach(var mesh in kitMeshes) Object.Destroy(mesh);
             if(paper) Object.Destroy(paper);
             foreach(var look in looks) if(look) Object.Destroy(look);
+            if(terrace) Object.Destroy(terrace);
             if(kitMaterial) Object.Destroy(kitMaterial);
             foreach(var material in materials.Values) Object.Destroy(material);
             if (stadium) Object.Destroy(stadium);

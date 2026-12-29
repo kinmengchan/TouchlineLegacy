@@ -225,7 +225,11 @@ namespace Touchline.Domain
             }
             else if(Signed)
                 for(int i=0;i<22;i++) g.squad[i].team=Team(i<11 ? 0 : Opponent);
-            if(Signed && !International) RegisterSquads(g,nations);
+            if(Signed && !International)
+            {
+                g.homeSupportV1=Support;
+                RegisterSquads(g,nations);
+            }
             PrepareLineup(g);
             ApplyPlayerProfile(g);
             g.minuteLimit=shortShift && Congested ? Math.Min(30,Recommended) : Recommended;

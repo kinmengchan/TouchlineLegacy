@@ -1046,7 +1046,14 @@ namespace Touchline.Presentation
                 {
                     var coach=w.International && cup==null ?
                         new Speaker("Varsity07",FootballerLook.CareerLook("national/"+w.national.country),48) : ManagerSpeaker();
-                    Conversation(title,"STADIUM ARRIVAL   /   "+Days[w.Day].ToUpperInvariant(),
+                    string venue="STADIUM ARRIVAL   /   "+Days[w.Day].ToUpperInvariant();
+                    if(w.Signed && (cup!=null || !w.International))
+                    {
+                        bool away=cup?.Away??w.Away;
+                        venue=(away ? "AWAY   /   " : "HOME   /   ")+ClubStrip.Ground(
+                            away ? cup?.Rival??w.Team(w.Opponent) : w.Team(0));
+                    }
+                    Conversation(title,venue,
                         District.Stadium,Attire.Match,Reaction.Determined,guest:coach);
                     owner=body.Q("Conversation");
                     string cue=w.Congested ? "Pick your sprints. Release the ball before the second defender arrives." :
