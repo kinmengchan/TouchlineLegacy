@@ -836,6 +836,102 @@ public class FullMatchTests
         Assert.AreEqual(ordinary-6,Release(9,6));
     }
 
+    static FullMatch FlankBall(int half)
+    {
+        var g=WideBall(half,0,7);
+        int d=g.Direction(0);
+        g.age=0; g.tick=5;
+        g.x=g.squad[7].x=2000*d; g.y=g.squad[7].y=21000*d;
+        g.squad[6].x=8000*d; g.squad[6].y=28000*d;
+        g.squad[8].x=16000*d; g.squad[8].y=33000*d;
+        g.squad[13].x=9000*d; g.squad[13].y=27000*d;
+        for(int i=14;i<=15;i++)
+        {
+            g.squad[i].x=-5500*d;
+            g.squad[i].y=21000*d;
+        }
+        g.steerX=1000*d;
+        g.Step();
+        return g;
+    }
+
+    [TestCase(1,true)]
+    [TestCase(2,true)]
+    [TestCase(1,false)]
+    public void OnlyAMarkerFollowingIntoAnOpenLaneCounts(int half,bool clear)
+    {
+        var g=FlankBall(half);
+        Assert.AreEqual(8,g.flankV1.receiver);
+        int d=g.Direction(0);
+        g.squad[6].x=16200*d;
+        for(int i=0;i<18;i++) g.Step();
+        Assert.True(g.flankV1.followed);
+        Assert.Zero(g.flankV1.decoys);
+        g=Restore(g);
+        g.squad[13].x=14500*d;
+        if(!clear) { g.squad[16].x=9000*d; g.squad[16].y=27000*d; }
+        for(int i=0;i<12;i++) g.Step();
+        Assert.AreEqual(clear ? 1 : 0,g.flankV1.decoys);
+    }
+
+    [Test]
+    public void DefenderAlreadyMovingOutsideDoesNotProveADecoy()
+    {
+        var g=FlankBall(1);
+        g.flankV1.markerVx=80;
+        g.squad[6].x=16200;
+        for(int i=0;i<18;i++) g.Step();
+        g.squad[13].x=14500;
+        for(int i=0;i<12;i++) g.Step();
+        Assert.False(g.flankV1.followed);
+        Assert.Zero(g.flankV1.decoys);
+    }
+
+    [TestCase(85,false,10000)]
+    [TestCase(70,false,7500)]
+    [TestCase(85,true,4500)]
+    public void PasserProfileShapesTheOverlap(int skill,bool rival,int depth)
+    {
+        var g=FlankBall(1);
+        g.steerX=-1000;
+        g.squad[6].x=5500;
+        g.throughPassingV1=new int[32];
+        g.throughPassingV1[7]=skill;
+        if(rival) g.rivalShirtsV1=1<<8;
+        for(int i=0;i<12;i++) g.Step();
+        Assert.AreEqual(1,g.flankV1.overlaps);
+        Assert.AreEqual(depth,g.flankV1.supportDepth);
+    }
+
+    [TestCase(14,1)]
+    [TestCase(28,0)]
+    public void RepeatedRunReadStaysWithDefender(int actor,int expected)
+    {
+        var g=FlankBall(1);
+        g.flankV1.trend=2; g.flankV1.reader=14; g.flankV1.expires=500;
+        g.squad[13].id=actor;
+        g=Restore(g);
+        for(int i=0;i<12;i++) g.Step();
+        Assert.AreEqual(expected,g.flankV1.anticipations);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void RecoveringWingerMustCloseAPreviouslyOpenLane(bool open)
+    {
+        var g=WideBall(1,1,7);
+        g.age=0; g.tick=5;
+        g.x=g.squad[18].x=1000; g.y=g.squad[18].y=0;
+        g.squad[19].x=11000; g.squad[19].y=-12000;
+        g.squad[6].x=6000; g.squad[6].y=-1000;
+        if(!open) { g.squad[4].x=6000; g.squad[4].y=-6000; }
+        g.steerY=-1000;
+        g.Step();
+        g.squad[6].y=-6000;
+        for(int i=0;i<12;i++) g.Step();
+        Assert.AreEqual(open ? 1 : 0,g.flankV1.recoveries);
+    }
+
     static FullMatch ShortLink(int half)
     {
         var g=WideBall(half,0,FullMatch.User);

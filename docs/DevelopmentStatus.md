@@ -1,3 +1,61 @@
+# ME-13 · Football intelligence · 29 December 2026
+
+[Playtest](Playtest.md#me-13--reading-the-winger) · [Results](MatchLab.md#me-13--flank-behaviour) · [Staged feedback](captures/ME13Flank.png) · [Live emulator pause](captures/ME13Android.png) · seed 872101
+
+Branch feature/me-13-football-intelligence. Under Assets/_Project changed Simulation/MatchEngine/{FullMatch,MatchMovement,MatchFlank}.cs and MatchFlank.cs.meta, Simulation/Career/AcademyWeek.cs, Presentation/UI/MatchScreen.cs, Tests/EditMode/FullMatchTests.cs and Tests/PlayMode/FixtureTests.cs. Also changed tests/Headless/Program.cs, docs/{DevelopmentStatus,Decisions,Playtest,MatchLab,Touchline-v1/Backlog}.md and both captures. See Decisions for prototype distances, time limits and the passing skill and rivalry assumptions.
+
+Unity 6000.7.1f1 compiled and validated. EditMode 532 passed, 1 explicit skipped. PlayMode 27 passed, 7 explicit skipped. MatchCapture and MatchLab passed separately. Three initial decoy cases started with an already outward-moving defender. Changed the starting shape to require a turn and added a negative case. Python checks, 20 paired fixtures, both 20-game movement sweeps and the two-half decoy probe passed. Nonfatal CSSM_ModuleLoad warning. Both ME-12 baseline CSVs matched exactly. No decoys appeared in the broad sweeps. The dedicated setup exercises that path.
+
+Android arm64 v2 verified SHA-256 e6d526f74b5b079e1aaa143176b4cd1cd97719404ce09b068f3b4af51f595699. Offline API 35 emulator install, launch, full match and pause confirmed. No filtered errors. The new feedback was staged in Unity. No physical phone, iOS or human career playtest. Next measure defender anticipation frequency and decoy opportunities during typical play.
+
+Start with ME-12 holdout outputs and wait for the Android menu before navigation.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME13-before.csv && cp Logs/MatchStrikes.csv Logs/ME13-before-strikes.csv
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME13-paired.log && grep -c "^Paired " Logs/ME13-paired.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --movement-sweep --holdout > Logs/ME13-movement.log && tail -2 Logs/ME13-movement.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --movement-sweep --holdout --flank > Logs/ME13-flank.log && tail -2 Logs/ME13-flank.log
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --decoy
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && scripts/unity.sh MatchCapture && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME13-holdout.log
+cmp Logs/ME13-before.csv Logs/MatchLab.csv
+cmp Logs/ME13-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME13-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME13-Football-Intelligence-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME13-Football-Intelligence-arm64.apk && shasum -a 256 Touchline-Legacy-ME13-Football-Intelligence-arm64.apk | tee Touchline-Legacy-ME13-Football-Intelligence-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME13-Football-Intelligence-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME13-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME13-Football-Intelligence-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME13Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME13Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME13Match.png
+
+device shell 'input swipe 188 2110 280 1950 5000; input swipe 74 73 74 73 230; sleep 1'
+device exec-out screencap -p > Logs/ME13Android.png
+
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-12 · Football star · 29 December 2026
 
 [Playtest](Playtest.md#me-12--off-the-ball) · [Live offline Android run without a pass](captures/ME12Back.png) · [Staged Unity report](captures/ME12Movement.png) · [Results](MatchLab.md#me-12--movement) · replay seed 872101

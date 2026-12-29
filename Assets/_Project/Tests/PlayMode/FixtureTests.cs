@@ -690,6 +690,10 @@ public class FixtureTests
             host.LoadControlSample(runSample);
             Tap("PauseFixture");
             yield return Frame("ME12Movement");
+            runSample.flankV1=new FlankReport { decoys=1,lastOutlet=9,recoveries=1,lastThreat=20,anticipations=1 };
+            host.LoadControlSample(runSample);
+            Tap("PauseFixture");
+            yield return Frame("ME13Flank");
             var heldScan=JsonUtility.FromJson<FullMatch>(delivery);
             host.LoadControlSample(heldScan);
             yield return null; yield return null;

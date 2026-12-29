@@ -453,16 +453,20 @@ namespace Touchline.Domain
             return mask;
         }
 
-        bool LaneBlocked(Point end,int length)
+        bool BlocksLane(Point from,Point end,int length,Point player)
+        {
+            long dx=end.X-from.X,dy=end.Y-from.Y;
+            long rx=player.X-from.X,ry=player.Y-from.Y;
+            long along=(rx*dx+ry*dy)/length;
+            return along>0 && along<length && Math.Abs(rx*dy-ry*dx)<length*(900+along/9);
+        }
+
+        bool LaneBlocked(Point end,int length,int skip=-1)
         {
             if(length<=0) return true;
-            long dx=end.X-x,dy=end.Y-y;
             for(int i=(1-team)*11;i<(2-team)*11;i++)
             {
-                if(cards[i]>=2 || recovery[i]>tick) continue;
-                long rx=squad[i].x-x,ry=squad[i].y-y;
-                long along=(rx*dx+ry*dy)/length;
-                if(along>0 && along<length && Math.Abs(rx*dy-ry*dx)<length*(900+along/9))
+                if(i!=skip && cards[i]<2 && recovery[i]<=tick && BlocksLane(Ball,end,length,At(squad[i])))
                     return true;
             }
             return false;
@@ -808,6 +812,7 @@ namespace Touchline.Domain
             ClearPreparedTouch();
             readIncoming=returningV1 || PlayerOutlet && receiver==User &&
                 (action==MatchAction.Pass || action==MatchAction.Through) && PositiveRun(d);
+            flankV1.actor=0;
             ReleaseMovement();
             lastKicker=owner; flight=0; owner=-1; restart=Restart.None; shield=inAir=false;
             Log(shot ? (human ? method.ToString()+" shot" : "Shot") : action.ToString());
@@ -1245,6 +1250,8 @@ namespace Touchline.Domain
             bool wideFlight=!Practice && !shot && !loose && owner<0 && launchRestart==Restart.None &&
                 Math.Abs(originX)>WideChannel && originY*Direction(team)>BoxThreatLine;
             int channel=ChannelRunner();
+            // Snapshot the winger before either flank is replanned.
+            var wingPlan=ReadFlank(press,cover);
             bool contain=Containing;
             // Capture the incoming stride before either side is replanned.
             int leadX=contain ? squad[owner].vx*6 : 0;
@@ -1374,6 +1381,7 @@ namespace Touchline.Domain
                         py=(py+winger.y-d*3000)/2;
                     }
                 }
+                if(i==wingPlan.slot) { px=wingPlan.x; py=wingPlan.y; }
                 if(!attack && i==cover)
                 {
                     px=contain ? x-Math.Clamp(x/3,-4400,4400) : x/2;
@@ -2004,7 +2012,11 @@ namespace Touchline.Domain
                 if(inAir && age>6) { height=0; inAir=false; }
                 x=squad[owner].x; y=squad[owner].y;
                 if (owner==User && carryUntil==tick && !delegated && Manual) { RecordBreak(); pending=true; return; }
-                if(tick%6==0) ObserveMovement();
+                if(tick%6==0)
+                {
+                    ObserveMovement();
+                    ObserveFlank();
+                }
                 Contest();
                 if(owner>=0 && !pending && restart==Restart.None && tick%6==0) AI();
             }

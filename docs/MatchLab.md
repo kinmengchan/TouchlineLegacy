@@ -1,5 +1,16 @@
 # ME-01 · Match simulation laboratory
 
+## ME-13 · Flank behaviour
+
+Seeds 910201–910220. The 160 baseline fixtures and 14,400 strikes matched ME-12 byte for byte. These baseline policies do not specifically probe lateral manual steering. Twenty paired matches also passed.
+
+| Manual policy (20 games each) | Runs | Recognised | Selected | Received | Anticipations | Support plans | Recoveries | Decoys |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ME-12 alternating carrier | 2395 | 1236 | 953 | 906 | 2009 | 5 | 0 | 0 |
+| Change flank direction and recover | 3680 | 1629 | 1072 | 1006 | 628 | 37 | 36 | 0 |
+
+ME-12 recorded 2,410 runs and 888 receipts on the first policy. Counts describe scripted input, including repeated runs on nearly every possession. Anticipation counts are assignments, not successful interceptions. The separate --decoy scenario uses a selected starting geometry and only outward steering thereafter. Exactly one route to No. 9 opened per half. Frequency in typical games remains unresolved.
+
 ## ME-12 · Movement
 
 Seeds 910201–910220, alternating home and away. The movement sweep steers for the first 54 ticks on teammate possessions, alternating direction by carrier slot. All 20 games finished and reached the three-offer threshold. Of 2,410 offers, 1,235 were recognised, 940 selected and 888 received. All per-passer counts were ordered and reconciled. The 1,470 unselected offers retain process credit. This high-frequency script tests accounting, not typical player behaviour.

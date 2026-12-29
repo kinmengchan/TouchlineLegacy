@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-13 · Reading the winger
+
+Training Ground → Play 11 v 11 → Full Match. Make two runs towards the same touchline on separate possessions near the opposing fullback. On the next possession try starting the same way and cutting inside. Watch the defender’s first steps. Look for the fullback moving outside when there is midfield cover. On loss, sprint back across a clear passing lane towards the striker.
+
+Pause and scroll to check what the coach noticed. [Staged report](captures/ME13Flank.png) · [Simulation results](MatchLab.md#me-13--flank-behaviour). In career, compare an accomplished passer with a squad rival. The support depth should change when the conditions for an overlap are present.
+
 ## ME-12 · Off the ball
 
 Training Ground → Play 11 v 11 → Full Match. As No. 7, move into a clear passing lane while a teammate has possession. Stay onside and pause after the pass, even if it went elsewhere. Look for the best run and the passer’s counts. Scroll for team details. After three offers compare movement with impact. Try crossing the defensive line early and check the drill suggestion.

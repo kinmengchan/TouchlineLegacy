@@ -23,8 +23,32 @@ if(args.Contains("--chase-sweep"))
     return;
 }
 
+if(args.Contains("--decoy"))
+{
+    foreach(int half in new[]{1,2})
+    {
+        var g=FullMatch.Start(872101);
+        g.period=half; g.hold=0; g.restart=Restart.None;
+        g.team=0; g.owner=7; g.tick=5; g.age=0;
+        int d=g.Direction(0);
+        void Place(int i,int x,int y) { g.squad[i].x=x*d; g.squad[i].y=y*d; }
+        for(int i=0;i<22;i++) Place(i,0,i<11 ? 0 : 46000);
+        Place(2,-29000,42000);
+        Place(7,2734,21000); g.x=2734*d; g.y=21000*d;
+        Place(6,2336,27817); Place(8,10298,40560);
+        Place(13,4674,31083); Place(14,-5500,21000); Place(15,-5500,21000);
+        g.steerX=1000*d;
+        for(int i=0;i<120;i++) g.Step();
+        Check(g.flankV1.decoys==1 && g.flankV1.lastOutlet==9,"One lane opened to the striker");
+        Console.WriteLine($"Half {half} decoys {g.flankV1.decoys}, outlet {g.flankV1.lastOutlet}");
+    }
+    return;
+}
+
 if(args.Contains("--movement-sweep"))
 {
+    int decoys=0,cover=0,support=0,reads=0;
+    bool flank=args.Contains("--flank");
     int offers=0, seen=0, selected=0, reached=0, eligible=0;
     for(int seed=firstFixtureSeed;seed<firstFixtureSeed+20;seed++)
     {
@@ -38,8 +62,16 @@ if(args.Contains("--movement-sweep"))
             bool run=g.team==0 && g.owner>0 && g.owner!=FullMatch.User && g.age<54;
             g.steerY=run && g.owner%2==0 ? g.Direction(0)*1000 : 0;
             g.steerX=run && g.owner%2!=0 ? g.Direction(0)*800 : 0;
+            if(flank && g.owner>0 && g.owner!=FullMatch.User)
+            {
+                int d=g.Direction(0);
+                g.steerX=g.team==1 ? 0 : (g.Minute%4<2 ? -850 : 850)*d;
+                g.steerY=g.team==1 ? -950*d : 300*d;
+            }
             g.Step();
         }
+        var f=g.flankV1;
+        decoys+=f.decoys; cover+=f.recoveries; support+=f.overlaps; reads+=f.anticipations;
         var r=g.movementV1;
         Check(g.finished && r.process<=85*r.offers,"Movement evidence at full time");
         if(r.offers>=3) eligible++;
@@ -53,6 +85,7 @@ if(args.Contains("--movement-sweep"))
         Console.WriteLine($"{seed} offers={r.offers} received={r.reached}");
     }
     Check(offers>selected && reached>0 && eligible>0,"Unplayed runs and completed passes");
+    Console.WriteLine($"Decoys {decoys}, recoveries {cover}, support {support}, reads {reads}");
     Console.WriteLine($"Runs {offers}, recognised {seen}, selected {selected}, reached {reached}, eligible fixtures {eligible}");
     return;
 }

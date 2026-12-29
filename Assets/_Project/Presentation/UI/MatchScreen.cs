@@ -589,6 +589,15 @@ namespace Touchline.Presentation
         public void Dispose() { Save(); eye.Dispose(); }
         void MovementReview(VisualElement stats)
         {
+            var flank=game.flankV1;
+            if(flank.decoys>0)
+                Text(stats,$"Drew the marker   •   Opened a lane to #{FullMatch.ShirtNumber(flank.lastOutlet)}","description");
+            if(flank.recoveries>0)
+                Text(stats,$"Tracked back   •   Closed the lane to #{FullMatch.ShirtNumber(flank.lastThreat)}","description");
+            if(flank.anticipations>0)
+                Text(stats,"Your marker read the pattern. Change direction on the next run.","description");
+            if(flank.overlaps>0)
+                Text(stats,$"#{FullMatch.ShirtNumber(flank.lastPartner)} on the ball   •   Your fullback offered width as you cut inside.","description");
             var r=game.movementV1;
             if(r.offers>0)
             {
@@ -754,7 +763,7 @@ namespace Touchline.Presentation
                 return;
             }
             VisualElement stats=panel;
-            bool movement=game.movementV1.offers>0 || game.movementV1.offsideMinute>0;
+            bool movement=game.flankV1.HasEvidence || game.movementV1.offers>0 || game.movementV1.offsideMinute>0;
             if(movement || CareerFixture && (game.interval || game.finished))
             {
                 // Keep the tactical cue and next action in reach even on incident-heavy days.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-13 · GDD §§17–18** — [Manual winger patterns, overlap depth, decoy and recovery feedback](../Playtest.md#me-13--reading-the-winger). [Results](../MatchLab.md#me-13--flank-behaviour). VERIFY frequency in human play, career squad variation and real phones. Broader role profiles and counterfactual clips remain open.
+
 **ME-12 · GDD §§07, 18** — [Off-ball winger runs, manager review and trained returns](../Playtest.md#me-12--off-the-ball). [Results](../MatchLab.md#me-12--movement). VERIFY on phones. Remaining §18 work includes causal evidence for decoys and defensive cover, alternative replays and full role-category calibration.
 
 **ME-11 · GDD §§03, 07, 17** — [Club tactics, coach focus and late changes](../Playtest.md#me-11--match-personality). [Simulation results](../MatchLab.md#me-11--match-personality). VERIFY live role timing on phones and winger involvement across club profiles.

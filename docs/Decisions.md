@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-13 · Reading the winger
+
+For manual league play, sample up to two seconds per carrier. The opposing fullback learns from lateral displacements of 1.8 m within 14 m, once per carrier. Two consecutive same-direction runs allow a 1.2 m positional guess on a subsequent run. A change of pattern, a replacement or 90 seconds of match time without reinforcement prevents that guess. This changes the target only. Press and cover take priority and the simulation consumes no extra random draws.
+
+An inside run can release the fullback when the holding player is behind the ball. Use the current passer’s through-passing skill as a creator proxy (80+) and the career squad rivalry flag to set support depth at 10, 7.5 or 4.5 m ahead of play, limited by the offside line. Rivalry favours shorter competition for the ball. This is an experimental tactical distinction, never a forced refusal.
+
+Check one initially legal progressive outlet per episode. For decoy feedback, require a marker changing direction to follow, moving at least 1.4 m and freeing a lane that their starting position would still block. For recovery feedback require a previously open lane, a 1.5 m goalward movement and no other blocker. Give one observation per carrier, without assists or extra XP. The comparison uses positions only, not a simulated alternative replay.
+
 ## ME-12 · Reward the unplayed run
 
 For the controlled winger, sample movement every six ticks. After 1.2 m of displacement with stick input, require an onside projected outlet, space, an open lane and a plausible turn. A carrier facing away needs settling time and room. One carrier possession retains its best observation, including a brief opening. Recognition counts a candidate evaluated by the outlet or run logic or picked for a delivery. A direct receipt earns impact. Store the actor and pending pass across reloads.

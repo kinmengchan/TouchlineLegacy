@@ -102,6 +102,7 @@ namespace Touchline.Domain
                 r.links[r.delivery].reached++;
                 r.reached++;
             }
+            flankV1.actor=0;
             r.actor=r.quality=r.delivery=0;
         }
     }
