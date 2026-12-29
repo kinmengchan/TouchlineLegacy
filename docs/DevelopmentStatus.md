@@ -1,3 +1,42 @@
+# ME-25 · Sprint energy · 30 December 2026
+
+Local feature/me-25-sprint-energy. [How to play](Playtest.md#me-25--sprint-energy) · [Capacity measurements](MatchLab.md#me-25--repeat-sprint-checks) · [Tuning](Decisions.md). Replay seed 872101. [Fresh](captures/ME25Sprint.png) · [Rest](captures/ME25Rest.png) · [Late match](captures/ME25Tired.png). The last two images exercise forced states in Unity.
+
+Changed Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchFootwork}.cs, Presentation/UI/{MatchPad.cs,Foundation.uss} and Tests/{EditMode/FullMatchTests,PlayMode/FixtureTests}.cs under Assets/_Project. Updated docs/{Decisions,DevelopmentStatus,Playtest,MatchLab,Touchline-v1/Backlog}.md and docs/captures/ME25*.png. The controlled player now has recoverable sprint energy and match fatigue. Holding cannot repeatedly restart a spent burst. AI and separate reference drills keep existing movement. No changes to design data.
+
+Python reference before and after, spec and catalogue checks, 20 paired fixtures and both shot sweeps passed. Nonfatal CSSM_ModuleLoad warning. Unity compilation and validation passed. EditMode passed 570 with one explicit skipped. PlayMode passed 34 with seven explicit skipped. MatchCapture passed separately and again after the exhausted control colour correction. The first recovery test reached the end line, so the final test turns back onto the pitch and verifies speed direction before measuring renewed sprint cost. Signed ARM64 development APK passed checksum and v2 verification. [API 35 offline launch](captures/ME25Android.png) reached First time. Next check two-thumb control and late-match balance on a phone. Physical devices and iOS unverified.
+
+### Verification commands
+
+Use a fresh APK copy name for repeat builds. Emulator steps assume a disposable read-only API 35 session on port 5580 at 1080 × 2400. Wait for each screen before tapping.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep --holdout > Logs/ME25-shot.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --contact-sweep --holdout > Logs/ME25-contact.log && dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME25-paired.log && grep -c "^Paired " Logs/ME25-paired.log
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+scripts/unity.sh MatchCapture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME25-Sprint-Energy-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME25-Sprint-Energy-arm64.apk && shasum -a 256 Touchline-Legacy-ME25-Sprint-Energy-arm64.apk | tee Touchline-Legacy-ME25-Sprint-Energy-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME25-Sprint-Energy-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME25-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME25-Sprint-Energy-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 7'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME25Live.png
+device shell 'input swipe 280 1017 280 1017 230; sleep 2'
+device exec-out screencap -p > Logs/ME25Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-24 · Directional match controls · 30 December 2026
 
 Local feature/me-24-touch-controls. [Controls](Playtest.md#me-24--direction-and-weight) · [Measured outcomes](MatchLab.md#me-24--corner-finishing) · [Tuning assumptions](Decisions.md). Replay seed 872101. [Aim](captures/ME24Aim.png) · [Pass](captures/ME24Pass.png) · [Reverse](captures/ME24Cut.png) · [Offline Android](captures/ME24Android.png).

@@ -2529,6 +2529,67 @@ public class FullMatchTests
     }
 
     [Test]
+    public void SprintRunsOutAndHoldingCannotRestartIt()
+    {
+        var g=Chase(70,60);
+        g.stamina=35;
+        g.y=g.squad[6].y=-35000;
+        for(int i=11;i<22;i++) g.recovery[i]=2000;
+        g.carryUntil=2000;
+        g.steerY=1000;
+        g.sprinting=true;
+        int fresh=g.BurstTicks;
+        for(int i=0;i<fresh+40;i++) g.Step();
+        Assert.False(g.CanSprint);
+        Assert.Zero(g.BurstTicks);
+        Assert.LessOrEqual(g.squad[6].vy,g.SprintSpeed*82/100+1);
+        int used=g.sprintTicks;
+        Assert.Positive(used);
+        var replay=Restore(g);
+        for(int i=0;i<190;i++) { g.Step(); replay.Step(); }
+        Assert.AreEqual(used,g.sprintTicks);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(replay));
+        g.sprinting=false;
+        g.steerY=300;
+        for(int i=0;i<200;i++) g.Step();
+        Assert.True(g.CanSprint);
+        Assert.Less(g.BurstTicks,fresh);
+        // Turn back into the pitch after the full-length run.
+        g.sprinting=true;
+        g.steerY=-1000;
+        for(int i=0;i<24;i++) g.Step();
+        Assert.Less(g.squad[6].vy,0);
+        Assert.Greater(g.sprintTicks,used);
+    }
+
+    [Test]
+    public void LateLegsDependOnMinutesRatingAndPriorWork()
+    {
+        var g=FullMatch.Start(872101,Situation.League);
+        g.stamina=35;
+        int fresh=g.BurstTicks;
+        Assert.True(g.CanSprint);
+        g.interval=true;
+        g.sprintDebtV1=300;
+        g.catchingBreathV1=true;
+        g.NextHalf();
+        Assert.Zero(g.sprintDebtV1);
+        Assert.True(g.CanSprint);
+        Assert.Less(g.BurstTicks,fresh);
+        g.periodTick=40*60*FullMatch.Hz;
+        Assert.True(g.Spent);
+        Assert.False(g.CanSprint);
+        g.stamina=90;
+        Assert.True(g.CanSprint);
+        int available=g.BurstTicks;
+        g.sprintTicks=120*FullMatch.Hz;
+        Assert.Less(g.BurstTicks,available);
+        Assert.True(g.CanSprint);
+        g.stamina=60;
+        Assert.False(g.CanSprint);
+    }
+
+    [Test]
     public void SprintLoadCountsActualTicksAndTurningTakesTime()
     {
         var g=Chase(80,60);

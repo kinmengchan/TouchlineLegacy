@@ -42,6 +42,46 @@ namespace Touchline.Domain
         public bool lowEnergy,heavyLegs;
         const int SprintSecondsPerLoad=15;
         public int SprintLoad => Math.Min(10,sprintTicks/(Hz*SprintSecondsPerLoad));
+        // Debt in thirds of a sprint tick. Zero in an older save means rested.
+        public int sprintDebtV1;
+        public bool catchingBreathV1;
+        const int JogPercent=82, SprintCost=3, RestartBurst=Hz;
+        int FreshBurst => Hz*(500+8*Math.Clamp(stamina,0,100))/100;
+        int SprintCeiling
+        {
+            get
+            {
+                // A minute of sprinting adds six minutes of work. Ignore first-half
+                // injury time when changing periods so the match clock stays monotone.
+                int minutes=60*Hz;
+                int budget=(60*100+80*Math.Clamp(stamina,0,100))*minutes/100;
+                int played=Practice ? 0 : (period==1 ? Math.Min(Half,periodTick) : Half+periodTick);
+                int remaining=Math.Max(0,budget-played-6*sprintTicks);
+                return (int)((long)FreshBurst*remaining/budget);
+            }
+        }
+        public int BurstTicks => Math.Max(0,SprintCeiling-sprintDebtV1/SprintCost);
+        public int SprintPercent => Math.Min(100,(100*BurstTicks+FreshBurst-1)/FreshBurst);
+        public bool Spent => SprintCeiling<RestartBurst;
+        public bool CanSprint => Manual && !delegated && !Spent && !catchingBreathV1 && BurstTicks>0;
+
+        void UpdateSprint(bool effort)
+        {
+            if(!Manual) return;
+            if(effort && CanSprint)
+            {
+                sprintTicks++;
+                sprintDebtV1+=SprintCost;
+                if(BurstTicks==0) catchingBreathV1=true;
+            }
+            else if(!sprinting || delegated || steerX==0 && steerY==0)
+            {
+                sprintDebtV1=Math.Max(0,sprintDebtV1-1);
+                if(!sprinting && catchingBreathV1 && BurstTicks>=RestartBurst)
+                    catchingBreathV1=false;
+            }
+        }
+
         // Store by actor ID so substitutions and saved matches retain the correct legs.
         public string[] footballers;
         public int[] legacyFaces;
@@ -422,6 +462,7 @@ namespace Touchline.Domain
         {
             if (!interval) return;
             interval=false; period=2; periodTick=stoppages=added=0;
+            sprintDebtV1=0; catchingBreathV1=sprinting=false;
             Substitute(0,true); Substitute(1,true);
             Kickoff(awayFixture ? 0 : 1);
         }
@@ -1644,10 +1685,12 @@ namespace Touchline.Domain
                 {
                     px=a.x+steerX*10; py=a.y+steerY*10;
                     int pull=Math.Min(1000,Distance(default,new Point(steerX,steerY)));
-                    int effort=sprinting || touchRace ? 100 : 82;
+                    int effort=(sprinting || touchRace) && CanSprint ? 100 : JogPercent;
                     speed=owner==User ? CarrySpeed(pull) : SprintSpeed*effort*pull/100000;
                     running=true;
                 }
+                if(i==User && Manual && !delegated && !CanSprint)
+                    speed=Math.Min(speed,SprintSpeed*JogPercent/100);
                 if(penalties || restart==Restart.Penalty)
                     if (k!=0) { a.vx=a.vy=0; continue; }
                 var here=At(a);
@@ -2104,10 +2147,17 @@ namespace Touchline.Domain
                 ref var a=ref squad[i];
                 // A challenge may end between planning ticks. Clear the last stride immediately.
                 if(recovery[i]>tick) { a.vx=a.vy=0; continue; }
-                if(i==User && Manual && !delegated && sprinting && (steerX!=0 || steerY!=0)) sprintTicks++;
                 int oldX=a.x,oldY=a.y;
                 a.x=Math.Clamp(a.x+a.vx,-34000,34000);
                 a.y=Math.Clamp(a.y+a.vy,-52000,52000);
+                if(i==User && Manual)
+                {
+                    bool moving=a.x!=oldX || a.y!=oldY;
+                    bool requested=sprinting && (steerX!=0 || steerY!=0) && !shield;
+                    bool fastTouch=(ControllingTouch || touchRace) &&
+                        Distance(default,new Point(a.vx,a.vy))>SprintSpeed*JogPercent/100;
+                    UpdateSprint(moving && (requested || fastTouch));
+                }
                 AdvanceStride(i,a.x-oldX,a.y-oldY);
                 tired[i]+=Math.Max(Math.Abs(a.vx),Math.Abs(a.vy));
             }

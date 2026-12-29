@@ -364,6 +364,7 @@
 }
 .fixture .chip { width: 64px; height: 37px; border-width: 1px; border-radius: 13px; font-size: 12px; }
 .fixture .charge { right: 12px; bottom: 9px; width: 110px; height: 110px; font-size: 18px; }
+.fixture #Sprint.winded { background-color: #492935; color: #ffe1ac; border-color: #ff9867; }
 .fixture .sprint { right: 111px; bottom: 22px; width: 66px; height: 66px; }
 .fixture .glance { top: 52px; width: 66px; height: 44px; font-size: 14px; border-width: 0; background-color: rgba(3,25,48,.4); }
 .fixture #GoalSight {

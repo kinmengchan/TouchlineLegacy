@@ -1,5 +1,17 @@
 # ME-01 · Match simulation laboratory
 
+## ME-25 · Repeat sprint checks
+
+Seed 872101, league state at 85 minutes, full recovery between runs. Remaining capacity in seconds before further work, rounded to tenths. Actual duration is slightly shorter because time and sprint cost continue to accrue.
+
+| Stamina | Fresh | 85th minute | 85th after 120 s sprinting |
+|---|---:|---:|---:|
+| 35 | 7.8 | Unavailable | Unavailable |
+| 65 | 10.2 | 2.5 | 1.4 |
+| 90 | 12.2 | 4.3 | 3.2 |
+
+Measured using FullMatch.BurstTicks / 60 and CanSprint. A 35-rated controlled carry exhausted after 463 charged ticks. Holding for another 190 ticks left the total unchanged. After easing off and turning back into the pitch it rose to 480. These are initial gameplay settings, subject to phone testing.
+
 ## ME-24 · Corner finishing
 
 Open 10 m shots, keeper reflexes 65, full charge, horizontal ±800 and height 900. Each row uses both sides for 200 seeds starting at 910201. Baseline from the ME-22 holdout contact sweep.

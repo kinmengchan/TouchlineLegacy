@@ -123,7 +123,7 @@ namespace Touchline.Domain
             // Plant the outside boot. Preserve a small amount of the incoming stride,
             // then accelerate along the new lane using the normal acceleration budget.
             int retained=Math.Clamp(32-(agility+balance)/7,6,30);
-            if(sprinting) retained+=38;
+            if(sprinting && CanSprint) retained+=38;
             a.vx=a.vx*retained/100; a.vy=a.vy*retained/100;
             plantUntilV1=tick+PlantTicks;
             if(Math.Abs(dx)>pull/3) ballFoot=dx*d>0 ? Boot.Right : Boot.Left;

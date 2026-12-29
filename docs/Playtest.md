@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-25 · Sprint energy
+
+In Training Ground → Play 11 v 11 → Full Match, steer and hold [Sprint](captures/ME25Sprint.png). The number is the remaining burst as a percentage of fresh capacity. When it says [REST](captures/ME25Rest.png), release Sprint and ease off. Holding through exhaustion cannot automatically launch another sprint. Recovery takes roughly three seconds for each second of burst. Half-time clears short-term breath debt.
+
+Try a low-stamina career player late in a match. [TIRED](captures/ME25Tired.png) means there is less than one second of sustainable sprint capacity even after resting. Jog, pass or request a change. The ceiling falls faster after repeated hard runs.
+
 ## ME-24 · Direction and weight
 
 Training Ground → Play 11 v 11, seed 872101. Retry each attempt with one input changed.

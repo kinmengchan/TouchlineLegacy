@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-25** · [Sprint energy](../Playtest.md#me-25--sprint-energy) and [late-match capacity](../MatchLab.md#me-25--repeat-sprint-checks). VERIFY burst length, recovery and late-match pacing across full career fixtures on a phone.
+
 **ME-24** · [Directional controls](../Playtest.md#me-24--direction-and-weight) and [hidden corner error](../MatchLab.md#me-24--corner-finishing). VERIFY two-thumb flick versus hold timing, reversals at speed and corner difficulty on a phone.
 
 **ME-23** · [Playtest build and drill route](../Playtest.md#me-23--match-review-build) · [Follow-up checks](../MatchLab.md#me-23--follow-up-checks). ME-01–18 follow-ups are grouped under ME-19–23. VERIFY real-device two-thumb timing, audio, replay framing, legibility, fatigue and scoring. Keep full-match decoy frequency, selection of through balls, cover in Key Moments and provisional rating calibration under review. Existing role consequences remain unchanged.

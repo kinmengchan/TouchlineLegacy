@@ -659,6 +659,18 @@ public class FixtureTests
             for(int i=0;i<15;i++) host.MatchTick();
             Assert.Less(reverseTouch.squad[6].vy,0);
             yield return Frame("ME24Cut");
+            reverseTouch.sprintDebtV1=3000;
+            reverseTouch.catchingBreathV1=true;
+            host.MatchTick();
+            Assert.AreEqual("REST",root.Q<Label>("Sprint").text);
+            yield return Frame("ME25Rest");
+            reverseTouch.scenario=Situation.League;
+            reverseTouch.stamina=30;
+            reverseTouch.period=2;
+            reverseTouch.periodTick=40*60*FullMatch.Hz;
+            host.MatchTick();
+            Assert.AreEqual("TIRED",root.Q<Label>("Sprint").text);
+            yield return Frame("ME25Tired");
             var quickDelivery=FullMatch.Start(872101,Situation.Escape);
             host.LoadControlSample(quickDelivery);
             yield return null; yield return null;

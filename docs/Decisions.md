@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-25 · Repeat sprints
+
+The controlled player has a short burst and a declining match ceiling. Stamina sets fresh seconds to 5 + 0.08 × rating. The ceiling declines linearly over 60 + 0.8 × rating minutes of effective work. Count six extra seconds per second of sprinting. This is tuning for playtesting, independent of the existing career energy charge and capped post-match SprintLoad.
+
+Only moving efforts spend breath, including high-speed carries and heavy-touch races. Short debt recovers at one third speed. After exhaustion require release and at least one second available. Below a one-second ceiling the controlled player can still jog at up to 82% of current top speed. Half-time restores breath while retaining workload. Older saves default to rested breath and keep their existing clock and sprint ticks. AI players retain their existing distance fatigue model.
+
 ## ME-24 · Hidden placement error and directed control
 
 Keep one seeded contact result. Remove the scatter preview and increase the technique cost of aiming high and wide. Taper the added cost to zero by 30 m because existing range error already dominates there.

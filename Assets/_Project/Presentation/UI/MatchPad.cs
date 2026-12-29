@@ -727,6 +727,8 @@ namespace Touchline.Presentation
             quickShot.RegisterCallback<PointerCancelEvent>(e=>{ if(e.pointerId==quickFinger) quickFinger=-1; });
         }
 
+        Label sprintPad;
+        int lastReserve;
         void PlayControls()
         {
             if(game.Manual && !game.delegated)
@@ -734,8 +736,10 @@ namespace Touchline.Presentation
                 Steering();
                 if((!game.Practice || game.receptionDrillV1) && revisit==null) FirstTimePads();
                 callPad=ActionPad("Signal","CALL",12,12,92,()=>game.Call());
-                var sprint=Text(hud,"SPRINT","sprint");
-                Hold(sprint,active=>{ if(game!=null) game.sprinting=active; });
+                sprintPad=Text(hud,"SPRINT","sprint");
+                sprintPad.name="Sprint";
+                lastReserve=-1;
+                Hold(sprintPad,active=>{ if(game!=null) game.sprinting=active; });
             }
             ratePad=Chip("Rate",speed+"x",8,123,()=>{
                 speed=speed==1 ? 4 : speed==4 ? 12 : speed==12 ? 48 : 1;
@@ -754,6 +758,16 @@ namespace Touchline.Presentation
 
         void DrawPad()
         {
+            if(sprintPad?.parent==hud)
+            {
+                int reserve=game.Spent ? -3 : !game.CanSprint ? -2 : game.SprintPercent;
+                if(lastReserve!=reserve)
+                {
+                    lastReserve=reserve;
+                    sprintPad.text=reserve==-3 ? "TIRED" : reserve==-2 ? "REST" : $"SPRINT\n{reserve}%";
+                    sprintPad.EnableInClassList("winded",reserve<0);
+                }
+            }
             if(incomingTouch!=null)
             {
                 bool ready=game.CanPrepareTouch && !game.kickQueuedV1;
