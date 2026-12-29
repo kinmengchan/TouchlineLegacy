@@ -632,6 +632,189 @@ public class SceneFlowTests
             PlayerPrefs.Save();
         }
     }
+    [UnityTest, Explicit("Use scripts/unity.sh MatchdayCapture with graphics")]
+    public IEnumerator CaptureMatchday()
+    {
+        const string key="Touchline.Academy.Offers.v1",motion="Touchline.Menu.ReduceMotion";
+        var prior=PlayerPrefs.GetString(key,"");
+        int savedMotion=PlayerPrefs.GetInt(motion,-1);
+        var panel=UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/_Project/Settings/MobilePanel.asset");
+        var old=panel.targetTexture;
+        var target=new RenderTexture(780,1688,24);
+        var pixels=new Texture2D(780,1688,TextureFormat.RGB24,false);
+        VisualElement Root()=>Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        void Tap(string id)
+        {
+            var button=Root().Q<Button>(id);
+            Assert.NotNull(button,id);
+            using var submit=NavigationSubmitEvent.GetPooled();
+            submit.target=button; button.SendEvent(submit);
+        }
+        void Capture(string id)
+        {
+            var previous=RenderTexture.active;
+            RenderTexture.active=target;
+            pixels.ReadPixels(new Rect(0,0,780,1688),0,0);
+            pixels.Apply();
+            RenderTexture.active=previous;
+            File.WriteAllBytes("Logs/Matchday"+id+".png",pixels.EncodeToPNG());
+            if(id=="Arrival" || id=="Tunnel12")
+            {
+                // Missing or corrupt font atlases can leave a perfectly clickable, unreadable menu.
+                var button=Root().Q<Button>(id=="Arrival" ? "CareerPlay" : "SkipWalkout");
+                var bounds=button.worldBound;
+                float scale=target.width/Root().panel.visualTree.worldBound.width;
+                int dark=0,total=0,spill=0;
+                for(int x=(int)((bounds.xMin+6)*scale);x<(bounds.xMax-6)*scale;x+=2)
+                for(int y=(int)((bounds.yMin+5)*scale);y<(bounds.yMax-5)*scale;y+=2)
+                {
+                    var pixel=pixels.GetPixel(x,target.height-1-y);
+                    if(pixel.g<.4f) dark++;
+                    if(Mathf.Abs(y/scale-bounds.center.y)>bounds.height*.3f &&
+                        (pixel.r<.75f || pixel.g<.8f || pixel.b>.55f)) spill++;
+                    total++;
+                }
+                Assert.That((float)dark/total,Is.InRange(.012f,.32f),id+" button text coverage");
+                Assert.Less((float)spill/total,.012f,id+" glyphs outside the button caption");
+            }
+            if(id=="Break12" || id=="Win12" || id=="Draw" || id=="Loss")
+            {
+                var bounds=Root().Q("MatchdayReport").worldBound;
+                float scale=target.width/Root().panel.visualTree.worldBound.width;
+                int leak=0;
+                for(int x=(int)(bounds.xMin*scale);x<bounds.xMax*scale;x+=4)
+                for(int y=(int)(bounds.yMin*scale);y<bounds.yMax*scale;y+=4)
+                {
+                    var pixel=pixels.GetPixel(x,target.height-1-y);
+                    if(pixel.r>.8f && pixel.g>.8f && pixel.b<.5f) leak++;
+                }
+                Assert.Zero(leak,"Heading overlaps "+id+" statistics");
+            }
+        }
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var week=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(week.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(week.Sign(pack.nations,"MAS",week.offers[0]));
+            week.slot=16;
+            PlayerPrefs.SetInt(motion,0);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            target.Create(); panel.targetTexture=target;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return new WaitForSecondsRealtime(.5f);
+            Tap("Academy"); Tap("TodayOpen");
+            Assert.NotNull(Root().Q("Conversation"));
+            yield return new WaitForSecondsRealtime(.9f);
+            Capture("Arrival");
+            Tap("CareerPlay");
+            yield return WaitForScene("InteractiveMoment3D");
+            var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            var original=PlayerPrefs.GetString(key);
+            var saved=JsonUtility.FromJson<MemorySave>(original);
+            var sample=JsonUtility.FromJson<FullMatch>(saved.fixture);
+            Assert.Zero(sample.tick);
+            IEnumerator Sequence(string id)
+            {
+                bool clip=System.Environment.GetEnvironmentVariable("TOUCHLINE_MATCHDAY_CLIP")=="1";
+                for(int n=0;n<60;n++)
+                {
+                    for(int tick=0;tick<3;tick++) host.MatchTick();
+                    if(!clip && n!=12 && n!=49) continue;
+                    yield return null; yield return null;
+                    Capture(id+n.ToString("00"));
+                }
+            }
+            yield return Sequence("Tunnel");
+            Assert.AreEqual(original,PlayerPrefs.GetString(key));
+            Tap("SkipWalkout");
+            Assert.Null(Root().Q("SkipWalkout"));
+            Assert.Null(GameObject.Find("Players tunnel"));
+            Tap("PauseFixture");
+            Assert.Zero(JsonUtility.FromJson<FullMatch>(JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).fixture).tick);
+            Tap("BackToWeek"); yield return WaitForScene("MainMenu");
+            Tap("CareerContinue"); yield return WaitForScene("InteractiveMoment3D");
+            host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
+            host.ManualPlayback=true;
+            Assert.Null(Root().Q("SkipWalkout"));
+            sample.periodTick=FullMatch.Half+60*FullMatch.Hz-1;
+            sample.tick=sample.periodTick; sample.added=60*FullMatch.Hz;
+            sample.shots[0]=3; sample.shots[1]=4; sample.catches=2;
+            sample.passes[0]=181; sample.passes[1]=170;
+            sample.completed=11; sample.userPasses=13;
+            sample.timeline[0]="23′    Saved"; sample.timeline[1]="38′    Away goal"; sample.entries=2;
+            sample.minuteLimit=60;
+            sample.goals[1]=1;
+            host.LoadControlSample(sample);
+            host.MatchTick();
+            Assert.True(sample.interval);
+            StringAssert.Contains("60 min",Root().Q<Label>("HalfTalk").text);
+            yield return Sequence("Break");
+            Tap("Substitute");
+            StringAssert.Contains("replacement",Root().Q<Label>("HalfTalk").text);
+            Tap("Substitute"); Tap("ResumeHalf");
+            Assert.AreEqual(2,sample.period);
+            Assert.Null(Root().Q("HalfTalk"));
+            sample.minuteLimit=90;
+            sample.periodTick=FullMatch.Half+60*FullMatch.Hz-1;
+            sample.tick=2*sample.periodTick; sample.added=60*FullMatch.Hz;
+            sample.timeline[2]="54′    Equaliser"; sample.timeline[3]="83′    Winner"; sample.entries=4;
+            sample.scored=1;
+            sample.goals[0]=2;
+            host.MatchTick();
+            Assert.True(sample.finished);
+            var final=PlayerPrefs.GetString(key);
+            Assert.IsEmpty(JsonUtility.FromJson<MemorySave>(final).fixture);
+            Assert.AreEqual("VICTORY",Root().Q<Label>("MatchHeading").text);
+            yield return Sequence("Win");
+            foreach(int goals in new[]{1,0})
+            {
+                var variation=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(sample));
+                variation.goals[0]=goals; variation.scored=0;
+                variation.entries=goals==0 ? 2 : 3;
+                host.LoadControlSample(variation);
+                Assert.AreEqual(goals==0 ? "DEFEAT" : "DRAW",Root().Q<Label>("MatchHeading").text);
+                for(int i=0;i<70;i++) host.MatchTick();
+                yield return null; yield return null;
+                Capture(goals==0 ? "Loss" : "Draw");
+            }
+            var tie=JsonUtility.FromJson<FullMatch>(JsonUtility.ToJson(sample));
+            tie.returnLeg=true; tie.aggregateLead=-2;
+            host.LoadControlSample(tie);
+            Assert.AreEqual("ELIMINATED",Root().Q<Label>("MatchHeading").text);
+            tie.aggregateLead=0;
+            host.LoadControlSample(tie);
+            Assert.AreEqual("THROUGH",Root().Q<Label>("MatchHeading").text);
+            tie.aggregateLead=-1; tie.penalties=true;
+            tie.penGoals[0]=3; tie.penGoals[1]=4;
+            host.LoadControlSample(tie);
+            Assert.AreEqual("DEFEAT",Root().Q<Label>("MatchHeading").text);
+            host.LoadControlSample(sample);
+            Assert.AreEqual(final,PlayerPrefs.GetString(key));
+            Assert.NotNull(Root().Q<Button>("BackToWeek"));
+            Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+            Assert.AreEqual(JsonUtility.FromJson<MemorySave>(final).week.played,
+                JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.played);
+            Tap("ExitAcademy");
+            PlayerPrefs.SetInt(motion,1);
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new MemorySave {week=week}));
+            Tap("Academy"); Tap("CareerPlay");
+            yield return WaitForScene("InteractiveMoment3D");
+            Assert.Null(Root().Q("SkipWalkout"));
+            Tap("PauseFixture"); Tap("BackToWeek");
+            yield return WaitForScene("MainMenu");
+        }
+        finally
+        {
+            panel.targetTexture=old;
+            Object.Destroy(target); Object.Destroy(pixels);
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            if(savedMotion<0) PlayerPrefs.DeleteKey(motion); else PlayerPrefs.SetInt(motion,savedMotion);
+            PlayerPrefs.Save();
+        }
+    }
 #endif
 
     [UnityTest]

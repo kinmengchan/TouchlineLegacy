@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Career matchday · 29 December 2026
+
+A fresh playable career fixture requests a one-use walkout when crossing scenes. The saved fixture contains only football state. Simulating, resuming, replaying a memory and Reduce Motion bypass the tunnel. No live ticks, decision time or match randomness are consumed while walking out. The coach briefing sits on the stadium page so the player can launch immediately.
+
+Reuse the registered match actors and kit bindings at both whistles. Read the score margin once per display using the same rules for the title and the reaction, including second legs and penalties. Bound the scrolling report independently of the tactical cue, substitution and continuation controls. The national coach uses a stable country-based appearance pending a national manager history.
+
 ## Football conversation settings · 29 December 2026
 
 Select the location explicitly at the conversation call site. A ground visit can mean outdoor practice, a private dressing-room talk or a meeting in the manager’s office. Use static UI Toolkit drawings behind the existing transparent portrait and update the microphone only during the handoff. Drive the prop and head turns from the same presentation clock. All visible movement ends with the portrait, including the immediate final pose for Reduce Motion. Keep the existing simulation, costs, reply handlers and saved identities.

@@ -147,6 +147,8 @@ namespace Touchline.Presentation
                     parent ? academy.parentFilmStyleV1 : academy.recordedStyleV1;
                 eye.HeroLook=revisit!=null && FootballerLook.Valid(film) ? film : academy.Look;
                 eye.HeroAge=revisit!=null && age>=16 ? age : academy.week.Age;
+                walkout=AcademySave.Walkout && !reduced && revisit==null;
+                AcademySave.Walkout=false;
                 if(revisit!=null) RestartMemory();
                 else Start(JsonUtility.FromJson<FullMatch>(academy.fixture),true);
             }
@@ -464,6 +466,9 @@ namespace Touchline.Presentation
                 fixtureId=resume ? PlayerPrefs.GetString(FixtureKey,"") : "";
                 if(fixtureId.Length==0) fixtureId=Guid.NewGuid().ToString("N");
             }
+            walkout=walkout && !match.Practice && !match.delegated && match.tick==0;
+            presentationTime=0;
+            eye.EndPresentation();
             setbackFrame=null;
             windup=goalSeconds=contactLead=0; game=match;
             eye.TrainingKit=academy!=null && match.Lesson && !match.EntranceTrial;
@@ -561,6 +566,7 @@ namespace Touchline.Presentation
         public void Pause()
         {
             if(game==null || game.finished || game.interval) return;
+            if(walkout) EndWalkout();
             if(ChargingShot) ReleaseKick();
             StopSteering();
             Save(); paused=true; BuildControls(); Render();
@@ -611,6 +617,11 @@ namespace Touchline.Presentation
             controls.Clear(); panel.Clear();
             bool modal=paused || game.finished || game.interval;
             Show(panel,modal); Show(controls,false); Show(hud,!modal);
+            if(walkout)
+            {
+                Button(hud,"SkipWalkout","Kick off   ›",EndWalkout,"primary");
+                return;
+            }
             if(!modal)
             {
                 if(!aiming && !picking)
@@ -641,12 +652,10 @@ namespace Touchline.Presentation
                 Button(panel,"BackToWeek","Return to academy",()=>{AcademySave.Return=true; navigate("MainMenu");},"primary");
                 return;
             }
-            string outcome=game.goals[0]>game.goals[1] ? "VICTORY" : game.goals[0]<game.goals[1] ? "DEFEAT" : "DRAW";
-            if(game.returnLeg)
-                outcome=game.goals[0]+game.aggregateLead>game.goals[1] ? "THROUGH" : "ELIMINATED";
-            if(game.penalties) outcome=game.penGoals[0]>game.penGoals[1] ? "VICTORY" : "DEFEAT";
+            string outcome=game.returnLeg && !game.penalties ? (Margin>0 ? "THROUGH" : "ELIMINATED") :
+                Margin>0 ? "VICTORY" : Margin<0 ? "DEFEAT" : "DRAW";
             string result=game.EntranceTrial ? game.EntranceStage : game.overhit ? "OVERHIT" : game.scored>0 ? "GOAL!" : "DRILL COMPLETE";
-            Text(panel,game.finished ? game.Practice ? result : outcome : game.interval ? "HALF TIME" : "PAUSED","mast");
+            Text(panel,game.finished ? game.Practice ? result : outcome : game.interval ? "HALF TIME" : "PAUSED","mast").name="MatchHeading";
             if(academy!=null && academy.identityV1.created)
                 Text(panel,"07    "+academy.identityV1.shirt+"    /    RW","kicker");
             if(game.finished && game.Lesson && academy!=null)
@@ -685,31 +694,42 @@ namespace Touchline.Presentation
                 Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
                 return;
             }
-            Text(panel,game.news,"role");
+            VisualElement stats=panel;
+            if(CareerFixture && (game.interval || game.finished))
+            {
+                // Keep the tactical cue and next action in reach even on incident-heavy days.
+                stats=new ScrollView(ScrollViewMode.Vertical) {
+                    name="MatchdayReport",verticalScrollerVisibility=ScrollerVisibility.Hidden
+                };
+                panel.Add(stats);
+            }
+            if(stats==panel || game.news!="Half time" && game.news!="Full time")
+                Text(stats,game.news,"role");
             if(game.bookingMask!=0 || game.callbacks>0 || game.Cautions(0)+game.Cautions(1)>0)
-                Text(panel,$"Bookings  {game.Cautions(0)} / {game.Cautions(1)}    •    Sent off  {game.Dismissals(0)} / {game.Dismissals(1)}","description");
+                Text(stats,$"Bookings  {game.Cautions(0)} / {game.Cautions(1)}    •    Sent off  {game.Dismissals(0)} / {game.Dismissals(1)}","description");
             if(game.missedPokes+game.screens+game.delays>0)
-                Text(panel,$"Delays  {game.delays}    •    Screens  {game.screens}    •    Misses  {game.missedPokes}","description");
+                Text(stats,$"Delays  {game.delays}    •    Screens  {game.screens}    •    Misses  {game.missedPokes}","description");
             if(game.parries+game.catches>0)
-                Text(panel,$"Both keepers    /    Catches  {game.catches}    •    Parries  {game.parries}","description");
-            Text(panel,$"Shots    {game.shots[0]}  /  {game.shots[1]}     •     Passes    {game.passes[0]}  /  {game.passes[1]}","description");
-            Text(panel,$"No. 7    {game.Rating/10f:0.0}    •    Goals   {game.scored}    •    Tackles   {game.tackles}","description");
+                Text(stats,$"Both keepers    /    Catches  {game.catches}    •    Parries  {game.parries}","description");
+            Text(stats,$"Shots    {game.shots[0]}  /  {game.shots[1]}     •     Passes    {game.passes[0]}  /  {game.passes[1]}","description");
+            Text(stats,$"No. 7    {game.Rating/10f:0.0}    •    Goals   {game.scored}    •    Tackles   {game.tackles}","description");
             if(game.finished && academy!=null && !string.IsNullOrEmpty(academy.week.wingReport) &&
                 academy.week.wingReportSlot+1==academy.week.slot)
-                Text(panel,academy.week.wingReport,"description");
+                Text(stats,academy.week.wingReport,"description");
             if(!game.Practice && (game.finished || game.interval))
             {
                 for(int j=0;j<Math.Min(game.entries,3);j++)
-                    Text(panel,game.timeline[(game.entries-1-j)%8],"description");
+                    Text(stats,game.timeline[(game.entries-1-j)%8],"description");
             }
             if(!game.Practice)
-                Text(panel,$"Passes  {game.completed}/{game.userPasses}    •    Touch races won  {game.wonTouches}    •    Lost  {game.losses}","description");
+                Text(stats,$"Passes  {game.completed}/{game.userPasses}    •    Touch races won  {game.wonTouches}    •    Lost  {game.losses}","description");
             if(game.interval)
             {
+                if(CareerFixture) Text(panel,HalfTalk(),"role").name="HalfTalk";
                 if(game.Manual)
                     Button(panel,"Substitute",game.requestChange ? "Play second half instead" : "Request substitution at half-time",
                         ()=>{game.requestChange=!game.requestChange; Save(); BuildControls();},"quiet");
-                Button(panel,"ResumeHalf",game.requestChange ? "Watch second half" : "Second half",()=>{game.NextHalf(); Save(); BuildControls(); Render();},"primary");
+                Button(panel,"ResumeHalf",game.requestChange ? "Watch second half" : "Second half",()=>{eye.EndPresentation(); presentationTime=0; game.NextHalf(); Save(); BuildControls(); Render();},"primary");
             }
             else if(game.finished && academy==null && !reviewing)
                 Button(panel,"Again","Play again",()=>Start(FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
@@ -742,6 +762,16 @@ namespace Touchline.Presentation
                     BuildControls();
                 }
                 Render();
+                return;
+            }
+            if(walkout || CareerFixture && (game.interval || game.finished))
+            {
+                if(walkout && presentationTime>=3.4f) { EndWalkout(); return; }
+                if(presentationTime<3.4f)
+                {
+                    presentationTime=reduced ? 3.4f : Mathf.Min(3.4f,presentationTime+dt);
+                    Render();
+                }
                 return;
             }
             // A scored practice attempt stops the domain clock at the whistle.
@@ -905,6 +935,11 @@ namespace Touchline.Presentation
             {
                 int lead=game.goals[0]-game.goals[1]+game.aggregateLead;
                 time+="   AGG "+(lead>0 ? "+" : "")+lead;
+            }
+            if(walkout || CareerFixture && (game.finished || game.interval))
+            {
+                RenderPresentation(time);
+                return;
             }
             double remaining=game.pending ? Math.Max(0,game.DecisionSeconds-game.decisionElapsed) : 0;
             clock.MarkDirtyRepaint();

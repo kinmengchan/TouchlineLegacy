@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Career matchday
+
+On a matchday, open the stadium for the manager’s briefing. Walk out alongside the opponents or tap Kick off to play immediately. At half-time check the plan and decide whether to ask for a replacement. The match clock waits while you read. At the whistle, your team reacts to the result before you return to your career.
+
 ## Football conversations
 
 Meet Owen beside the pitch before a playable training drill. Check the forecast and choose whether to play or simulate. A visit to the dressing room brings the conversation closer, with the team shirts behind you. After a match, the reporter hands you the floor. You can answer as soon as the question appears, including when Reduce Motion is on.

@@ -1,5 +1,13 @@
 # Touchline Legacy · Glasswater preview
 
+## Career matchday
+
+- Advance to a fixture as a starter. Open the stadium from Today. Check the coach, opponent, home or away order, workload and Play / Simulate buttons.
+- Play key moments. Let the tunnel sequence finish, or press Kick off immediately. Pause in the tunnel, return to the career and resume. The walkout should not repeat. Simulating or enabling Reduce Motion should skip it.
+- At half-time compare the cue with the score and planned minutes. Request a change, cancel it and start the second half. Scroll the stats separately from the actions.
+- Check the full-time reaction against the result. Review a second leg or shootout against the aggregate or penalty outcome. Return to Today and confirm one result.
+- Run scripts/unity.sh MatchdayCapture for repeatable staged footage. Set TOUCHLINE_MATCHDAY_CLIP=1 to export 60 frames each of the walkout, interval and win at 20 fps.
+
 ## Football conversations
 
 - In a free afternoon choose Finishing, Receive across body, Shoulder check or Shield and pivot. Watch Owen turn toward the pitch. Check the cost and goal, change drills and go back to Today. Browsing should spend no energy or time. Both Play drill and Simulate should be available immediately.

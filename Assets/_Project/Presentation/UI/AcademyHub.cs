@@ -57,7 +57,7 @@ namespace Touchline.Presentation
             recordedPlay=JsonUtility.ToJson(match);
             playLabel=$"S{week.Season}   R{week.Round+1}   /   {match.Minute}′   ·   "+week.Team(week.Opponent);
         }
-        public static bool Launch,Return;
+        public static bool Launch,Return,Walkout;
 
         public static AcademySave Load(SquadSheet sheet) => Read(sheet,Key);
         public static AcademySave Read(SquadSheet sheet,string key)
@@ -333,6 +333,7 @@ namespace Touchline.Presentation
         void Fixture(bool simulate,bool shortShift=false)
         {
             if(!Week.Matchday || AcademySave.Launch) return;
+            AcademySave.Walkout=!simulate && string.IsNullOrEmpty(save.fixture);
             if(string.IsNullOrEmpty(save.fixture))
             {
                 var game=Week.Kickoff(simulate,catalogue.nations,shortShift);
@@ -1055,8 +1056,24 @@ namespace Touchline.Presentation
                 var cup=w.CupToday;
                 string title=cup!=null ? cup.title+"   /   "+cup.Stage :
                     w.International ? w.national.Title+"   /   "+w.national.Stage : $"League   /   Round {w.Round+1}";
-                Banner(title,"MATCHDAY   /   "+Days[w.Day].ToUpperInvariant(),District.Stadium);
-                owner=body.Q(className:"career-banner");
+                if(!w.MustWatch && string.IsNullOrEmpty(save.fixture))
+                {
+                    var coach=w.International && cup==null ?
+                        new Speaker("Varsity07",FootballerLook.CareerLook("national/"+w.national.country),48) : ManagerSpeaker();
+                    Conversation(title,"STADIUM ARRIVAL   /   "+Days[w.Day].ToUpperInvariant(),
+                        District.Stadium,Attire.Match,Reaction.Determined,guest:coach);
+                    owner=body.Q("Conversation");
+                    string cue=w.Congested ? "Pick your sprints. Release the ball before the second defender arrives." :
+                        w.WingChance ? "This is your start. Find the striker early and show me you can keep the ball." :
+                        cup?.second==true ? "Check the aggregate score. Keep the first pass simple." :
+                        "Stay wide until the full-back commits. Check your shoulder before the ball arrives.";
+                    Dialogue(cue);
+                }
+                else
+                {
+                    Banner(title,"MATCHDAY   /   "+Days[w.Day].ToUpperInvariant(),District.Stadium);
+                    owner=body.Q(className:"career-banner");
+                }
                 if(w.International && cup==null)
                     Versus(body,Country(w.national.country).name,Country(w.national.Rival).name,"VS");
                 else

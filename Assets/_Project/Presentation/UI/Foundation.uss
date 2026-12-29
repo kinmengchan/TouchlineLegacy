@@ -859,3 +859,10 @@
 
 .academy #TrainingLinks { flex-direction: row; justify-content: space-between; }
 .academy #TrainingLinks Button { width: 49%; min-height: 46px; padding: 0; font-size: 15px; }
+
+.fixture #SkipWalkout { position: absolute; bottom: 16px; right: 16px; width: 146px; height: 48px; }
+.fixture .sheet #HalfTalk { white-space: normal; font-size: 15px; height: auto; margin: 4px 0; }
+
+.fixture #MatchdayReport { max-height: 146px; flex-grow: 0; }
+.fixture #MatchdayReport .description { margin-bottom: 5px; }
+.fixture #MatchdayReport .role { height: auto; min-height: 29px; white-space: normal; }
