@@ -221,6 +221,9 @@ namespace Touchline.Presentation
             var modes=Box(card,"fixture-row");
             Button(modes,"Key","Key moments",()=>Kickoff(true));
             Button(modes,"League","FULL MATCH",()=>Kickoff(false),"gold");
+            var duets=Box(card,"fixture-row");
+            Button(duets,"FirstTimeDrill","First time",()=>Start(FullMatch.ReceptionDrill(Seed)));
+            Button(duets,"TrapDrill","Wide trap",()=>Start(FullMatch.TrapDrill(Seed)));
             Button(card,"ChopDrill","SLIDE & CHOP    /    1 v 1",()=>Start(FullMatch.ChopDrill(Seed)),"wide");
             Button(card,"Studio","PLAYER STUDIO    /    View squad",()=>{turn=-14; face=true; running=false; seconds=0; expression=nextExpression=EyeView.Expression.Neutral; intensity=0; Studio(3);},"wide");
             int seen=0;
@@ -869,8 +872,7 @@ namespace Touchline.Presentation
                 Button(panel,"ResumeHalf",game.requestChange ? "Watch second half" : "Second half",()=>{eye.EndPresentation(); presentationTime=0; game.NextHalf(); Save(); BuildControls(); Render();},"primary");
             }
             else if(game.finished && academy==null && !reviewing)
-                Button(panel,"Again","Play again",()=>Start(game.defenderDrillV1!=DefenderStyle.None ?
-                    FullMatch.DefenderDrill(game.seed,game.defenderDrillV1) : game.chopDrillV1 ? FullMatch.ChopDrill(Seed) : FullMatch.Start(reviewing ? game.seed : nextAttempt++,game.scenario)),"primary");
+                Button(panel,"Again","Play again",()=>Start(game.RetryDrill(reviewing ? game.seed : nextAttempt++)),"primary");
             else if(!game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
             if(reviewing && academy==null) Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
             if(academy==null) Button(panel,"Lobby","Match centre",()=>{Save(); Lobby();},"quiet");
@@ -1118,7 +1120,8 @@ namespace Touchline.Presentation
             string home=game.TeamCode(0);
             board.text=$"{home}     {goals[0]}   -   {goals[1]}     {opponent}";
             if(game.EntranceTrial) board.text=$"TRIAL   {game.lessonAttempt+1} / 3";
-            string time=game.defenderDrillV1!=DefenderStyle.None ? "DUEL / "+game.defenderDrillV1.ToString().ToUpperInvariant() :
+            string time=game.trapDrillV1 ? "WIDE TRAP" : game.receptionDrillV1 ? "FIRST TIME" :
+                game.defenderDrillV1!=DefenderStyle.None ? "DUEL / "+game.defenderDrillV1.ToString().ToUpperInvariant() :
                 game.chopDrillV1 ? "SLIDE & CHOP" : game.EntranceTrial ? game.EntranceStage : game.knockout && game.penalties ? "SHOOTOUT" : game.Practice ? (reviewing ? $"{(int)game.scenario:00}/{Titles.Length-1}   " : "")+Titles[(int)game.scenario].ToUpperInvariant() :
                 $"{game.period}H   {game.Minute:00}:{game.periodTick/60%60:00}"+(game.added>0 ? " +"+game.added/3600 : "");
             if(game.returnLeg && !game.penalties)
@@ -1152,6 +1155,10 @@ namespace Touchline.Presentation
                 game.CanPrepareTouch && incomingTouch!=null ? "INCOMING   /   Scan or set your touch" :
                 game.readIncoming ? "READY   /   Take control on receipt" : "INCOMING   /   Hold ‹‹ or ›› to scan";
             if (game.pending && game.Practice && !aiming && game.decisions==0) report.text=Hints[(int)game.scenario];
+            if(game.trapDrillV1 && game.pending && game.decisions==0)
+                report.text="Hold SHIELD   /   Release and find #8";
+            if(game.receptionDrillV1 && game.ReadingWindow && !game.TouchPrepared)
+                report.text="Aim   /   Release PASS or SHOOT before contact";
             if(game.chopDrillV1 && game.pending && game.decisions==0)
                 report.text="Hold ↑ and tap TOUCH   /   Flick on the slide";
             if(!paused && !game.pending && game.SlideVisible)

@@ -1,3 +1,111 @@
+# ME-19 through ME-23 · Match review · 29 December 2026
+
+[Playtest route](Playtest.md#me-23--match-review-build) · [Android menu](captures/ME23Menu.png) · [Wide trap](captures/ME23Android.png) · [Measurements](MatchLab.md) · [Engineering choices](Decisions.md)
+
+Local sequential branches start at ME-18 99b488b. The tip of feature/me-23-duel-review includes all five tickets. No push. No changes to the GDD, original fixtures or source art.
+
+| Work | Result | Evidence |
+|---|---|---|
+| ME-19 · 076541f | Cover, handoffs, touchline pressure and early counter passes | [160 matches and 14,400 isolated shot comparisons](MatchLab.md#me-19--coordinated-defending) against the saved ME-18 baseline |
+| ME-20 · 681bb57 | Queue a first-time pass or shot and scan in defence | [Controls and images](Playtest.md#me-20--first-time-kicks-and-defensive-scanning), seed 872101 |
+| ME-21 · 4f3004d | Provisional role scores and review-only branch | [Comparison](captures/ME21Review.png), seed 872101. The live snapshot was identical after opening review. |
+| ME-22 · f0c6225 | Registered profiles survive roster loading, stable strengths, AI passing, finishing and keeper offsets | [162 league fixtures, four finals and profile comparisons](MatchLab.md#me-22--career-squads) |
+| ME-23 | First time and Wide trap practice variants with repeatable starts | [Reception](captures/ME23Receive.png) and [Shield](captures/ME23Trap.png), seed 872101 |
+
+## Verification and limits
+
+Pinned Unity 6000.7.1f1 compilation and validation passed. Final EditMode 564 passed, one explicit skipped. PlayMode 34 passed, seven explicit skipped. Graphics MatchCapture passed separately. MatchLab ran on ME-19. Later tickets used the separate headless sweeps and regression tests. Python reference before and after, specs, career catalogue, .NET build and 20 paired fixtures passed. CSSM_ModuleLoad warning was nonfatal. Corrected the first graphics failure by moving simulation controls out of the receiving window and capturing Shoot before button handling. Fixed a Color32 conversion and a local variable collision, then reran. Changed the clipped inline comparison to its own view.
+
+Android development arm64 APK SHA-256 e00579aa97e6fee850b25d4ab599384eb0b27bec9fa66d551880e563f6dfac74, v2 signature and offline API 35 emulator install, menu and Wide trap entry passed. The ADB daemon restarted during Unity export. Retried after reconnection. No filtered runtime errors. The previous ignored iOS project is preserved in Builds/iOS-before-ME23. Unity iOS export and Xcode 26.5 unsigned Debug build passed. No connected physical phone, iOS launch or signed distribution test. Android First time input was tested through the Unity pointer harness, not physical thumbs.
+
+The GDD role report remains provisional. The playable role uses winger weights. Holding-midfield weights are tested in isolation. Defender and keeper selection consequences remain disabled. National profiles use nation and shirt as temporary identities. Comparison clips are transient and only appear for qualifying runs. The controlled decoy passes but no decoys were credited in the 20-match flank sweep. Key Moments produced no double teams in the ME-19 comparison. Selected through balls completed about 92%. Further tuning needs human evidence. Next prioritise on-device two-thumb controls, defensive readability, passing, role grades, crowd and effect balance, camera framing and scoring across squads.
+
+## Changed files
+
+Under Assets/_Project, Simulation/MatchEngine/{FullMatch,MatchControl,MatchDefence,MatchFlank,MatchMovement,MatchReview,MatchSlide,MatchTechniques}.cs, Simulation/Career/{AcademyWeek,WorldCareer}.cs, Presentation/UI/{AcademyHub,EyeView,MatchPad,MatchScreen,RunComparison,ShoulderScan}.cs, MatchReview.cs.meta and RunComparison.cs.meta in their respective folders, Tests/EditMode/{CareerHonoursTests,FullMatchTests,MatchLabTests}.cs and Tests/PlayMode/FixtureTests.cs. Also tests/Headless/Program.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md, docs/captures/ME20{Incoming,Scan,Strike}.png, ME21Review.png and ME23{Menu,Android,Receive,Trap}.png.
+
+## Commands
+
+Use the saved baseline or copy the ME-18 logs once before running the ME-19 comparison. Do not replace the baseline with current results. Run each group from the repository root. The iOS backup command was a one-time preservation step. Use a new backup name for another existing export. Emulator coordinates assume 1080 × 2400 and a loaded menu.
+
+```sh
+python tests/reference.py
+cp -n Logs/MatchLab.csv Logs/ME19-before.csv && cp -n Logs/MatchStrikes.csv Logs/ME19-before-strikes.csv
+TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME19-holdout.log
+python - <<'PY'
+import csv
+before,after=[list(csv.DictReader(open('Logs/'+f+'.csv'))) for f in ('ME19-before','MatchLab')]
+assert len(before)==len(after)==160
+for p in ('cpu','script','key'):
+    pairs=[(a,b) for a,b in zip(before,after) if a['policy']==p]
+    print(p,len(pairs),sum(any(a[k]!=b[k] for k in a) for a,b in pairs),'different')
+    if p=='cpu': assert all(all(a[k]==b[k] for k in a) for a,b in pairs)
+PY
+cmp Logs/ME19-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME19-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+python - <<'PY'
+import csv
+for name in ('MatchLab',):
+ rows=list(csv.DictReader(open('Logs/'+name+'.csv')))
+ for mode in ('script','key'):
+  print(name,mode,{f:sum(int(r[f]) for r in rows if r['policy']==mode) for f in ('carries','retained','tackles','fouls','bookings','slides','handoffs','doubles','breaks','breakShots')})
+PY
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --squad-sweep --holdout
+set -e
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet build tests/Headless -c Release -p:UseSharedCompilation=false
+for suite in paired-matches contact-sweep chase-sweep creation-sweep slide-sweep movement-sweep defence-sweep winger-sweep physical-sweep defender-sweep decoy season-sweep; do
+  dotnet run --project tests/Headless --configuration Release --no-build -- --"$suite" --holdout > "Logs/ME22-$suite.log"
+  echo "$suite $(wc -l < Logs/ME22-$suite.log)"
+done
+set -e
+dotnet run --project tests/Headless -c Release --no-build -- --movement-sweep --flank --holdout > Logs/ME23-flank.log
+dotnet run --project tests/Headless -c Release --no-build -- --winger-sweep --attack --holdout > Logs/ME23-attack.log
+tail -2 Logs/ME23-flank.log
+tail -2 Logs/ME23-attack.log
+python - <<'PY'
+import csv
+rows=list(csv.DictReader(open("Logs/ME22-creation-sweep.log")))
+for pace in ('55','70','85'):
+ print(pace,[sum(int(r[key]) for r in rows if r['delivery']=='Through' and r['pace']==pace) for key in ('attempts','reached','intercepted','shots')])
+PY
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME23-paired.log && grep -c "^Paired " Logs/ME23-paired.log
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME23-Match-Review-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME23-Match-Review-arm64.apk && shasum -a 256 Touchline-Legacy-ME23-Match-Review-arm64.apk | tee Touchline-Legacy-ME23-Match-Review-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME23-Match-Review-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME23-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME23-Match-Review-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME23Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME23Live.png
+
+device shell 'input swipe 789 1020 789 1020 240; sleep 1'
+device exec-out screencap -p > Logs/ME23Android.png
+device exec-out screencap -p > Logs/ME23TrapLive.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+test ! -e Builds/iOS-before-ME23 && mv Builds/iOS Builds/iOS-before-ME23 && scripts/unity.sh iOS && xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -list > Logs/ME23-Xcode.log && head -18 Logs/ME23-Xcode.log
+(xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$PWD/Builds/ME23Derived" -jobs 4 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > Logs/ME23-iOS-build.log 2>&1; result=$?; tail -6 Logs/ME23-iOS-build.log; exit "$result")
+```
+
 # ME-18 · Defender profiles · 29 December 2026
 
 [Menu](captures/ME18Scroll.png) · [Android](captures/ME18Android.png) · [Screen at tick 30, seed 910201](captures/ME18Screen.png) · [Results](MatchLab.md#me-18--defender-profiles) · [Playtest](Playtest.md#me-18--defender-profiles)

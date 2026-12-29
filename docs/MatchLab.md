@@ -1,5 +1,11 @@
 # ME-01 · Match simulation laboratory
 
+## ME-23 · Follow-up checks
+
+Across 20 holdout flank fixtures, 3,672 runs were available, 1,670 recognised, 1,060 selected and 1,001 reached. There were 40 recoveries, 41 overlaps and no confirmed decoys. The mirrored controlled case credited one decoy to No. 9 per half. Review frequency in live matches before loosening causal tests. The attacking sweep recorded 184 crosses and 184 shots across 20 fixtures.
+
+Through-ball checks across 20 seeds per profile reached 1,273 of 1,388 at pace 55, 1,366 of 1,491 at 70 and 1,305 of 1,427 at 85. Completion remains around 92% in these selected final-third lanes. The profiles change several attributes, so these counts cannot isolate a pace effect.
+
 ## ME-22 · Career squads
 
 Run `dotnet run --project tests/Headless -c Release -- --squad-sweep --holdout`. Simulate every scheduled home and away opponent with the starting squad and fixed player development. This is a fixture sweep, not a career progression simulation.

@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-23 · Repeatable review
+
+First time and Wide trap are practice variants. They share the match solver, replay their seed and stay outside the original 18-scenario review mask. Speed and simulation buttons hide during reception to leave room for the kick controls. The incoming receiver supplies the origin for directional targeting. While aiming a first-time kick the stick no longer pulls the runner away from the pass.
+
 ## ME-22 · Career squad differentiation
 
 Derive individual specialties from a local draw keyed by identity. The existing style bonus sets the range. Use acceleration, strength, anticipation, agility, tackling, passing, finishing and keeper offsets while retaining the overall bases for pace, through passes and keeper ratings. A given identity retains its tendencies on transfer. Never refill registered players with exhibition defaults. Derive national profiles from the selection threshold and country/shirt where a world and country catalogue exist. These are fictional team profiles, not a simulated national selection pool. Existing saves without those profiles use their previous values.

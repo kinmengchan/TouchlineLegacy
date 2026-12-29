@@ -22,6 +22,8 @@ namespace Touchline.Presentation
             new Vector2(forward.y,-forward.x)*v.x+forward*v.y;
         void SteerWorld()
         {
+            if(game.CanPrepareTouch && (game.receptionDrillV1 || game.kickQueuedV1 || quickFinger>=0 || passFinger>=0))
+            { game.steerX=game.steerY=0; return; }
             var v=PitchVector(direction,stickForward);
             game.steerX=Mathf.RoundToInt(v.x*1000);
             game.steerY=Mathf.RoundToInt(v.y*1000);
@@ -230,7 +232,9 @@ namespace Touchline.Presentation
             {
                 if(!game.CanTarget(i)) continue;
                 var a=game.squad[i];
-                var line=new Vector2(a.x-game.x,a.y-game.y)*game.Direction(0);
+                var user=game.squad[FullMatch.User];
+                var line=new Vector2(a.x-(game.CanPrepareTouch ? user.x : game.x),
+                    a.y-(game.CanPrepareTouch ? user.y : game.y))*game.Direction(0);
                 float score=Vector2.Dot(line.normalized,direction.normalized)
                     -.14f*Mathf.Abs(direction.magnitude-Mathf.Clamp01(line.magnitude/35000));
                 if(score>best) { best=score; selected=i; }
@@ -444,6 +448,7 @@ namespace Touchline.Presentation
             button.RegisterCallback<PointerDownEvent>(e=>{
                 e.StopImmediatePropagation();
                 if(passFinger>=0 || shieldFinger>=0 || quickFinger>=0 || (incoming ? !game.CanPrepareTouch : !game.pending)) return;
+                if(incoming) game.steerX=game.steerY=0;
                 passFinger=e.pointerId; passTime=0; passOrigin=e.position; passDrag=default;
                 button.CapturePointer(passFinger);
                 PreviewPass();
@@ -695,6 +700,7 @@ namespace Touchline.Presentation
             quickShot.RegisterCallback<PointerDownEvent>(e=>{
                 e.StopImmediatePropagation();
                 if(!game.CanPrepareTouch || game.kickQueuedV1 || quickFinger>=0 || passFinger>=0) return;
+                game.steerX=game.steerY=0;
                 origin=e.position; quickFinger=e.pointerId; quickTime=0; quickStyle=ShotMethod.Normal;
                 quickShot.CapturePointer(quickFinger);
             },TrickleDown.TrickleDown);
@@ -721,7 +727,7 @@ namespace Touchline.Presentation
             if(game.Manual && !game.delegated)
             {
                 Steering();
-                if(!game.Practice && revisit==null) FirstTimePads();
+                if((!game.Practice || game.receptionDrillV1) && revisit==null) FirstTimePads();
                 callPad=ActionPad("Signal","CALL",12,12,92,()=>game.Call());
                 var sprint=Text(hud,"SPRINT","sprint");
                 Hold(sprint,active=>{ if(game!=null) game.sprinting=active; });
@@ -732,9 +738,9 @@ namespace Touchline.Presentation
             });
             if(game.Practice)
             {
-                if(!reviewing && !game.Lesson) Chip("ResetPlay","Restart",76,123,()=>Start(
-                    game.defenderDrillV1!=DefenderStyle.None ? FullMatch.DefenderDrill(game.seed,game.defenderDrillV1) :
-                    game.chopDrillV1 ? FullMatch.ChopDrill(game.seed) : FullMatch.Start(game.seed,game.scenario)));
+                simulatePad=null;
+                if(!reviewing && !game.Lesson)
+                    simulatePad=Chip("ResetPlay","Restart",76,123,()=>Start(game.RetryDrill(game.seed)));
             }
             else if(revisit==null) simulatePad=Chip("Simulate",game.delegated ? "Control" : "Simulate",76,123,()=>{
                 game.delegated=!game.delegated; speed=game.delegated ? 240 : 12; BuildControls();
@@ -748,7 +754,7 @@ namespace Touchline.Presentation
                 bool ready=game.CanPrepareTouch && !game.kickQueuedV1;
                 Show(incomingTouch,ready); Show(quickPass,ready); Show(quickShot,ready);
                 Show(ratePad,!game.CanPrepareTouch);
-                Show(simulatePad,!game.CanPrepareTouch);
+                if(simulatePad!=null) Show(simulatePad,!game.CanPrepareTouch);
                 if(quickFinger>=0) { quickShot.text=WingerGestures.PassPower(quickTime)+"%"; report.text=quickStyle+"   /   Release before contact"; }
                 else quickShot.text="SHOOT";
                 if(passFinger>=0 && ready) PreviewPass();

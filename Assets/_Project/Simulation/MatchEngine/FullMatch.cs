@@ -618,7 +618,7 @@ namespace Touchline.Domain
         // Intent belongs to this incoming delivery only. Looking never changes pass accuracy.
         public bool readIncoming;
         const int ReadingTicks=Hz*12/10;
-        bool IncomingPass => !Practice && Manual && !delegated && team==0 && owner<0 &&
+        bool IncomingPass => (!Practice || receptionDrillV1) && Manual && !delegated && team==0 && owner<0 &&
             !loose && !shot && receiver==User && duration>flight && !finished && !interval;
         public bool ReadingWindow => IncomingPass && duration-flight<=ReadingTicks &&
             (!keyMoments || callUntil>tick || readIncoming || tick>=nextMoment && targetY*Direction(0)>13500);

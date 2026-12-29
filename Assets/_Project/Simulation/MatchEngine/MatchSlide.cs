@@ -67,7 +67,7 @@ namespace Touchline.Domain
         // Commit only to a visible, exposed forward stride. No access to the future exit.
         void ReadSlide()
         {
-            if(SlideVisible || !ControllingTouch || lastMove!=MatchAction.Carry || Practice && !chopDrillV1 && defenderDrillV1==DefenderStyle.None ||
+            if(SlideVisible || !ControllingTouch || lastMove!=MatchAction.Carry || Practice && !trapDrillV1 && !chopDrillV1 && defenderDrillV1==DefenderStyle.None ||
                 tick-controlStart<4 || tick-controlStart>28 || tick%2!=0 || shield || inAir) return;
             var runner=squad[User];
             if(runner.vy*Direction(0)<35 || Distance(Ball,TouchPoint)<870) return;

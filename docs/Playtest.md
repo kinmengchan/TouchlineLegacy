@@ -1,5 +1,16 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-23 · Match review build
+
+Training Ground → Play 11 v 11. Under Full Match, try these two situations with seed 872101.
+
+1. [First time](captures/ME23Receive.png). Aim and release Pass or Shoot while the ball is travelling. On the next attempt, wait and use a controlled first touch. A queued kick is committed. A defender still has to be beaten to contact.
+2. [Wide trap](captures/ME23Trap.png). Hold Shield near the line. Watch the covering defender move in. Release Shield and pass back to No. 8, then retry and try to carry between the pair.
+3. Scroll down to Defender Duel. Compare Press, Screen and Read at half and full stick.
+4. For defensive scanning choose Close down, then hold Scan to look for an outlet. Check a full fixture for the new role report. A comparison appears only after a qualifying run.
+
+In live fixtures, creating a spare runner inside can keep the second marker from joining a double team. Interceptions and tackles can start a quick counter. Use the same thumb controls as regular matches.
+
 ## ME-21 · Review a run
 
 After a successful decoy or defensive recovery, pause or open the match report and choose Compare decoy or Compare recovery. [Both runs](captures/ME21Review.png) use one scale. The left shows actual play and the right holds the initial course until the branch ends. Pause the comparison to examine the lane. Back to report preserves the live match. A clip is available for the most recent qualifying run during that session.

@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-23** · [Playtest build and drill route](../Playtest.md#me-23--match-review-build) · [Follow-up checks](../MatchLab.md#me-23--follow-up-checks). ME-01–18 follow-ups are grouped under ME-19–23. VERIFY real-device two-thumb timing, audio, replay framing, legibility, fatigue and scoring. Keep full-match decoy frequency, selection of through balls, cover in Key Moments and provisional rating calibration under review. Existing role consequences remain unchanged.
+
 **ME-22** · [Club and international fixtures, skill calibration](../MatchLab.md#me-22--career-squads). Addresses ME-04, 07–11, 13 and 16–18 rating and squad variation checks. VERIFY balance, including the lower French scoring sample. No league-specific tuning.
 
 **ME-21** · [Role review and possible alternatives](../Playtest.md#me-21--review-a-run) from ME-08, ME-12 and ME-13. VERIFY coaching interpretation and calibration with human play. The role report is provisional and the alternative clip is session-only.

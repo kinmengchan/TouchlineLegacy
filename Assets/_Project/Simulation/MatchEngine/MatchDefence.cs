@@ -8,6 +8,41 @@ namespace Touchline.Domain
     public sealed partial class FullMatch
     {
         public DefenderStyle defenderDrillV1;
+        public bool trapDrillV1,receptionDrillV1;
+
+        public static FullMatch TrapDrill(int seed)
+        {
+            var g=Start(seed,Situation.Escape);
+            g.trapDrillV1=true;
+            g.Place(User,26800,28000);
+            g.Place(14,27600,30500);
+            g.Place(15,22000,30900);
+            g.Place(7,17500,24400);
+            g.Claim(User);
+            return g;
+        }
+
+        public static FullMatch ReceptionDrill(int seed)
+        {
+            var g=Start(seed,Situation.Finish);
+            g.receptionDrillV1=true;
+            g.pending=false;
+            g.Place(7,22200,29000);
+            g.Place(User,3500,39300);
+            g.Place(8,-7000,39500);
+            g.Place(14,11500,45800);
+            g.Place(15,-12600,43700);
+            g.Claim(7);
+            g.Launch(MatchAction.Pass,User);
+            g.Log("Incoming pass");
+            return g;
+        }
+
+        public FullMatch RetryDrill(int retrySeed) =>
+            receptionDrillV1 ? ReceptionDrill(seed) : trapDrillV1 ? TrapDrill(seed) :
+            defenderDrillV1!=DefenderStyle.None ? DefenderDrill(seed,defenderDrillV1) :
+            chopDrillV1 ? ChopDrill(seed) : Start(retrySeed,scenario);
+
 
         public static FullMatch DefenderDrill(int seed,DefenderStyle style)
         {
@@ -21,7 +56,7 @@ namespace Touchline.Domain
         public DefenderStyle StyleAt(int slot)
         {
             if(slot<12 || slot>=22) return DefenderStyle.None;
-            if(Practice) return slot==14 ? defenderDrillV1 : DefenderStyle.None;
+            if(Practice && !trapDrillV1) return slot==14 ? defenderDrillV1 : DefenderStyle.None;
             int id=squad[slot].id;
             string player=id>0 && id<=(footballers?.Length??0) ? footballers[id-1] : null;
             uint key=string.IsNullOrEmpty(player) ? WorldDraw.Hash(squad[slot].team??"")+(uint)id :
@@ -77,7 +112,7 @@ namespace Touchline.Domain
                 presserV1=coverV1=0; doublingV1=false;
                 return false;
             }
-            if(Practice || lastMove==MatchAction.Feint || tick-controlStart<ReadDelay) return false;
+            if(Practice && !trapDrillV1 || lastMove==MatchAction.Feint || tick-controlStart<ReadDelay) return false;
             int lead=-1,best=int.MaxValue;
             for(int i=12;i<22;i++)
             {
@@ -146,7 +181,7 @@ namespace Touchline.Domain
             if(style==DefenderStyle.None) return true;
             if(tick-controlStart<ReadDelay) return false;
             // In match play a covered fullback can stay upright. Preserve isolated drills.
-            if(!Practice && (presserV1!=0 && squad[slot].id!=presserV1 ||
+            if((!Practice || trapDrillV1) && (presserV1!=0 && squad[slot].id!=presserV1 ||
                 style==DefenderStyle.Screen && coverV1!=0 || doublingV1)) return false;
             int tackle=RatingOrDefault(tacklingV1,squad[slot].id);
             int exposure=Distance(Ball,TouchPoint);

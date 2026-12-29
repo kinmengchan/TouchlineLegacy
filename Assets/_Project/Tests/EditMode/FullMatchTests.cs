@@ -2242,6 +2242,26 @@ public class FullMatchTests
     }
 
     [Test]
+    public void PracticeTrapAndReceptionUseLiveDecisionsAndRestartCleanly()
+    {
+        var g=FullMatch.TrapDrill(872101);
+        Assert.True(g.Choose(MatchAction.Shield));
+        for(int i=0;i<12;i++) g.Step();
+        Assert.Positive(g.doublesV1);
+        Assert.True(g.RetryDrill(1).trapDrillV1);
+        g=FullMatch.ReceptionDrill(872101);
+        for(int i=0;i<40 && !g.CanPrepareTouch;i++) g.Step();
+        Assert.True(g.QueuePass(8,70));
+        for(int i=0;i<100 && g.decisions==0;i++) g.Step();
+        Assert.AreEqual(8,g.receiver);
+        Assert.AreEqual(1,g.decisions);
+        var retry=g.RetryDrill(1);
+        Assert.AreEqual(872101,retry.seed);
+        Assert.True(retry.receptionDrillV1);
+        Assert.False(retry.TouchPrepared);
+    }
+
+    [Test]
     public void AgileMarkerBrakesEarlierWhenBeaten()
     {
         int Recovery(int turn)
