@@ -1,5 +1,29 @@
 # ME-01 · Match simulation laboratory
 
+## ME-09 · Chance creation
+
+Run `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --creation-sweep --holdout`. The CSV counts open-play passes aimed beyond 17.5 m past halfway, targets offside at release, intended recipients reached and those recipients shooting before the next change of possession. The 60 delegated matches cover seeds 910201–910220 with team zero pace, acceleration and keeper skills set to 55, 70 or 85 against neutral opposition. These are synthetic profiles. Compare 04ecdf1 with the new engine using the same runner.
+
+| Delivery | Attempts | Reached | Direct shots |
+|---|---:|---:|---:|
+| Pass | 27315 → 28156 | 23216 → 23362 | 838 → 429 |
+| Through | 3299 → 4072 | 1699 → 3898 | 128 → 537 |
+| Low | 1475 → 1516 | 230 → 425 | 63 → 71 |
+| Loft | 705 → 633 | 621 → 545 | 137 → 105 |
+| Cutback | 1434 → 2192 | 971 → 1587 | 0 → 97 |
+
+Total direct shots rose from 1166 to 1239. Much of the increase for through balls displaced regular passes. Offside through targets fell from eight to zero. Selected through balls reached 95.7% of targets. Test defender reactions and passer error before accepting this as balanced.
+
+Separate MatchLab run, same seeds and policies as ME-08. Totals are for both teams.
+
+| Policy | Fixtures | Shots | Goals | No. 7 attack windows |
+|---|---:|---:|---:|---:|
+| CPU | 80 | 1580 → 1751 | 164 → 199 | — |
+| Full scripted | 40 | 696 → 888 | 71 → 90 | 3754 → 3726 |
+| Key moments | 40 | 815 → 870 | 78 → 80 | 877 → 848 |
+
+The 14,400 isolated shot rows were byte-identical. The attacking winger sweep returned 303 crosses and 248 shots in 20 matches, previously 309 and 243. More shots for both teams did not translate to more individual decision windows.
+
 ## ME-08 · Final passes and keeper balance
 
 Seeds 910201–910220, same policies as ME-07. Totals across 80 CPU and 40 fixtures per interactive policy.

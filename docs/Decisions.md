@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-09 · Timing the final pass
+
+In advanced open play the passer checks forward runners every half second after the first second. Keep existing one-twos, player calls, shooting and wide delivery priorities. Reject recovering and offside runners, screened routes and targets with insufficient room for the ball to beat cover. Estimate a 1.8–5.2 m lead from travel time and the receiver's planned stride. Preserve explicit human targets and current drill controls. A selected pass still travels through normal interception physics.
+
+On the wing, hold the striker just behind the line before release. Send one late midfielder into the cutback lane behind the ball. Prefer receivers who have space and at least two shooting lanes. Recheck position and pressure after contact. A free AI receiver can shoot after 12–17 ticks. A human recipient in shooting territory gets a decision even in the Key Moments cooldown. The saved cutbackReceiptV1 flag defaults to false in older matches and resets on the next launch or possession change.
+
 ## ME-08 · Finishing and final passes
 
 A settled AI ground shot with three clear lanes, a viable angle, at least 3 m of space and up to 11 m of goal-line depth uses 90% of the sampled height. It consumes the same draw. Keep user shot input, dispersion and ball travel intact. A weak keeper can start reacting after 13 ticks. No keeper reads the intended shot. Use the world player's overall as a proxy for the four goalkeeper attributes when building club squads. Explicit profiles and saves without keeper data keep their existing paths.

@@ -5,6 +5,12 @@ using Touchline.Gameplay;
 // Reserve a disjoint group of fixtures for checking tuning across fresh match sequences.
 int firstFixtureSeed=args.Contains("--holdout") ? 910201 : 872101;
 
+if(args.Contains("--creation-sweep"))
+{
+    CreationSweep.Run(firstFixtureSeed);
+    return;
+}
+
 if(args.Contains("--contact-sweep"))
 {
     ContactSweep.Run(firstFixtureSeed);

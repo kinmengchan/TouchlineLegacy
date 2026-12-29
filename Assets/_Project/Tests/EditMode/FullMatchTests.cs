@@ -496,6 +496,90 @@ public class FullMatchTests
         Assert.Zero(g.createdShotsV1);
     }
 
+    static FullMatch SplitChance(int half,int side)
+    {
+        var g=WideBall(half,side,5);
+        int d=g.Direction(side),nine=side*11+8;
+        g.delegated=true; g.tick=g.age=59;
+        g.x=g.squad[g.owner].x=0;
+        g.y=g.squad[g.owner].y=19000*d;
+        g.squad[nine].x=3000*d;
+        g.squad[nine].y=29000*d;
+        return g;
+    }
+
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,1)]
+    public void SlipPassUsesReachableLeadAndSurvivesReload(int half,int side)
+    {
+        var g=SplitChance(half,side);
+        int d=g.Direction(side),nine=side*11+8;
+        g.Step();
+        Assert.AreEqual(MatchAction.Through,g.lastMove);
+        Assert.AreEqual(nine,g.receiver);
+        int lead=(g.targetY-g.squad[nine].y)*d-g.squad[nine].vy*d*PassDrill.Reaction;
+        Assert.That(lead,Is.InRange(1800,5199));
+        var copy=Restore(g);
+        for(int i=0;i<90 && g.owner<0;i++) { g.Step(); copy.Step(); }
+        Assert.AreEqual(nine,g.owner);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [TestCase("blocked")]
+    [TestCase("offside")]
+    [TestCase("recovery")]
+    public void DoNotForceSplitPass(string reason)
+    {
+        var g=SplitChance(1,0);
+        if(reason=="blocked") { g.squad[14].x=1500; g.squad[14].y=24500; }
+        if(reason=="offside") for(int i=12;i<22;i++) g.squad[i].y=27500;
+        if(reason=="recovery") g.recovery[8]=100;
+        g.Step();
+        Assert.AreEqual(5,g.owner);
+    }
+
+    [TestCase(1,0)]
+    [TestCase(2,1)]
+    public void CutbackCanBeFinishedBeforeTheDefenceResets(int half,int side)
+    {
+        var g=CutbackFlight(half,side);
+        int d=g.Direction(side);
+        g.delegated=true;
+        g.flight=g.duration-1;
+        g.targetY=g.squad[g.receiver].y=37200*d;
+        g.x=g.targetX+200*d; g.y=g.targetY;
+        g.Step();
+        Assert.True(g.cutbackReceiptV1);
+        g=Restore(g);
+        var marked=Restore(g);
+        int marker=(1-side)*11+3;
+        marked.squad[marker].x=g.x;
+        marked.squad[marker].y=g.y+1900*d;
+        for(int i=0;i<18;i++) { g.Step(); marked.Step(); }
+        Assert.True(g.shot);
+        Assert.False(marked.shot);
+        Assert.AreEqual(side==0 ? 1 : 0,g.createdShotsV1);
+    }
+
+    [Test]
+    public void CutbackGivesTheHumanAChoiceInsideKeyMomentCooldown()
+    {
+        var g=CutbackFlight(1,0);
+        g.lastKicker=10; g.receiver=FullMatch.User;
+        g.flight=g.duration-1;
+        g.targetY=g.squad[g.receiver].y=37000;
+        g.x=g.targetX+200; g.y=g.targetY;
+        g.squad[g.receiver].x=g.targetX;
+        g.keyMoments=true; g.nextMoment=12000;
+        g.Step(); g.Step();
+        Assert.AreEqual(FullMatch.User,g.owner);
+        Assert.True(g.pending);
+        Assert.True(g.Choose(MatchAction.Pass));
+        Assert.False(g.shot);
+    }
+
     static FullMatch RunOffer(int half)
     {
         var g=WideBall(half,0,7);

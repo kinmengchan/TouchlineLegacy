@@ -197,6 +197,7 @@ namespace Touchline.Domain
         public int decisions,completed,tackles,losses,scored,stoppages,eventCount,callUntil,carryUntil;
         // Zero means no live final pass, including in saves from before ME-08.
         public int finalReceiverV1,createdShotsV1,assistsV1;
+        public bool cutbackReceiptV1;
         public int steerX,steerY,carryX,carryY,hold,shotSide,shotPower=75,shotLevel,duelUntil;
         public bool knockout;
         public bool clubCup,returnLeg;
@@ -333,6 +334,7 @@ namespace Touchline.Domain
         void Claim(int i)
         {
             finalReceiverV1=0;
+            cutbackReceiptV1=false;
             if(i!=User || receiver!=User || restart!=Restart.None) ClearPreparedTouch();
             ballFoot=Boot.Auto;
             if(i==User && owner<0 && flight>0 && restart==Restart.None)
@@ -620,6 +622,7 @@ namespace Touchline.Domain
         bool ReceivingDecision()
         {
             if(Practice) return age==0;
+            if(cutbackReceiptV1 && y*Direction(0)>=CutbackDepth) return true;
             if(counter || secondChance || regathered || callUntil>tick || readIncoming)
                 return true;
             int progress=y*Direction(0);
@@ -692,8 +695,9 @@ namespace Touchline.Domain
             return true;
         }
 
-        void Launch(MatchAction action,int specified=-1)
+        void Launch(MatchAction action,int specified=-1,int throughLead=ThroughLead)
         {
+            cutbackReceiptV1=false;
             launchRestart=restart;
             int d=Direction(team);
             duelUntil=0; followUp=counter=false;
@@ -769,7 +773,7 @@ namespace Touchline.Domain
                 if (receiver==owner || cards[receiver]>=2) receiver=Outlet(false);
                 var goal=observedDelivery ?? At(squad[receiver],PassDrill.Reaction);
                 targetX=goal.X; targetY=goal.Y;
-                if(action==MatchAction.Through) { targetY+=d*ThroughLead; speed=345; }
+                if(action==MatchAction.Through) { targetY+=d*throughLead; speed=ThroughSpeed; }
                 if(human && specified>=0 && passWeight>0) speed=passWeight==1 ? 210 : passWeight==3 ? 405 : speed;
                 if(action==MatchAction.Loft || action==MatchAction.Clear) { rise=3300; speed=310; }
                 if(action==MatchAction.Clear) targetY+=d*15000;
@@ -1017,6 +1021,7 @@ namespace Touchline.Domain
                     winner/11!=team ? "Intercepted" : aerial ? "Aerial duel" : "Received");
                 int contactHeight=height;
                 Claim(winner); inAir=aerial && winner%11!=0;
+                cutbackReceiptV1=!collected && lastMove==MatchAction.Cutback && winner/11==lastKicker/11;
                 if(supplied && lastMove!=MatchAction.Clear) finalReceiverV1=squad[winner].id;
                 if(TouchPrepared)
                 {
@@ -1229,7 +1234,8 @@ namespace Touchline.Domain
                     if(k==(x*d>0 ? 9 : 7) && y*d>26000)
                     {
                         px=Math.Sign(x)*5500;
-                        py=d*Math.Min(39000,y*d-SupportDepth);
+                        int arrival=Math.Min(40000,y*d-BackMin-LineBuffer);
+                        py=d*Math.Min(OnsideLimit(side)-LineBuffer,Math.Max(y*d-SupportDepth,arrival));
                     }
                     int partner=side*11+(k==6 ? 1 : 2);
                     if((k==6 && x*d>0 || k==10 && x*d<0) && lastKicker==i &&
@@ -1246,7 +1252,12 @@ namespace Touchline.Domain
                     px=Math.Sign(Width[k])*d*FarPostWidth;
                     py=d*Math.Min(FarPostDepth,OnsideLimit(side)-900);
                 }
-                if(attack && k==8 && Math.Abs(x)>18000 && y*d>22000) { px=Math.Sign(x)*3400; py=d*44400; }
+                if(attack && k==8 && Math.Abs(x)>18000 && y*d>22000)
+                {
+                    px=Math.Sign(x)*3400;
+                    // Hold the near-post run level with the defence until the ball is released.
+                    py=d*(Practice || owner<0 ? 44400 : Math.Min(44400,OnsideLimit(side)-LineBuffer));
+                }
                 if(channel>=0 && attack && (k==7 || k==9))
                 {
                     px=Math.Sign(Width[k])*d*ChannelWidth;
@@ -1354,7 +1365,7 @@ namespace Touchline.Domain
                     px=meet.X; py=meet.Y;
                     speed=Math.Min(InterceptStride,Distance(At(a),meet)/6);
                 }
-                if(i==receiver) { px=targetX; py=targetY; speed=116; }
+                if(i==receiver) { px=targetX; py=targetY; speed=RunStride; }
                 if(i==owner && k!=0)
                 {
                     int lane=Math.Abs(a.x)>14000 ? 6000*Math.Sign(a.x) : 0;
@@ -1484,6 +1495,7 @@ namespace Touchline.Domain
                 if(LaneBlocked(pos,gap)) continue;
                 int room=Distance(pos,At(squad[Nearest(1-team,pos)]));
                 int value=Math.Min(room,6000)-Math.Abs(drop-SupportDepth)/2-Math.Abs(pos.X)/3;
+                if(CutbackFinish(pos,room,d)) value+=FinishBonus;
                 if(value>best) { best=value; choice=i; }
             }
             return choice;
@@ -1661,6 +1673,37 @@ namespace Touchline.Domain
                 Distance(target,At(squad[Nearest(1,target)]))>=LinkSpace && !LaneBlocked(target,gap);
         }
 
+        const int CutbackDepth=35000, CutbackWidth=7500, FinishBonus=3500;
+        const int ThroughSpeed=345, RunStride=116, MinLead=1800, RunCheck=30;
+        bool CutbackFinish(Point pos,int room,int d) =>
+            pos.Y*d>=CutbackDepth && Math.Abs(pos.X)<=CutbackWidth && room>=PlacedSpace &&
+            Math.Abs(pos.X)<=Math.Max(3500,GoalLine-pos.Y*d) && OpenChannels(pos,out _)>=2;
+
+        // Aim ahead of a moving runner only when they can reach the ball before cover.
+        bool SplitDefence(int d)
+        {
+            int best=-1,score=0,lead=0,beyond=OffsideMask(team);
+            for(int i=team*11+6;i<team*11+11;i++)
+            {
+                if(!Available(i) || (beyond&(1<<i))!=0 || squad[i].vy*d<35) continue;
+                var pos=At(squad[i],PassDrill.Reaction);
+                if((pos.Y-y)*d<OfferLead || Math.Abs(pos.X)>FinishWidth) continue;
+                int ticks=Distance(Ball,pos)/ThroughSpeed;
+                int advance=Math.Min(ThroughLead,(ticks-PassDrill.Reaction)*RunStride);
+                if(advance<MinLead) continue;
+                var target=new Point(pos.X,pos.Y+d*advance);
+                int depth=target.Y*d,gap=Distance(Ball,target);
+                if(depth<BoxThreatLine || depth>45000 || gap>OfferRange || LaneBlocked(target,gap)) continue;
+                int room=Distance(target,At(squad[Nearest(1-team,target)]));
+                if(room<OfferRoom || room<gap*InterceptStride/ThroughSpeed) continue;
+                int value=depth-Math.Abs(pos.X)/2+Math.Min(room,6000);
+                if(value>score) { score=value; best=i; lead=advance; }
+            }
+            if(best<0) return false;
+            Launch(MatchAction.Through,best,lead);
+            return true;
+        }
+
         void AI()
         {
             int d=Direction(team);
@@ -1683,6 +1726,9 @@ namespace Touchline.Domain
             if(scenario==Situation.ScreenPass && owner==18 && age==30 && passes[1]==0)
             { Launch(MatchAction.Pass,11); return; }
             if(!inRange && CanReturn(d)) { Launch(MatchAction.Pass,User); return; }
+            if(Containing && cutbackReceiptV1 && (owner!=User || !Manual || delegated) && !inAir && age>=PassDrill.Reaction &&
+                age<PassDrill.Reaction+6 && CutbackFinish(Ball,GapTo(Nearest(1-team,Ball)),d))
+            { Launch(MatchAction.Shoot); return; }
             if (age<44 || carryUntil>tick) return;
             if(inRange)
             {
@@ -1695,8 +1741,10 @@ namespace Touchline.Domain
                 else Launch(Roll(2)==0 ? MatchAction.Low : MatchAction.Loft);
             }
             else if(!inRange && ReadRun(d)) Launch(MatchAction.Pass,User);
+            else if(Containing && !inRange && !inAir && !ChoosingRun && age>=2*RunCheck &&
+                age%RunCheck<6 && y*d>10000 && SplitDefence(d)) return;
             else if(age>(Containing ? ReleaseBy : 215) || age>(Containing ? ReleaseAfter : 78) && (callUntil>tick && team==0 || Roll(15)==0))
-                Launch(Roll(10)==0 ? MatchAction.Through : MatchAction.Pass);
+                Launch((!Containing || y*d<=10000) && Roll(10)==0 ? MatchAction.Through : MatchAction.Pass);
         }
 
         // One committed step. Resolve on the first reachable tick, even for a young possession.

@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-09 · Chance creation
+
+Training Ground → Play 11 v 11 → Full Match. When a teammate carries centrally, run diagonally into space on the shoulder of the last defender. Compare an onside start with a late run into a blocked channel. From the wing, wait for a midfielder to arrive behind you before cutting the ball back. Compare the finish with and without a marker. In Key moments, receive a cutback centrally and choose whether to shoot or pass. Use a full fixture for these checks. Isolated drills keep their scripted setups.
+
 ## ME-08 · Finishing and assists
 
 Play 11 v 11 → Full Match. Cut the ball back to a teammate with space inside the box. After their shot, pause to see Chances created. A direct goal should also show an assist. If the receiver passes again before the shot, neither count should increase for the original ball. Compare the [staged match report](captures/ME08Creation.png). In career, check club and international assists separately in season stats.

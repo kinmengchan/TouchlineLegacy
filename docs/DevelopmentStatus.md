@@ -1,3 +1,71 @@
+# ME-09 · Chance creation · 29 December 2026
+
+[Results](MatchLab.md#me-09--chance-creation) · [Playtest](Playtest.md#me-09--chance-creation) · [Offline Android](captures/ME09Match.png)
+
+Branch feature/me-09-chance-creation. Changed Assets/_Project/Simulation/MatchEngine/FullMatch.cs, Assets/_Project/Tests/EditMode/FullMatchTests.cs, tests/Headless/{Program,CreationSweep}.cs, docs/{Decisions,DevelopmentStatus,MatchLab,Playtest,Touchline-v1/Backlog}.md and the Android capture. No presentation changes. See Decisions for the onside line, lead estimates, cutback timing and save compatibility. Focused replay seed 872101. Paired fixtures use seeds 910201–910220.
+
+Unity 6000.7.1f1 compiled and validated. 496 EditMode and 27 PlayMode passed. One and seven explicit tests respectively skipped in standard runs. MatchLab ran separately. Python checks, 20 paired save checks, winger and creation sweeps passed. Nonfatal CSSM_ModuleLoad warning. The 60-match comparison uses synthetic ratings. Total direct shots rose from 1166 to 1239 but No. 7 had slightly fewer decisions in MatchLab. Next check defensive reactions and pass error against 95.7% through-ball completion.
+
+Android arm64 SHA-256 24d7993c6d4752fe552050d83abcd181e9592e05ca5be3b9e989171f45756de8. Verified v2 signature, offline installation and live Full Match on temporary API 35 emulator after retrying menu navigation. No filtered Unity or AndroidRuntime errors. Tactical outcomes verified in simulation. Physical devices and iOS unverified.
+
+Start with the ME-08 holdout CSVs from 04ecdf1. The comparison below copies only the new runner into the archived baseline. Wait for the Android menu before tapping.
+
+```sh
+cp Logs/MatchLab.csv Logs/ME09-before.csv && cp Logs/MatchStrikes.csv Logs/ME09-before-strikes.csv
+mkdir -p Logs/ME09-control && git archive 04ecdf1 tests/Headless tests/Domain Assets/_Project/Core Assets/_Project/Simulation Assets/_Project/Gameplay/Movement Assets/_Project/Art/Resources/Glasswater/AfterHours.json data | tar -x -C Logs/ME09-control
+for src in Logs/ME09-control .; do
+  name=after; if [ "$src" != . ]; then name=before; fi
+  if [ "$name" = before ]; then cp tests/Headless/{CreationSweep,Program}.cs "$src/tests/Headless/"; fi
+  dotnet run --project "$src/tests/Headless" --configuration Release -p:UseSharedCompilation=false -- --winger-sweep --attack --holdout > "Logs/ME09-$name.txt" || exit 1
+  tail -2 "Logs/ME09-$name.txt"
+done
+dotnet run --project Logs/ME09-control/tests/Headless --configuration Release -p:UseSharedCompilation=false -- --creation-sweep --holdout > Logs/ME09-before-creation.csv
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --creation-sweep --holdout > Logs/ME09-after-creation.csv
+python - <<'PY'
+import csv,collections,glob
+for f in sorted(glob.glob('Logs/ME09-*-creation.csv')):
+ t=collections.defaultdict(lambda:[0]*4); ids=set()
+ for r in csv.DictReader(open(f)):
+  ids.add((r["seed"],r["pace"]))
+  for j,k in enumerate(('attempts','offsideTarget','reached','shots')): t[r['delivery']][j]+=int(r[k])
+ print(f,len(ids),dict(t))
+PY
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --paired-matches > Logs/ME09-paired.log && grep -c "^Paired " Logs/ME09-paired.log
+scripts/unity.sh Compile && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate && TL_FIRST=910201 TL_PAIRS=20 TL_STRIKES=200 scripts/unity.sh MatchLab > Logs/ME09-holdout.log
+cmp Logs/ME09-before-strikes.csv Logs/MatchStrikes.csv && python - <<'PY'
+import csv
+for path in ('ME09-before','MatchLab'):
+ rows=list(csv.DictReader(open('Logs/'+path+'.csv')))
+ assert len(rows)==160
+ for p in ('cpu','script','key'):
+  def n(*fields): return sum(int(r[f]) for r in rows if r['policy']==p for f in fields)
+  print(path,p,n('homeGoals','awayGoals'),n('homeShots','awayShots'),n('projectedOnFrame'),n('parries','catches'),n('attackWindows'))
+PY
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME09-Chance-Creation-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME09-Chance-Creation-arm64.apk && shasum -a 256 Touchline-Legacy-ME09-Chance-Creation-arm64.apk | tee Touchline-Legacy-ME09-Chance-Creation-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME09-Chance-Creation-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME09-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-ME09-Chance-Creation-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 1; input swipe 522 2132 522 2132 230; sleep 2'
+device exec-out screencap -p > Logs/ME09Menu.png
+device shell 'input swipe 530 1680 530 1680 240; sleep 3'
+device exec-out screencap -p > Logs/ME09Live.png
+device shell 'input swipe 790 865 790 865 230; sleep 3'
+device exec-out screencap -p > Logs/ME09Match.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-08 · Match balance · 29 December 2026
 
 [Results](MatchLab.md#me-08--final-passes-and-keeper-balance) · [Playtest](Playtest.md#me-08--finishing-and-assists) · [Staged Unity report](captures/ME08Creation.png) · seed 872101
