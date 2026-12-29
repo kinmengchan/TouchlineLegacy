@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## Club colours · 29 December 2026
+
+GDD §07 supplies eight authored palettes and badge motifs. Derive the other clubs from their full fictional names with stable arithmetic independent of match RNG, season, tier and slot. A future rename needs an alias. Reverse the colours for away fixtures. When brightness or hue is too close to the home shirt use a neutral change shirt with club trim. Only the visitor changes. Retain the keeper colours, player number contrast and personal accessories.
+
+Reuse the existing winger mesh via material vectors and the procedural squad via vertex colours. Match replays use recorded team names and home status. New MilestoneLook entries include the optional club name, taken from the closed season or the departing club when a move is registered. Older records can recover a club from structured season data. Avoid guessing from formatted captions. No change to award ownership or simulation state.
+
 ## Historical outfits · 29 December 2026
 
 Store versioned appearance values in AcademySave alongside recorded film. Compare completed outcomes at each save with counters initialised on read. Older records have no reliable face or clothing data, so leave them unmarked and use the existing fallback. Preserve a season award outfit by year, an international win by tournament year and ordinal, and each club cup by its original ledger position. Store the latest departure and retirement separately. Match kits share the existing shirt assets. Preserve their configurable trim, sleeve length and boots along with face, build and age.

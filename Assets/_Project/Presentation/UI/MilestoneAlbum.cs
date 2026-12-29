@@ -10,7 +10,7 @@ namespace Touchline.Presentation
     [Serializable]
     internal struct MilestoneLook
     {
-        public string face;
+        public string face,club;
         public int age,year,number;
         public MatchStyle style;
         public bool boots;
@@ -82,7 +82,8 @@ namespace Touchline.Presentation
             retired=week.PassingShirt;
         }
 
-        MilestoneLook Outfit(int year,int number=0) => new MilestoneLook {
+        MilestoneLook Outfit(int year,int number=0,string club=null) => new MilestoneLook {
+            club=club,
             face=Look,age=16+year-week.startYear,year=year,number=number,
             style=identityV1.style,boots=week.lifestyle.Wears(LifestyleItem.Boots)
         };
@@ -93,15 +94,15 @@ namespace Touchline.Presentation
             {
                 var h=week.honours[i];
                 if(h.leagueTitle || h.rank==1 || h.risingStar)
-                    (seasonsV1??=new()).Add(Outfit(h.year));
+                    (seasonsV1??=new()).Add(Outfit(h.year,club:h.club));
             }
             if((week.national?.trophies??0)>titlesSeen)
                 (internationalsV1??=new()).Add(Outfit(week.national.championYear,week.national.trophies));
             for(int i=cupsSeen;i<(week.clubTrophies?.Count??0);i++)
-                (clubCupsV1??=new()).Add(Outfit(week.Year,i+1));
+                (clubCupsV1??=new()).Add(Outfit(week.Year,i+1,week.Team(0)));
             if(!string.IsNullOrEmpty(week.formerClub) && previousClub!=week.formerClub)
-                departureV1=Outfit(week.Year);
-            if(week.PassingShirt && !retired) retirementV1=Outfit(week.Year);
+                departureV1=Outfit(week.Year,club:week.formerClub);
+            if(week.PassingShirt && !retired) retirementV1=Outfit(week.Year,club:week.Signed ? week.Team(0) : null);
             RememberResults();
         }
 

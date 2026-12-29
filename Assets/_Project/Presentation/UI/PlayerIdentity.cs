@@ -137,7 +137,7 @@ namespace Touchline.Presentation
                 trim.text=draft.style.trim==1 ? "Pearl trim" : "Gold trim";
                 outfit.text=jacket ? "Varsity" : draft.casual switch {1=>"Coral tee",2=>"Sage tee",_=>"Club kit"};
                 portrait.Show(save.Look,w.Age,true,draft.style,everyday ? draft.casual : 0,
-                    everyday && jacket ? "Varsity07" : null,!everyday && w.lifestyle.Wears(LifestyleItem.Boots));
+                    everyday && jacket ? "Varsity07" : null,!everyday && w.lifestyle.Wears(LifestyleItem.Boots),HomeStrip);
             }
         }
     }

@@ -14,7 +14,7 @@ namespace Touchline.Presentation
             var w=Week;
             if(!HasDeparture(w)) { Draw(); return; }
             LegacyHeader("Today",()=>Draw());
-            MilestoneStage(Milestone.Transfer,w.formerClub,w.Age,save.departureV1);
+            MilestoneStage(Milestone.Transfer,w.formerClub,w.Age,save.departureV1,w.formerClub);
             Text("The stand starts your song. You turn back to sing the last line with them.","city-beat");
             Text(string.IsNullOrEmpty(w.loanParent) ? "You leave your locker key on the hook." :
                 "The kit man keeps your name on the locker until you return.","city-tag");

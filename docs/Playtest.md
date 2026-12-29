@@ -1,5 +1,12 @@
 # Touchline Legacy · Glasswater preview
 
+## Club colours
+
+- Sign a club. Compare its crest on the offer, player page and Player → Wardrobe → Matchday. Preview the away shirt, turn the model and cancel. Check that sleeves and accessories stay unchanged.
+- Compare the fixture preview, walkout, scoreboard edges and pitch markers. If both teams have similar colours the visitor wears cream or charcoal with club trim. Keepers stay separate.
+- Move clubs and replay a previous title. Check the original club colours in the old ceremony, the departure and the family album after succession. A pending move keeps the current team's kit.
+- Run scripts/unity.sh MatchdayCapture for the home, away and tunnel examples and scripts/unity.sh MilestoneCapture for the family album.
+
 ## Career milestones
 
 - Win with long sleeves and pearl trim. Change your hairstyle, trim and sleeves, reload the slot, then replay the year from Player → Honours. Check the original look and compare it with the current player page.

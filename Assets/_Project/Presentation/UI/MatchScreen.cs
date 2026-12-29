@@ -472,6 +472,12 @@ namespace Touchline.Presentation
             setbackFrame=null;
             windup=goalSeconds=contactLead=0; game=match;
             eye.TrainingKit=academy!=null && match.Lesson && !match.EntranceTrial;
+            if(academy!=null && !match.Practice && (!match.knockout || match.clubCup))
+            {
+                eye.SetClubs(match.squad[0].team,match.squad[11].team,match.awayFixture);
+                board.style.borderLeftColor=eye.OurStrip.shirt;
+                board.style.borderRightColor=eye.TheirStrip.shirt;
+            }
             game.SetbackShown+=StartSetback;
             if(!resume)
             {
@@ -1048,7 +1054,9 @@ namespace Touchline.Presentation
                 var pos=Pos(a.x*.001f,a.y*.001f);
                 if(i==FullMatch.User) Disc(pos,9,new Color32(243,255,53,255));
                 Disc(pos,6.5f,new Color32(3,21,42,255));
-                Disc(pos,5,i<11 ? new Color32(0,237,219,255) : new Color32(255,102,74,255));
+                var strip=i<11 ? eye.OurStrip : eye.TheirStrip;
+                if(strip.Active) Disc(pos,5.65f,strip.Number);
+                Disc(pos,5,strip.Active ? strip.shirt : i<11 ? new Color32(0,237,219,255) : new Color32(255,102,74,255));
             }
             Disc(Pos(game.x*.001f,game.y*.001f),4,Color.white);
         }

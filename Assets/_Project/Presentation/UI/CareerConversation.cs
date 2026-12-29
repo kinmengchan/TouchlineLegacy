@@ -26,7 +26,8 @@ namespace Touchline.Presentation
             var player=save.identityV1;
             // A legacy save has no deliberate off-duty selection. Leave the saved kit untouched.
             if(outfit==Attire.OffDuty && !player.created && !save.wardrobeV1) player.casual=1;
-            ShowOutfit(portrait,outfit,false,player,Week.lifestyle.Wears(LifestyleItem.Jacket));
+            ShowOutfit(portrait,outfit,false,player,Week.lifestyle.Wears(LifestyleItem.Jacket),
+                fixture:outfit==Attire.Match && Week.Matchday);
             bool still=PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0;
             stage.EnableInClassList("still",still);
             stage.EnableInClassList("reaction-"+mood,true);

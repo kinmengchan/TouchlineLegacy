@@ -157,13 +157,14 @@ namespace Touchline.Presentation
         readonly List<Vector3> shirtPoints;
         readonly int numberOffset;
         int number;
+        readonly Color numberInk;
 
         // Reserve the same vertices for all shirt numbers so a substitution needs
         // neither another draw call nor a rebuilt rig. Unused bars have zero area.
         void Number(int id)
         {
             int start=points.Count;
-            Color white=C(0xfff7e6),ink=C(0x101a32);
+            Color white=numberInk,ink=C(0x101a32);
             if(id==7)
             {
                 Mark(0,.397f,-.134f,.085f,.022f,0,white);
@@ -188,7 +189,7 @@ namespace Touchline.Presentation
         }
 
         public MatchPlayer(Transform root,int id,bool away,Material cloth,List<Mesh> cache,
-            Transform[] legs,Transform[] knees,Transform[] arms,int slot,Mesh[] portraits)
+            Transform[] legs,Transform[] knees,Transform[] arms,int slot,Mesh[] portraits,ClubStrip strip)
         {
             var actor=root; material=cloth; meshes=cache;
             bool keeper=id==1;
@@ -199,6 +200,13 @@ namespace Touchline.Presentation
             Color shirt=keeper ? C(away ? 0xffbc16u : 0x944af2u) : C(away ? 0xe72a3au : 0x10569bu);
             Color trim=keeper ? ink : away ? white : C(0x34f1d3);
             Color shorts=keeper ? ink : away ? white : C(0x102343);
+            numberInk=strip.Active && !keeper ? strip.Number : white;
+            if(strip.Active && !keeper)
+            {
+                shirt=strip.shirt;
+                trim=strip.trim;
+                shorts=ink;
+            }
             Color boot=C(id%3==1 ? 0xffcf39u : id%3==2 ? 0xf76453u : 0xe2f7fbu);
             torso=Joint(actor,"Spine",0,.962f);
             Form(shorts,(-.127f,.172f,.114f,0,-.01f),(-.047f,.19f,.129f,0,-.012f),(.065f,.154f,.102f,0,0));

@@ -172,31 +172,7 @@ namespace Touchline.Presentation
         }
 
         // The name is stable across promotion, so the badge follows its club.
-        static VisualElement Crest(string club)
-        {
-            uint hash=17;
-            foreach(char ch in club) hash=unchecked(hash*31+ch);
-            var mark=new VisualElement {pickingMode=PickingMode.Ignore};
-            mark.AddToClassList("club-crest");
-            mark.generateVisualContent+=ctx=>{
-                var p=ctx.painter2D;
-                float k=mark.layout.width/50;
-                Vector2 V(float x,float y) => new Vector2(x*k,y*k);
-                var ink=Color.HSVToRGB(hash%360/360f,.83f,.78f);
-                p.lineWidth=2; p.strokeColor=Color.white;
-                p.fillColor=ink;
-                p.BeginPath(); p.MoveTo(V(3,5)); p.LineTo(V(25,1)); p.LineTo(V(47,5));
-                p.LineTo(V(44,32)); p.LineTo(V(25,48)); p.LineTo(V(6,32));
-                p.ClosePath(); p.Fill(); p.Stroke();
-                p.strokeColor=new Color32(255,239,164,255); p.lineWidth=3*k;
-                for(int r=0;r<1+(hash/17)%3;r++)
-                {
-                    float h=13+r*7;
-                    p.BeginPath(); p.MoveTo(V(11,h)); p.LineTo(V(25,h+8)); p.LineTo(V(39,h)); p.Stroke();
-                }
-            };
-            return mark;
-        }
+        static VisualElement Crest(string club) => ClubStrip.Home(club).Badge();
 
         internal static void Versus(VisualElement parent,string home,string away,string context)
         {

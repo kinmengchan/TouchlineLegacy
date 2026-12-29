@@ -18,13 +18,13 @@ namespace Touchline.Presentation
                 body.Clear(); scroll.scrollOffset=Vector2.zero;
                 Studio(body,save.Look,Week.Age,save.parentLookV1,code=>{
                     save.lookV1=code; save.Store(); back();
-                },back,false,save.identityV1.style);
+                },back,false,save.identityV1.style,HomeStrip);
             }));
             row.Add(Option("Wardrobe","Wardrobe",()=>Wardrobe(back)));
         }
 
         internal static void Studio(VisualElement panel,string initial,int age,string family,
-            Action<string> commit,Action cancel,bool exhibition=false,MatchStyle style=default)
+            Action<string> commit,Action cancel,bool exhibition=false,MatchStyle style=default,ClubStrip strip=default)
         {
             string draft=initial;
             int shown=age;
@@ -86,7 +86,7 @@ namespace Touchline.Presentation
             }
             void Refresh()
             {
-                portrait.Show(draft,shown,full,style);
+                portrait.Show(draft,shown,full,style,strip:strip);
                 caption.text=(shown==age ? "AGE " : "PREVIEW   /   AGE ")+shown+"     ·     Swipe to turn";
                 zoom.text=full ? "Face" : "Full body";
                 preview.text=shown==age ? "Preview age" : shown==25 && age<25 ? "Preview at 38" : "Current age";
@@ -172,11 +172,13 @@ namespace Touchline.Presentation
             }
 
             public void Show(string code,int age,bool full,MatchStyle style=default,int casual=0,
-                string asset=null,bool tide=false)
+                string asset=null,bool tide=false,ClubStrip strip=default)
             {
                 if(!camera) return;
                 asset??=casual>0 ? "Street07" : style.Model(false);
                 if(resource!=asset) Wear(asset);
+                if(asset=="Glasswater07" || asset=="Sleeves07") strip.Apply(kit);
+                else default(ClubStrip).Apply(kit);
                 kit.SetFloat("_CyanTrim",tide ? 1 : 0);
                 rig.Apply(code,age);
                 rig.Dress(style,asset=="Street07" ? casual : 0);

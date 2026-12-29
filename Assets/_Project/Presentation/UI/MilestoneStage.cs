@@ -28,8 +28,9 @@ namespace Touchline.Presentation
             Milestone.ClubCup=>"Cup winners", Milestone.Transfer=>"One last lap", _=>"Pass the shirt"
         };
 
-        void MilestoneStage(Milestone kind,string caption,int age,MilestoneLook history)
+        void MilestoneStage(Milestone kind,string caption,int age,MilestoneLook history,string recordedClub=null)
         {
+            var colours=kind==Milestone.International ? default : ClubStrip.Home(history.club??recordedClub);
             bool farewell=kind==Milestone.Transfer || kind==Milestone.Retirement;
             bool gala=kind==Milestone.Meridian || kind==Milestone.RisingStar;
             var stage=new VisualElement {name="Milestone",pickingMode=PickingMode.Ignore};
@@ -47,8 +48,8 @@ namespace Touchline.Presentation
                     pen.BeginPath(); pen.MoveTo(new Vector2(x*width,y*height));
                     pen.LineTo(new Vector2(a*width,b*height)); pen.Stroke();
                 }
-                var gold=new Color32(255,208,93,255);
-                var mint=new Color32(49,242,209,255);
+                Color gold=new Color32(255,208,93,255);
+                Color mint=colours.Active ? colours.trim : new Color32(49,242,209,255);
                 var accent=gala ? gold : mint;
                 if(!gala)
                 {
@@ -104,8 +105,8 @@ namespace Touchline.Presentation
             if(image!=null) image.scaleMode=ScaleMode.ScaleToFit;
             var style=history.Valid ? history.style : save.identityV1.style;
             player.Show(history.Valid ? history.face : save.Look,history.Valid ? history.age : age,
-                false,style,asset:style.Model(false),tide:history.Valid && history.boots);
-            player.MilestonePose(stage,kind,PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0,
+                false,style,asset:style.Model(false),tide:history.Valid && history.boots,strip:colours);
+            player.MilestonePose(stage,kind,colours,PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0,
                 seconds=>{phase=seconds; lights.MarkDirtyRepaint();});
             var strip=new VisualElement {name="MilestoneTitle"};
             stage.Add(strip);
@@ -116,7 +117,7 @@ namespace Touchline.Presentation
         sealed partial class Portrait
         {
             // The prop belongs only to the portrait, never to the player's equipment.
-            Transform Trophy(VisualElement stage,Milestone kind)
+            Transform Trophy(VisualElement stage,Milestone kind,ClubStrip colours)
             {
                 var root=new GameObject("Prize "+kind).transform;
                 root.SetParent(pivot,false);
@@ -130,7 +131,7 @@ namespace Touchline.Presentation
                 var gold=Finish(new Color32(255,183,42,255));
                 var shine=Finish(new Color32(255,239,158,255));
                 var dark=Finish(new Color32(26,36,68,255));
-                var trim=Finish(kind==Milestone.International ? new Color32(48,148,218,255) :
+                var trim=Finish(colours.Active ? colours.shirt : kind==Milestone.International ? new Color32(48,148,218,255) :
                     kind==Milestone.League ? new Color32(205,52,75,255) : new Color32(41,203,183,255));
                 void Part(PrimitiveType type,Material mat,float x,float y,float z,float w,float h,float d,float angle=0)
                 {
@@ -187,12 +188,12 @@ namespace Touchline.Presentation
                 return root;
             }
 
-            public void MilestonePose(VisualElement stage,Milestone kind,bool still,Action<float> lights)
+            public void MilestonePose(VisualElement stage,Milestone kind,ClubStrip colours,bool still,Action<float> lights)
             {
                 if(!camera) return;
                 bool leaving=kind==Milestone.Transfer || kind==Milestone.Retirement;
                 bool individual=kind==Milestone.Meridian || kind==Milestone.RisingStar;
-                var prize=leaving ? null : Trophy(stage,kind);
+                var prize=leaving ? null : Trophy(stage,kind,colours);
                 var bones=model.GetComponentInChildren<SkinnedMeshRenderer>().bones;
                 Transform Bone(string name)=>Array.Find(bones,b=>b.name=="GW_"+name);
                 var neck=Bone("Head");

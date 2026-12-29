@@ -1,3 +1,48 @@
+# Club colours · 29 December 2026
+
+[Playtest](Playtest.md#club-colours) · [Home](captures/ClubColoursMatchdayHomeStrip.png) · [Away](captures/ClubColoursMatchdayAwayStrip.png) · [Badges](captures/ClubColoursMatchdayArrival.png) · [Clash shirts](captures/ClubColoursMatchdayTunnel12.png) · [Family](captures/ClubColoursFamilyLeague33.png)
+
+GDD §§07, 08 and 15, ART014 partial. Stable club colours and badges in Assets/_Project/Presentation/UI/ClubStrip.cs and meta, AcademyHub.cs, AppearanceStudio.cs, Wardrobe.cs, PlayerIdentity.cs and CareerConversation.cs. MatchPlayer.cs, EyeView.cs, MatchScreen.cs and Presentation/Resources/Stadium.shader apply fixture colours. MilestoneAlbum.cs, MilestoneStage.cs, CareerLegacyUI.cs and ClubStoryScreen.cs retain club context. Updated Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, scripts/unity.sh, docs/Decisions.md, GameExperience.md, Playtest.md, Touchline-v1/Backlog.md, DevelopmentStatus.md and linked captures.
+
+Unity 6000.7.1f1, Malaysia seed 872101, first offer, slot 16. Preview both shirts, cancel and verify save stability. Check the club colours in the tunnel and compare with the staged league celebration. The first fixture was green against pale mint. Added a hue test alongside brightness and corrected the dark fallback after the all-pairs test found a clash. The shader now explicitly exposes the colour vectors for test inspection. Compilation and validation passed after correcting a colour type ambiguity. 414 EditMode and 21 PlayMode passed with seven explicit captures skipped in the standard run. MatchdayCapture, MilestoneCapture and Capture passed separately. Reference, spec and catalogue checks passed.
+
+UI badges use eight original motifs. Shirt meshes keep their existing small chest emblems, shared cut and trim shapes. Generated teams can share motifs. National teams, keepers and training pullovers retain their prior colours. Old records without structured club information retain the legacy palette. Physical devices and iOS unverified.
+
+Offline Android API 35 emulator, random first Malaysia offer. Verified the signed ARM64 development APK and checksum. [Offer](captures/ClubColoursKitOffer.png) · [Signed](captures/ClubColoursKitSigned.png) · [Home](captures/ClubColoursKitWardrobe.png) · [Away](captures/ClubColoursKitAway.png). No filtered runtime errors. Earlier Editor batch captures intermittently showed missing or corrupt text, including one tunnel assertion failure and one navigation run that passed despite unreadable offer text. Inspected readable repeats and Android screens. The Editor issue remains open. Use a fresh output name and disposable emulator for these commands.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+bash -n scripts/unity.sh
+scripts/unity.sh Compile && scripts/unity.sh PlayMode && scripts/unity.sh MatchdayCapture && scripts/unity.sh MilestoneCapture && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh Capture
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-Club-Colours-arm64.apk && cmp Touchline.apk Touchline-Legacy-Club-Colours-arm64.apk && shasum -a 256 Touchline-Legacy-Club-Colours-arm64.apk | tee Touchline-Legacy-Club-Colours-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-Club-Colours-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+scripts/unity.sh Capture
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ClubColours-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install -r Builds/Android/Touchline-Legacy-Club-Colours-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+sleep 4; device wait-for-device; device shell input swipe 920 500 920 500 230; sleep 1
+device exec-out screencap -p > Logs/KitLaunch.png
+device shell 'input swipe 525 1810 525 1810 230; sleep .85; input swipe 790 796 790 796 230; sleep .85; input swipe 537 747 537 747 230; sleep .85; input swipe 540 728 540 728 230; sleep .85'
+device exec-out screencap -p > Logs/KitOffer.png
+device shell 'input swipe 540 816 540 816 230; sleep .85'
+device exec-out screencap -p > Logs/KitSigned.png
+device shell 'input swipe 935 2310 935 2310 230; sleep .85; input swipe 882 2020 882 2020 230; sleep .85; input swipe 862 510 862 510 230; sleep .85'
+device exec-out screencap -p > Logs/KitWardrobe.png
+device shell 'input swipe 515 1300 515 1300 230; sleep .85'
+device exec-out screencap -p > Logs/KitAway.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # Historical outfits and family milestones · 29 December 2026
 
 [Playtest](Playtest.md#career-milestones) · [Player’s award](captures/HistoricalMeridian.png) · [Family league replay](captures/FamilyLeague33.png) · [Family Rising Star](captures/FamilyRisingStar33.png)

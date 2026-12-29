@@ -1,5 +1,9 @@
 # Touchline Legacy · Playing as No. 7
 
+## Club colours
+
+Your club issues a home shirt and an away shirt. Compare both in Player → Wardrobe → Matchday. Your match shirt is selected automatically. The visiting team changes to a light or dark alternative if the colours are too close. Your sleeves, boots and appearance are personal choices.
+
 ## Career milestones
 
 New trophies remember your look when you won them, even after you change your hair, sleeves or shirt trim. Open Club cups for past finals. Your successor can open My family → Relive family milestones to see the previous generations in their original outfits. Wins recorded before this update still use the current look.

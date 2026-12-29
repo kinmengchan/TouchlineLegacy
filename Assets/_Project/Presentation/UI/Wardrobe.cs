@@ -7,6 +7,8 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
+        ClubStrip HomeStrip => Week.Signed ? ClubStrip.Home(Week.Team(0)) : default;
+
         enum Attire { OffDuty, Training, Match }
 
         static Attire OutfitAt(District area) => area switch {
@@ -30,12 +32,20 @@ namespace Touchline.Presentation
         void ShowOutfit(Portrait portrait,Attire context,bool full) =>
             ShowOutfit(portrait,context,full,save.identityV1,Week.lifestyle.Wears(LifestyleItem.Jacket));
 
-        void ShowOutfit(Portrait portrait,Attire context,bool full,PlayerIdentity player,bool jacket)
+        void ShowOutfit(Portrait portrait,Attire context,bool full,PlayerIdentity player,bool jacket,bool away=false,bool fixture=false)
         {
             bool street=context==Attire.OffDuty && (jacket || player.casual>0);
             string asset=street ? (jacket ? "Varsity07" : "Street07") : player.style.Model(context==Attire.Training);
+            var strip=away ? HomeStrip.Away : HomeStrip;
+            if(fixture && Week.Signed)
+            {
+                var cup=Week.CupToday;
+                if(cup==null && Week.International) strip=default;
+                else if(cup?.Away??Week.Away)
+                    strip=HomeStrip.Visiting(ClubStrip.Home(cup?.Rival??Week.Team(Week.Opponent)));
+            }
             portrait.Show(save.Look,Week.Age,full,player.style,street ? player.casual : 0,asset,
-                !street && context!=Attire.Training && Week.lifestyle.Wears(LifestyleItem.Boots));
+                !street && context!=Attire.Training && Week.lifestyle.Wears(LifestyleItem.Boots),strip);
         }
 
         void OutfitLine(Attire context)
@@ -56,10 +66,19 @@ namespace Touchline.Presentation
             int slot=w.slot,revision=w.lifeRevision;
             bool owned=w.lifestyle.Owns(LifestyleItem.Jacket);
             bool equipped=w.lifestyle.Wears(LifestyleItem.Jacket);
-            bool jacket=equipped;
+            bool jacket=equipped,away=false;
             var context=Attire.OffDuty;
             body.Clear(); scroll.scrollOffset=Vector2.zero;
-            Text("MY PLAYER    /    07","city-meta");
+            if(w.Signed)
+            {
+                var club=new VisualElement();
+                club.style.flexDirection=FlexDirection.Row;
+                club.style.alignItems=Align.Center;
+                body.Add(club);
+                club.Add(Crest(w.Team(0)));
+                ProfileText(club,"   "+w.Team(0)+"    /    07","city-meta");
+            }
+            else Text("MY PLAYER    /    07","city-meta");
             Text("Wardrobe","academy-title");
             var tabs=new VisualElement(); tabs.AddToClassList("look-row"); body.Add(tabs);
             var portrait=new Portrait(body);
@@ -107,13 +126,15 @@ namespace Touchline.Presentation
                 }
                 else
                 {
+                    if(w.Signed) Pick("PreviewAway",away ? "View home kit   ›" : "View away kit   ›",false,()=>away=!away);
                     Pick("ShortKit","Short sleeves",!draft.style.longSleeves,()=>draft.style.longSleeves=false);
                     Pick("LongKit","Long sleeves",draft.style.longSleeves,()=>draft.style.longSleeves=true);
                     if(!w.lifestyle.Wears(LifestyleItem.Boots))
                         Pick("SwitchTrim",draft.style.trim==0 ? "Gold trim   ›" : "Pearl trim   ›",false,
                             ()=>draft.style.trim=1-draft.style.trim);
                 }
-                title.text=OutfitName(context,draft,jacket);
+                bool preview=context==Attire.Match && w.Signed;
+                title.text=(preview ? (away ? "Away   /   " : "Home   /   ") : "")+OutfitName(context,draft,jacket);
                 bool locked=jacket && !owned;
                 bool blocked=jacket!=equipped && !w.CanManageLife;
                 note.text=locked ? "Preview only. Unlock the jacket in Lifestyle or pick a tee to save." :
@@ -122,7 +143,7 @@ namespace Touchline.Presentation
                     context==Attire.Match ? (w.lifestyle.Wears(LifestyleItem.Boots) ? "Tide boots equipped" : "Academy trials and fixtures") :
                     "Player card and personal events";
                 confirm.SetEnabled(!locked && !blocked);
-                ShowOutfit(portrait,context,true,draft,jacket);
+                ShowOutfit(portrait,context,true,draft,jacket,preview && away);
             }
         }
     }

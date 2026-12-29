@@ -3,6 +3,9 @@ Shader "Touchline/Stadium"
     Properties {
         _Tint("Tint", Color)=(1,1,1,1)
         _Player("Kit lighting", Float)=0
+        [HideInInspector] _ClubShirt("Club shirt", Vector)=(0,0,0,0)
+        [HideInInspector] _ClubTrim("Club trim", Vector)=(0,0,0,0)
+        [HideInInspector] _ClubNumber("Club number", Vector)=(0,0,0,0)
         _Everyday("Casual palette", Float)=0
         _PearlTrim("Pearl accents", Float)=0
         _CyanTrim("Winger boot and armband trim", Float)=0
@@ -17,7 +20,7 @@ Shader "Touchline/Stadium"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint;
+            float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber;
             float _Player, _CyanTrim, _Everyday, _PearlTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
@@ -43,6 +46,15 @@ Shader "Touchline/Stadium"
                 // Glasswater07 has matching gold boots and captain's band (#FFC345).
                 if ((_CyanTrim>.5 || _PearlTrim>.5) && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
                     kit.rgb=_CyanTrim>.5 ? float3(.005,.61,.95) : float3(.96,.94,.85);
+                // Match the authored winger fabric swatches in linear colour space.
+                // Skin, hair and eyes use lower vertex alpha and never take the dye.
+                if (_ClubShirt.a>.5 && kit.a>.98 && _Everyday<.5)
+                {
+                    if (kit.r<.03 && abs(kit.b-.402)<.03) kit.rgb=_ClubShirt.rgb;
+                    else if (kit.r<.05 && kit.g>.8 && kit.b>.5) kit.rgb=_ClubTrim.rgb;
+                    else if (abs(kit.r-.085)<.012 && abs(kit.b-.738)<.025) kit.rgb=_ClubTrim.rgb;
+                    else if (kit.r>.98 && abs(kit.g-.93)<.016 && abs(kit.b-.799)<.02) kit.rgb=_ClubNumber.rgb;
+                }
                 // Only the off-duty preview remaps the authored blue and mint fabric.
                 if (_Everyday>.5 && kit.a>.98)
                 {

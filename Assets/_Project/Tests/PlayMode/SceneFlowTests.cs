@@ -634,6 +634,27 @@ public class SceneFlowTests
         }
     }
     [Test]
+    public void ClubsKeepTheirColoursAndChangeForClashes()
+    {
+        var clubs=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text).clubs;
+        Assert.AreEqual(8,clubs.Select(c=>ClubStrip.Home(c.name).motif).Distinct().Count());
+        foreach(var club in clubs)
+        {
+            var kit=ClubStrip.Home(club.name);
+            Assert.AreEqual(kit.shirt,ClubStrip.Home(club.name).shirt);
+            Assert.AreEqual(kit.trim,kit.Away.shirt);
+            Assert.AreNotEqual(kit.shirt,kit.Away.shirt);
+            foreach(var other in clubs)
+            {
+                var host=ClubStrip.Home(other.name);
+                Assert.False(ClubStrip.Clash(kit.Visiting(host).shirt,host.shirt));
+            }
+        }
+        Assert.False(ClubStrip.Home(null).Active);
+        Assert.AreEqual(ClubStrip.Home("Glasswater Assembly").shirt,ClubStrip.Home("Glasswater").shirt);
+    }
+
+    [Test]
     public void MilestonesPreserveOutfitsAcrossReloadAndResetForTheNextPlayer()
     {
         string key="Touchline.Test.Outfits."+System.Guid.NewGuid();
@@ -672,6 +693,10 @@ public class SceneFlowTests
             var loaded=AcademySave.Read(sheet,key);
             loaded.Store();
             var league=loaded.SeasonLook(year,false);
+            Assert.AreEqual(loaded.week.formerClub,league.club);
+            Assert.AreEqual(league.club,loaded.departureV1.club);
+            Assert.AreEqual(league.club,loaded.clubCupsV1[0].club);
+            Assert.AreNotEqual(loaded.week.Team(0),league.club);
             Assert.AreEqual(16,league.age);
             Assert.AreEqual(FootballerLook.Veteran,league.face);
             Assert.True(league.style.longSleeves);
@@ -924,7 +949,16 @@ public class SceneFlowTests
             target.Create(); panel.targetTexture=target;
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return new WaitForSecondsRealtime(.5f);
-            Tap("Academy"); Tap("TodayOpen");
+            Tap("Academy"); Tap("PlayerTab"); Tap("Wardrobe"); Tap("WearMatch");
+            var unchanged=PlayerPrefs.GetString(key);
+            yield return new WaitForSecondsRealtime(.45f);
+            Capture("HomeStrip");
+            Tap("PreviewAway");
+            yield return new WaitForSecondsRealtime(.45f);
+            Capture("AwayStrip");
+            Tap("CancelWardrobe");
+            Assert.AreEqual(unchanged,PlayerPrefs.GetString(key));
+            Tap("Today"); Tap("TodayOpen");
             Assert.NotNull(Root().Q("Conversation"));
             yield return new WaitForSecondsRealtime(.9f);
             Capture("Arrival");
@@ -948,6 +982,14 @@ public class SceneFlowTests
                 }
             }
             yield return Sequence("Tunnel");
+            var ours=ClubStrip.Home(sample.squad[0].team);
+            if(sample.awayFixture) ours=ours.Visiting(ClubStrip.Home(sample.squad[11].team));
+            Assert.True(ours.Active);
+            var theirs=ClubStrip.Home(sample.squad[11].team);
+            if(!sample.awayFixture) theirs=theirs.Visiting(ours);
+            Assert.False(ClubStrip.Clash(ours.shirt,theirs.shirt));
+            Assert.True(Object.FindObjectsByType<SkinnedMeshRenderer>()
+                .Any(s=>s.sharedMaterial && s.sharedMaterial.GetVector("_ClubShirt")== (Vector4)ours.shirt.linear));
             Assert.AreEqual(original,PlayerPrefs.GetString(key));
             Tap("SkipWalkout");
             Assert.Null(Root().Q("SkipWalkout"));

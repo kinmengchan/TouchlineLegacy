@@ -40,7 +40,7 @@ case "${1:-}" in
             filter=(-testFilter SceneFlowTests.CaptureMilestones)
         elif [[ "$1" == MatchdayCapture ]]; then
             mode=PlayMode
-            graphics=()
+            graphics=(-force-gfx-direct)
             filter=(-testFilter SceneFlowTests.CaptureMatchday)
         elif [[ "$1" == MatchCapture ]]; then
             mode=PlayMode

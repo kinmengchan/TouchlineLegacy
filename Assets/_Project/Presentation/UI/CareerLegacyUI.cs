@@ -202,7 +202,7 @@ namespace Touchline.Presentation
                     _=>"UNDER 21   /   "+h.club
                 };
                 MilestoneStage(kind,h.year+"   /   "+context,Math.Max(16,16+h.year-Week.startYear),
-                    save.SeasonLook(h.year,kind==Milestone.International));
+                    save.SeasonLook(h.year,kind==Milestone.International),h.club);
                 if(prizes.Count>1)
                 {
                     int next=(selected+1)%prizes.Count;

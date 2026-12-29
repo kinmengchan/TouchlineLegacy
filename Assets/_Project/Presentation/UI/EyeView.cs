@@ -77,6 +77,15 @@ namespace Touchline.Presentation
         }
         readonly Transform[] legs=new Transform[44], arms=new Transform[44], knees=new Transform[44];
         public MatchStyle HeroStyle;
+        public ClubStrip OurStrip,TheirStrip;
+
+        public void SetClubs(string ours,string theirs,bool away)
+        {
+            var home=ClubStrip.Home(away ? theirs : ours);
+            var visitor=ClubStrip.Home(away ? ours : theirs).Visiting(home);
+            OurStrip=away ? visitor : home;
+            TheirStrip=away ? home : visitor;
+        }
         public bool TrainingKit;
         public string HeroLook;
         public int HeroAge=16;
@@ -215,8 +224,12 @@ namespace Touchline.Presentation
             }
             int index=Order[i];
             looks[i]=new Material(kitMaterial);
-            rigs[i]=new MatchPlayer(actor,index%11+1,index>=11,looks[i],kitMeshes,legs,knees,arms,i,portraits);
-            if(index==6) BindWinger(actor,i);
+            rigs[i]=new MatchPlayer(actor,index%11+1,index>=11,looks[i],kitMeshes,legs,knees,arms,i,portraits,index<11 ? OurStrip : TheirStrip);
+            if(index==6)
+            {
+                BindWinger(actor,i);
+                if(OurStrip.Active && (!TrainingKit || HeroStyle.trainInKit)) OurStrip.Apply(looks[i]);
+            }
             else BindSquadHead(actor,i);
             faces[i]?.Bind(index+1);
             shadows[i]=Shape(actor,new Vector3(0,.017f,0),new Vector3(.84f,.006f,.52f),
