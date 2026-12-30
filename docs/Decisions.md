@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-26 · Shared stadium and player rendering
+
+Keep the GDD §15 cel-shaded look. Shape the light bands differently for skin and kit, reduce edge ink, and compress bright highlights without changing saved colours or mesh bindings. All lighting remains procedural. The stadium uses one pitch surface, distance-faded grass grain, a directional sky and soft ground patches under runners and the ball. The shadows approximate contact and do not project articulated player silhouettes.
+
+The EyeView target increases from 720 pixels wide to 864 for portrait or 1080 for landscape content. Maximum portrait pixels rise 44% from 720 × 1440 to 864 × 1728. Keep the existing mobile render scale. Check cost on hardware before increasing quality further. No changes to match coordinates, decisions, camera input or the authored models.
+
 ## ME-25 · Repeat sprints
 
 The controlled player has a short burst and a declining match ceiling. Stamina sets fresh seconds to 5 + 0.08 × rating. The ceiling declines linearly over 60 + 0.8 × rating minutes of effective work. Count six extra seconds per second of sprinting. This is tuning for playtesting, independent of the existing career energy charge and capped post-match SprintLoad.

@@ -1,5 +1,20 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-26 · 3D graphics comparison
+
+Each row compares the same view in Unity. Use the full-size images to check faces, jersey trim, grass and the white ball. Matchday uses offer seed 872101, Malaysia and the first offer. The wide drill uses its built-in scenario.
+
+| View | Before | Updated |
+|---|---|---|
+| Wide drill | ![Earlier winger](captures/ME26BeforeWinger.png) | ![Winger](captures/ME26Winger.png) |
+| Aiming | ![Earlier aim](captures/ME26BeforePitch.png) | ![Aim](captures/ME26Pitch.png) |
+| Team talk | ![Earlier team talk](captures/ME26BeforeBreak.png) | ![Team talk](captures/ME26Break.png) |
+
+1. Training Ground → Play 11 v 11. Try Beat the press and a finishing situation. Check the [defender and passing lane](captures/ME26Pass.png), especially with the sun behind the player.
+2. During the wide drill switch to [first person](captures/ME26First.png). Turn across the touchline and check for shimmer on the turf and roof.
+3. Check the [tunnel](captures/ME26Tunnel.png) and [light away shirt](captures/ME26Away.png) during career play. Compare the shirt, face and hair with the wardrobe. Verify the half-time group on a narrow phone.
+4. Play a full match on battery. Check sustained frame rate, heat, memory and clarity on a mid-range phone before selecting final quality defaults.
+
 ## ME-25 · Sprint energy
 
 In Training Ground → Play 11 v 11 → Full Match, steer and hold [Sprint](captures/ME25Sprint.png). The number is the remaining burst as a percentage of fresh capacity. When it says [REST](captures/ME25Rest.png), release Sprint and ease off. Holding through exhaustion cannot automatically launch another sprint. Recovery takes roughly three seconds for each second of burst. Half-time clears short-term breath debt.

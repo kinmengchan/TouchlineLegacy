@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-26** · [Shared 3D graphics and comparison](../Playtest.md#me-26--3d-graphics-comparison). VERIFY sustained phone performance and mobile light/dark kit contrast. Next art pass should address the shoulder joint, hands, facial anatomy and shirt folds on the existing rig.
+
 **ME-25** · [Sprint energy](../Playtest.md#me-25--sprint-energy) and [late-match capacity](../MatchLab.md#me-25--repeat-sprint-checks). VERIFY burst length, recovery and late-match pacing across full career fixtures on a phone.
 
 **ME-24** · [Directional controls](../Playtest.md#me-24--direction-and-weight) and [hidden corner error](../MatchLab.md#me-24--corner-finishing). VERIFY two-thumb flick versus hold timing, reversals at speed and corner difficulty on a phone.

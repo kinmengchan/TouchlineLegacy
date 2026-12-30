@@ -104,6 +104,7 @@ namespace Touchline.Presentation
             presenting=false;
             if(tunnel) tunnel.SetActive(false);
             ball.gameObject.SetActive(true);
+            ballShade.gameObject.SetActive(true);
             foreach(var actor in players) if(actor) actor.gameObject.SetActive(true);
             Hide();
         }
@@ -119,6 +120,7 @@ namespace Touchline.Presentation
                 if(entering && !tunnel) BuildTunnel();
                 if(tunnel) tunnel.SetActive(entering);
                 ball.gameObject.SetActive(false);
+                ballShade.gameObject.SetActive(false);
                 ClearTags();
                 ballCue.style.display=bearing.style.display=memory.style.display=strip.style.display=DisplayStyle.None;
                 foreach(var actor in players) if(actor) actor.gameObject.SetActive(false);
@@ -161,11 +163,20 @@ namespace Touchline.Presentation
                     Celebrate(slot,Mathf.RoundToInt(seconds*45),slot==3 ? (match.scored>0 ? 4 : 0) : slot==0 ? 3 : 1);
                 else
                 {
-                    float breath=Mathf.Sin(4*seconds+slot);
-                    rig.torso.localRotation=Quaternion.Euler((margin<0 ? 16 : 5)+2*breath,8,0);
+                    float breath=Mathf.Sin(3.1f*seconds+slot*1.7f);
+                    float lean=slot==3 ? -1 : slot==0 ? 1 : -.65f;
+                    rig.torso.localPosition=new Vector3(.026f*lean,.95f+.006f*breath,0);
+                    rig.torso.localRotation=Quaternion.Euler((margin<0 ? 10 : 5)+1.4f*breath,-5*lean,3*lean);
+                    for(int j=0;j<2;j++)
+                    {
+                        float side=j*2-1;
+                        bool braced=side*lean<0;
+                        arms[slot*2+j].localRotation=Quaternion.Euler(braced ? 24 : 5+breath,side*7,side*(braced ? 19 : 10));
+                        rig.forearms[j].localRotation=Quaternion.Euler(braced ? -61 : -19,0,braced ? -side*19 : 0);
+                    }
                     float listen=match.interval ? Mathf.Sin(Mathf.PI*Mathf.Clamp01(seconds/2.8f)) : 0;
                     float nod=match.interval ? Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-1.3f)/.57f)) : 0;
-                    rig.head.localRotation=Quaternion.Euler((margin<0 ? 16 : 3)-12*t+breath+nod*8,
+                    rig.head.localRotation=Quaternion.Euler((margin<0 ? 4 : 1)-7*t+breath+nod*6,
                         -9+15*t+(slot==3 ? -25 : 12)*listen,0);
                 }
                 AnimateFace(seconds+slot*.05f,entering ? Expression.Focus : win ? Expression.Smile :
@@ -186,15 +197,15 @@ namespace Touchline.Presentation
                     for(int i=0;i<Order.Length;i++)
                         if(Order[i]<11 && match.cards[Order[i]]<2 && i!=0 && i!=11) { centre=i; break; }
                 }
-                Actor(centre,0,0,-8);
-                if(centre!=0) Actor(0,-1.02f,.56f,27);
-                if(centre!=11) Actor(11,1.04f,.7f,-25);
+                Actor(centre,0,0,-14);
+                if(centre!=0) Actor(0,win ? -1.02f : -.59f,.49f,31);
+                if(centre!=11) Actor(11,win ? 1.04f : .61f,.61f,-28);
             }
-            camera.fieldOfView=entering ? 48 : 40;
-            float distance=entering ? Mathf.Lerp(3.6f,2.7f,t) : win ? 3.7f : 2.45f;
-            distance=Mathf.Max(distance,(entering ? 2.16f : 1.2f)/camera.aspect);
-            var focus=new Vector3(0,entering ? 1.06f : win ? 1.18f : 1.38f,z);
-            camera.transform.position=focus+new Vector3(.27f-.47f*t,entering ? .07f : -.24f,distance);
+            camera.fieldOfView=entering ? 46 : win ? 40 : 30;
+            float distance=entering ? Mathf.Lerp(3.6f,2.7f,t) : win ? 3.7f : 2.04f;
+            distance=Mathf.Max(distance,(entering ? 2.16f : win ? 1.2f : 1.09f)/camera.aspect);
+            var focus=new Vector3(0,entering ? 1.06f : win ? 1.18f : 1.46f,z);
+            camera.transform.position=focus+new Vector3((entering ? .27f : .14f)-.28f*t,entering ? .07f : win ? -.24f : .21f,distance);
             camera.transform.LookAt(focus);
         }
     }

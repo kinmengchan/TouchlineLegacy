@@ -19,7 +19,7 @@ namespace Touchline.Presentation
         public bool Assisted { get; set; }
         int shoulder;
         public void Reset() { scan=default; shoulder=0; ForgetRunner(); ClearTags(); Hide(); }
-        readonly Dictionary<Color,Material> materials=new();
+        readonly Dictionary<(Color,int),Material> materials=new();
         readonly Transform[] players=new Transform[22];
         public bool Chase { get; set; }
         public bool Replay { get; set; }
@@ -128,7 +128,16 @@ namespace Touchline.Presentation
         readonly GameObject stadium=new GameObject("Glasswater stadium");
         readonly Color ink=new Color32(15,33,57,255), teal=new Color32(15,224,209,255);
         RenderTexture texture;
-        Transform ball;
+        Transform ball,ballShade;
+
+        void PlaceBallShade()
+        {
+            Vector3 centre=ball.position;
+            float height=Mathf.Clamp(centre.y-.11f,0,5);
+            ballShade.position=new Vector3(centre.x+height*.32f,.008f,centre.z-height*.21f);
+            float size=.39f+.09f*height;
+            ballShade.localScale=new Vector3(size,.002f,size);
+        }
         readonly VisualElement strip;
         public void CancelLook()
         {
@@ -184,7 +193,7 @@ namespace Touchline.Presentation
             strip.RegisterCallback<PointerCaptureOutEvent>(e=>Release(e.pointerId));
         }
 
-        Transform Shape(Transform parent,Vector3 at,Vector3 size,Color tint,PrimitiveType type=PrimitiveType.Cube)
+        Transform Shape(Transform parent,Vector3 at,Vector3 size,Color tint,PrimitiveType type=PrimitiveType.Cube,int surface=0)
         {
             var obj=GameObject.CreatePrimitive(type);
             var collider=obj.GetComponent<Collider>();
@@ -193,17 +202,18 @@ namespace Touchline.Presentation
             obj.transform.SetParent(parent,false);
             obj.transform.localPosition=at;
             obj.transform.localScale=size;
-            obj.GetComponent<Renderer>().sharedMaterial=Tint(tint);
+            obj.GetComponent<Renderer>().sharedMaterial=Tint(tint,surface);
             return obj.transform;
         }
 
-        Material Tint(Color tint)
+        Material Tint(Color tint,int surface=0)
         {
-            if (!materials.TryGetValue(tint,out var material))
+            if (!materials.TryGetValue((tint,surface),out var material))
             {
                 material=new Material(shader);
                 material.SetColor("_Tint",tint);
-                materials.Add(tint,material);
+                material.SetFloat("_Surface",surface);
+                materials.Add((tint,surface),material);
             }
             return material;
         }
@@ -268,8 +278,8 @@ namespace Touchline.Presentation
             }
             else BindSquadHead(actor,i);
             faces[i]?.Bind(index+1);
-            shadows[i]=Shape(actor,new Vector3(0,.017f,0),new Vector3(.84f,.006f,.52f),
-                new Color32(14,83,65,255),PrimitiveType.Sphere);
+            shadows[i]=Shape(actor,new Vector3(0,.005f,0),new Vector3(2.4f,.002f,2.4f),
+                Color.white,surface:6);
         }
 
         // Bind once in rest pose. Keep the existing animation pivots and procedural fallback.
@@ -382,9 +392,14 @@ namespace Touchline.Presentation
             var root=stadium.transform;
             void Box(float x,float y,float z,float w,float h,float d,Color tint) =>
                 Shape(root,new Vector3(x,y,z),new Vector3(w,h,d),tint);
-            for(int i=0;i<20;i++)
-                Box(0,-.05f,-49.4f+i*5.2f,78,.1f,5.2f,i%2==0 ?
-                    new Color32(26,137,98,255):new Color32(29,151,108,255));
+            Shape(root,new Vector3(0,-.05f,0),new Vector3(78,.1f,104),Color.white,surface:1);
+            // A continuous view-direction sky, independent of pitch and camera orientation.
+            foreach(int side in new[]{-1,1})
+            {
+                Shape(root,new Vector3(0,80,side*140),new Vector3(282,176,1),Color.white,surface:3);
+                Shape(root,new Vector3(side*140,80,0),new Vector3(1,176,282),Color.white,surface:3);
+            }
+            Shape(root,new Vector3(0,167,0),new Vector3(282,1,282),Color.white,surface:3);
             Box(0,-.14f,0,92,.12f,120,new Color32(14,93,79,255));
             Box(0,.01f,0,68,.02f,.12f,Color.white);
             for(int side=-1;side<=1;side+=2)
@@ -424,7 +439,7 @@ namespace Touchline.Presentation
                     float height=host.Active ? 7+host.motif%4*1.5f : 10;
                     float z=j*54f/banks;
                     Box(side*45,9+height/2,z,.35f,height,.35f,ink);
-                    Box(side*45,9+height,z,.7f,2.2f,6,Color.white);
+                    Shape(root,new Vector3(side*45,9+height,z),new Vector3(.7f,2.2f,6),Color.white,surface:5);
                 }
             }
             for(int j=0;j<64;j++)
@@ -440,10 +455,10 @@ namespace Touchline.Presentation
                 float slope=host.Active ? (host.motif<4 ? 9 : 17) : 0;
                 var fascia=host.Active ? host.trim : Color.white;
                 float lift=Mathf.Sin(slope*Mathf.Deg2Rad)*depth;
-                Shape(root,new Vector3(0,9.8f+lift/2,side*(65-depth/2)),new Vector3(95,.3f,depth),ink)
+                Shape(root,new Vector3(0,9.8f+lift/2,side*(65-depth/2)),new Vector3(95,.3f,depth),ink,surface:4)
                     .localRotation=Quaternion.Euler(side*slope,0,0);
                 Box(0,9.8f+lift,side*(65-depth),95,.3f,.18f,fascia);
-                Shape(root,new Vector3(side*(47-depth/2),9.8f+lift/2,0),new Vector3(depth,.3f,112),ink)
+                Shape(root,new Vector3(side*(47-depth/2),9.8f+lift/2,0),new Vector3(depth,.3f,112),ink,surface:4)
                     .localRotation=Quaternion.Euler(0,0,-side*slope);
                 Box(side*(47-depth),9.8f+lift,0,.18f,.3f,112,fascia);
                 for(int post=-1;post<=1;post+=2)
@@ -457,6 +472,7 @@ namespace Touchline.Presentation
             Footballer(2);
             Footballer(3);
             ball=Import("Ball",root);
+            ballShade=Shape(root,Vector3.zero,Vector3.one,Color.white,surface:2);
             ball.localScale*=1.12f;
         }
 
@@ -539,6 +555,7 @@ namespace Touchline.Presentation
                 memory.style.top=(1-last.y)*field.contentRect.height;
             }
             ball.position=new Vector3(state.Ball.X*.001f,Mathf.Max(110,state.BallHeight)*.001f,state.Ball.Y*.001f);
+            PlaceBallShade();
             var v=camera.WorldToViewportPoint(ball.position);
             var side=camera.transform.InverseTransformPoint(ball.position).x;
             bearing.text=Replay ? "REPLAY   /   HALF SPEED" :
@@ -723,6 +740,7 @@ namespace Touchline.Presentation
                 for(int j=0;j<2;j++)
                     Glove(keeper,j,ball.position+root.right*((2*j-1)*.11f),held);
             }
+            PlaceBallShade();
             if(match.blockTick>0 && match.tick-match.blockTick<18 && !match.celebrate)
             {
                 int slot=System.Array.IndexOf(Order,match.blocker);
@@ -815,7 +833,10 @@ namespace Touchline.Presentation
             if (!texture || camera.targetTexture!=texture || Mathf.Abs(camera.aspect-ratio)>.001f)
             {
                 FreeTexture();
-                texture=new RenderTexture(720,Mathf.Clamp(Mathf.RoundToInt(720/ratio),240,1440),24);
+                // Keep a fixed pixel budget on tall phones. Use more horizontal samples
+                // for short, wide team shots where faces otherwise lose fine features.
+                int width=ratio>1 ? 1080 : 864;
+                texture=new RenderTexture(width,Mathf.Clamp(Mathf.RoundToInt(width/ratio),240,1728),24);
                 texture.Create();
                 camera.targetTexture=texture;
                 image.image=texture;

@@ -1,3 +1,43 @@
+# ME-26 · Shared 3D graphics · 30 December 2026
+
+Local feature/me-26-match-visuals. [Before and after](Playtest.md#me-26--3d-graphics-comparison) · [Lighting and resolution choices](Decisions.md). Career seed 872101, Malaysia and first offer. Preserved the cel-shading decision in GDD §15, saved appearances, source models and football systems.
+
+Under Assets/_Project/Presentation, Resources/Stadium.shader updates light bands on kits and skin, contact shadows, grass, sky, stands, roof and floodlights. UI/EyeView.cs builds the surfaces, positions the ball shadow and increases the 3D target size. UI/MatchdaySequence.cs adjusts framing, breathing, head turns and arm poses. Documentation changes include docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME26*.png.
+
+Python reference before and after, specs, career fixtures and diff checks passed. Unity compilation, validation, EditMode (570 passed, one explicit skipped), PlayMode (34 passed, seven explicit skipped) and separate EyeCapture, MatchCapture and MatchdayCapture passed. The first matchday rerun failed a kit material assertion, then passed unchanged. A Metal shader error during shadow development was fixed by calculating world position before the shadow offset. Final graphics checks passed without relaxing assertions. Reviewed drill, first-person, finishing, pass, tunnel and home and away break captures. Other users of the player shader include AppearanceStudio and ConversationSpeaker. Visual coverage is sampled.
+
+ARM64 development APK checksum and v2 signature verified. Installed offline on a read-only API 35 emulator and inspected [One on one](captures/ME26Android.png). No Unity or Android runtime errors in the filtered log. Physical device performance, battery use and iOS remain unverified. Next test sustained frame time, then refine shoulder deformation, hands, facial anatomy and cloth on the shared models.
+
+### Verification commands
+
+Use a fresh filename for a subsequent build. Emulator commands assume 1080 × 2400 on port 5580. Wait for the launcher prompt and each screen before tapping.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh Compile && scripts/unity.sh EyeCapture && scripts/unity.sh MatchCapture && scripts/unity.sh MatchdayCapture && scripts/unity.sh EditMode && scripts/unity.sh PlayMode && scripts/unity.sh Validate
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME26-Match-Visuals-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME26-Match-Visuals-arm64.apk && shasum -a 256 Touchline-Legacy-ME26-Match-Visuals-arm64.apk | tee Touchline-Legacy-ME26-Match-Visuals-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME26-Match-Visuals-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME26-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME26-Match-Visuals-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 7'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME26Live.png
+device shell 'input swipe 280 1725 280 1725 240; sleep 3'
+device exec-out screencap -p > Logs/ME26Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-25 · Sprint energy · 30 December 2026
 
 Local feature/me-25-sprint-energy. [How to play](Playtest.md#me-25--sprint-energy) · [Capacity measurements](MatchLab.md#me-25--repeat-sprint-checks) · [Tuning](Decisions.md). Replay seed 872101. [Fresh](captures/ME25Sprint.png) · [Rest](captures/ME25Rest.png) · [Late match](captures/ME25Tired.png). The last two images exercise forced states in Unity.

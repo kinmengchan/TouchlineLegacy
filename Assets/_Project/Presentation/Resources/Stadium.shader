@@ -2,6 +2,7 @@ Shader "Touchline/Stadium"
 {
     Properties {
         _Tint("Tint", Color)=(1,1,1,1)
+        [HideInInspector] _Surface("Ground surface", Float)=0
         _Player("Kit lighting", Float)=0
         [HideInInspector] _ClubShirt("Club shirt", Vector)=(0,0,0,0)
         [HideInInspector] _ClubTrim("Club trim", Vector)=(0,0,0,0)
@@ -24,10 +25,10 @@ Shader "Touchline/Stadium"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber, _Ground, _Visitors, _Crowd;
-            float _Player, _CyanTrim, _Everyday, _PearlTrim;
+            float _Surface, _Player, _CyanTrim, _Everyday, _PearlTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
-            struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; };
+            struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; float2 local:TEXCOORD3; };
             V vert(float3 pos:POSITION,float3 normal:NORMAL,float4 kit:COLOR)
             {
                 V o;
@@ -70,14 +71,81 @@ Shader "Touchline/Stadium"
                 o.clip=TransformObjectToHClip(pos);
                 o.normal=TransformObjectToWorldNormal(normal);
                 o.world=TransformObjectToWorld(pos);
+                o.local=_Surface>5.5 ? o.world.xz-TransformObjectToWorld(float3(0,0,0)).xz : pos.xz;
                 o.view=GetWorldSpaceViewDir(o.world);
                 return o;
+            }
+            float grain(float2 cell)
+            {
+                float3 h=frac(cell.xyx*float3(.1031,.1030,.0973));
+                h+=dot(h,h.yzx+33.33);
+                return frac((h.x+h.y)*h.z);
+            }
+            float noise2(float2 p)
+            {
+                float2 id=floor(p),f=frac(p);
+                f=f*f*(3-2*f);
+                return lerp(lerp(grain(id),grain(id+float2(1,0)),f.x),
+                    lerp(grain(id+float2(0,1)),grain(id+1),f.x),f.y);
+            }
+            float3 grass(float2 p,float distanceToEye)
+            {
+                float stripe=smoothstep(-.06,.06, sin(p.y*.60415));
+                float crossCut=sin(p.x*.462);
+                float3 turf=lerp(float3(.024,.193,.073),float3(.041,.261,.093),stripe);
+                float detail=1-smoothstep(3,12,distanceToEye);
+                float blade=grain(floor(p*float2(78,36)));
+                float sun=1-.31*smoothstep(24,32,p.x+sin(p.y*.071)*3);
+                turf*=sun*(.91+.05*crossCut+.17*noise2(p*.84)+.26*detail*(blade-.5));
+                return lerp(turf,float3(.16,.35,.3),.35*smoothstep(12,74,distanceToEye));
             }
             float4 frag(V i):SV_Target
             {
                 float3 n=normalize(i.normal);
                 // Seat and supporter silhouettes share the existing terrace draw calls.
                 float3 w=i.world;
+                if(_Surface>5.5)
+                {
+                    // Soft contact and a short directional shadow, independent of actor yaw.
+                    float2 delta=i.local;
+                    float2 axis=float2(.83,-.56);
+                    float along=clamp(dot(delta,axis),0,.83);
+                    float shade=1-smoothstep(.11,.36,length(delta-axis*along));
+                    float foot=1-smoothstep(.09,.48,length(delta));
+                    float3 tint=lerp(float3(1,1,1),float3(.28,.38,.52),max(foot,shade*.71));
+                    return float4(grass(w.xz,length(i.view))*tint,1);
+                }
+                if(_Surface>2.5)
+                {
+                    float3 ray=-normalize(i.view);
+                    if(_Surface>4.5)
+                    {
+                        float2 lamp=frac(w.zy*float2(1.5,1.8))-.5;
+                        return float4(lerp(float3(.075,.13,.19),float3(1,1,.93),
+                            1-smoothstep(.32,.49,length(lamp))),1);
+                    }
+                    if(_Surface>3.5)
+                    {
+                        float along=abs(w.z)>54 ? w.x : w.z;
+                        float ribs=smoothstep(.43,.49,abs(frac(along*.33)-.5));
+                        return float4(lerp(float3(.048,.092,.16),float3(.19,.27,.36),ribs),1);
+                    }
+                    float3 sky=lerp(float3(.7,.88,1),float3(.032,.237,.64),smoothstep(.02,.62,ray.y));
+                    float2 uv=ray.xz/max(.055,ray.y);
+                    float cloud=noise2(uv*1.2)+.38*noise2(uv*3.6);
+                    sky=lerp(sky,float3(.99,.975,.945),smoothstep(.79,1.1,cloud)*.84*smoothstep(.04,.18,ray.y));
+                    return float4(sky,1);
+                }
+                if(_Surface>.5)
+                {
+                    float3 turf=grass(w.xz,length(i.view));
+                    if(_Surface>1.5)
+                    {
+                        float contact=1-smoothstep(.08,.49,length(i.local));
+                        turf*=lerp(float3(1,1,1),float3(.29,.39,.51),contact);
+                    }
+                    return float4(turf,1);
+                }
                 if (_Player>1.5)
                 {
                     float2 uv=float2(w.x,w.y-41.25);
@@ -90,20 +158,29 @@ Shader "Touchline/Stadium"
                 if (_Player>.5)
                 {
                     float3 view=normalize(i.view);
-                    float wrap=dot(n,normalize(float3(-.61,.77,.21)));
-                    float3 light=lerp(float3(.30,.29,.44),float3(.69,.67,.79),smoothstep(-.28,-.245,wrap));
-                    light=lerp(light,float3(1.06,1.01,.96),smoothstep(.12,.15,wrap));
-                    light+=float3(.12,.1,.065)*smoothstep(.78,.81,wrap);
-                    if(i.kit.a<.8)
+                    // Broad key, sky fill and warm reflected light. Keep the kit bands
+                    // distinct but soften transitions across curved skin and sleeves.
+                    float3 sun=normalize(float3(-.55,.79,.38));
+                    float wrap=dot(n,sun);
+                    float facing=saturate(abs(dot(n,view)));
+                    float3 light=lerp(float3(.38,.42,.55),float3(.72,.78,.89),smoothstep(-.45,-.13,wrap));
+                    light=lerp(light,float3(1.05,1.01,.93),smoothstep(.07,.26,wrap));
+                    light+=.11*smoothstep(.58,.92,wrap);
+                    bool skin=i.kit.a<.8;
+                    if(skin)
                     {
-                        light=lerp(float3(.63,.54,.64),float3(1.04,1,.96),smoothstep(-.29,.17,wrap));
-                        light+=float3(.14,.14,.18)*smoothstep(.68,.78,wrap);
+                        light=lerp(float3(.61,.48,.51),float3(1.08,1,.93),smoothstep(-.59,.44,wrap));
+                        light+=float3(.09,.055,.045)*smoothstep(.55,.83,wrap);
                     }
-                    float facing=abs(dot(n,view));
-                    float rim=(1-smoothstep(.17,.38,facing))*smoothstep(.18,.55,dot(n,float3(.8,.58,-.22)));
-                    float3 lit=i.kit.rgb*light+float3(.20,.41,.47)*rim;
-                    float ink=1-smoothstep(.075,.155,facing);
-                    return float4(lerp(lit,float3(.006,.009,.026),ink*.94),1);
+                    float glint=saturate(dot(n,normalize(sun+view)));
+                    float rim=(1-smoothstep(.04,.44,facing))*smoothstep(.1,.84,dot(n,float3(.79,.62,-.2)));
+                    // Retain colour on bright away strips and round out sleeve silhouettes.
+                    light*=lerp(.78,1.0,smoothstep(.08,.74,facing));
+                    float3 lit=i.kit.rgb*light+float3(.18,.24,.3)*rim;
+                    lit+=float3(1,.91,.76)*pow(glint,24)*(skin ? .042 : i.kit.a<.91 ? .099 : .025);
+                    lit-=.48*max(lit-.76,0);
+                    float ink=1-smoothstep(.028,.106,facing);
+                    return float4(lerp(lit,float3(.008,.014,.032),ink*.68),1);
                 }
                 bool endStand=abs(w.z)>55.2 && abs(n.z)>.95;
                 bool sideStand=abs(w.x)>38.4 && abs(n.x)>.95;
@@ -123,12 +200,12 @@ Shader "Touchline/Stadium"
                         float band=step(.65,frac(weave+.46*y));
                         float3 flag=lerp(primary,accent,band);
                         flag=lerp(accent,flag,step(.1,y)*step(y,.9));
-                        return float4(flag*(.86+.14*abs(2*x-1)),1);
+                        return float4(flag*(.38+.14*abs(2*x-1))+float3(.034,.062,.105),1);
                     }
                 }
                 if ((endStand || sideStand) && w.y>1.18 && w.y<8.32)
                 {
-                    float2 uv=float2((endStand ? w.x : w.z)*1.53,w.y*1.68);
+                    float2 uv=float2((endStand ? w.x : w.z)*1.89,w.y*1.68);
                     uv.x+=.5*fmod(floor(uv.y),2);
                     float2 id=floor(uv);
                     float pick=frac(52.982*frac(dot(id,float2(.06711,.00584))));
@@ -160,7 +237,9 @@ Shader "Touchline/Stadium"
                     terrace=lerp(terrace,float3(.42,.22,.12),head);
                     terrace=lerp(terrace,float3(.51,.29,.16),arms);
                     terrace=lerp(terrace,accent,scarf);
-                    return float4(lerp(terrace,float3(.01,.07,.11),.22+step(.9,frac(w.y/1.2))*.7),1);
+                    float shade=.46+.28*smoothstep(1.3,8.3,w.y);
+                    float3 haze=float3(.039,.082,.138);
+                    return float4(lerp(terrace,haze,shade+.19*step(.9,frac(w.y/1.2))),1);
                 }
                 float key=dot(n,normalize(float3(-.55,.82,-.38)));
                 float3 band=lerp(float3(.33,.43,.61),float3(.72,.78,.86),step(-.14,key));
