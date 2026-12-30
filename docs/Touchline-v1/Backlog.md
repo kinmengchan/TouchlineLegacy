@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-39 · Kai visual development
+
+[Gallery](../ME39.html) and editable Blender study available locally. VERIFY profile, eyes, hair and full figure. Next test the accepted shape in a sprint and kick before adapting the rig and building mobile assets.
+
 ## ME-38 · Original athlete base mesh
 
 Standalone Blender source and review captures delivered locally. [Review and verification](../DevelopmentStatus.md). VERIFY anatomical review and a deformation study before any game replacement.

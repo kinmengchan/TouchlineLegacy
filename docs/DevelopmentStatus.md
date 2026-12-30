@@ -1,3 +1,32 @@
+# ME-39 · Kai studio study · 30 December 2026
+
+[Gallery](ME39.html) · [Portrait](captures/ME39Portrait.png) · [Profile](captures/ME39Profile.png) · [Kit](captures/ME39Kit.png) · [Clay](captures/ME39Clay.png)
+
+Local feature/me-39-art-study. ArtSource/Kai-Studio-ME39.blend contains a script-authored character study using the existing ArtSource/Kai-Base-ME38.blend, with separate body and face shape keys, packed KaiSkin, layered swept hair, inset eyes and a Glasswater kit. The rendered body is the separate Kai • finished surface object. Select it for direct sculpting. To edit the control cage, isolate the wireframe parent and use Object Data Properties → Shape Keys. The values are saved at 1. The original geometry remains at the basis. The detailed surface, hair, lids, trim and kit are fitted to the saved values. They do not follow slider changes. The neutral figure and clay captures use the sculpt keys before dressing.
+
+scripts/kai_study.py generates the Blender study and ten current views in Builds/Review/ME39E. scripts/kai_turntable.py verifies the file and renders the camera orbit. docs/ME39.html references the ten docs/captures/ME39 PNG files and the Blender source. The gallery also includes earlier views of the front, profile, ear and back. Fifteen unique local links checked. Blender reopened the saved source with both shape controls and packed texture. The base body is connected with 8,789 quads and no detected non-adjacent intersections in the evaluated body. The first sleeve band fit missed the cloth surface. The final band uses the sleeve topology.
+
+The lower hairline and rounded cranial vault lower the highest skull vertex by about 27 mm from the base. The ear refit uses the existing seven loops. The anterior rim merges progressively into the temple and cheek. The previous outline is visible in the [ear comparison](ME39.html). The first attempt intersected near the rim. Final [inner ear details](captures/ME39Ear.png) use continuous displacement on the evaluated surface. Both body versions passed the non-adjacent face check. This test excludes hair, clothing and eyes. The lean build reduces the span across the upper arms from 622 to 474 mm in the base pose, measured over vertices between 1.28 and 1.40 m high. This includes arm position. The shirt has extra space in the sleeves and waist and a dropped hem. [Earlier rear view](captures/ME39EarlierBack.png) · [Revised](captures/ME39Back.png) · [Earlier profile](captures/ME39EarlierProfile.png) · [Revised](captures/ME39Profile.png).
+
+VERIFY art direction. The hair strands remain stylised, especially in profile. The skin uses a frontal projection and boots are simplified. Static Blender study only. No rig, mobile optimisation, animation tests, Unity changes or new APK. No replay seed required for the deterministic studio scene. Retain fixture seed 872101 for later match comparison. Next check the shoulder, hip and neck in a full sprint and strike. Reproduction uses fresh local review paths.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec ArtSource/Kai-Base-ME38.blend --python-exit-code 1 -P scripts/kai_study.py -- --review
+set -e
+cp -n Builds/Review/ME39E/Kai-Studio.blend ArtSource/Kai-Studio-ME39.blend
+cmp Builds/Review/ME39E/Kai-Studio.blend ArtSource/Kai-Studio-ME39.blend
+for view in Front Profile Portrait Kit Side Back Clay ClaySide Figure Ear; do
+  cp -n "Builds/Review/ME39E/$view.png" "docs/captures/ME39$view.png"
+done
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec ArtSource/Kai-Studio-ME39.blend --python-exit-code 1 -P scripts/kai_turntable.py -- --check-only
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec ArtSource/Kai-Studio-ME39.blend --python-exit-code 1 --python-expr 'import bpy; k=bpy.context.view_layer.objects.active.data.shape_keys.key_blocks; z=lambda key:max(v.co.z for v in key.data); print("Crown delta mm",1000*(z(k[0])-z(k[1]))); width=lambda key:max(abs(v.co.x) for v in key.data if 1.28<v.co.z<1.4)*2000; print("Upper arm envelope mm",width(k[0]),width(k[2])); assert width(k[2])<width(k[0]); assert all(a.co==b.co for a,b in zip(k[0].data,k[1].data) if a.co.z<1.51); assert all(a.co==b.co for a,b in zip(k[0].data,k[2].data) if a.co.z>1.51)'
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec Builds/Review/ME39E/Kai-Studio.blend --python-exit-code 1 -P scripts/kai_turntable.py
+(cd Builds/Review/ME39E && ffmpeg -nostdin -v error -n -framerate 18 -i Spin/%03d.png -frames:v 144 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart Kai.mp4 && ffprobe -v error -show_entries stream=nb_frames,width,height,duration Kai.mp4 && ffmpeg -nostdin -v error -xerror -i Kai.mp4 -f null -)
+(cd Builds/Review/ME39E && zip -q ../Kai-Studio-ME39.zip Kai-Studio.blend Kai.mp4 Ear.png Front.png Portrait.png Profile.png Kit.png Side.png Back.png Figure.png Clay.png ClaySide.png && unzip -t ../Kai-Studio-ME39.zip | tail -1)
+python tests/kai_head_test.py
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+```
+
 # ME-38 · Standalone athlete base · 30 December 2026
 
 Local feature/me-38-base-mesh. [Front](captures/ME38Front.png) · [Side](captures/ME38Side.png) · [Back](captures/ME38Back.png) · [Three-quarter](captures/ME38Quarter.png) · [Portrait](captures/ME38Portrait.png) · [Profile](captures/ME38Profile.png) · [Face cage](captures/ME38Cage.png) · [Body cage](captures/ME38BodyCage.png).

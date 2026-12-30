@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-39 · Player studio art study
+
+Keep the connected ME-38 base intact. On a separate copy, use two shape keys for facial and athletic form. Project the existing KaiSkin atlas into the face and fade it out at the jaw and temples. Keep the finished high-resolution body separate from the editable shape controls for the inner-ear sculpt. Keep the hair and garment surfaces separate for silhouette review. The dressed study is a static high-detail source with fixed accessories. It needs deformation tests and a mobile budget before use in Unity.
+
 ## ME-38 · Separate body source
 
 Use a connected quad body with detachable eyes, local selection groups and unapplied subdivision for sculpting. Keep the candidate outside Assets until shape and deformation review. Do not propagate shape changes to existing saves or squad meshes during this study.
