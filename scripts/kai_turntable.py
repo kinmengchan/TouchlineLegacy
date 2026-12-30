@@ -17,7 +17,7 @@ assert all(image.packed_file for image in bpy.data.images if image.source=="FILE
 assert all(bpy.data.objects.get(n) for n in ["Captain","No. 7 • top","No. 7 • shorts","Eye.L","Eye.R"])
 print("Standalone study verified")
 if "--check-only" not in sys.argv:
-    studio.OUT=studio.ROOT/"Builds/Review/ME39E/Spin"
+    studio.OUT=studio.ROOT/"Builds/Review/ME39F/Spin"
     studio.OUT.mkdir(exist_ok=True,parents=True)
     scene.cycles.samples=5
     scene.render.use_persistent_data=True

@@ -1,3 +1,18 @@
+# ME-39F · Relaxed match kit
+
+[Fit comparisons](ME39.html) · [Blender](../ArtSource/Kai-Studio-ME39F.blend). Preserve the earlier ME39 study below at de150a8. The current scripts target ME39F. The earlier movie and archive show the previous fit.
+
+Wider sleeves, lower shirt hem, longer shorts and more space at the outer seams. Evaluated garment widths in 20 mm slices centred at 1.08 m and 0.74 m increased from 302 to 336 mm at the waist and 342 to 367 mm across both legs. Checked front, side and back in the static pose. No simulation seed needed. Sprint and kick clearance remain unverified.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec ArtSource/Kai-Base-ME38.blend --python-exit-code 1 -P scripts/kai_study.py -- --review
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec Builds/Review/ME39F/Kai-Studio.blend --python-exit-code 1 -P scripts/kai_turntable.py -- --check-only
+python tests/reference.py
+python tests/kai_head_test.py
+python tests/verify_specs.py
+python scripts/career_data.py
+```
+
 # ME-39 · Kai studio study · 30 December 2026
 
 [Gallery](ME39.html) · [Portrait](captures/ME39Portrait.png) · [Profile](captures/ME39Profile.png) · [Kit](captures/ME39Kit.png) · [Clay](captures/ME39Clay.png)

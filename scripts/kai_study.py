@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import figure_studio as studio
 
-out=studio.ROOT/"Builds/Review/ME39E"
+out=studio.ROOT/"Builds/Review/ME39F"
 out.mkdir(exist_ok=True,parents=True)
 studio.OUT=out
 scene=bpy.context.scene
@@ -457,7 +457,14 @@ def garment(name,pick,offset,mat):
         x,f,h=coords(co)
         p=co+mesh.vertices[k].normal*(.001*offset(x,f,h))
         if name.endswith("top"):
-            p.z-=.017*g((h-951)/54)*(.84+.16*cos(.042*x))
+            p.z-=.029*g((h-951)/54)*(.84+.16*cos(.042*x))
+        elif name.endswith("shorts"):
+            # Flare out from the hip without pushing the inseams together.
+            flare=ramp((959-h)/228)
+            outer=ramp((abs(x)-48)/94)
+            p.x+=.016*flare*outer*(1 if x>0 else -1)
+            p.y+=.001*flare*(16+4*sin(.086*x+.013*h))*mesh.vertices[k].normal.y
+            p.z-=.025*flare**2
         pts.append(p)
     obj=piece(name,pts,[[remap[k] for k in f.vertices] for f in fs],mat)
     smooth=obj.modifiers.new("Tailoring","SUBSURF")
@@ -474,7 +481,7 @@ def drape(x,f,h):
     # Let the fabric hang away from the waist and upper arm.
     sleeve=ramp((abs(x)-143)/50)*g((h-1270)/104)
     hem=g((h-975)/63)
-    return 8+waist*(18+3.7*fold)+7*hem+6*sleeve+3*g((h-1320)/70)
+    return 9+waist*(33+4.5*fold)+14*hem+14*sleeve+5*g((h-1320)/70)
 
 
 shirt=garment("No. 7 • top",lambda x,f,h: (949<h<1480 and (abs(x)<191 or h>1236)),
@@ -491,7 +498,7 @@ for obj in (shirt,shorts):
             if h>1460 or abs(x)>151 and 1215<h<1255:
                 poly.material_index=2
 
-        elif h<710:
+        elif h<689:
             poly.material_index=1
 
 # Fit the piping to the finished jersey rather than the body underneath.
