@@ -234,6 +234,10 @@ Shader "Touchline/Stadium"
                         float seam=1-smoothstep(.003,.012,abs(abs(cloth.x)-.169));
                         float hem=1-smoothstep(.002,.006,abs(cloth.y+.028));
                         light*=1+printFade*(.012-.058*band-.13*seam-.14*hem);
+                        // Diffuse fabric sheen picks up grazing light on the rib cage.
+                        light*=.8+.25*smoothstep(-.22,.45,wrap)+.19*glint*glint;
+                        light*=1-.23*smoothstep(.135,.18,abs(cloth.x))*
+                            (1-smoothstep(.18,.26,abs(cloth.x)));
                     }
                     if(abs(i.kit.a-.18)<.01)
                     {
@@ -274,14 +278,14 @@ Shader "Touchline/Stadium"
                         // A broad cool reflection across the crown, with dark roots.
                         float gloss=smoothstep(.42,.69,n.y)*(1-smoothstep(.72,.97,n.y));
                         lit*=.72+.32*saturate(n.y+.35);
-                        lit+=float3(.028,.036,.059)*gloss*max(.18,wrap);
+                        lit+=float3(.016,.021,.032)*gloss*max(.18,wrap);
                     }
                     if(i.fabric.z<-.5)
                     {
                         float fibre=i.fabric.x*9+.17*sin(7*i.fabric.y);
                         float fade=1-smoothstep(.15,.6,fwidth(fibre));
                         float streak=sin(6.283*fibre)+.46*sin(11.7*fibre);
-                        lit*=.87+.42*fade*streak;
+                        lit*=.81+.36*fade*streak;
                         lit+=float3(.024,.031,.047)*fade*max(0,streak)*saturate(wrap+.28);
                         lit*=.72+.39*smoothstep(2,2.5,i.fabric.y);
                         lit+=float3(.03,.042,.064)*smoothstep(.49,.97,glint)*(.8+.25*fade*streak);

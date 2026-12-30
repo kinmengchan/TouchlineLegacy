@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-37 · Fit the entire No. 7 model
+
+In scripts/player_form.py apply the same Blender-space fit to cloth, trim and underlying limb before binding. Preserve rig pivots, contact points and morph identities. Match the taper of the rear scalp and hair and resample a narrow underlay from the skull to avoid a skin gap. Keep the procedural source and untextured views for reproducibility. Check the full kit and running silhouette alongside portraits before changing more characters.
+
 ## ME-36 · Independent eye surfaces for the full No. 7 model
 
 The previous face compressed the iris with the eyelid. Cut an opening between the upper and lower margins and fit a curved patch using the existing atlas. Use the green and blue vertex channels on face geometry for the cornea and lash. Both remain in the existing skinned renderer. The five outfits use the same topology for each head, with no new gameplay code, saved attributes or material slots. The blink key retracts the inset surface slightly to keep it behind the closing lid. This is a mobile approximation with fixed gaze. Keep a reproducible neutral clay view in Blender as a separate check from the textured Unity result.

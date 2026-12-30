@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-37 · Full figure review
+
+Open the [review page](ME37.html) or Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07 → Save look. Use a test slot. Turn the portrait, switch to Full kit, turn again and select Run. Check the nape, cheek, collar and shoulder line, the shorts at the waist, arm clearance and boot contact. Compare the three hairstyles and repeat during play. Fixture seed 872101.
+
 ## ME-36 · Kai geometry review
 
 On a test profile open Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07 → Save look. Compare [ME-35](captures/ME35Face.png) and [ME-36](captures/ME36Face.png). Inspect the [profile](captures/ME36Profile.png), [blink](captures/ME36FaceBlink.png), [wink](captures/ME36FaceWink.png) and full kit. Watch the inner corners as the player blinks. Test wide and narrow eye settings, then the three cuts. Verify a saved custom look in motion. Fixture seed 872101. The expression sequence uses the studio default before the Kai preset is applied.

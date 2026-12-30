@@ -1,3 +1,72 @@
+# ME-37 · Full figure review · 30 December 2026
+
+Local feature/me-37-player-silhouette · [Review page](ME37.html) · [Route](Playtest.md#me-37--full-figure-review) · Replay seed 872101
+
+[Front](captures/ME37Front.png) · [Side](captures/ME37KaiSide.png) · [Rear](captures/ME37Back07.png) · [Run](captures/ME37Run.png) · [Portrait](captures/ME37Face.png) · [Profile](captures/ME37Profile.png)
+
+scripts/player_form.py and scripts/blender_winger.py adjust posture, shoulders, arm carriage, kit fit, legs, head placement and hair silhouette. scripts/kai_head.py softens the cheek and nose. Assets/_Project/Presentation/Resources/Stadium.shader adjusts the shirt and hair response to light. Rebuilt Glasswater07, Sleeves07, Drill07, Street07 and Varsity07 under Assets/_Project/Art/Resources/Match. All use the same No. 7 base. Gameplay, animations, saved identities, squad and story meshes are unchanged. The shader changes may also affect characters using the same material tags.
+
+The first capture exposed a scalp gap, waist clipping and corrupted UI text. Adjusted the underlay and garment fit. Final sampled frames showed continuous coverage and readable labels. Intermittent capture text corruption remains unexplained. The procedural model still has simplified ears, distinct hair strips and visible sleeve joins. Next check motion and side views on physical hardware before expanding to the squad. No physical phone or iOS verification.
+
+tests/kai_head_test.py passed nine tests. Compilation, validation and MatchCapture passed. EditMode passed 570 with one skipped, PlayMode passed 34 with seven skipped. Reopened Builds/Art/Players34/Kai-ME37.blend with an armature and 14 neutral shape controls. Home export 27,138 vertices, 47,144 triangles. Builds/Review/Touchline-ME37-Kai.mp4 decoded at 780 × 1688, 804 frames, 26.8 seconds. Android ARM64 APK 136,748,197 bytes with verified v2 signature and SHA-256 b6f048b91c6589ac981d7277e9d74e8ed6c12241428a63998e57f02543ba2ffd. Verified the [portrait](captures/ME37Kai.png) and [running pose](captures/ME37AndroidRun.png) after installing and saving Kai offline on an API 35 emulator. Local zsh commands assume fresh output filenames and a 1080 × 2400 AVD.
+
+```sh
+set -e
+python tests/kai_head_test.py
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only --clay > Logs/ME37-clay.log 2>&1 && cp Builds/Art/Players34/Clay*.png Logs/
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME37-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME37-$name.log"
+done
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players34/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+TOUCHLINE_MOTION_MOVIE=1 TOUCHLINE_FACE_MOVIE=1 scripts/unity.sh MatchCapture
+for check in Compile Validate EditMode PlayMode; do scripts/unity.sh "$check"; done
+/Applications/Blender.app/Contents/MacOS/Blender -b Builds/Art/Players34/Kai-ME37.blend --python-exit-code 1 --python-expr 'import bpy; m=bpy.data.objects["Winger"]; keys=m.data.shape_keys.key_blocks; assert len(keys)==15 and not any(k.value for k in keys); print(len(m.data.vertices),len(keys),m.parent.type)'
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME37-Kai.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/ME29Stride/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiFace.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiProfile.png -loop 1 -framerate 30 -t 1.6 -i Logs/Kit07.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiSide.png -loop 1 -framerate 30 -t 1.6 -i Logs/Back07.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiFocus.png -filter_complex '[5:v][6:v][7:v][1:v][0:v][3:v][4:v][8:v][2:v]concat=n=9:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME37-Kai-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME37-Kai-arm64.apk && shasum -a 256 Touchline-Legacy-ME37-Kai-arm64.apk | tee Touchline-Legacy-ME37-Kai-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME37-Kai-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME37-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+set -e
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME37-Kai-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME37Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME37Android.png
+device shell 'input swipe 920 500 920 500 230; sleep 3; input swipe 540 2155 540 2155 230; sleep 3; input swipe 540 2285 540 2285 230; sleep 3'
+device exec-out screencap -p > Logs/ME37Edit.png
+device shell 'input swipe 890 2285 890 2285 230; sleep 4'
+device exec-out screencap -p > Logs/ME37Kai.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME37AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+```
+
 # ME-36 · No. 7 portrait and eyelids · 30 December 2026
 
 Local feature/me-36-portrait-sculpt · [Review route](Playtest.md#me-36--kai-geometry-review) · Fixture seed 872101

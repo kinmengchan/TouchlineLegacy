@@ -7,6 +7,7 @@ import sys
 import bpy
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import kai_head
+import player_form
 from mathutils import Vector
 
 if not bpy.app.background or bpy.data.filepath:
@@ -311,6 +312,24 @@ surface([[((99 if hero else 108)*sin(a)*cos(t*.86), 1707+107*sin(t)-(1-cos(a))*6
 oval(head,hair,0,1690,-55,85,111,65,36)
 if hero:
     oval(head,hair,0,1713,-42,93,92,85,36)
+    # Underlay follows the exported cranium. Keep it outside the skull
+    # at the nape even when the Crop key contracts the upper cap.
+    nape=[]
+    for row in rings:
+        if row[0][1] not in (1587,1594,1599,1605,1615,1625,1632,1643,1655,1674,1692,1713,1738):
+            continue
+        arc=[]
+        for x,y,z in row:
+            if z>-22:
+                continue
+            coverage=kai_head.smooth((y-1594-.46*abs(x)+3*sin(x*.23))/9)
+            arc.append((x*(.94+.17*coverage),y,z*(.91+.21*coverage)))
+        # Re-sample each arc to a common count, preserving winding.
+        def sample(t):
+            i=min(int(t),len(arc)-2)
+            return tuple(a+(b-a)*(t-i) for a,b in zip(arc[i],arc[i+1]))
+        nape.append([sample(j*(len(arc)-1)/24) for j in range(25)])
+    surface(nape,hair,head,False)
 
 
 card_width,card_length=3,9
@@ -362,30 +381,30 @@ def sweep():
         for j in range(7):
             a=1.04+.305*j
             x,z=s*sin(a),cos(a)
-            yield ((78*x,1740,77*z),(115*x,1700+8*sin(j*3),119*z-10),
-                   (97*s*sin(a+.32),1628+35*z+12*sin(4*j),111*cos(a+.32)-9),15,13)
+            yield ((78*x,1740,77*z),(111*x,1730+15*sin(j*3),132*z-10),
+                   (96*s*sin(a+.37),1636+26*z+21*sin(4*j),123*cos(a+.37)-4),12,10)
     for j in range(7):
-        yield ((24,1725+9*j,77-21*j),(-39,1826+20*sin(j*2),129-36*j),
-               (-94-4*sin(3*j),1707+7*j+14*sin(j*2),42-22*j),18+3*sin(j),16)
+        yield ((24,1725+9*j,77-21*j),(-33,1853+25*sin(j*2),126-37*j),
+               (-100-7*sin(3*j),1717+8*j+20*sin(j*2),51-23*j),18+3*sin(j),16)
     for j in range(4):
-        yield ((12,1738+12*j,71-18*j),(78,1793+9*j,102-43*j),
-               (86,1694+12*j,28-25*j),16+2*j,16)
+        yield ((12,1738+12*j,71-18*j),(85,1824+12*j,109-43*j),
+               (98,1706+18*j,22-29*j),16+2*j,16)
 
 def accents(emit):
     # Finer overlapping locks follow the crown, with separate forehead wisps.
     # Alternate cuts tuck these strands against their own hairline.
     for j in range(12):
         t=j/11
-        emit((19+6*sin(j),1744+25*t,76-80*t),(-23-40*t,1799+42*t,133-112*t),
-             (-78-14*t,1665+86*t+15*sin(j*2),69-99*t),5+4*sin(j)**2,6)
+        emit((19+6*sin(j),1744+25*t,76-80*t),(-34-38*t,1817+52*t,138-130*t),
+             (-85-19*t,1676+88*t+18*sin(j*2),69-99*t),5+4*sin(j)**2,6)
     for j in range(6):
-        emit((20,1732+j*7,76-10*j),(67,1790+j*7,119-22*j),
-             (78+4*sin(j*4),1677+j*12,53-14*j),5,7)
+        emit((20,1732+j*7,76-10*j),(81,1812+j*8,122-23*j),
+             (86+8*sin(j*4),1683+j*14,56-19*j),5,7)
     emit((22,1748,91),(-69,1824,148),(-90,1690,59),12,10)
     emit((27,1747,87),(-51,1782,141),(-70,1685,94),8,8)
     emit((17,1748,88),(43,1786,128),(89,1684,72),10,8)
-    emit((24,1750,86),(-24,1740,137),(-15,1657,106),6,5)
-    emit((17,1751,84),(-56,1737,122),(-42,1673,99),8,6)
+    emit((24,1750,86),(-40,1750,137),(-33,1659,105),8,6)
+    emit((17,1751,84),(-59,1740,132),(-62,1675,89),6,5)
     emit((17,1744,86),(52,1737,119),(63,1670,85),7,6)
 
 locks_start = len(vertices)
@@ -466,11 +485,11 @@ def cut(style):
 
 
 if not squad and not speaker:
-    shirt = [(917,185,131,0,0),(925,186,132,0,0),(934,184,131,0,0),
-             (956,185,130,0,0),(998,174,119,0,0),(1060,165,108,0,0),
-             (1130,164,108,0,0),(1200,178,117,0,0),(1250,195,127,2,0),
-             (1300,208,133,4,0),(1340,215,132,3,0),(1370,222,121,1,0),
-             (1410,226,109,-3,0),(1433,207,96,-4,0),(1456,147,84,-5,0),
+    shirt = [(917,197,141,0,0),(925,197,142,0,0),(934,195,141,0,0),
+             (956,191,139,0,0),(998,174,119,0,0),(1060,165,108,0,0),
+             (1130,159,106,0,0),(1200,178,117,0,0),(1250,195,127,2,0),
+             (1300,208,133,4,0),(1340,215,132,3,0),(1370,215,117,1,0),
+             (1410,220,106,-3,0),(1433,202,95,-4,0),(1456,148,84,-5,0),
              (1470,97,76,-5,0),(1475,50,50,-6,0)]
     if street or drill:
         # Relaxed hem, ribbing, and a high collar on the warm-up top.
@@ -488,8 +507,8 @@ if not squad and not speaker:
         if t<=0 or t>=1:
             return 0
         pull=y+.32*abs(x+12)+9*sin(x*.024)
-        return sin(pi*t)**1.4*(5*sin(.064*pull)+3*sin(.095*y-.045*x)
-               +3*sin(.047*y+.052*x))*(.46+.005*abs(x))
+        return sin(pi*t)**1.4*(7*sin(.064*pull)+4*sin(.095*y-.045*x)
+               +3*sin(.047*y+.052*x))*(.62+.001*abs(x))
     heights=sorted(set([r[0] for r in shirt]+list(range(928,1272,8))))
     fabric_rows=[]
     for y in heights:
@@ -579,8 +598,8 @@ if not squad and not speaker:
                 (730,84,97,0,-s*6),(760,71,81,0,-s*7),(792,14,24,0,-s*9)],x)
             loft(blend(body,hip,854,208),navy,[(660,99,116,0,0),(683,100,118,0,0),(714,99,119,0,0),
                 (750,97,118,1,-s*5),(771,95,115,2,-s*6),(800,99,122,0,-s*9),
-                (831,99,126,-2,-s*14),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
-                (956,78,108,0,-s*22)],x)
+                (831,99,126,-2,-s*14),(862,93,119,0,-s*18),(920,85,109,0,-s*23),
+                (956,69,98,0,-s*27)],x)
             loft(hip,mint,[(661,101,118,0,0),(674,102,120,0,0)],x)
             if s>0 and not drill:
                 # Small squad number on the moving shorts, below the hip blend.
@@ -618,9 +637,9 @@ if not squad and not speaker:
             loft(wrist,navy,[(875,39,45,17,0),(913,46,52,15,0)],253*s)
             loft(wrist,white,[(887,44,49,17,0),(896,45,51,16,0)],253*s)
         loft(blend(body,arm,1420,118),0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1263,66,76,0,20*s),(1319,68,80,0,18*s),
-                       (1350,70,84,0,12*s),(1370,71,88,0,6*s),(1394,67,89,0,0),
-                       (1412,62,85,0,-6*s),(1429,54,78,0,-14*s),(1442,43,64,0,-24*s),
-                       (1453,3,7,0,-30*s)],214*s)
+                       (1350,70,87,0,12*s),(1370,72,93,0,4*s),(1394,71,97,0,-4*s),
+                       (1412,69,94,0,-12*s),(1429,62,83,0,-24*s),(1442,51,73,0,-39*s),
+                       (1453,22,44,0,-72*s),(1458,4,10,0,-93*s)],214*s)
         loft(arm,navy if street else blue,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
         if s > 0 and not street and not drill:
             loft(arm,gold,[(1266,72,82,0,19),(1321,71,84,0,18)],214*s)
@@ -661,14 +680,18 @@ mesh = bpy.data.meshes.new(asset)
 # Apply the same adult scale to the resting head and every morph. Keep
 # the neck joint fixed so all outfits and the squad rig still align.
 def fitted(index,position):
+    if hero:
+        influences=weights[index]
+        if head in influences:
+            return player_form.skull(position,hair_start<=index<hair_end)
+        if any(k.startswith(("Arm","Elbow")) for k in influences):
+            return player_form.fit(position,"arm")
+        if any(k.startswith(("Hip","Shin","Boot")) for k in influences):
+            return player_form.fit(position,"leg")
+        return player_form.fit(position,"torso")
     if speaker or head not in weights[index]:
         return position
     x,z,y=position
-    if hero:
-        # Scale the skull and all morphs around the eye line. Lift the
-        # rear jaw behind the ear so it meets the neck below the mastoid.
-        lift=.017*kai_head.smooth((z-.012)/.072)*kai_head.smooth((1.644-y)/.072)
-        return x*.85,z*.84,1.524+(y-1.52)*.89-max(0,y-1.67)*.22+lift
     return x*.905,z*.935,1.52+(y-1.52)*.924
 mesh.from_pydata([fitted(i,v) for i,v in enumerate(vertices)],[],faces)
 mesh.update()
@@ -746,9 +769,17 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
             contact+=.35*exp(-((y-.506)/.017)**2)+.24*exp(-((abs(x)-.062)/.024)**2)
         if .93<y<1.24:
             contact+=.29*exp(-((y-1.127)/.023)**2)
+            # Medial biceps groove and forearm tendon. Contact falls away
+            # from the body and stays attached as the arm rotates.
+            inside=kai_head.smooth((.259-abs(x))/.052)
+            contact+=.85*inside+.43*exp(-((z+.019)/.012)**2)*inside
+        if .475<y<.685:
+            contact+=.59*kai_head.smooth((.095-abs(x))/.044)
+            contact+=.31*exp(-((y-.55+.26*z)/.012)**2)
         if 1.45<y<1.61:
             # Occlusion below the chin and along the clavicle.
-            contact+=.83*exp(-((y-1.54)/.042)**2)+.4*exp(-((y-1.462)/.025)**2)
+            contact+=.61*exp(-((y-1.54)/.052)**2)+.48*exp(-((y-1.462)/.025)**2)
+            contact+=.45*exp(-((abs(x)-.014-.32*(y-1.46))/.009)**2)
         tag=max(.24,.44-.106*contact)
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
@@ -895,7 +926,7 @@ if hero and "--clay" in sys.argv:
     tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value=.72
     scene.world=bpy.data.worlds.new("Grey")
     scene.world.color=(.15,.17,.20)
-    aim=Vector((0,-.01,1.626))
+    aim=Vector((0,-.023,1.64))
     for loc,power,size in [((-.48,-.58,2.28),14,.48),((.28,.32,2),10,.35),((.48,-.6,1.68),4,.5)]:
         bpy.ops.object.light_add(type="AREA",location=loc)
         lamp=bpy.context.object
@@ -910,14 +941,20 @@ if hero and "--clay" in sys.argv:
     scene.render.resolution_x,scene.render.resolution_y=480,540
     scene.render.resolution_percentage=100
     for label,angle in [("Front",0),("ThreeQuarter",.68),("Side",pi/2)]:
-        cam.location=aim+Vector((sin(angle),-cos(angle),.012))*.92
+        cam.location=aim+Vector((sin(angle),-cos(angle),.012))*1.04
         cam.rotation_euler=(aim-cam.location).to_track_quat('-Z','Y').to_euler()
         scene.render.filepath=str(out/("Clay"+label+".png"))
         if label=="ThreeQuarter":
             bpy.ops.object.select_all(action="DESELECT")
             player.select_set(True)
             bpy.context.view_layer.objects.active=player
-            bpy.ops.wm.save_as_mainfile(filepath=str(out/"Kai-ME36.blend"))
+            bpy.ops.wm.save_as_mainfile(filepath=str(out/"Kai-ME37.blend"))
+        bpy.ops.render.render(write_still=True)
+    for label,angle in [("Body",0),("BodySide",pi/2)]:
+        centre=Vector((0,0,.9))
+        cam.location=centre+Vector((sin(angle),-cos(angle),0))*5.72
+        cam.rotation_euler=(centre-cam.location).to_track_quat('-Z','Y').to_euler()
+        scene.render.filepath=str(out/("Clay"+label+".png"))
         bpy.ops.render.render(write_still=True)
     sys.exit(0)
 if speaker or "--outfit" in sys.argv or "--players-only" in sys.argv:

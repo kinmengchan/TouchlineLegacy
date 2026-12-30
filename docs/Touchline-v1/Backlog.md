@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-37 · Whole-player silhouette
+
+Five No. 7 outfits updated locally. [Review page](../ME37.html). Physical device and art review remain open. Verify the moving silhouette before adapting squad and story players.
+
 ## ME-36 · No. 7 sculpt and eye geometry
 
 Implemented locally for five outfits. [Review route](../Playtest.md#me-36--kai-geometry-review). Art sign-off pending. Check the head silhouette, side hair and strong expressions on a physical phone before adapting the mesh for squad players.

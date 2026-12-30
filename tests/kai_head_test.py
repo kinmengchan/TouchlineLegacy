@@ -6,6 +6,30 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from kai_head import sculpt, deform, aperture, eyes
+from player_form import fit, skull
+
+
+class FigureTests(unittest.TestCase):
+    def test_symmetric_fit_and_contact(self):
+        for p in ((.104,.028,.019),(.14,-.119,.12)):
+            self.assertEqual(fit(p,"leg"),p)
+        for part,x in (("torso",.18),("arm",.24),("leg",.104)):
+            for height in (.54,.89,1.06,1.32,1.43):
+                right,z,y=fit((x,.015,height),part)
+                self.assertEqual(fit((-x,.015,height),part),(-right,z,y))
+
+    def test_relaxed_stance(self):
+        wrist=fit((.253,-.019,.89),"arm")
+        elbow=fit((.245,.006,1.13),"arm")
+        self.assertLess(wrist[1],elbow[1])
+        self.assertLess(fit((.20,0,1.43),"torso")[2],
+                        fit((.07,0,1.43),"torso")[2])
+
+    def test_nape_covers_rear_skull(self):
+        for height in (1.605,1.625,1.655,1.674):
+            rear=skull((0,.105,height),False)
+            hair=skull((0,.105*1.12,height),True)
+            self.assertGreater(hair[1],rear[1])
 
 
 class KaiHeadTests(unittest.TestCase):
