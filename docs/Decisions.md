@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-33 · Kai facial anatomy
+
+Keep the No. 7 geometry separate from the squad and story cast. Model orbital depth, eyelid edges and the upper and lower lips on the shared facial surface. Retain both independent blinks, all identity channels and saved palette indices. A vertex alpha of 0.18 marks local skin reflectance. RGB modulates the saved skin tone to retain socket shading, cheek colour and jaw variation. UVs on the face anchor the surface detail when the head moves.
+
+The sculpted hair locks share ring order between three shape keys. Use UV heights 2–3 for strand shading to avoid interpreting default UVs on the scalp as hair fibres. Removed separate highlight ribbons. The home mesh drops from 52,176 to 47,180 triangles before Unity import. Device timing is still needed to assess the shader cost.
+
 ## ME-32 · Kai Tan, No. 7
 
 Use the approved turnaround as the design target for the full player rig. Keep the lightweight squad mesh separate for this review. Rebuild the five outfit exports from the same generator, with one facial surface, matching hair topology across Sweep, Crop and Quiff, and the existing expression and identity keys. Store the Kai 07 palette as a selectable preset using the existing Brown and Honey values. Preserve existing appearance codes and reset choices. Geometry changes apply to every appearance using the full player rig.

@@ -26,7 +26,7 @@ drill = asset == "Drill07"
 long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
 if "--players-only" in sys.argv:
-    out = out.parent / "Players32"
+    out = out.parent / "Players33"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
 joints = {}
@@ -114,9 +114,10 @@ if not speaker:
                    (1623,87,98,-2),(1650,90,100,-5)]
 if hero:
     # A longer lower face, defined jaw angle and a tapered temple.
-    profile[:8] = [(1526,12,14,65),(1531,29,31,52),(1540,46,54,32),
-                   (1558,69,75,13),(1576,75,88,4),(1603,80,95,0),
-                   (1623,86,100,-3),(1650,87,102,-6)]
+    profile[:8] = [(1526,9,12,68),(1530,30,28,57),(1538,44,52,35),
+                   (1548,57,70,18),(1562,68,83,7),(1579,75,91,1),
+                   (1600,77,96,-2),(1620,84,101,-5),(1637,83,100,-6),
+                   (1652,84,104,-7),(1668,86,106,-7)]
 if speaker and speaker.stage in ("Infant","Little","Junior"):
     fullness={"Infant":1.27,"Little":1.20,"Junior":1.12}[speaker.stage]
     profile=[(y,w*(fullness if y<1600 else 1.04),d,z) for y,w,d,z in profile]
@@ -142,14 +143,16 @@ def sculpt(x,y):
         if hero:
             # Build orbital shelves, inner canthi, alar wings and lip planes
             # directly into the surface used for all expression projections.
-            return (12*bulge(0,1606,12,12)+11*bulge(0,1623,11,29)
-                    +7*bulge(11,1603,6,5)-3*bulge(17,1601,5,7)
-                    -9*bulge(35,1639,24,14)+8*bulge(33,1654,26,9)
-                    +7*bulge(50,1616,23,15)+2*bulge(34,1627,18,4)
-                    -5*bulge(54,1586,17,20)+2*bulge(6,1589,4,8)
-                    +5*bulge(0,1581,23,7)+4*bulge(0,1573,21,5)
-                    -3*bulge(26,1577,6,6)-1*bulge(0,1564,18,6)
-                    +6*bulge(0,1548,25,11))
+            return (11*bulge(0,1604,11,9)+12*bulge(0,1621,10,27)
+                    +7*bulge(11,1601,6,5)-4*bulge(17,1602,4,7)
+                    -3*bulge(5,1597,4,3)+3*bulge(0,1598,4,6)
+                    -11*bulge(33,1640,22,12)+6*bulge(31,1654,26,8)
+                    +6*bulge(34,1637,13,7)+3*bulge(33,1628,15,4)
+                    +8*bulge(53,1619,24,18)+6*bulge(60,1643,16,30)
+                    -4*bulge(53,1588,15,21)+4*bulge(55,1561,14,16)
+                    +2*bulge(5,1588,3,7)+5*bulge(0,1580,21,6)
+                    +5*bulge(0,1572,17,5)-3*bulge(25,1577,5,6)
+                    -3*bulge(0,1564,20,5)+5*bulge(0,1547,24,11))
         return (16*bulge(0,1606,11,10)+11*bulge(0,1621,10,26)
                 +5*bulge(11,1603,6,5)-6*bulge(36,1639,23,13)
                 +6*bulge(32,1656,26,11)+7*bulge(48,1614,24,15)
@@ -183,23 +186,49 @@ if squad or speaker:
 if squad:
     # More resolution near the nose than on the back of a distant head.
     angles=sorted(angles+[(i-32)*pi/64 for i in range(25,40,2)])
-for y in sorted(set([r[0] for r in profile]+list(range(1546,1678,5 if squad else 3)))):
+# Resolve lid and nostril edges without densifying the entire skull.
+if hero:
+    angles=sorted(angles[:64]+angles[64::2]+[(i-31.5)*pi/64 for i in range(26,38)])
+samples=list(range(1546,1678,5 if squad else 3))
+if hero:
+    samples=list(range(1546,1568,4))+list(range(1568,1658,2))+list(range(1658,1678,4))
+for y in sorted(set([r[0] for r in profile]+samples)):
     w,d,z = skull(y)
     rings.append([(w*sin(a),y,z+d*cos(a)+(sculpt(w*sin(a),y) if cos(a)>0 else 0))
                   for a in angles])
 surface(rings,skin,head)
 skull_end = len(vertices)
-if not squad:
+if hero:
+    # Carry the neck down into the trapezius. The two oblique ridges run
+    # from behind the ears toward the clavicles.
+    neck=[]
+    for y,w,d in [(1450,93,74),(1476,70,65),(1492,60,59),(1513,55,57),
+                  (1539,55,57),(1566,58,58),(1595,59,55)]:
+        row=[]
+        for a in angles:
+            ridge=5*exp(-((abs(a)-.42-(y-1470)*.009)/.23)**2)
+            row.append(((w+ridge)*sin(a),y,(d+ridge)*cos(a)-11))
+        neck.append(row)
+    surface(neck,skin,body)
+elif not squad:
     loft(body,skin,[(1450,71,65,-10,0),(1490,55,55,-9,0),(1517,52,53,-11,0),
                 (1558,55,57,-12,0),(1600,57,53,-13,0)])
 features = {}
 for s in (-1,1):
-    oval(head,skin,91*s,1612,-6,17,32,16)
-    oval(head,shade,97*s,1615,4,10,21,10)
-    oval(head,0x9D483A,99*s,1612,9,6,11,6)
-    oval(head,skin,96*s,1606,13,5,7,4)
-    oval(head,skin,99*s,1622,11,6,4,5)
-
+    if hero:
+        # Sloping helix, recessed concha and attached lobe.
+        loft(head,skin,[(1595,3,5,2,0),(1602,9,9,1,2*s),(1617,13,13,-2,4*s),
+                        (1636,13,15,-6,7*s),(1649,11,13,-9,7*s),
+                        (1655,6,7,-10,5*s),(1656,2,3,-10,4*s)],82*s)
+        oval(head,shade,96*s,1628,4,5,18,8)
+        oval(head,skin,96*s,1633,4,3,11,4)
+        oval(head,skin,90*s,1620,9,4,6,5)
+    else:
+        oval(head,skin,91*s,1612,-6,17,32,16)
+        oval(head,shade,97*s,1615,4,10,21,10)
+        oval(head,0x9D483A,99*s,1612,9,6,11,6)
+        oval(head,skin,96*s,1606,13,5,7,4)
+        oval(head,skin,99*s,1622,11,6,4,5)
     # strip emits lower and upper vertices in pairs. Record their role at creation.
     def line(tint, lower, upper, offset):
         start = len(vertices)
@@ -215,13 +244,13 @@ for s in (-1,1):
                     y+=6
             if hero:
                 if part in ("eye","lid","crease","cheek"):
-                    y=1638+(y-1639)*.56-.036*(x-39)
-                    x=34+(x-39)*.61
+                    y=1638+(y-1639)*.49-.012*(x-39)
+                    x=33+(x-39)*.60
                 elif part=="brow":
-                    y=1655+(y-1660)*.90-.145*(x-39)
+                    y=1652+(y-1660)*.88-.122*(x-39)
                     x=35+(x-39)*.82
-                elif part in ("mouth","lower_lip"):
-                    y-=1.65*s*(x/23)
+                elif part in ("mouth","lower_lip","upper_lip"):
+                    y-=1.9*s*(x/23)+2.4*(x/23)**2
             elif not speaker:
                 if part in ("eye","lid","crease","cheek"):
                     y=1638+(y-1639)*.78-.132*(x-39)
@@ -234,7 +263,7 @@ for s in (-1,1):
             return x*s,y
         # Keep thin features flush against high curvature brows and cheeks.
         def projected(row):
-            if hero and part in ("brow","mouth","lower_lip","lid","crease","cheek"):
+            if hero and part in ("brow","mouth","lower_lip","upper_lip","lid","crease","cheek"):
                 row=[((1-t)*a+t*c,(1-t)*b+t*d)
                      for (a,b),(c,d) in zip(row,row[1:]) for t in (0,.333,.667)]+[row[-1]]
             return [feature(x,y) for x,y in row]
@@ -250,14 +279,18 @@ for s in (-1,1):
     if not speaker:
         top=[(14,1635),(24,1642),(38,1647),(52,1649),(62,1647),(69,1644)]
         bottom=[(14,1635),(24,1631),(38,1629),(52,1630),(62,1635),(69,1644)]
-    line(white if speaker else 0xEBDDD1,bottom,top,1.8)
+    line(0xB9AAA1 if hero else white if speaker else 0xEBDDD1,bottom,top,1.8)
     # Concentric elliptical iris patches, clipped under the upper eyelid.
     for colour,cx,cy,rx,ry,dz in [(ink,39,1639,11,10,3),(0x138592,39,1638,8.8,8,4),
                                   (ink,39,1641,5.5,6.8,5),(white,35,1643,2.9,2.9,6),
                                   (mint,43,1633,2.8,1.2,6)]:
         if hero:
-            cx+=2
-            rx*=1.09
+            cx+=1
+            rx*=1.14
+            if colour==white:
+                cx+=s*3
+                rx*=.7
+                ry*=.7
             if colour==mint:
                 colour=0xBC936C
         arc = [pi*i/16 for i in range(17)]
@@ -266,13 +299,19 @@ for s in (-1,1):
         line(0x412038,[(39,1629),(55,1630),(69,1648)],[(39,1629),(56,1632),(69,1648)],3)
     else:
         line(0x412038,[(38,1629),(52,1629),(62,1634),(69,1644)],bottom[2:],3)
+    if hero:
+        line(0xA56750,[(14,1635),(24,1628),(38,1626),(52,1627),(62,1632),(69,1644)],bottom,2.5)
+        line(0x54312B,[(14,1635),(24,1640),(38,1644),(52,1646),(62,1644),(69,1644)],top,5.6)
     part = "crease"
     line(0xAC5038,[(21,1649),(44,1656),(66,1657)],[(21,1649),(43,1658),(66,1657)],3)
     part = "lid"
     line(ink,top,[(14,1634),(26,1645),(40,1651),(57,1654),(74,1649)] if speaker else
          [(14,1635),(24,1645),(38,1651),(52,1653),(63,1650),(72,1645)],6)
     part = "brow"
-    if not speaker:
+    if hero:
+        line(0x221A1A,[(10,1651),(19,1650),(34,1654),(51,1660),(61,1661),(74,1658)],
+              [(12,1656),(22,1658),(35,1663),(51,1668),(61,1667),(74,1658)],3)
+    elif not speaker:
         line(ink,[(13,1651),(26,1653),(47,1662),(60,1665),(75,1661)],
              [(15,1656),(26,1661),(47,1670),(60,1671),(75,1661)],3)
     elif speaker.soft:
@@ -284,7 +323,11 @@ for s in (-1,1):
     part = "cheek"
     line(shade,[(19,1624),(42,1622),(54,1626)],[(19,1624),(42,1624),(54,1626)],2)
     part = "nose"
-    line(lip,[(4,1599),(8,1599),(11,1602)],[(4,1599),(8,1601),(11,1602)],2)
+    if hero:
+        line(0x4B2820,[(4,1598),(8,1597),(12,1598),(14,1600)],
+             [(4,1598),(8,1600),(12,1600),(14,1600)],2)
+    else:
+        line(lip,[(4,1599),(8,1599),(11,1602)],[(4,1599),(8,1601),(11,1602)],2)
     part = "mouth"
     if speaker:
         line(lip,[(0,1576),(12,1577),(23,1579+2*s)],[(0,1579),(12,1579),(23,1579+2*s)],2)
@@ -296,8 +339,11 @@ for s in (-1,1):
     if hero:
         # Keep both edges of the lower lip on the lower jaw.
         part="lower_lip"
-        line(shade,[(0,1571),(9,1572),(18,1576),(23,1579+2*s)],
+        line(0xC98A71,[(0,1571),(9,1572),(18,1576),(23,1579+2*s)],
              [(0,1576),(9,1576),(18,1577+s),(23,1579+2*s)],2.6)
+        part="upper_lip"
+        line(0xA96651,[(0,1579),(6,1580),(12,1579),(18,1579+s),(23,1579+2*s)],
+             [(0,1583),(6,1585),(12,1583),(18,1581+s),(23,1579+2*s)],2.7)
     part = "chin"
     line(shade,[(0,1570),(10,1572)],[(0,1572),(10,1572)],2)
 
@@ -312,6 +358,9 @@ surface([[(108*sin(a)*cos(t*.86), 1707+107*sin(t)-(1-cos(a))*61*(1-sin(t))
 # Cover the occipital ridge through the full profile rotation.
 oval(head,hair,0,1690,-55,85,111,65,36)
 
+
+lock_segments,lock_rings=10,9
+lock_size=lock_segments*lock_rings
 
 def lock_rows(a,b,c,w,d):
     # Sweep an ellipse normal to the quadratic curve. Transport the short axis
@@ -331,10 +380,15 @@ def lock_rows(a,b,c,w,d):
             # cross-section so a stored shape key retains its vertex order.
             radius=scale if speaker else scale*(1+.058*cos(5*angle+1.7*t)+.035*sin(3*angle-t))
             return centre + side*(w*radius*sin(angle)) + axis*((d*radius+lift)*cos(angle))
-        rows.append([sample(j*pi/7) for j in range(14)])
+        segments=lock_segments if hero else 14
+        rows.append([sample(j*2*pi/segments) for j in range(segments)])
         if 3 <= i <= 7:
             angle = -.44 + .09*(i-3) if speaker else -.5+.12*(i-3)
             glint.append([sample(angle+k*(.16 if speaker else .095)*sin((i-3)*pi/4),.65) for k in (-1,1)])
+    if hero:
+        # The material now shades strands along the curve. Remove the
+        # separate highlight ribbons and simplify the lock cross-section.
+        return [rows[i] for i in (11,10,9,8,6,4,2,1,0)],[]
     if squad:
         rows = [row[::2] for row in rows[::2]+[rows[-1]]]
     return rows[::-1],glint[::-1]
@@ -343,7 +397,8 @@ def lock_rows(a,b,c,w,d):
 def lock(a,b,c,w,d,tint=hair):
     rows,glint=lock_rows(a,b,c,w,d)
     surface(rows,tint,head)
-    surface(glint,sheen,head,False)
+    if glint:
+        surface(glint,sheen,head,False)
 
 
 def sweep():
@@ -356,8 +411,8 @@ def sweep():
             yield ((78*x,1740,77*z),(109*x,1711,116*z-10),
                    (100*s*sin(a+.28),1622+38*z+9*sin(4*j),116*cos(a+.28)-9),16,12)
     for j in range(7):
-        yield ((24,1725+9*j,77-21*j),(-49,1846+8*sin(j),134-40*j),
-               (-104-6*sin(j),1706+10*j,38-24*j),20+3*sin(j),18)
+        yield ((24,1725+9*j,77-21*j),(-49,1840+18*sin(j*2),134-40*j),
+               (-106-10*sin(3*j),1715+7*j+14*sin(j*2),42-24*j),18+3*sin(j),16)
     for j in range(4):
         yield ((12,1738+12*j,71-18*j),(84,1811+9*j,113-47*j),
                (107,1692+17*j,18-29*j),16+2*j,16)
@@ -368,15 +423,15 @@ def accents(emit):
     for j in range(12):
         t=j/11
         emit((19+6*sin(j),1744+25*t,76-80*t),(-31-40*t,1830+32*t,148-131*t),
-             (-78-34*t,1666+91*t+12*sin(j*3),75-99*t),6+4*sin(j)**2,7)
+             (-83-33*t,1680+88*t+18*sin(j*2),75-99*t),5+4*sin(j)**2,6)
     for j in range(6):
         emit((20,1732+j*7,76-10*j),(75,1808+j*7,126-23*j),
-             (98+6*sin(j*4),1672+j*11,44-15*j),7,8)
+             (103+9*sin(j*4),1697+j*11,44-15*j),5,7)
     emit((22,1748,91),(-69,1824,148),(-101,1716,67),12,10)
-    emit((27,1747,87),(-51,1782,141),(-69,1663,94),8,8)
+    emit((27,1747,87),(-51,1782,141),(-70,1685,94),8,8)
     emit((17,1748,88),(43,1786,128),(89,1684,72),10,8)
-    emit((24,1750,86),(-16,1754,142),(-31,1665,108),8,7)
-    emit((17,1751,84),(-33,1746,131),(-41,1675,100),5,5)
+    emit((24,1750,86),(7,1746,132),(-19,1657,107),8,7)
+    emit((17,1751,84),(-41,1754,131),(-53,1680,100),5,5)
     emit((17,1744,86),(46,1737,121),(65,1673,86),6,5)
 
 locks_start = len(vertices)
@@ -608,9 +663,9 @@ if not squad and not speaker:
                 (1290,64,76,0,19*s)],214*s)
             loft(wrist,navy,[(875,39,45,17,0),(913,46,52,15,0)],253*s)
             loft(wrist,white,[(887,44,49,17,0),(896,45,51,16,0)],253*s)
-        loft(blend(body,arm,1420,118),0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
-                       (1350,70,84,0,12*s),(1370,72,88,0,6*s),(1394,71,89,0,0),
-                       (1412,67,85,0,-3*s),(1429,60,78,0,-8*s),(1442,48,64,0,-18*s),
+        loft(blend(body,arm,1420,118),0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1263,66,76,0,20*s),(1319,68,80,0,18*s),
+                       (1350,70,84,0,12*s),(1370,71,88,0,6*s),(1394,67,89,0,0),
+                       (1412,62,85,0,-6*s),(1429,54,78,0,-14*s),(1442,43,64,0,-24*s),
                        (1453,3,7,0,-30*s)],214*s)
         loft(arm,navy if street else blue,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
         if s > 0 and not street and not drill:
@@ -656,16 +711,33 @@ def fitted(index,position):
         return position
     x,z,y=position
     if hero:
-        return x*.87,z*.91,1.519+(y-1.52)*.895
+        return x*.89,z*.92,1.516+(y-1.52)*.96-max(0,y-1.67)*.19
     return x*.905,z*.935,1.52+(y-1.52)*.924
 mesh.from_pydata([fitted(i,v) for i,v in enumerate(vertices)],[],faces)
 mesh.update()
 assert not mesh.validate()
-if not (speaker or squad or street or drill):
+if hero:
     # Cylindrical print coordinates in the bind pose. Duplicate only the
     # back seam in UV space so interpolation never cuts across the chest.
     uv = mesh.uv_layers.new(name="Fabric")
+    assert hair_end-locks_start == 49*lock_size, "Check hair UV layout and preset topology"
+    # Store longitudinal strand coordinates on each swept lock. They follow
+    # the same ring ordering in the Crop and Lift blend shapes.
     for polygon in mesh.polygons:
+        if polygon.vertices[0]<skull_end:
+            for index in polygon.loop_indices:
+                x,z,y=vertices[mesh.loops[index].vertex_index]
+                uv.data[index].uv=(x+.5,y-1.5)
+            continue
+        if locks_start<=polygon.vertices[0]<hair_end:
+            seam=any((v-locks_start)%lock_segments==lock_segments-1 for v in polygon.vertices)
+            for index in polygon.loop_indices:
+                v=(mesh.loops[index].vertex_index-locks_start)%lock_size
+                row,column=divmod(v,lock_segments)
+                if column==0 and seam:
+                    column=lock_segments
+                uv.data[index].uv=(column/lock_segments,2+row/(lock_rings-1))
+            continue
         if not shirt_start <= polygon.vertices[0] < shirt_end:
             continue
         for index in polygon.loop_indices:
@@ -689,7 +761,7 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
         x,z,y=vertices[i]
         if y>(1.371+.27*abs(x) if z>0 else 1.316+.45*abs(x)):
             tint,tag=navy,1
-    if not speaker and i<skull_end:
+    if squad and not speaker and i<skull_end:
         x,z,y=vertices[i]
         x,y=abs(x)*1000,y*1000
         # Encode subtle anatomical occlusion separately from complexion.
@@ -700,30 +772,51 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
         chin=exp(-((y-1531)/14)**2)
         lower_lip=exp(-(x/19)**2-((y-1566)/4)**2)
         mouth=exp(-(x/24)**2-((y-1578)/6)**2)
-        if hero:
-            socket*=1.48
-            cheek*=1.12
-            mouth*=1.95
         tag=.44-(.09*socket+.069*nose+.087*temple+.05*cheek+.079*chin
                  +.038*lower_lip+.047*mouth if z<0 else 0)
     if hero and i>=locks_start and i<hair_end and tint!=sheen:
         # Vary the value down individual strands without a painted texture.
-        phase=(i-locks_start)%(12*14+5*2)
-        light=.5+.5*cos(phase%14*2.69+.13*(phase//14))
+        phase=(i-locks_start)%lock_size
+        light=.5+.5*cos(phase%lock_segments*2.69+.13*(phase//lock_segments))
         tint+=int(10*light)*0x010101
     if hero and tint==skin and i>=skull_end:
         x,z,y=vertices[i]
         # Neck shadow, sleeve and shorts occlusion follow the limb at all times.
         contact=max(exp(-((y-1.531)/.05)**2),exp(-((y-1.248)/.04)**2),
                     exp(-((y-.69)/.06)**2),exp(-((y-.45)/.023)**2)*.55)
+        # Contact shading around the sleeve and the inner knee. Keep the
+        # jaw shadow continuous across the neck joint as the head turns.
+        if y>1.44:
+            contact=max(contact,.66*exp(-((y-1.49)/.036)**2))
+        if .455<y<.66:
+            contact+=.35*exp(-((y-.506)/.017)**2)+.24*exp(-((abs(x)-.062)/.024)**2)
+        if .93<y<1.24:
+            contact+=.29*exp(-((y-1.127)/.023)**2)
         tag=.44-.106*contact
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
     elif tint==0x138592:
         tag = .92
-    elif tint in (shade,lip,0xAC5038,0x9D483A):
+    elif tint in (shade,lip,0xAC5038,0x9D483A,0xC98A71,0xA96651,0xA56750):
         tag = .74
-    colour.color_srgb = (*[(tint>>i & 255)/255 for i in (16,8,0)],tag)
+    if hero and i<skull_end:
+        x,z,y=vertices[i]
+        x,y=abs(x)*1000,y*1000
+        # Pigment and occlusion are independent of the saved complexion.
+        # RGB stores relative reflectance. A reserved alpha marks this surface.
+        def spot(cx,cy,w,h):
+            return exp(-((x-cx)/w)**2-((y-cy)/h)**2) if z<0 else 0
+        orbit=spot(34,1644,24,10)
+        flush=spot(49,1614,25,14)+.55*spot(0,1606,13,12)
+        jaw=spot(42,1555,42,22)+.52*spot(0,1586,24,6)
+        shade_level=(1-.39*orbit-.35*spot(10,1599,12,4)-.21*spot(0,1565,20,4)
+                     -.2*spot(72,1654,16,50)-.32*spot(0,1700,110,23)
+                     -.26*spot(0,1530,65,11)-.18*spot(26,1576,8,6))
+        colour.color=(.82*shade_level*(1+.08*flush-.105*jaw),
+                      .82*shade_level*(1-.13*flush-.35*orbit-.054*jaw),
+                      .82*shade_level*(1-.10*flush-.29*orbit),.18)
+    else:
+        colour.color_srgb = (*[(tint>>i & 255)/255 for i in (16,8,0)],tag)
 player = bpy.data.objects.new("Winger",mesh)
 scene.collection.objects.link(player)
 # Keep every vertex in the approved resting mesh. Project each moved feature
@@ -751,14 +844,14 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
         elif name == "Knit" and part == "brow":
             dy = -8+u*.12
             dx = -side*2
-        elif part in ("mouth","lower_lip"):
+        elif part in ("mouth","lower_lip","upper_lip"):
             if name == "Smile":
                 dx = x*.32
                 dy = 10*(u/23)**2-2
             elif name == "Frown":
                 dy = 1-8*(u/23)**2
             elif name == "Open":
-                dy = (1-(u/23)**2)*(2 if upper and part=="mouth" else -11) - 3*u/23
+                dy = (1-(u/23)**2)*(2 if part=="upper_lip" or upper and part=="mouth" else -11) - 3*u/23
         elif name == "Open" and part == "chin":
             dy = -11
         elif name == "Smile" and part == "cheek":
@@ -796,7 +889,7 @@ for name in (() if speaker else ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lif
             dy = 7-(abs(x)-12)*.21+(3 if upper else 0)
         elif name=="Nose" and (i<skull_end or part=="nose") and z>70:
             dz = 9*exp(-(x/11)**2-((y-1608)/11)**2)
-        elif name=="Mouth" and part in ("mouth","lower_lip","chin"):
+        elif name=="Mouth" and part in ("mouth","lower_lip","upper_lip","chin"):
             dx = x*.36
             dy = -3*abs(x)/23
         if part and (dx or dy):

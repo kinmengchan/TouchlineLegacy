@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-33 · Kai close-up review
+
+Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07 → Save look. Compare the [previous portrait](captures/ME32Face.png) with [this build](captures/ME33Face.png) at the same zoom. Inspect neutral and focused poses and watch blinks. Turn 90° to check the nose, chin, ear, neck and hairline. Check other saved appearances before saving any changes. Review the silhouette while running and in Finishing.
+
+Use the approved concept as the visual target. Hair still uses shaped locks. Inspect the temples during head turns and check how the mouth opens at phone size.
+
 ## ME-32 · Kai Tan model review
 
 Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07. Inspect the preset before choosing Save look. Cancel keeps the previous appearance. Saving replaces the studio selection. The career appearance editor also offers Kai 07.

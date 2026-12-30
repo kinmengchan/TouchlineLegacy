@@ -212,6 +212,17 @@ public class FixtureTests
             Tap("EditLook"); Tap("KaiLook"); Tap("SaveLook");
             Assert.AreEqual(FootballerLook.Kai,FootballerLook.ForPlayer(7));
             yield return Frame("KaiFace");
+            // Check that the same face can still emote after applying the preset.
+            var kaiIdentity=Identity(facial);
+            Tap("Expression");
+            for(int i=0;i<22;i++) host.MatchTick();
+            Assert.Greater(Weight("Knit"),95);
+            CollectionAssert.AreEqual(kaiIdentity,Identity(facial));
+            yield return Frame("KaiFocus");
+            for(int i=0;i<5;i++) Tap("Expression");
+            for(int i=0;i<22;i++) host.MatchTick();
+            Assert.AreEqual(0,Weight("Knit"));
+            CollectionAssert.AreEqual(kaiIdentity,Identity(facial));
             Tap("Turn"); yield return Frame("KaiProfile");
             Tap("Turn"); Tap("Turn"); Tap("Turn");
             Tap("Zoom"); yield return Frame("Kit07");

@@ -35,6 +35,8 @@ Shader "Touchline/Stadium"
                 // Vertex alpha identifies colour regions. Keep the source mesh shared.
                 // Player heads carry socket, temple and nose shading in a reserved
                 // alpha range. Retain that detail under every saved complexion.
+                if(abs(kit.a-.18)<.01)
+                    kit.rgb*=(_LookSkin.a>.5 ? _LookSkin.rgb : float3(.905,.381,.171))/.82;
                 if(kit.a>.23 && kit.a<.46)
                 {
                     float occlusion=saturate((.44-kit.a)*3.5);
@@ -61,6 +63,8 @@ Shader "Touchline/Stadium"
                 // The skinned jersey carries a cylindrical print. Rigid squad
                 // torsos use their local coordinates in the same metre scale.
                 o.fabric=float3(any(uv!=0) ? uv-float2(.5,0) : pos.xy,panel ? 1 : 0);
+                if(abs(kit.a-.84)<.01 && uv.y>1.9)
+                    o.fabric=float3(uv,-1);
                 if(panel) kit.a=1;
                 // Glasswater07 has matching gold boots and captain's band (#FFC345).
                 if ((_CyanTrim>.5 || _PearlTrim>.5) && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
@@ -225,7 +229,17 @@ Shader "Touchline/Stadium"
                         float printFade=1-smoothstep(.14,.48,width);
                         float band=1-smoothstep(.11-width,.11+width,stripe);
                         float seam=1-smoothstep(.003,.012,abs(abs(cloth.x)-.169));
-                        light*=1+printFade*(.035-.125*band-.13*seam);
+                        float hem=1-smoothstep(.002,.006,abs(cloth.y+.028));
+                        light*=1+printFade*(.012-.058*band-.13*seam-.14*hem);
+                    }
+                    if(abs(i.kit.a-.18)<.01)
+                    {
+                        // Warm key and cooler reflected light on the facial planes.
+                        light=lerp(float3(.32,.32,.42),float3(1.01,1.04,1.12),smoothstep(-.54,.82,wrap));
+                        light+=float3(.13,.16,.22)*saturate(-n.x*.4-n.y);
+                        // Low-contrast skin variation anchored to the face in bind space.
+                        float detail=1-smoothstep(1.6,3.4,length(i.view));
+                        light*=1+detail*.079*(grain(floor(i.fabric.xy*665))-.5);
                     }
                     float3 lit=i.kit.rgb*light+float3(.18,.24,.3)*rim;
                     if(i.kit.a>.81 && i.kit.a<.91)
@@ -235,9 +249,17 @@ Shader "Touchline/Stadium"
                         lit*=.72+.32*saturate(n.y+.35);
                         lit+=float3(.028,.036,.059)*gloss*max(.18,wrap);
                     }
+                    if(i.fabric.z<-.5)
+                    {
+                        float fibre=i.fabric.x*24+.28*sin(6*i.fabric.y);
+                        float fade=1-smoothstep(.15,.6,fwidth(fibre));
+                        float streak=sin(6.283*fibre)+.46*sin(11.7*fibre);
+                        lit*=.9+.25*fade*streak;
+                        lit+=float3(.026,.036,.055)*smoothstep(.56,.99,glint)*(.8+.25*fade*streak);
+                    }
                     if(skin)
                         lit+=float3(.034,.013,.006)*saturate(1-facing)*saturate(wrap+.3);
-                    lit+=float3(1,.91,.76)*pow(glint,24)*(skin ? .029 : i.kit.a<.91 ? .054 : .017);
+                    lit+=float3(1,.91,.76)*pow(glint,24)*(skin ? .029 : i.fabric.z<-.5 ? .008 : i.kit.a<.91 ? .054 : .017);
                     lit-=.48*max(lit-.76,0);
                     float ink=1-smoothstep(.028,.106,facing);
                     return float4(lerp(lit,float3(.008,.014,.032),ink*.68),1);

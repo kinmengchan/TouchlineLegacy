@@ -1,3 +1,72 @@
+# ME-33 · Kai facial sculpt · 30 December 2026
+
+Local feature/me-33-kai-sculpt. [Review route](Playtest.md#me-33--kai-close-up-review) · [ME-32](captures/ME32Face.png) · [New face](captures/ME33Face.png) · [Focus](captures/ME33Focus.png) · [Profile](captures/ME33Profile.png) · [Full kit](captures/ME33Front.png) · [Run](captures/ME33Run.png). Match fixture seed 872101. The goal remains a semi-realistic interpretation of the approved Kai concept with GDD §15 stylised shading. Hair still has visible clumps, the skin is smoother than the concept and the eyelids use fitted patches. No other squad character was remodelled.
+
+Changed scripts/blender_winger.py and Assets/_Project/Art/Resources/Match/{Glasswater07,Sleeves07,Street07,Varsity07,Drill07}.fbx. Revised the skull, eye sockets and lids, lips, jaw, ears, neck, shoulders and hair geometry. Assets/_Project/Presentation/Resources/Stadium.shader uses bind-space skin and strand shading. Assets/_Project/Tests/PlayMode/FixtureTests.cs verifies the preset retains its identity while the brow animation engages and releases. Updated docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME33*.png. Source art, simulation, saves and importer metadata unchanged.
+
+Reference, spec and career checks passed. Blender exported five outfits. The home model has 26,288 vertices and 47,180 triangles before import. Resolved visible hairline banding during iteration. Unity compiled and validated. EditMode 570 passed, 1 skipped. PlayMode 34 passed, 7 skipped. EyeCapture, MatchCapture and MatchdayCapture passed separately. Reviewed samples and decoded the 804-frame, 26.8 s local video. The last expression sequence uses the original palette. Android arm64 development build, signature and checksum passed. Installed offline on the API 35 emulator and reviewed [Kai](captures/ME33Kai.png) and [running](captures/ME33AndroidRun.png). No Unity or AndroidRuntime errors in the filtered log. APK size 133,905,442 bytes, up 4,019,336 bytes from ME-32. Physical Android, sustained performance, iOS and exhaustive customisation combinations remain unverified. Next review the head against the concept and profile asset memory and size before broader use.
+
+Run in zsh from the repository root. Use fresh filenames for another video encode and APK export. Emulator taps assume the isolated 1080×2400 AVD.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME33-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME33-$name.log"
+done
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players33/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre33-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_REPLAY_MOVIE=1 TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME33-Kai-Sculpt.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/ME29Stride/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiFace.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiProfile.png -loop 1 -framerate 30 -t 1.6 -i Logs/Kit07.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiSide.png -loop 1 -framerate 30 -t 1.6 -i Logs/Back07.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiFocus.png -filter_complex '[3:v][8:v][4:v][5:v][6:v][7:v][1:v][0:v][2:v]concat=n=9:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME33-Kai-Sculpt-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME33-Kai-Sculpt-arm64.apk && shasum -a 256 Touchline-Legacy-ME33-Kai-Sculpt-arm64.apk | tee Touchline-Legacy-ME33-Kai-Sculpt-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME33-Kai-Sculpt-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME33-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME33-Kai-Sculpt-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME33Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME33Android.png
+device shell 'input swipe 920 500 920 500 230; sleep 3; input swipe 540 2155 540 2155 230; sleep 3; input swipe 540 2285 540 2285 230; sleep 3'
+device exec-out screencap -p > Logs/ME33Edit.png
+device shell 'input swipe 890 2285 890 2285 230; sleep 4'
+device exec-out screencap -p > Logs/ME33Kai.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME33AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-32 · Kai Tan model review · 30 December 2026
 
 Local feature/me-32-kai. [Review instructions](Playtest.md#me-32--kai-tan-model-review) · [Before](captures/ME32Before.png) · [Kai](captures/ME32Face.png) · [Profile](captures/ME32Profile.png) · [Front](captures/ME32Front.png) · [Side](captures/ME32Side.png) · [Rear](captures/ME32Back.png) · [Running](captures/ME32Run.png). Match fixture seed 872101. Compare with the approved artwork in Builds/Review/Kai-Tan-07-Concept-01.png on this machine. The source artwork has not been edited. This is a stylised approximation. Hair mass, facial shading and fabric detail still differ from the illustration.
