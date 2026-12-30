@@ -9,6 +9,7 @@ namespace Touchline.Presentation
     {
         public const string SaveKey="Touchline.Look.v1.Glasswater.AcademyWinger";
         public const string Original="000000000";
+        public const string Kai="000000031";
         public const string Veteran="212111132";
         public static readonly string[] Parts={"Jaw","Eyes","Brows","Nose","Mouth","Hair","Hair colour","Iris","Skin"};
         static readonly string[][] Labels={

@@ -209,7 +209,14 @@ public class FixtureTests
             Assert.AreNotEqual(Identity(facial),originalNine);
             Tap("Player3"); Tap("EditLook"); Tap("DefaultLook"); Tap("SaveLook");
             Assert.AreEqual(FootballerLook.Original,FootballerLook.ForPlayer(7));
+            Tap("EditLook"); Tap("KaiLook"); Tap("SaveLook");
+            Assert.AreEqual(FootballerLook.Kai,FootballerLook.ForPlayer(7));
+            yield return Frame("KaiFace");
+            Tap("Turn"); yield return Frame("KaiProfile");
+            Tap("Turn"); Tap("Turn"); Tap("Turn");
             Tap("Zoom"); yield return Frame("Kit07");
+            Tap("Turn"); yield return Frame("KaiSide");
+            Tap("Turn"); Tap("Turn"); Tap("Turn");
             Tap("Turn"); Tap("RunPose");
             var hip=GameObject.Find("Footballer 3/Thigh").transform;
             var skin=hip.parent.GetComponentInChildren<SkinnedMeshRenderer>();

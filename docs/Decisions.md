@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-32 · Kai Tan, No. 7
+
+Use the approved turnaround as the design target for the full player rig. Keep the lightweight squad mesh separate for this review. Rebuild the five outfit exports from the same generator, with one facial surface, matching hair topology across Sweep, Crop and Quiff, and the existing expression and identity keys. Store the Kai 07 palette as a selectable preset using the existing Brown and Honey values. Preserve existing appearance codes and reset choices. Geometry changes apply to every appearance using the full player rig.
+
+The captain's band and wrist tape follow the concept's left arm and right wrist. The studio uses a balanced standing pose. Running, contact and gameplay use the existing animation and simulation. Keep ME-31 as the comparison point. Profile the higher triangle count on physical hardware before considering wider use.
+
 ## ME-31 · Match cameras and tackle recovery
 
 Blend the follow camera from central to wide settings over 18–26 metres from the pitch axis. Use distance rather than previous frame state so a replay seek or rapid cutback produces the same framing. The separate goal replay uses a low tracking shot, a lateral arc and more space near the goal line. Live input and time limits remain unchanged.

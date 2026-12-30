@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-32 · Kai Tan model review
+
+Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07. Inspect the preset before choosing Save look. Cancel keeps the previous appearance. Saving replaces the studio selection. The career appearance editor also offers Kai 07.
+
+Review Portrait, Full kit, Turn 90° and Run. Check the hairline, brow, mouth, folds, crest, armband, back number and shorts print. Compare Sweep, Crop and Quiff. Try the Finishing drill and a celebration. Check club colours, long sleeves, casual outfits and a warm device after a full match. No other squad model is part of this art review.
+
 ## ME-31 · Match presentation
 
 Training Ground → Play 11 v 11 → Close Down. Try a successful standing tackle, then miss one. Check knee recovery, opponent balance and whether the loose ball remains readable. Cut from centre to either wing and back. Watch for a jump in zoom around 22 m from the pitch axis. Try reduced motion too.

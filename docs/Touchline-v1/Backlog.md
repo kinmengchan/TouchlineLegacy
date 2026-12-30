@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-32** · [Kai Tan model review](../Playtest.md#me-32--kai-tan-model-review). VERIFY visual approval against the concept, device frame time, heat, outfit clipping and saved custom faces before extending the style to the squad.
+
 **ME-31** · [Match presentation](../Playtest.md#me-31--match-presentation). VERIFY wing transitions, replay visibility at extreme angles, turf shimmer and sustained frame time on physical phones.
 
 **ME-30** · [Player detail and contact](../Playtest.md#me-30--player-detail-and-contact). VERIFY hand and shoulder clearance, crowd readability and sustained performance on physical phones.

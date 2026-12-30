@@ -340,7 +340,7 @@
 .fixture .kit, .fixture .kit-active { width: 18%; height: 40px; }
 .fixture .kit-active { background-color: #30e7cf; color: #041728; }
 
-.fixture .match-controls .save-look { width: 49%; background-color: #30e7cf; color: #041728; }
+.fixture .match-controls .save-look { width: 32%; background-color: #30e7cf; color: #041728; }
 
 .fixture .stick, .fixture .touch-disc, .fixture .disc, .fixture .charge, .fixture .chip, .fixture .sprint, .fixture .glance {
     position: absolute;

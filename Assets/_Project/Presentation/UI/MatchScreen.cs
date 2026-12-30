@@ -296,8 +296,9 @@ namespace Touchline.Presentation
                 Studio(3);
             }
             var footer=Box(controls,"fixture-row");
-            Button(footer,"CancelLook","Cancel",()=>End(false));
-            Button(footer,"SaveLook","Save look",()=>End(true)).AddToClassList("save-look");
+            Button(footer,"CancelLook","Cancel",()=>End(false),"third");
+            Button(footer,"KaiLook","Kai 07",()=>Change(FootballerLook.Kai),"third");
+            Button(footer,"SaveLook","Save look",()=>End(true),"third").AddToClassList("save-look");
             Render();
         }
         void CycleExpression()

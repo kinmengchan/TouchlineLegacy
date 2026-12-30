@@ -979,7 +979,21 @@ namespace Touchline.Presentation
             if(!running)
             {
                 rig.torso.localRotation=Quaternion.Euler(1.8f+Mathf.Sin(seconds*2)*.8f,9,-1.5f);
-                rig.head.localRotation=Quaternion.Euler(-2,-9+Mathf.Sin(seconds)*3,1);
+                rig.head.localRotation=Quaternion.Euler(1,-9+Mathf.Sin(seconds)*3,1);
+                // Keep the studio stance balanced at every viewing angle.
+                if(slot==3)
+                {
+                    for(int j=0;j<2;j++)
+                    {
+                        int k=2*slot+j,side=2*j-1;
+                        legs[k].localPosition=new Vector3(side*.104f,.901f,0);
+                        legs[k].localRotation=Quaternion.Euler(-7,side*7,side*4);
+                        knees[k].localRotation=Quaternion.Euler(13,0,0);
+                        rig.boots[j].localRotation=Quaternion.Euler(-6,0,-side*4);
+                        arms[k].localRotation=Quaternion.Euler(8,0,side*7);
+                        rig.forearms[j].localRotation=Quaternion.Euler(-14,0,-side*4);
+                    }
+                }
             }
             camera.orthographic=false;
             camera.nearClipPlane=.03f;
@@ -992,7 +1006,7 @@ namespace Touchline.Presentation
             }
             camera.fieldOfView=close ? 30 : 32;
             float distance=close ? Mathf.Max(1.26f,.755f/camera.aspect) : Mathf.Max(3.85f,(running ? 2.49f : 1.98f)/camera.aspect);
-            camera.transform.SetPositionAndRotation(new Vector3(0,close ? 41.598f : 40.95f,distance),Quaternion.Euler(0,180,0));
+            camera.transform.SetPositionAndRotation(new Vector3(0,close ? 41.598f : 41.25f,distance),Quaternion.Euler(close ? 0 : 4.2f,180,0));
         }
 
         public Vector3 PlayerPoint(int index)

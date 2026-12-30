@@ -19,13 +19,14 @@ if "--outfit" in sys.argv:
         raise ValueError("Expected a wardrobe model")
 if speaker:
     asset = "Story_"+speaker.key
+hero = not (speaker or squad)
 street = asset in ("Street07","Varsity07")
 jacket = asset == "Varsity07"
 drill = asset == "Drill07"
 long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
 if "--players-only" in sys.argv:
-    out = out.parent / "Players30"
+    out = out.parent / "Players32"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
 joints = {}
@@ -88,6 +89,9 @@ def strip(bone, tint, coords, depth, reverse=False):
 ink, hair, sheen = 0x100F24, 0x191934, 0x55649C
 skin, shade, lip = 0xF4A673, 0xCF704F, 0x772F32
 blue, navy, mint, white, gold = 0x1454AA, 0x09204B, 0x28F2D1, 0xFFF7E7, 0xFFC345
+if hero:
+    hair, sheen, ink = 0x101421, 0x354157, 0x170F16
+    shade, lip = 0xCA8261, 0x572329
 if speaker:
     hair, skin = speaker.hair, speaker.skin
     sheen = speaker.highlight
@@ -108,6 +112,11 @@ if not speaker:
     profile[:8] = [(1526,9,11,65),(1531,30,30,51),(1540,51,51,33),
                    (1558,70,72,15),(1576,77,84,6),(1603,82,94,0),
                    (1623,87,98,-2),(1650,90,100,-5)]
+if hero:
+    # A longer lower face, defined jaw angle and a tapered temple.
+    profile[:8] = [(1526,12,14,65),(1531,29,31,52),(1540,46,54,32),
+                   (1558,69,75,13),(1576,75,88,4),(1603,80,95,0),
+                   (1623,86,100,-3),(1650,87,102,-6)]
 if speaker and speaker.stage in ("Infant","Little","Junior"):
     fullness={"Infant":1.27,"Little":1.20,"Junior":1.12}[speaker.stage]
     profile=[(y,w*(fullness if y<1600 else 1.04),d,z) for y,w,d,z in profile]
@@ -130,6 +139,17 @@ def sculpt(x,y):
         # Bridge, alae, recessed orbits, brow ridge, zygoma, lips and chin.
         def bulge(cx,cy,w,h):
             return exp(-((abs(x)-cx)/w)**2-((y-cy)/h)**2)
+        if hero:
+            # Build orbital shelves, inner canthi, alar wings and lip planes
+            # directly into the surface used for all expression projections.
+            return (12*bulge(0,1606,12,12)+11*bulge(0,1623,11,29)
+                    +7*bulge(11,1603,6,5)-3*bulge(17,1601,5,7)
+                    -9*bulge(35,1639,24,14)+8*bulge(33,1654,26,9)
+                    +7*bulge(50,1616,23,15)+2*bulge(34,1627,18,4)
+                    -5*bulge(54,1586,17,20)+2*bulge(6,1589,4,8)
+                    +5*bulge(0,1581,23,7)+4*bulge(0,1573,21,5)
+                    -3*bulge(26,1577,6,6)-1*bulge(0,1564,18,6)
+                    +6*bulge(0,1548,25,11))
         return (16*bulge(0,1606,11,10)+11*bulge(0,1621,10,26)
                 +5*bulge(11,1603,6,5)-6*bulge(36,1639,23,13)
                 +6*bulge(32,1656,26,11)+7*bulge(48,1614,24,15)
@@ -193,7 +213,16 @@ for s in (-1,1):
                 elif part in ("mouth","chin"):
                     x*=.77
                     y+=6
-            if not speaker:
+            if hero:
+                if part in ("eye","lid","crease","cheek"):
+                    y=1638+(y-1639)*.56-.036*(x-39)
+                    x=34+(x-39)*.61
+                elif part=="brow":
+                    y=1655+(y-1660)*.90-.145*(x-39)
+                    x=35+(x-39)*.82
+                elif part in ("mouth","lower_lip"):
+                    y-=1.65*s*(x/23)
+            elif not speaker:
                 if part in ("eye","lid","crease","cheek"):
                     y=1638+(y-1639)*.78-.132*(x-39)
                     x=35+(x-39)*.71
@@ -203,7 +232,13 @@ for s in (-1,1):
                 elif part=="mouth":
                     y-=1.45*s*(x/23)
             return x*s,y
-        strip(head,tint, ([feature(x,y) for x,y in row] for row in (lower,upper)),
+        # Keep thin features flush against high curvature brows and cheeks.
+        def projected(row):
+            if hero and part in ("brow","mouth","lower_lip","lid","crease","cheek"):
+                row=[((1-t)*a+t*c,(1-t)*b+t*d)
+                     for (a,b),(c,d) in zip(row,row[1:]) for t in (0,.333,.667)]+[row[-1]]
+            return [feature(x,y) for x,y in row]
+        strip(head,tint, (projected(row) for row in (lower,upper)),
               lambda x,y: face(x,y)+offset, s>0)
         for index in range(start,len(vertices)):
             features[index] = (part,s,(index-start)%2==1)
@@ -220,6 +255,11 @@ for s in (-1,1):
     for colour,cx,cy,rx,ry,dz in [(ink,39,1639,11,10,3),(0x138592,39,1638,8.8,8,4),
                                   (ink,39,1641,5.5,6.8,5),(white,35,1643,2.9,2.9,6),
                                   (mint,43,1633,2.8,1.2,6)]:
+        if hero:
+            cx+=2
+            rx*=1.09
+            if colour==mint:
+                colour=0xBC936C
         arc = [pi*i/16 for i in range(17)]
         line(colour, *[[(cx-rx*cos(a), cy+k*ry*sin(a)) for a in arc] for k in (-1,1)], dz)
     if speaker:
@@ -253,12 +293,18 @@ for s in (-1,1):
         # curved face when Open stretches the mouth vertically.
         line(lip,[(0,1576),(6,1576),(12,1577),(18,1578+s),(23,1579+2*s)],
              [(0,1579),(6,1580),(12,1579),(18,1579+s),(23,1579+2*s)],3.2)
+    if hero:
+        # Keep both edges of the lower lip on the lower jaw.
+        part="lower_lip"
+        line(shade,[(0,1571),(9,1572),(18,1576),(23,1579+2*s)],
+             [(0,1576),(9,1576),(18,1577+s),(23,1579+2*s)],2.6)
     part = "chin"
     line(shade,[(0,1570),(10,1572)],[(0,1572),(10,1572)],2)
 
 hair_start = len(vertices)
 # Swept crown and tapered curved locks. Vary the hairline around the temples.
-surface([[(108*sin(a)*cos(t*.86), 1707+107*sin(t)-(1-cos(a))*61*(1-sin(t)),
+surface([[(108*sin(a)*cos(t*.86), 1707+107*sin(t)-(1-cos(a))*61*(1-sin(t))
+           + ((8*sin(7*a)+3*cos(17*a)-14*abs(sin(a))**6+11*cos(a)**4)*(1-sin(t)) if hero else 0),
            -11+118*cos(a)*cos(t*.86)) for a in angles]
          for t in [i*.098 for i in range(17)]+[1.825]],hair,head)
 
@@ -300,9 +346,46 @@ def lock(a,b,c,w,d,tint=hair):
     surface(glint,sheen,head,False)
 
 
+def sweep():
+    # Short temple taper, swept back at the ear. The two banks part just
+    # off-centre. Vary tips independently so the silhouette breaks up.
+    for s in (-1,1):
+        for j in range(7):
+            a=1.04+.305*j
+            x,z=s*sin(a),cos(a)
+            yield ((78*x,1740,77*z),(109*x,1711,116*z-10),
+                   (100*s*sin(a+.28),1622+38*z+9*sin(4*j),116*cos(a+.28)-9),16,12)
+    for j in range(7):
+        yield ((24,1725+9*j,77-21*j),(-49,1846+8*sin(j),134-40*j),
+               (-104-6*sin(j),1706+10*j,38-24*j),20+3*sin(j),18)
+    for j in range(4):
+        yield ((12,1738+12*j,71-18*j),(84,1811+9*j,113-47*j),
+               (107,1692+17*j,18-29*j),16+2*j,16)
+
+def accents(emit):
+    # Finer overlapping locks follow the crown, with separate forehead wisps.
+    # Alternate cuts tuck these strands against their own hairline.
+    for j in range(12):
+        t=j/11
+        emit((19+6*sin(j),1744+25*t,76-80*t),(-31-40*t,1830+32*t,148-131*t),
+             (-78-34*t,1666+91*t+12*sin(j*3),75-99*t),6+4*sin(j)**2,7)
+    for j in range(6):
+        emit((20,1732+j*7,76-10*j),(75,1808+j*7,126-23*j),
+             (98+6*sin(j*4),1672+j*11,44-15*j),7,8)
+    emit((22,1748,91),(-69,1824,148),(-101,1716,67),12,10)
+    emit((27,1747,87),(-51,1782,141),(-69,1663,94),8,8)
+    emit((17,1748,88),(43,1786,128),(89,1684,72),10,8)
+    emit((24,1750,86),(-16,1754,142),(-31,1665,108),8,7)
+    emit((17,1751,84),(-33,1746,131),(-41,1675,100),5,5)
+    emit((17,1744,86),(46,1737,121),(65,1673,86),6,5)
+
 locks_start = len(vertices)
 if speaker:
     speaker.sculpt(globals())
+elif hero:
+    for j,data in enumerate(sweep()):
+        lock(*data,tint=0x1D2330 if j%3==0 else hair)
+    accents(lock)
 else:
     for s in (-1,1):
         lock((s*70,1757,20),(s*104,1710,47),(s*84,1618,54),16,22)
@@ -359,15 +442,27 @@ def cut(style):
         strand((53,1713,72),(88,1774,82),(101,1678,6),17,16)
         strand((43,1730,44),(97,1810,57),(98,1718,-26),21,21)
         strand((33,1763,7),(91,1822,-14),(87,1712,-84),23,21)
+    if hero:
+        # Distribute the extra strands over the matching alternative cut.
+        for j in range(24):
+            x=(j-11.5)*7
+            rise=1-(x/90)**2
+            if style=="Crop":
+                strand((x*.8,1742,0),(x,1760+54*rise,74),(x-6,1676+19*rise,54+56*rise),6,6)
+            else:
+                strand((52,1710+j*3,70-j*4),(4-j,1785+j*3,160-j*9),
+                       (-96+j,1695+5*j,54-j*6),7,8)
     assert len(points)==hair_end-locks_start
     return points
 
 
 if not squad and not speaker:
-    shirt = [(929,166,113,0,0),(952,170,115,0,0),(982,162,107,0,0),
-             (1010,175,115,0,0),(1070,159,103,0,0),(1150,154,100,0,0),
-             (1240,182,113,2,0),(1320,208,126,4,0),(1360,214,123,1,0),
-             (1410,232,104,-3,0),(1441,214,89,-4,0),(1470,97,76,-5,0),(1475,50,50,-6,0)]
+    shirt = [(917,185,131,0,0),(925,186,132,0,0),(934,184,131,0,0),
+             (956,185,130,0,0),(998,174,119,0,0),(1060,165,108,0,0),
+             (1130,164,108,0,0),(1200,178,117,0,0),(1250,195,127,2,0),
+             (1300,208,133,4,0),(1340,215,132,3,0),(1370,222,121,1,0),
+             (1410,226,109,-3,0),(1433,207,96,-4,0),(1456,147,84,-5,0),
+             (1470,97,76,-5,0),(1475,50,50,-6,0)]
     if street or drill:
         # Relaxed hem, ribbing, and a high collar on the warm-up top.
         extra = 22 if jacket else 12
@@ -380,11 +475,13 @@ if not squad and not speaker:
     # Low-amplitude tension folds branch from the side seams, dying out
     # before the chest graphics. Drape the back number over the same cloth.
     def fold(x,y):
-        t=(y-960)/210
+        t=(y-928)/344
         if t<=0 or t>=1:
             return 0
-        return sin(pi*t)**2*(4*sin(.085*y+.026*x)+2*sin(.143*y-.041*x))
-    heights=sorted(set([r[0] for r in shirt]+list(range(960,1170,9))))
+        pull=y+.32*abs(x+12)+9*sin(x*.024)
+        return sin(pi*t)**1.4*(5*sin(.064*pull)+3*sin(.095*y-.045*x)
+               +3*sin(.047*y+.052*x))*(.46+.005*abs(x))
+    heights=sorted(set([r[0] for r in shirt]+list(range(928,1272,8))))
     fabric_rows=[]
     for y in heights:
         w,d,z,_=section(shirt,y)
@@ -398,20 +495,24 @@ if not squad and not speaker:
     surface(fabric_rows,fabric,body)
     shirt_end=len(vertices)
     loft(body,navy,[(1448,102,89,-5,0),(1477,82,78,-6,0),(1488,72,72,-6,0),(1489,50,52,-6,0)])
-    loft(body,mint,[(1473,87,81,-6,0),(1481,80,77,-6,0)])
+    loft(body,blue,[(1473,87,81,-6,0),(1481,80,77,-6,0)])
     oval(body,navy,0,909,0,174,122,118)
 
 
-    def graphic(tint, path, back=False):
+    def graphic(tint, path, back=False, clearance=3):
         def depth(x,y):
             w,d,z,_ = section(shirt,y)
             wrinkle=fold(x,y)
-            return z+(1-2*back)*((d+wrinkle)*sqrt(max(0,1-(x/(w+wrinkle))**2))+3)
+            return z+(1-2*back)*((d+wrinkle)*sqrt(max(0,1-(x/(w+wrinkle))**2))+clearance)
         rows = []
         for a,b in zip(path,path[1:]):
-            for i in range(5):
-                y,l,r = [u+(v-u)*i/5 for u,v in zip(a,b)]
+            # Follow the tension folds even on long diagonals such as the 7.
+            samples=max(5,int(abs(b[0]-a[0])/7))
+            for i in range(samples):
+                y,l,r = [u+(v-u)*i/samples for u,v in zip(a,b)]
                 rows.append([(x,y,depth(x,y)) for x in [l+(r-l)*j/8 for j in range(9)]])
+        y,l,r=path[-1]
+        rows.append([(x,y,depth(x,y)) for x in [l+(r-l)*j/8 for j in range(9)]])
         surface(rows,tint,body,False,back)
 
 
@@ -427,23 +528,22 @@ if not squad and not speaker:
             # Embroidered lightning emblem.
             graphic(gold if jacket else white,[(1260,72,73),(1310,83,116),(1311,67,102),(1350,94,123)])
     else:
-        # Shoulder piping, inset collar, club crest and two-tone sleeve trim.
-        graphic(navy,[(1409,-1,1),(1440,-50,50),(1469,-70,70)])
-        for side in (-1,1):
-            graphic(0x52A6DF,[(y,*sorted((a*side,b*side))) for y,a,b in
-                              [(1434,87,88),(1440,98,125),(1451,125,140)]])
-            graphic(navy,[(y,*sorted((a*side,b*side))) for y,a,b in
-                          [(1297,0,1),(1363,82,97),(1409,149,160),(1421,180,181)]])
-        graphic(mint,[(1326,-1,1),(1350,-31,31),(1351,-32,32)])
-        for s in (-1,1):
-            graphic(mint,[(y,*sorted((a*s,b*s))) for y,a,b in
-                          [(1349,0,31),(1415,83,119),(1440,148,185),(1443,172,186)]])
-        graphic(mint,[(1251,83,84),(1273,59,107),(1307,56,110),(1319,83,84)])
-        graphic(navy,[(1274,73,94),(1297,83,84)])
-        for x in (-106,-89,-72):
-            graphic(white,[(1266,x,x+10),(1284,x+6,x+16)])
-        graphic(white,[(1070,15,53),(1288,-83,-44),(1320,-83,-44)],True)
-        graphic(white,[(1319,-80,83),(1357,-80,83)],True)
+        # A single narrow chevron and split shield. Place front and back
+        # graphics on the same fitted cloth as the squad number.
+        for back in (False,True):
+            base=1366 if back else 1308
+            for side in (-1,1):
+                graphic(mint,[(base+h,*sorted((a*side,b*side))) for h,a,b in
+                        [(0,0,1),(17,0,36),(48,70,114),(76,144,183),(84,181,188)]]
+                        if not back else [(base+h,*sorted((a*side,b*side))) for h,a,b in
+                        [(0,0,1),(12,0,42),(32,80,124),(48,155,179),(52,178,182)]],back)
+        graphic(blue,[(1410,-1,1),(1445,-62,62),(1469,-79,79)])
+        graphic(navy,[(1424,-1,1),(1449,-49,49),(1470,-71,71)],clearance=5)
+        graphic(white,[(1360,91,92),(1377,66,116),(1413,65,117)],clearance=5)
+        graphic(mint,[(1365,91,92),(1379,69,113),(1409,68,114)],clearance=7)
+        graphic(navy,[(1369,91,92),(1380,91,109),(1406,91,110)],clearance=9)
+        graphic(white,[(1070,15,53),(1288,-83,-44),(1320,-83,-44)],True,clearance=5)
+        graphic(white,[(1319,-83,83),(1357,-83,83)],True)
 
     for s,suffix in [(-1,"L"),(1,"R")]:
         x = s*104
@@ -465,18 +565,26 @@ if not squad and not speaker:
                 oval(boot,navy,x,y,z,28,4,5,10)
         else:
             loft(blend(hip,shin,522,172),skin,[(391,41,44,0,0),(475,55,55,5,0),
-                (498,55,58,8,0),(516,57,64,12,0),(536,58,64,13,0),
-                (559,59,61,10,-s*2),(592,67,68,7,-s*4),(626,72,78,6,-s*2),(654,77,85,3,0),
+                (498,55,58,8,0),(516,59,66,12,0),(536,60,65,12,0),
+                (559,60,62,8,-s*2),(592,70,72,6,-s*4),(626,78,83,5,-s*2),(654,83,90,3,0),
                 (730,84,97,0,-s*6),(760,71,81,0,-s*7),(792,14,24,0,-s*9)],x)
-            loft(blend(body,hip,854,208),navy,[(690,91,108,0,0),(714,94,110,0,0),
+            loft(blend(body,hip,854,208),navy,[(660,99,116,0,0),(683,100,118,0,0),(714,99,119,0,0),
                 (750,97,118,1,-s*5),(771,95,115,2,-s*6),(800,99,122,0,-s*9),
                 (831,99,126,-2,-s*14),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
                 (956,78,108,0,-s*22)],x)
-            loft(hip,mint,[(692,92,110,0,0),(701,94,111,0,0)],x)
+            loft(hip,mint,[(661,101,118,0,0),(674,102,120,0,0)],x)
+            if s>0 and not drill:
+                # Small squad number on the moving shorts, below the hip blend.
+                for path in [[(701,14,26),(757,40,52)],[(757,9,52),(769,9,52)]]:
+                    rows=[]
+                    for y,l,r in path:
+                        rows.append([(x+a,y,122*sqrt(1-((a+(y-701)*.08)/99)**2)+3)
+                                     for a in [l+(r-l)*j/6 for j in range(7)]])
+                    surface(rows,white,hip,False)
             loft(shin,blue,[(81,42,43,1,0),(154,37,41,0,0),(202,39,46,-4,0),
                 (237,43,49,-6,0),(280,49,57,-10,-s*1),(320,57,66,-13,-s*3),
                 (356,62,70,-14,-s*3),(389,62,67,-9,0),(452,59,61,2,0),(454,50,54,2,0)],x)
-            for y,col in [(404,mint),(425,navy)]:
+            for y,col in [(402,mint),(426,mint)]:
                 loft(shin,col,[(y,63,67,-5,0),(y+11,62,66,-4,0)],x)
             loft(boot,gold,[(24,43,120,62,0),(41,52,129,64,0),(66,53,128,63,0),
                             (84,51,113,51,0),(106,46,71,12,0),(133,43,49,0,0),(135,31,38,0,0)],x)
@@ -492,7 +600,7 @@ if not squad and not speaker:
         loft(blend(arm,wrist,1130,154),skin,[(881,28,34,19,39*s),(917,29,35,13,39*s),
             (980,36,42,10,39*s),(1030,43,49,5,37*s),(1070,46,51,0,36*s),
             (1108,42,46,-3,34*s),(1130,41,46,-6,31*s),(1161,46,52,-3,27*s),
-            (1202,53,61,1,24*s),(1272,53,62,0,21*s),(1360,56,58,0,14*s)],214*s)
+            (1183,49,57,2,26*s),(1210,55,65,4,23*s),(1272,57,65,0,21*s),(1360,56,58,0,14*s)],214*s)
         if long_sleeve:
             sleeve = 0xF6E2BE if jacket else fabric
             loft(blend(arm,wrist,1130,160),sleeve,[(879,37,44,17,39*s),(942,46,51,14,39*s),
@@ -504,12 +612,12 @@ if not squad and not speaker:
                        (1350,70,84,0,12*s),(1370,72,88,0,6*s),(1394,71,89,0,0),
                        (1412,67,85,0,-3*s),(1429,60,78,0,-8*s),(1442,48,64,0,-18*s),
                        (1453,3,7,0,-30*s)],214*s)
-        loft(arm,navy if street else mint,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
-        if s < 0 and not street and not drill:
-            loft(arm,gold,[(1273,72,82,0,-19),(1315,71,84,0,-18)],214*s)
-        if s > 0 and not street and not long_sleeve:
+        loft(arm,navy if street else blue,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
+        if s > 0 and not street and not drill:
+            loft(arm,gold,[(1266,72,82,0,19),(1321,71,84,0,18)],214*s)
+        if s < 0 and not street and not long_sleeve:
             loft(wrist,white,[(890,32,37,17,0),(938,35,40,12,0)],253*s)
-            loft(wrist,navy,[(900,34,39,16,0),(909,34,40,15,0)],253*s)
+            loft(wrist,white,[(900,34,39,16,0),(909,34,40,15,0)],253*s)
         # Thumb opposition and a relaxed cascade from index to little finger.
         loft(wrist,skin,[(810,16,33,19,-4*s),(823,23,42,21,0),
              (856,25,40,23,0),(879,23,35,20,0),(898,24,31,18,0)],253*s)
@@ -547,6 +655,8 @@ def fitted(index,position):
     if speaker or head not in weights[index]:
         return position
     x,z,y=position
+    if hero:
+        return x*.87,z*.91,1.519+(y-1.52)*.895
     return x*.905,z*.935,1.52+(y-1.52)*.924
 mesh.from_pydata([fitted(i,v) for i,v in enumerate(vertices)],[],faces)
 mesh.update()
@@ -576,6 +686,9 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
         column=(i-shirt_start)%48
         side=abs(sin(column*pi/24))
         tag=(241 if side>.92 else 248 if side>.85 else 245 if side>.78 else 250 if column%2 else 248)/255
+        x,z,y=vertices[i]
+        if y>(1.371+.27*abs(x) if z>0 else 1.316+.45*abs(x)):
+            tint,tag=navy,1
     if not speaker and i<skull_end:
         x,z,y=vertices[i]
         x,y=abs(x)*1000,y*1000
@@ -587,8 +700,23 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
         chin=exp(-((y-1531)/14)**2)
         lower_lip=exp(-(x/19)**2-((y-1566)/4)**2)
         mouth=exp(-(x/24)**2-((y-1578)/6)**2)
+        if hero:
+            socket*=1.48
+            cheek*=1.12
+            mouth*=1.95
         tag=.44-(.09*socket+.069*nose+.087*temple+.05*cheek+.079*chin
                  +.038*lower_lip+.047*mouth if z<0 else 0)
+    if hero and i>=locks_start and i<hair_end and tint!=sheen:
+        # Vary the value down individual strands without a painted texture.
+        phase=(i-locks_start)%(12*14+5*2)
+        light=.5+.5*cos(phase%14*2.69+.13*(phase//14))
+        tint+=int(10*light)*0x010101
+    if hero and tint==skin and i>=skull_end:
+        x,z,y=vertices[i]
+        # Neck shadow, sleeve and shorts occlusion follow the limb at all times.
+        contact=max(exp(-((y-1.531)/.05)**2),exp(-((y-1.248)/.04)**2),
+                    exp(-((y-.69)/.06)**2),exp(-((y-.45)/.023)**2)*.55)
+        tag=.44-.106*contact
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
     elif tint==0x138592:
@@ -623,14 +751,14 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
         elif name == "Knit" and part == "brow":
             dy = -8+u*.12
             dx = -side*2
-        elif part == "mouth":
+        elif part in ("mouth","lower_lip"):
             if name == "Smile":
                 dx = x*.32
                 dy = 10*(u/23)**2-2
             elif name == "Frown":
                 dy = 1-8*(u/23)**2
             elif name == "Open":
-                dy = (1-(u/23)**2)*(2 if upper else -11) - 3*u/23
+                dy = (1-(u/23)**2)*(2 if upper and part=="mouth" else -11) - 3*u/23
         elif name == "Open" and part == "chin":
             dy = -11
         elif name == "Smile" and part == "cheek":
@@ -668,7 +796,7 @@ for name in (() if speaker else ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lif
             dy = 7-(abs(x)-12)*.21+(3 if upper else 0)
         elif name=="Nose" and (i<skull_end or part=="nose") and z>70:
             dz = 9*exp(-(x/11)**2-((y-1608)/11)**2)
-        elif name=="Mouth" and part in ("mouth","chin"):
+        elif name=="Mouth" and part in ("mouth","lower_lip","chin"):
             dx = x*.36
             dy = -3*abs(x)/23
         if part and (dx or dy):

@@ -55,6 +55,7 @@ namespace Touchline.Presentation
                 shown=shown==age ? (age<25 ? 25 : age<38 ? 38 : 16) : shown==25 && age<25 ? 38 : age;
                 Refresh();
             });
+            Key(view,"KaiLook","Kai 07",()=>Change(FootballerLook.Kai));
             var tools=Row();
             Key(tools,"ShuffleLook","Randomise",()=>Change(FootballerLook.CareerLook(Guid.NewGuid().ToString("N"))));
             undo=Key(tools,"UndoLook","Undo",()=>{
