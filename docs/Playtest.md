@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-43 · Shooting review
+
+[Loop three shots](ME43.html) with seed 872101. Compare the rear and front views at setup and plant, then check the motion at full speed on a phone. Look for crossed feet, boot drift and a locked elbow.
+
 ## ME-37 · Full figure review
 
 Open the [review page](ME37.html) or Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07 → Save look. Use a test slot. Turn the portrait, switch to Full kit, turn again and select Run. Check the nape, cheek, collar and shoulder line, the shorts at the waist, arm clearance and boot contact. Compare the three hairstyles and repeat during play. Fixture seed 872101.

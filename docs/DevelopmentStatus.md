@@ -1,3 +1,26 @@
+# ME-43 · Shooting rhythm
+
+[Review both angles](ME43.html) · [Half-speed MP4](captures/ME43.mp4) · Seed 872101
+
+Assets/_Project/Presentation/UI/MatchMotion.cs grounds the setup step and staggers the shoulder, elbow and hand through the final stride. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks both feet for crossover and push-off stability and adds a second capture camera.
+
+Compared with ME-42, maximum penalty rear ankle travel relative to the ball from tick −28 through −23 fell from 69.64 to 3.50 mm. The final stride measured 1.50 m in open play and 1.64 m on penalties. Support ankle drift stayed at 1.58 mm over ticks −6 to 0. Keeper, pass, celebration and running traces matched. No phone verification or APK build.
+
+Validation, compilation, capture and Python checks passed. EditMode 570 passed, 1 skipped. PlayMode 34 passed, 7 skipped. Decoded 138 frames at 15 fps. Reproduce with a fresh output path.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_REVERSE_SHOT=1 TOUCHLINE_FOOTWORK_MOVIE=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+ffmpeg -nostdin -v error -n -framerate 30 -start_number 132 -i Logs/ME41/%03d.png -framerate 30 -start_number 132 -i Logs/ME43/%03d.png -filter_complex "[0:v]crop=780:840:0:420[a];[1:v]crop=780:840:0:420[b];[a][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=840:c=0x50e3ce:t=fill,setpts=2*PTS[out]" -map "[out]" -frames:v 138 -r 15 -g 12 -crf 17 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME43-review.mp4
+ffmpeg -v error -xerror -i Logs/ME43-review.mp4 -f null -
+```
+
 # ME-42 · Final shooting stride
 
 [Compare](ME42.html) · [Half-speed MP4](captures/ME42.mp4) · Unity 6000.7.1f1 · Seed 872101

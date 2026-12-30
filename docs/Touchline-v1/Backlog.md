@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-43 · Shooting rhythm
+
+Implemented and tested in Editor. [Review both angles](../ME43.html). Pending physical device review.
+
 ## ME-42 · Shooting stride
 
 [Fixed-camera comparison](../ME42.html). Longer final step and earlier arm movement for shooting. VERIFY on a phone, especially with quick releases and a close defender.

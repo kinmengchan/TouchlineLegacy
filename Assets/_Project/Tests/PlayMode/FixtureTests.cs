@@ -339,6 +339,17 @@ public class FixtureTests
                     var hips=System.Array.FindAll(actor.GetComponentsInChildren<Transform>(),t=>t.name=="Thigh");
                     var rear=System.Array.Find(hips,t=>(t.localPosition.x<0)==(foot=="L")).Find("Shin/Boot");
                     var support=System.Array.Find(hips,t=>(t.localPosition.x<0)!=(foot=="L")).Find("Shin/Boot");
+                    if(situation!=Situation.Finish)
+                    {
+                        host.RenderMotionSample(shotStep,28);
+                        var footprint=rear.position;
+                        for(int lead=28;lead>=23;lead--)
+                        {
+                            host.RenderMotionSample(shotStep,lead);
+                            Assert.Less(Vector3.Distance(rear.position,footprint),.018f,"Setup boot slipped "+situation);
+                            Assert.Greater(actor.InverseTransformPoint(rear.position).x*(foot=="L" ? -1 : 1),.045f,"Crossover");
+                        }
+                    }
                     for(int lead=24;lead>=20;lead--)
                     {
                         host.RenderMotionSample(shotStep,lead);
@@ -363,6 +374,8 @@ public class FixtureTests
                 Assert.Greater(Wrist().z,load.z+.14f);
                 Assert.That(Mathf.Sign(load.x),Is.EqualTo(foot=="R" ? -1f : 1f));
             }
+            bool reverseShot=footworkMovie && System.Environment.GetEnvironmentVariable("TOUCHLINE_REVERSE_SHOT")=="1";
+            if(reverseShot) Directory.CreateDirectory("Logs/ME43");
             // The review camera stays fixed in pitch space. Moving with the
             // pelvis conceals sliding boots and makes a dead ball look mobile.
             IEnumerator FootworkFrame(Vector3 focus,Vector3 offset,string caption)
@@ -488,6 +501,12 @@ public class FixtureTests
                             var focus=spot+Vector3.back*(lead>24 ? 1f : .5f);
                             yield return FootworkFrame(focus,new Vector3(lead>24 ? 9 : 7,.67f,-2.7f),
                                 penalty ? "PENALTY" : lead>24 ? "FREE KICK" : "OPEN PLAY");
+                            if(reverseShot)
+                            {
+                                var offset=new Vector3(-2.5f,.5f,6.7f);
+                                Camera.main.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                                yield return Frame($"ME43/{footworkFrame-1:000}",2);
+                            }
                         }
                     }
                 }
