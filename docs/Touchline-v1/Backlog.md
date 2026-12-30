@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-41 · Plant and dive
+
+[Review six clips](../ME41.html). Implemented on the live match rig. VERIFY on a phone, including high and low saves from angled shots and recovery into a second save.
+
 ## ME-40 · Match movement and Kai fitting rig
 
 [Review](../ME40.html) · [Checks](../DevelopmentStatus.md). Running, approach, follow-through, keeper stance and saves, four celebrations and the animated Blender study implemented locally. VERIFY on device. Review the sleeves and shorts in motion before mobile retopology and kit integration.

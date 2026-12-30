@@ -75,6 +75,9 @@ public class FixtureTests
         }
         // Optional actor-local joint trace for the offline Blender fitting rig.
         bool study=System.Environment.GetEnvironmentVariable("TOUCHLINE_RIG_STUDY")=="1";
+        bool footworkMovie=System.Environment.GetEnvironmentVariable("TOUCHLINE_FOOTWORK_MOVIE")=="1";
+        int footworkFrame=0;
+        if(footworkMovie) Directory.CreateDirectory("Logs/ME41");
         if(study) File.WriteAllText("Logs/ME40.csv","");
         void Trace(string clip,int frame,int slot=3,bool withBall=false)
         {
@@ -335,11 +338,23 @@ public class FixtureTests
                 Assert.Greater(Wrist().z,load.z+.14f);
                 Assert.That(Mathf.Sign(load.x),Is.EqualTo(foot=="R" ? -1f : 1f));
             }
+            // The review camera stays fixed in pitch space. Moving with the
+            // pelvis conceals sliding boots and makes a dead ball look mobile.
+            IEnumerator FootworkFrame(Vector3 focus,Vector3 offset,string caption)
+            {
+                var camera=Camera.main;
+                camera.fieldOfView=42;
+                camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                root.Q<Label>(className:"ticker").text=caption;
+                root.Q<Label>(className:"news").text="MOTION REVIEW";
+                yield return Frame($"ME41/{footworkFrame++:000}",2);
+            }
+            if(footworkMovie) root.Q("MatchPad").style.visibility=Visibility.Hidden;
             // A central scoop and mirrored parries must load, extend and
             // recover without modifying the simulation or reading the target.
             var keeperRoot=GameObject.Find("Footballer 2").transform;
             var saveSpine=keeperRoot.Find("Spine");
-            foreach(int side in new[]{-1,0,1})
+            foreach(var (side,saveY) in new[]{(-1,950),(0,110),(1,950),(-1,240),(1,1950)})
             {
                 var sample=FullMatch.Start(872101,Situation.Penalty);
                 host.RenderMotionSample(sample);
@@ -351,13 +366,14 @@ public class FixtureTests
                 float setHeight=saveSpine.localPosition.y;
                 Assert.That(setHeight,Is.InRange(.79f,.87f));
                 Assert.True(sample.Choose(MatchAction.Shoot,0,0,90,ShotMethod.Power));
+                Vector3 impactHip=default,landedAnkle=default;
                 for(int t=-32;t<=54;t++)
                 {
                     sample.tick=100+t;
                     sample.flight=32+t;
                     sample.x=sample.squad[11].x+side*1200;
                     sample.y=sample.squad[11].y+sample.Direction(1)*Mathf.Max(380,-t*430);
-                    sample.height=side==0 ? 110 : 950;
+                    sample.height=saveY;
                     if(t>=0)
                     {
                         sample.shot=false;
@@ -367,7 +383,7 @@ public class FixtureTests
                             // Synthetic rebound leaves the hands while the keeper lands.
                             sample.x+=side*t*155;
                             sample.y+=sample.Direction(1)*t*95;
-                            sample.height=Mathf.Max(110,950-t*22);
+                            sample.height=Mathf.Max(110,saveY-t*22);
                         }
                         sample.keeperIndex=11;
                         sample.keeperOutcome=side==0 ? KeeperOutcome.Caught : KeeperOutcome.Parried;
@@ -391,13 +407,35 @@ public class FixtureTests
                         }
                         Assert.Less(closest,.15f,"Lead glove missed contact");
                     }
-                    if(t==0 && side!=0) Assert.Greater(saveSpine.localPosition.x*side*sample.Direction(1),.3f);
+                    if(side!=0)
+                    {
+                        if(t==-14) Assert.Less(saveSpine.localPosition.y,setHeight-.035f,"Missing push-off dip");
+                        if(t==0)
+                        {
+                            impactHip=saveSpine.localPosition;
+                            Assert.Greater(impactHip.x*side*sample.Direction(1),.3f);
+                            foreach(var shoe in feet)
+                                Assert.Greater(keeperRoot.InverseTransformPoint(shoe.position).y,.13f,"Foot still planted at full stretch");
+                        }
+                        if(t==15)
+                        {
+                            Assert.Greater(Mathf.Abs(saveSpine.localPosition.x)-Mathf.Abs(impactHip.x),.08f,"Missing lateral carry");
+                            landedAnkle=feet[0].position;
+                        }
+                        if(t==28) Assert.Greater(Vector3.Distance(landedAnkle,feet[0].position),.09f,"Frozen recovery");
+                    }
                     if(t==15) Assert.Less(saveSpine.localPosition.y,side==0 ? setHeight : .38f);
                     if(t==53) Assert.Greater(saveSpine.localPosition.y,.79f);
-                    if(side>=0) Trace(side==0 ? "catch" : "dive",t,2,true);
+                    if(footworkMovie && side!=0 && (side<0 || saveY!=950) && t%2==0)
+                    {
+                        var focus=keeperRoot.position+Vector3.up*.82f+Vector3.right*(side*.42f);
+                        yield return FootworkFrame(focus,new Vector3(-side*.85f,.52f,-8.7f),
+                            saveY>1000 ? "HIGH SAVE" : saveY<400 ? "LOW SAVE" : "DIVING SAVE");
+                    }
+                    if(side>=0 && saveY<=950) Trace(side==0 ? "catch" : "dive",t,2,true);
                 }
             }
-            if(study)
+            if(study || footworkMovie)
             {
                 var sideFootSample=FullMatch.Start(872101,Situation.Finish);
                 Assert.True(sideFootSample.Choose(MatchAction.Pass,0,0,70,ShotMethod.Normal));
@@ -407,18 +445,29 @@ public class FixtureTests
                     host.RenderMotionSample(sideFootSample,Mathf.Max(0,-t));
                     Trace("pass",t,3,true);
                 }
-                foreach(bool penalty in new[]{false,true})
+                foreach(var situation in new[]{Situation.Finish,Situation.Penalty,Situation.FreeKick})
                 {
-                    var take=FullMatch.Start(872101,penalty ? Situation.Penalty : Situation.Finish);
+                    if(situation==Situation.FreeKick && !footworkMovie) continue;
+                    bool penalty=situation==Situation.Penalty;
+                    var take=FullMatch.Start(872101,situation);
                     Assert.True(take.Choose(MatchAction.Shoot,0,0,90,ShotMethod.Power));
-                    for(int t=penalty ? -84 : -24;t<=28;t++)
+                    var spot=new Vector3(take.originX*.001f,.92f,take.originY*.001f);
+                    int lead=situation==Situation.FreeKick ? 78 : penalty ? 84 : 24;
+                    for(int t=-lead;t<=28;t++)
                     {
                         if(t>0) take.Step();
                         host.RenderMotionSample(take,Mathf.Max(0,-t));
-                        Trace(penalty ? "penalty" : "drive",t,3,true);
+                        if(situation!=Situation.FreeKick) Trace(penalty ? "penalty" : "drive",t,3,true);
+                        if(footworkMovie && t%2==0)
+                        {
+                            var focus=spot+Vector3.back*(lead>24 ? 1f : .5f);
+                            yield return FootworkFrame(focus,new Vector3(lead>24 ? 9 : 7,.67f,-2.7f),
+                                penalty ? "PENALTY" : lead>24 ? "FREE KICK" : "OPEN PLAY");
+                        }
                     }
                 }
             }
+            if(footworkMovie) root.Q("MatchPad").style.visibility=Visibility.Visible;
             bool captureKicks=System.Environment.GetEnvironmentVariable("TOUCHLINE_KICK_MOVIE")=="1";
             if(captureKicks)
             {
@@ -468,6 +517,13 @@ public class FixtureTests
                     var leg=thighs.GetComponentsInChildren<Transform>();
                     var kick=System.Array.Find(leg,t=>t.name=="Thigh" && (t.localPosition.x<0)==(foot=="L"));
                     var plant=System.Array.Find(leg,t=>t.name=="Thigh" && (t.localPosition.x<0)!=(foot=="L")).Find("Shin/Boot");
+                    host.RenderMotionSample(sample,6);
+                    var landingPoint=plant.position;
+                    for(int lead=5;lead>=0;lead--)
+                    {
+                        host.RenderMotionSample(sample,lead);
+                        Assert.Less(Vector3.Distance(plant.position,landingPoint),.012f,"Final stride slid "+foot+" "+lead);
+                    }
                     Vector3 planted=Vector3.zero;
                     Quaternion contact=Quaternion.identity;
                     for(int tick=0;tick<=8;tick+=60/fps)

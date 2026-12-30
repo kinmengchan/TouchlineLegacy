@@ -1,3 +1,29 @@
+# ME-41 · Plant and dive
+
+[Interactive Unity review](ME41.html) · [MP4](captures/ME41.mp4) · Seed 872101 · Unity 6000.7.1f1
+
+Assets/_Project/Presentation/UI/{MatchMotion,EyeView}.cs adjusts the final approach, support leg, penalty arm and keeper movement. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks both shooting feet, the keeper’s dip, glove contact, take-off, lateral carry, ankle clearance and recovery. The high save first failed the dip check. Added height-dependent loading and retested. No changes to simulation, save data or the Blender study. Also updated Decisions, Playtest and the live backlog.
+
+Compared the ME-40 trace from 3dcd251 to the new one. Maximum support ankle distance from its impact position relative to the stationary ball, ticks −6 to 0, fell from 82.38 to 1.58 mm in Finish and 111.84 to 1.58 mm in Penalty. Absolute lateral spine displacement from contact to tick 15 in the mid-height parry increased from 1.0 to 16.2 cm. Values apply to these fixtures only.
+
+Passed validation and compilation, EditMode 570 passed and one skipped, PlayMode 34 passed and seven skipped, MatchCapture and EyeCapture each passed separately. Python checks passed. FFmpeg decoded 270 frames at 30 fps. Tested cue times, speed, restart and stepping with mock video controls in Node. Reproduce to a fresh output file.
+
+```sh
+python tests/reference.py
+python tests/kai_head_test.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_FOOTWORK_MOVIE=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/ME41/%03d.png -frames:v 270 -c:v libx264 -g 15 -crf 17 -pix_fmt yuv420p -movflags +faststart Logs/ME41-review.mp4 && ffprobe -v error -show_entries stream=duration,nb_frames,width,height Logs/ME41-review.mp4 && ffmpeg -v error -xerror -i Logs/ME41-review.mp4 -f null -
+```
+
+VERIFY device playback, reaction to angled rebounds and second saves. Keeper trajectories in this review are staged. No physical phone run or new APK.
+
 # ME-40 · Football movement
 
 [Loop clips](ME40.html) · [Reel](captures/ME40.mp4) · [Blender study](../ArtSource/Kai-Motion-ME40.blend) · [Unity contact](captures/ME40GloveContact.png) · [Landing](captures/ME40KeeperLanding.png)

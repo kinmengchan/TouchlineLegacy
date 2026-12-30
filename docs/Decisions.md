@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-41 · Anchor the support boot in strike space
+
+Finish the turn before planting. Subtract the remaining approach displacement from the ankle target, then solve the hip and knee to absorb the final step. The dive uses the current ball, the recorded save offset and the existing recovery deadline. Delay release of the take-off leg and carry the body sideways into a separate brace and tuck. No change to shot accuracy, save probability, decision time or game clock.
+
 ## ME-40 · Keep presentation downstream of match decisions
 
 Use the existing stride accumulator, strike clock and measured approach. The keeper reads the ball in local space and the simulation’s saved contact once available. Bank the legs around explicit ankle targets to keep the lower foot clear during landing. A presentation-only marker prevents playing the gather twice after a frozen setback. Append celebration IDs to preserve saved favourites. Export poses only during an opt-in test. Keep the 140k-vertex study and animation outside Assets. It is unsuitable as a direct replacement for 22 mobile characters.

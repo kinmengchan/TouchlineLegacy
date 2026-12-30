@@ -116,7 +116,8 @@ namespace Touchline.Presentation
             var rig=rigs[slot];
             // Keep the measured travel through the final stride. Fading the
             // translation with the arms made the player lunge then freeze.
-            float travel=amount*Mathf.SmoothStep(0,1,(-tick-3)/5);
+            float travel=amount*Mathf.SmoothStep(0,1,(-tick-3)/8);
+            float plant=amount*Mathf.SmoothStep(0,1,(tick+13)/7);
             float blend=amount*Mathf.SmoothStep(0,1,(-tick-4)/8);
             var delta=Axis(12);
             // Translate the actor on the ground, leaving the shadow at grass height.
@@ -144,7 +145,10 @@ namespace Touchline.Presentation
                 joint.localRotation=Quaternion.Slerp(joint.localRotation,rotation,blend);
             Apply(rig.torso,chest);
             Apply(rig.head,Quaternion.Inverse(chest)*Quaternion.Euler(13,0,0));
-            float hip=.84f+delta.y*.9f;
+            // Lower the pelvis through the last step and let the support
+            // knee absorb the landing rather than translating a straight leg.
+            float compress=Mathf.SmoothStep(0,1,(tick+15)/8)*(1-Mathf.SmoothStep(0,1,(tick+7)/5));
+            float hip=.814f+delta.y*.86f-.062f*compress;
             rig.torso.localPosition=Vector3.Lerp(rig.torso.localPosition,Vector3.up*(hip+.064f),blend);
             for(int j=0;j<2;j++)
             {
@@ -168,6 +172,21 @@ namespace Touchline.Presentation
                 Apply(legs[k],thigh);
                 Apply(knees[k],Quaternion.Inverse(thigh)*shin);
                 Apply(rig.boots[limb],Quaternion.Inverse(shin)*shoe);
+                if(j==0 && plant>0)
+                {
+                    // Target is in strike space, so subtract the remaining
+                    // run-up travel before solving the support knee.
+                    var anchor=new Vector3(-side*.142f,.115f,.215f);
+                    var to=anchor-new Vector3(delta.x,0,delta.z)*travel-legs[k].localPosition;
+                    float roll=Mathf.Atan2(to.x,-to.y)*Mathf.Rad2Deg;
+                    var flex=LegAngles(to.z,Mathf.Sqrt(to.x*to.x+to.y*to.y));
+                    var upperLeg=Quaternion.Euler(0,0,roll)*Quaternion.Euler(flex.x,0,0);
+                    var lowerLeg=Quaternion.Euler(flex.y,0,0);
+                    legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,upperLeg,plant);
+                    knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,lowerLeg,plant);
+                    rig.boots[limb].localRotation=Quaternion.Slerp(rig.boots[limb].localRotation,
+                        Quaternion.Inverse(upperLeg*lowerLeg),plant);
+                }
             }
         }
 
@@ -215,6 +234,11 @@ namespace Touchline.Presentation
             float blend=weight*Mathf.SmoothStep(0,1,(tick+15)/(shot ? 6 : 5));
             void Apply(Transform joint,Quaternion rotation,float strength) =>
                 joint.localRotation=Quaternion.Slerp(joint.localRotation,rotation,strength);
+            // The penalty take has a short, upright arm action. Open the
+            // support shoulder on the last step, then bring it across the body.
+            float balance=penalty && shot ? Mathf.SmoothStep(0,1,(tick+13)/8)*
+                (1-Mathf.SmoothStep(0,1,(tick-1)/12))*force : 0;
+            chest=Quaternion.Euler(9*balance,0,side*6*balance)*chest;
             Apply(rig.torso,chest,blend);
             // Eyes stay over the ball through contact and follow the strike after
             // the boot clears it. Preserve the recorded arm and plant trajectories.
@@ -226,6 +250,14 @@ namespace Touchline.Presentation
                 int arm=j==0 ? 1-foot : foot;
                 var upper=Quaternion.FromToRotation(Vector3.down,Axis(2+j*2));
                 var fore=Quaternion.FromToRotation(Vector3.down,Axis(3+j*2));
+                if(j==0 && balance>0)
+                {
+                    float across=Mathf.SmoothStep(0,1,(tick+4)/11);
+                    var counter=new Vector3(-side*(.94f-.65f*across),.16f-.47f*across,.34f+.54f*across);
+                    upper=Quaternion.Slerp(upper,Quaternion.FromToRotation(Vector3.down,counter),balance*.78f);
+                    fore=Quaternion.Slerp(fore,Quaternion.FromToRotation(Vector3.down,
+                        new Vector3(-side*(.77f-across),.29f,.6f+across*.28f)),balance*.72f);
+                }
                 Apply(arms[2*slot+arm],Quaternion.Inverse(chest)*upper,blend);
                 Apply(rig.forearms[arm],Quaternion.Inverse(upper)*fore,blend);
             }
@@ -278,11 +310,11 @@ namespace Touchline.Presentation
             float ready=tracking ? 0 : Mathf.SmoothStep(0,1,(match.flight-PassDrill.Reaction)/8f);
             float reach=down ? (caught ? 1-Mathf.SmoothStep(0,1,age/28f) :
                 Mathf.SmoothStep(0,1,(match.recovery[index]-match.tick)/21f)) :
-                ready*Mathf.SmoothStep(0,1,(9-Mathf.Abs(local.z))/7.6f);
+                ready*Mathf.SmoothStep(0,1,(9-Mathf.Abs(local.z))/8.6f);
             float lateral=down ? match.saveOffset*.001f*facing : local.x;
             float targetY=down ? match.saveHeight*.001f : local.y;
-            float landing=down && !caught ? Mathf.SmoothStep(0,1,age/16f) : 0;
-            KeeperPose(slot,match.tick,match.squad[index].vx*facing,lateral,targetY,reach,down,landing);
+            float impact=down && !caught ? age : -1;
+            KeeperPose(slot,match.tick,match.squad[index].vx*facing,lateral,targetY,reach,down,impact);
         }
 
         // A saved-shot cutaway has its own clock. When play resumes, keep
@@ -291,26 +323,41 @@ namespace Touchline.Presentation
         float SaveAge(FullMatch match) => match.tick-match.saveTick+
             (match.saveTick==gatheredTick && match.keeperOutcome==KeeperOutcome.Caught ? 28 : 0);
 
-        void KeeperPose(int slot,int tick,float velocity,float lateral,float targetY,float reach,bool down,float landing)
+        void KeeperPose(int slot,int tick,float velocity,float lateral,float targetY,float reach,bool down,float impact)
         {
             var root=players[slot];
             var rig=rigs[slot];
             float high=Mathf.InverseLerp(.35f,2.1f,targetY);
-            float dive=reach*Mathf.SmoothStep(0,1,(Mathf.Abs(lateral)-.32f)/.8f);
+            float width=Mathf.SmoothStep(0,1,(Mathf.Abs(lateral)-.32f)/.8f);
+            float landing=Mathf.SmoothStep(0,1,impact/16f);
+            float rollThrough=Mathf.SmoothStep(0,1,(impact-9)/24f);
+            float rise=landing*(1-reach);
+            float drive=down ? reach : reach*reach;
+            float dive=drive*width;
+            // The pelvis follows the glove through impact. On recovery the
+            // lower arm braces first, then the knee folds under the hips.
+            float brace=rollThrough*dive;
+            float tuck=4*rise*dive;
             float side=Mathf.Sign(lateral);
             // Set wide, compress into the push leg, then lead with the near glove.
             float load=4*reach*(1-reach)*(down ? 0 : 1);
             float shuffle=Mathf.Clamp(velocity/54f,-1,1)*(1-reach);
             float step=Mathf.Sin(tick*.29f)*shuffle;
             float bias=.045f*Mathf.Clamp(lateral,-1,1)*(1-reach)+.032f*step;
-            float lean=side*dive*Mathf.Lerp(68-37*high,81,landing);
-            float hip=Mathf.Lerp(.775f,Mathf.Lerp(.435f+.68f*high,.23f,landing),dive);
+            float lean=side*dive*Mathf.Lerp(68-37*high,81,landing)-side*(9*brace+18*tuck);
+            float hip=Mathf.Lerp(.775f,Mathf.Lerp(.455f+.75f*high,.22f,landing),dive);
+            // A diving save drives up from a loaded leg. Keep central scoops low.
+            // High balls need a deeper countermovement before extension.
+            hip-=width*(.074f+.068f*high)*load;
+            hip+=.08f*high*high*dive*(1-landing);
             float scoop=reach*(1-dive)*(1-Mathf.InverseLerp(.12f,.75f,targetY));
             hip+=reach*(1-dive)*(.48f*high-.18f)*(1-landing)-.067f*load-.172f*scoop;
             hip+=.013f*Mathf.Abs(step)+.006f*Mathf.Sin(tick*.115f)*(1-reach);
-            var pelvis=new Vector3(bias+side*dive*.355f,hip,.075f*reach-.048f*(1-reach));
+            float carry=.19f*Mathf.SmoothStep(0,1,impact/21f);
+            var pelvis=new Vector3(bias+side*dive*(.355f+carry),hip-.045f*tuck,
+                .075f*reach-.048f*(1-reach)+.075f*brace);
             float pitch=Mathf.Lerp(21+7*load,34*(1-high)-6*high,reach)*(1-dive)+23*scoop;
-            var tilt=Quaternion.Euler(pitch,0,-lean);
+            var tilt=Quaternion.Euler(pitch+22*tuck,side*(17*brace+9*tuck),-lean);
             rig.torso.localPosition=pelvis+tilt*Vector3.up*.06f;
             rig.torso.localRotation=tilt;
             rig.head.localRotation=Quaternion.Euler(-pitch*.75f-high*reach*14,
@@ -324,8 +371,12 @@ namespace Touchline.Presentation
                 var waiting=new Vector3(sign*(.39f+.05f*load)+bias,.796f-.12f*load,.39f);
                 var hand=new Vector3(lateral+sign*.105f,targetY,.4f);
                 if(landing>0)
-                    hand=Vector3.Lerp(hand,new Vector3(side*1.12f,.28f,.23f+sign*.19f),landing*dive);
-                float extension=reach*(lead ? 1 : 1-.29f*dive);
+                {
+                    var absorb=new Vector3(side*(lead ? 1.39f : .97f),lead ? .105f : .33f,lead ? .26f : .49f);
+                    var prop=new Vector3(side*(lead ? .82f : .52f),.105f,lead ? .35f : .56f);
+                    hand=Vector3.Lerp(hand,Vector3.Lerp(absorb,prop,rollThrough),landing*width);
+                }
+                float extension=reach*(lead ? 1 : 1-.29f*dive*(1-landing));
                 Glove(slot,j,root.TransformPoint(Vector3.Lerp(waiting,hand,extension)),1);
 
                 legs[k].localPosition=pelvis+tilt*Vector3.right*(sign*.104f);
@@ -333,16 +384,23 @@ namespace Touchline.Presentation
                 // entire leg about the hip buries the near foot on landing.
                 var planted=new Vector3(sign*.29f+.05f*shuffle,
                     .114f+.063f*Mathf.Max(0,sign*step),-.043f);
-                var trailing=new Vector3(side*(lead ? -.23f : -.38f),
-                    lead ? .145f : .34f+.16f*high,.04f-(lead ? .26f : .15f));
-                var offset=Vector3.Lerp(planted,trailing,dive)-legs[k].localPosition;
+                // Release the outside boot first. Keep the take-off boot
+                // on the turf until the body has driven over that knee.
+                float release=down ? dive : width*Mathf.SmoothStep(0,1,
+                    lead ? (drive-.28f)/.72f : (drive-.08f)/.92f);
+                var trailing=new Vector3(side*(lead ? -.16f : -.38f),
+                    lead ? .145f : .34f+.16f*high,lead ? -.22f : -.11f);
+                var folded=new Vector3(side*(lead ? .17f : -.12f),lead ? .125f : .17f,
+                    lead ? -.36f : .22f);
+                trailing=Vector3.Lerp(trailing,folded,rollThrough);
+                var offset=Vector3.Lerp(planted,trailing,release)-legs[k].localPosition;
                 float bank=Mathf.Atan2(offset.x,-offset.y)*Mathf.Rad2Deg;
                 var angles=LegAngles(offset.z,Mathf.Sqrt(offset.y*offset.y+offset.x*offset.x));
                 var thigh=Quaternion.Euler(0,0,bank)*Quaternion.Euler(angles.x,0,0);
                 var knee=Quaternion.Euler(angles.y,0,0);
                 legs[k].localRotation=thigh;
                 knees[k].localRotation=knee;
-                var shoe=Quaternion.Euler(dive*(lead ? 4 : 19),sign*12,-side*dive*60);
+                var shoe=Quaternion.Euler(release*(lead ? 4 : 19)*(1-rollThrough),sign*12,-side*release*(60-33*rollThrough));
                 rig.boots[j].localRotation=Quaternion.Inverse(thigh*knee)*shoe;
             }
         }
@@ -400,7 +458,7 @@ namespace Touchline.Presentation
         {
             var root=players[slot];
             var local=root.InverseTransformPoint(ball.position);
-            KeeperPose(slot,tick,0,local.x,local.y,1-Mathf.SmoothStep(0,1,age/28f),true,0);
+            KeeperPose(slot,tick,0,local.x,local.y,1-Mathf.SmoothStep(0,1,age/28f),true,-1);
             var contact=root.TransformPoint(new Vector3(local.x,local.y,.38f));
             var chest=rigs[slot].torso.position+Vector3.up*.22f+root.forward*.32f;
             ball.position=Vector3.Lerp(contact,chest,Mathf.SmoothStep(0,1,age/16f));

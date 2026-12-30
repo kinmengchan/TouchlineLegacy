@@ -861,6 +861,10 @@ These are part of Academy Career. Match Review cannot earn practice, caps or awa
 
 In Match Centre and career decisions, the closest active opponent sets the open-play window. At 1 m or closer you get 5 seconds. At 5.5 m you get 8 seconds. At 10 m or farther you get 11 seconds. Restarts get 11 seconds. The segmented bar shows the time left. Charging a shot still takes one second. The ticker turns red in the final second. Changing technique, camera or target does not renew time. With no choice, the player cushions, recovers defensively, or passes at a restart. A penalty or a selected shot that times out goes wide.
 
+## ME-41 · Run-up and dive
+
+[Loop the six fixed-camera Unity clips](ME41.html). Select a clip, tap At contact and step backwards. Look for the boot beside the ball staying planted, then check the penalty balance arm. For the three saves, watch the knee dip, glove contact, lateral carry and brace before the keeper rises. Check the same sequence in Training Ground at normal speed. The keeper clips use controlled trajectories and do not measure save probability.
+
 ## ME-40 · Football movement
 
 [Loop a movement or watch at half speed](ME40.html). The review uses a camera centred on the actor, including the ball relative to that player. The blue outfield kit doubles as the keeper in the Blender study. Unity uses a separate keeper with gloves. Compare the keeper’s low gather, extended hand, landing and return to play in Finishing and Penalty. Check the winger drill too. Check both shooting feet and look for the boot remaining alongside the ball until after the strike.

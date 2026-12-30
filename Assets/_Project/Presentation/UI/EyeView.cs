@@ -589,9 +589,9 @@ namespace Touchline.Presentation
                 var keeper=players[2];
                 var local=keeper.InverseTransformPoint(ball.position);
                 float ready=shooting ? Mathf.SmoothStep(0,1,(state.ClockTicks-Contact.ContactTick-PassDrill.Reaction)/8f) : 0;
-                float reach=ready*Mathf.SmoothStep(0,1,(9-Mathf.Abs(local.z))/7.6f);
+                float reach=ready*Mathf.SmoothStep(0,1,(9-Mathf.Abs(local.z))/8.6f);
                 KeeperPose(2,state.ClockTicks,Vector3.Dot(keeper.right,Vector3.right)*state.Keeper.vx,
-                    local.x,local.y,reach,false,0);
+                    local.x,local.y,reach,false,-1);
             }
             PlaceBallShade();
             var v=camera.WorldToViewportPoint(ball.position);
@@ -695,7 +695,7 @@ namespace Touchline.Presentation
                     if(i==FullMatch.User && match.shot && age<0)
                     {
                         var centre=new Vector3(-match.originX,0,match.Direction(0)*52111-match.originY);
-                        line=Vector3.Lerp(centre,line,Mathf.SmoothStep(0,1,(age+23)/23));
+                        line=Vector3.Lerp(centre,line,Mathf.SmoothStep(0,1,(age+23)/16));
                     }
                     if(line.sqrMagnitude>0 && age<34)
                         players[slot].rotation=Quaternion.Slerp(Quaternion.LookRotation(line),players[slot].rotation,settle);
@@ -783,6 +783,8 @@ namespace Touchline.Presentation
                 int keeper=match.shot ? (match.team==0 ? 2 : 4) : (match.keeperIndex==11 ? 2 : 4);
                 KeeperReach(keeper,match);
             }
+            else if(!match.celebrate && !match.interval && match.owner<0 && match.keeperOutcome==KeeperOutcome.Parried)
+                KeeperReach(match.keeperIndex==11 ? 2 : 4,match,true);
             else if(!match.celebrate && !match.interval && match.owner>=0 && match.owner%11!=0)
             {
                 int keeper=match.team==0 ? 2 : 4;
