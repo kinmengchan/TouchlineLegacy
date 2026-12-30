@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-29 · Player motion review
+
+Training Ground → Play 11 v 11 → Player Studio → No. 7 → Full kit → Turn 90° → Run. Compare [previous](captures/ME29Before.png) and [current](captures/ME29Run.png) running poses. The stride phases differ. Inspect knee drive, shoulder clearance and foot landing over several cycles. Check No. 9 and opposing No. 4 from both sides.
+
+Watch a defender close down in Wide Winger and 11v11. Check lateral foot separation and whether a retreating player faces the ball. Follow a strike into recovery and look for shirt shimmer or a visible seam through the number. Check on a phone at normal speed and after an extended match.
+
 ## ME-28 · Football art review
 
 Training Ground → Play 11 v 11 → Player Studio. Switch between No. 7, No. 9 and the opposing No. 4. Rotate each model and check the hairline, jaw and neck. Verify the same appearance after returning to the menu and after reloading. The saved presets remain Sweep, Crop and Quiff.

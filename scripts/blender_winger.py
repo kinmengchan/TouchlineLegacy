@@ -25,7 +25,7 @@ drill = asset == "Drill07"
 long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
 if "--players-only" in sys.argv:
-    out = out.parent / "Players28"
+    out = out.parent / "Players29"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
 joints = {}
@@ -50,6 +50,9 @@ def point(pos, tint, bone):
 def blend(a, b, centre, width):
     def skinning(y):
         t = min(1, max(0, .5 + (y-centre)/width))
+        if not speaker:
+            # Ease into rigid sections without a crease at the last weighted ring.
+            t = t*t*(3-2*t)
         return {a: t, b: 1-t}
     return skinning
 
@@ -456,15 +459,18 @@ if not squad and not speaker:
             for z,y in [(71,122),(91,112),(112,102)]:
                 oval(boot,navy,x,y,z,28,4,5,10)
         else:
-            loft(blend(hip,shin,522,114),skin,[(391,41,44,0,0),(475,55,55,5,0),
-                (510,57,60,10,0),(539,56,63,12,0),(571,61,62,9,0),(654,77,85,3,0),
+            loft(blend(hip,shin,522,172),skin,[(391,41,44,0,0),(475,55,55,5,0),
+                (498,55,58,8,0),(516,57,64,12,0),(536,58,64,13,0),
+                (559,59,61,10,-s*2),(592,67,68,7,-s*4),(626,72,78,6,-s*2),(654,77,85,3,0),
                 (730,84,97,0,-s*6),(760,71,81,0,-s*7),(792,14,24,0,-s*9)],x)
-            loft(blend(body,hip,862,150),navy,[(690,91,108,0,0),(714,94,110,0,0),
-                (762,96,117,0,-s*6),(800,98,122,0,-s*9),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
+            loft(blend(body,hip,854,208),navy,[(690,91,108,0,0),(714,94,110,0,0),
+                (750,97,118,1,-s*5),(771,95,115,2,-s*6),(800,99,122,0,-s*9),
+                (831,99,126,-2,-s*14),(862,99,124,0,-s*18),(920,91,117,0,-s*21),
                 (956,78,108,0,-s*22)],x)
             loft(hip,mint,[(692,92,110,0,0),(701,94,111,0,0)],x)
             loft(shin,blue,[(81,42,43,1,0),(154,37,41,0,0),(202,39,46,-4,0),
-                (320,56,65,-10,0),(389,62,67,-9,0),(452,59,61,2,0),(454,50,54,2,0)],x)
+                (237,43,49,-6,0),(280,49,57,-10,-s*1),(320,57,66,-13,-s*3),
+                (356,62,70,-14,-s*3),(389,62,67,-9,0),(452,59,61,2,0),(454,50,54,2,0)],x)
             for y,col in [(404,mint),(425,navy)]:
                 loft(shin,col,[(y,63,67,-5,0),(y+11,62,66,-4,0)],x)
             loft(boot,gold,[(24,43,120,62,0),(41,52,129,64,0),(66,53,128,63,0),
@@ -478,8 +484,9 @@ if not squad and not speaker:
                             (102,29,15,89,0),(120,24,15,63,0),(129,22,9,52,0)],x,16)
             for z,y in [(75,118),(92,108),(111,99)]:
                 oval(boot,white,x,y,z,27,4,4,10)
-        loft(blend(arm,wrist,1130,105),skin,[(881,28,34,19,39*s),(917,29,35,13,39*s),
-            (1030,42,48,5,37*s),(1080,46,50,0,36*s),(1130,41,46,-6,31*s),
+        loft(blend(arm,wrist,1130,154),skin,[(881,28,34,19,39*s),(917,29,35,13,39*s),
+            (980,36,42,10,39*s),(1030,43,49,5,37*s),(1070,46,51,0,36*s),
+            (1108,42,46,-3,34*s),(1130,41,46,-6,31*s),(1161,46,52,-3,27*s),
             (1202,53,61,1,24*s),(1272,53,62,0,21*s),(1360,56,58,0,14*s)],214*s)
         if long_sleeve:
             sleeve = 0xF6E2BE if jacket else fabric
@@ -488,8 +495,9 @@ if not squad and not speaker:
                 (1290,64,76,0,19*s)],214*s)
             loft(wrist,navy,[(875,39,45,17,0),(913,46,52,15,0)],253*s)
             loft(wrist,white,[(887,44,49,17,0),(896,45,51,16,0)],253*s)
-        loft(blend(body,arm,1443,60),0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
-                       (1370,71,85,0,6*s),(1400,68,87,0,0),(1426,60,78,0,-6*s),(1445,43,62,0,-18*s),
+        loft(blend(body,arm,1420,118),0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
+                       (1350,70,84,0,12*s),(1370,72,88,0,6*s),(1394,71,89,0,0),
+                       (1412,67,85,0,-3*s),(1429,60,78,0,-8*s),(1442,48,64,0,-18*s),
                        (1453,3,7,0,-30*s)],214*s)
         loft(arm,navy if street else mint,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
         if s < 0 and not street and not drill:
@@ -534,6 +542,19 @@ def fitted(index,position):
 mesh.from_pydata([fitted(i,v) for i,v in enumerate(vertices)],[],faces)
 mesh.update()
 assert not mesh.validate()
+if not (speaker or squad or street or drill):
+    # Cylindrical print coordinates in the bind pose. Duplicate only the
+    # back seam in UV space so interpolation never cuts across the chest.
+    uv = mesh.uv_layers.new(name="Fabric")
+    for polygon in mesh.polygons:
+        if not shirt_start <= polygon.vertices[0] < shirt_end:
+            continue
+        for index in polygon.loop_indices:
+            v = mesh.loops[index].vertex_index
+            column = (v-shirt_start)%48
+            if column > 24 or (column == 24 and any((n-shirt_start)%48 > 24 for n in polygon.vertices)):
+                column -= 48
+            uv.data[index].uv = (.5+column/48,vertices[v][2]-.962)
 for polygon in mesh.polygons:
     polygon.use_smooth = True
 attribute = mesh.color_attributes.new(name="Kit",type="BYTE_COLOR",domain="POINT")

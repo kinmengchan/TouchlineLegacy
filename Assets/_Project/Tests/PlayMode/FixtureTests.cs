@@ -230,6 +230,19 @@ public class FixtureTests
             Assert.Greater(Quaternion.Angle(pose,hip.localRotation),5);
             Assert.Greater(Quaternion.Angle(ankle,boot.localRotation),1);
             yield return Frame("Run07");
+            Assert.IsTrue(skin.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0),"Missing shirt coordinates");
+            if(movie) Directory.CreateDirectory("Logs/ME29Stride");
+            float lowestAnkle=float.PositiveInfinity,highestAnkle=float.NegativeInfinity;
+            for(int f=0;f<120;f++)
+            {
+                host.MatchTick();
+                float heightAboveRoot=hip.parent.InverseTransformPoint(boot.position).y;
+                lowestAnkle=Mathf.Min(lowestAnkle,heightAboveRoot);
+                highestAnkle=Mathf.Max(highestAnkle,heightAboveRoot);
+                if(movie && f%2==0) yield return Frame($"ME29Stride/{f/2:000}",2);
+            }
+            Assert.That(lowestAnkle,Is.InRange(.10f,.13f),"Running foot missed the pitch");
+            Assert.Greater(highestAnkle-lowestAnkle,.15f,"Missing recovery after push-off");
             Tap("RunPose"); Tap("Turn"); yield return Frame("Back07");
             Tap("Turn"); Tap("Turn"); Tap("Zoom");
             Tap("Player0"); yield return Frame("Player08");

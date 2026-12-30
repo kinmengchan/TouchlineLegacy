@@ -18,39 +18,51 @@ namespace Touchline.Presentation
 
         // A support interval followed by heel recovery, knee drive and extension.
         // The ground foot travels backward at the footballer's forward speed.
-        void RunCycle(int slot,float speed,int tick,float phase=-1)
+        void RunCycle(int slot,float speed,int tick,float phase=-1,Vector3 velocity=default)
         {
             var rig=rigs[slot];
             float pace=Mathf.Clamp01(speed/128);
             float blend=Mathf.SmoothStep(0,1,(speed-5)/42);
             float cycle=Mathf.Repeat((phase<0 ? tick/Mathf.Lerp(37,26,pace) : phase)+slot*.317f,1);
-            float lean=Mathf.Lerp(8,18,pace);
+            // Facing can stay on the ball during a retreat or a lateral press.
+            Vector3 travel=velocity.sqrMagnitude>0
+                ? players[slot].InverseTransformDirection(velocity.normalized) : Vector3.forward;
+            float lateral=Mathf.Abs(travel.x);
+            float lean=7+pace*(11*travel.z+4*lateral);
+            float drive=pace*Mathf.Abs(travel.z);
             float hip=.835f-.029f*Mathf.Sin(4*Mathf.PI*cycle-.6f);
             float sway=Mathf.Cos(cycle*2*Mathf.PI);
             // The hands trail shoulder rotation slightly. Keep the support
             // foot and heel recovery on the existing distance-based phase.
-            float pump=Mathf.Cos(cycle*2*Mathf.PI-.19f);
+            float pump=Mathf.Cos(cycle*2*Mathf.PI-.19f)*travel.z;
             rig.torso.localPosition=Vector3.Lerp(rig.torso.localPosition,new Vector3(.018f*sway,hip+.064f,0),blend);
-            rig.torso.localRotation=Quaternion.Slerp(rig.torso.localRotation,Quaternion.Euler(lean,-(6+7*pace)*sway,3*sway),blend);
-            rig.head.localRotation=Quaternion.Slerp(rig.head.localRotation,Quaternion.Euler(-lean*.78f,(5+6*pace)*sway,-2*sway),blend);
+            rig.torso.localRotation=Quaternion.Slerp(rig.torso.localRotation,Quaternion.Euler(lean,-(6+7*pace)*sway*travel.z,3*sway-6*travel.x),blend);
+            rig.head.localRotation=Quaternion.Slerp(rig.head.localRotation,Quaternion.Euler(-lean*.78f,(5+6*pace)*sway*travel.z,-2*sway+4*travel.x),blend);
             for(int j=0;j<2;j++)
             {
                 int k=2*slot+j,side=2*j-1;
                 float t=Mathf.Repeat(cycle+j*.5f,1);
                 float span=Mathf.Lerp(37,26,pace);
                 float support=Mathf.Clamp(530/(speed*span),.14f,.39f);
-                float reach=speed*.0005f*support*span;
+                float reach=Mathf.Min(.265f,speed*.0005f*support*span);
                 float u=Mathf.Clamp01((t-support)/(1-support));
                 float lift=Mathf.Sin(u*Mathf.PI);
                 float recover=lift*(1-u)*2;
-                float z=t<support ? reach-speed*.001f*span*t :
-                    Mathf.Lerp(-reach,reach,Mathf.SmoothStep(0,1,u))-.26f*pace*Mathf.Sin(2*Mathf.PI*u);
-                var angles=LegAngles(z,hip-.113f-lift*.09f-recover*.29f*pace);
+                float stride=t<support ? reach*(1-2*t/support) :
+                    Mathf.Lerp(-reach,reach,Mathf.SmoothStep(0,1,u))-.23f*drive*Mathf.Sin(2*Mathf.PI*u);
+                // Limit the inside step to keep a defender's boots apart.
+                float x=side*Mathf.Max(-.05f,.024f+.055f*lateral+side*stride*travel.x);
+                float down=hip-.117f-lift*.09f-recover*.27f*drive;
+                var angles=LegAngles(stride*travel.z,Mathf.Sqrt(down*down+x*x));
+                var thigh=Quaternion.Euler(0,0,Mathf.Atan2(x,down)*Mathf.Rad2Deg)*Quaternion.Euler(angles.x,0,0);
+                var knee=Quaternion.Euler(angles.y,0,0);
+                // Roll off the toes during recovery, then flatten the sole on landing.
+                var shoe=Quaternion.Euler(recover*(18+38*drive),side*(4+13*lateral),0);
                 legs[k].localPosition=Vector3.Lerp(legs[k].localPosition,new Vector3(side*.101f,hip,0),blend);
-                legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(angles.x,0,side*2),blend);
-                knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(angles.y,0,0),blend);
-                rig.boots[j].localRotation=Quaternion.Slerp(rig.boots[j].localRotation,Quaternion.Euler(Mathf.Clamp(56*recover-angles.x-angles.y,-50,32),0,0),blend);
-                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(11-side*pump*(19+23*pace),-side*6-pump*9,side*(10+5*pace)),blend);
+                legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,thigh,blend);
+                knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,knee,blend);
+                rig.boots[j].localRotation=Quaternion.Slerp(rig.boots[j].localRotation,Quaternion.Inverse(thigh*knee)*shoe,blend);
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(11-side*pump*(19+23*pace),-side*6-pump*9,side*(10+5*pace+18*lateral)),blend);
                 rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,Quaternion.Euler(-48-27*pace-side*14*pump,0,-side*(5+5*pace)),blend);
             }
         }

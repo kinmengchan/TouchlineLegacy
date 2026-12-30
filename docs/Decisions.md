@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-29 · Player motion and fabric
+
+Use the same two-link leg solve for the studio run, moving outfield drill actors and live outfield strides. The fixture retains its simulation phase. Convert velocity into the facing frame before placing the boot. Cap inward steps to separate the feet and compensate the ankle for thigh roll. This prioritises a readable shuffle during a fast lateral press. It cannot guarantee world-space foot locking on sharp turns. Keep keeper poses and contact overrides separate.
+
+Bake the shirt print around the torso in Blender with a rear UV seam. Rigid squad torsos use local coordinates. Filter the pattern with screen derivatives so detail fades at distance. Keep existing club dye, mesh readback settings, bones and face presets. The new export destination isolates ME-29 from the earlier player exports.
+
 ## ME-28 · Player identity and pitch readability
 
 Preserve the nine saved appearance indices and all 14 facial and identity channels. Rebuild Crop and Lift from separate curves with the same vertex order as the sweep. Alter only player exports. Use the first six appearance indices to vary squad torso proportions, excluding complexion, iris and hair colour. Apply inverse scale at the head and keep leg length and match coordinates unchanged. No new rating effects.

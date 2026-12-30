@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-29** · [Player motion and fabric](../Playtest.md#me-29--player-motion-review). VERIFY fast lateral steps, boot contact, shoulder deformation, shirt stability and sustained frame time on physical devices.
+
 **ME-28** · [Football art review](../Playtest.md#me-28--football-art-review). VERIFY motion and player recognition at phone size, especially under sustained 11v11 load and after substitutions.
 
 **ME-27** · [Semi-realistic player models and movement](../Playtest.md#me-27--semi-realistic-players). VERIFY mobile frame time and heat during 11v11, saved custom faces across kits, shoulder clearance and close-up expressions on physical phones.

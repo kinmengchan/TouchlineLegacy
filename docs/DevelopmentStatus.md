@@ -1,3 +1,68 @@
+# ME-29 · Player motion and fabric · 30 December 2026
+
+Local feature/me-29-player-movement. [Review route](Playtest.md#me-29--player-motion-review) · [Before](captures/ME29Before.png) · [Run](captures/ME29Run.png) · [Kit](captures/ME29Kit.png) · [Strike](captures/ME29Contact.png) · [Half-time](captures/ME29Half.png). Matchday replay seed 872101, Malaysia, first offer. Retain stylised shading and saved identities. Motion changes are visual only. The studio uses 84 mm per tick for the running preview.
+
+Changed scripts/blender_winger.py and Assets/_Project/Art/Resources/Match/{Glasswater07,SquadHead,Drill07,Sleeves07,Street07,Varsity07}.fbx. The full bodies have revised limb contours and skin weights. SquadHead was regenerated with the batch. Under Assets/_Project, Presentation/Resources/Stadium.shader filters the jersey print, Presentation/UI/{EyeView,MatchMotion}.cs share the direction-aware running pose and Tests/PlayMode/FixtureTests.cs checks the shirt UV channel and ankle travel over 120 ticks. Updated docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME29*.png.
+
+Reference, specification and career checks passed. Blender exported six models. Unity compiled and validated. EditMode 570 passed, 1 skipped. PlayMode 34 passed, 7 skipped. EyeCapture, MatchCapture and MatchdayCapture passed separately. Fixed an initial test variable collision and replaced a failed CPU read of the non-readable mesh with a vertex attribute check. No importer changes. Reviewed sampled frames and decoded all 708 frames of the 23.6 s local review video. Android arm64 build, checksum and signature passed. Installed and opened offline on an API 35 emulator. Reviewed the [Android portrait](captures/ME29Android.png) and [running pose](captures/ME29AndroidRun.png). No Unity or AndroidRuntime errors in the filtered log. Physical Android and iOS unverified. Next check sustained performance and measure foot drift on rapid changes of direction. The studio ankle test measures vertical travel only.
+
+Run from the repository root in zsh. The emulator route assumes the 1080×2400 test AVD and a fresh launch. Use a fresh review filename for another encode.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME29-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME29-$name.log"
+done
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players29/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre29-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME29-Player-Motion.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/MatchdayAwayBreak49.png -loop 1 -framerate 30 -t 1.6 -i Logs/Player04.png -loop 1 -framerate 30 -t 1.6 -i Logs/Player09.png -loop 1 -framerate 30 -t 1.6 -i Logs/MatchdayTunnel49.png -framerate 30 -i Logs/ME29Stride/%03d.png -filter_complex '[2:v][4:v][3:v][5:v][6:v][0:v][1:v]concat=n=7:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME29-Player-Motion-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME29-Player-Motion-arm64.apk && shasum -a 256 Touchline-Legacy-ME29-Player-Motion-arm64.apk | tee Touchline-Legacy-ME29-Player-Motion-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME29-Player-Motion-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME29-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME29-Player-Motion-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME29Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME29Android.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME29AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-28 · Football art · 30 December 2026
 
 Local feature/me-28-football-art. [Player and match comparison](Playtest.md#me-28--football-art-review) · [Design choices](Decisions.md) · [No. 7](captures/ME28Face.png) · [Wide drill](captures/ME28Winger.png) · [Tunnel](captures/ME28Tunnel.png). Matchday seed 872101, Malaysia and first offer. Preserved the GDD cel shading, source art, appearance codes, importer metadata and simulation rules.

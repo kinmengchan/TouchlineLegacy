@@ -28,8 +28,8 @@ Shader "Touchline/Stadium"
             float _Surface, _Player, _CyanTrim, _Everyday, _PearlTrim;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
-            struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; float2 local:TEXCOORD3; };
-            V vert(float3 pos:POSITION,float3 normal:NORMAL,float4 kit:COLOR)
+            struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; float2 local:TEXCOORD3; float3 fabric:TEXCOORD4; };
+            V vert(float3 pos:POSITION,float3 normal:NORMAL,float4 kit:COLOR,float2 uv:TEXCOORD0)
             {
                 V o;
                 // Vertex alpha identifies colour regions. Keep the source mesh shared.
@@ -58,6 +58,9 @@ Shader "Touchline/Stadium"
                 // Decode shirt panels separately from skin, eye and hair tags.
                 bool panel=kit.a>.938 && kit.a<.986;
                 float dye=panel ? lerp(.57,1.055,saturate((kit.a*255-241)/9)) : 1;
+                // The skinned jersey carries a cylindrical print. Rigid squad
+                // torsos use their local coordinates in the same metre scale.
+                o.fabric=float3(any(uv!=0) ? uv-float2(.5,0) : pos.xy,panel ? 1 : 0);
                 if(panel) kit.a=1;
                 // Glasswater07 has matching gold boots and captain's band (#FFC345).
                 if ((_CyanTrim>.5 || _PearlTrim>.5) && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
@@ -198,6 +201,17 @@ Shader "Touchline/Stadium"
                     float rim=(1-smoothstep(.04,.44,facing))*smoothstep(.1,.84,dot(n,float3(.79,.62,-.2)));
                     // Retain colour on bright away strips and round out sleeve silhouettes.
                     light*=lerp(.78,1.0,smoothstep(.08,.74,facing));
+                    if(i.fabric.z>.5)
+                    {
+                        float2 cloth=i.fabric.xy;
+                        float diagonal=cloth.y-.58*abs(cloth.x);
+                        float stripe=abs(frac(diagonal*14)-.5);
+                        float width=max(.01,fwidth(diagonal)*14);
+                        float printFade=1-smoothstep(.14,.48,width);
+                        float band=1-smoothstep(.11-width,.11+width,stripe);
+                        float seam=1-smoothstep(.003,.012,abs(abs(cloth.x)-.169));
+                        light*=1+printFade*(.035-.125*band-.13*seam);
+                    }
                     float3 lit=i.kit.rgb*light+float3(.18,.24,.3)*rim;
                     if(i.kit.a>.81 && i.kit.a<.91)
                     {

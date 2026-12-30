@@ -497,7 +497,7 @@ namespace Touchline.Presentation
             ball.localScale*=1.12f;
         }
 
-        public void Show(BreakState state,int glance=0,bool guiding=false,bool choosing=false)
+        public void Show(BreakState state,int glance=0,bool guiding=false,bool choosing=false,bool fixture=false)
         {
             ballCue.style.display=DisplayStyle.None;
             if (!Active)
@@ -548,7 +548,13 @@ namespace Touchline.Presentation
                 camera.transform.SetPositionAndRotation(feet+Vector3.up*1.68f,Quaternion.Euler(12,Replay ? Mathf.LerpAngle(yaw,goalYaw,turn) : yaw,0));
             }
             players[3].gameObject.SetActive(Chase);
-            void Actor(int i,BreakActor a) => Pose(i,a,state.ClockTicks);
+            void Actor(int i,BreakActor a)
+            {
+                Pose(i,a,state.ClockTicks);
+                if(fixture || i==2) return;
+                var velocity=new Vector3(a.vx,0,a.vy);
+                if(velocity.sqrMagnitude>25) RunCycle(i,velocity.magnitude,state.ClockTicks,velocity:velocity);
+            }
             Actor(0,state.Carrier); Actor(1,state.Defender); Actor(2,state.Keeper);
             if (Chase)
             {
@@ -623,7 +629,7 @@ namespace Touchline.Presentation
             var team=match.squad;
             Chase=true;
             Show(new BreakState { ClockTicks=match.tick,Ball=match.Ball,BallHeight=match.height,
-                Carrier=team[7],Defender=team[14],Keeper=team[11],Winger=team[6] });
+                Carrier=team[7],Defender=team[14],Keeper=team[11],Winger=team[6] },fixture:true);
             int goalTick=reduced ? 40 : match.finished ? Mathf.RoundToInt(goalSeconds*FullMatch.Hz) : 2*FullMatch.Hz-match.hold;
             if(match.celebrate)
                 AnimateFace(match.tick/(float)FullMatch.Hz,match.team==0 ? Expression.Smile : Expression.Frustration,
@@ -653,7 +659,7 @@ namespace Touchline.Presentation
                 float speed=Mathf.Sqrt((float)team[i].vx*team[i].vx+(float)team[i].vy*team[i].vy);
                 if(speed>5 && i%11!=0 && !(match.pending && i==match.owner) && !match.celebrate)
                     RunCycle(slot,speed,match.tick,match.stridePhase!=null && i<match.stridePhase.Length
-                        ? match.stridePhase[i]/(float)FullMatch.StrideUnits : -1);
+                        ? match.stridePhase[i]/(float)FullMatch.StrideUnits : -1,new Vector3(team[i].vx,0,team[i].vy));
                 if(!match.celebrate && match.owner!=i && i!=match.lastKicker && match.cards[i]<2)
                 {
                     // Follow nearby play without swivelling a runner's entire body.
@@ -957,6 +963,7 @@ namespace Touchline.Presentation
             BindTexture();
             for(int i=0;i<players.Length;i++) if(players[i]) players[i].gameObject.SetActive(i==slot);
             Pose(slot,new BreakActor { faceY=1, vy=running ? 84 : 0 },(int)(seconds*60),true);
+            if(running) RunCycle(slot,84,(int)(seconds*60));
             rigs[slot].BindNumber(Order[slot]%11+1);
             faces[slot]?.Bind(Order[slot]+1);
             AnimateFace(seconds,expression,strength,slot);
