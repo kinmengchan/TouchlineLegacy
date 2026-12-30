@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-36 · No. 7 sculpt and eye geometry
+
+Implemented locally for five outfits. [Review route](../Playtest.md#me-36--kai-geometry-review). Art sign-off pending. Check the head silhouette, side hair and strong expressions on a physical phone before adapting the mesh for squad players.
+
 ## ME-35 · No. 7 face proportions
 
 Local visual study across five outfits. [Compare the Unity captures](../DevelopmentStatus.md). Art approval remains open. Keep the squad unchanged.

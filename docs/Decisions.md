@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-36 · Independent eye surfaces for the full No. 7 model
+
+The previous face compressed the iris with the eyelid. Cut an opening between the upper and lower margins and fit a curved patch using the existing atlas. Use the green and blue vertex channels on face geometry for the cornea and lash. Both remain in the existing skinned renderer. The five outfits use the same topology for each head, with no new gameplay code, saved attributes or material slots. The blink key retracts the inset surface slightly to keep it behind the closing lid. This is a mobile approximation with fixed gaze. Keep a reproducible neutral clay view in Blender as a separate check from the textured Unity result.
+
 ## ME-34 · No. 7 head and hair
 
 Use authored anatomical sections in scripts/kai_head.py for the full player. Keep eyelid and mouth deformation on the textured mesh so expressions follow existing identity sliders. Blend the dedicated KaiSkin.png into the saved complexion at the sides. The original skin image was generated with OpenAI image generation for this fictional character. Curved hair strips share topology across cuts and sit over a cap to cover the crown in profile. Retain the existing rig and five asset GUIDs. Keep squad and story models separate pending visual review. This decision leaves simulation and save formats unchanged.

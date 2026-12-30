@@ -34,19 +34,76 @@ def patch(x,y,cx,cy,w,h):
 def planes(x,y):
     def p(*args):
         return patch(x,y,*args)
-    # Paired orbital rims, globe, and a narrow lid fold.
-    orbit = (-5*p(33,1639,23,13)+5*p(33,1637,13,7)
-             +4*p(31,1653,26,9)+2*p(32,1628,18,4)-2*p(36,1646,15,3))
-    nose = (11*p(0,1623,11,28)+12*p(0,1605,11,10)+6*p(13,1601,6,6)
-            -3*p(9,1599,5,3)-2*p(20,1601,5,7)+3*p(0,1599,4,6))
-    cheek = (3*p(51,1619,29,25)+2*p(58,1640,22,27)
-             +5*p(49,1586,27,25))
-    lips = (5*p(0,1581,21,5)+6*p(0,1572,19,5)-2*p(0,1577,18,1.6)
-            -3*p(26,1577,6,7)+2*p(5,1589,3,7)-2*p(0,1564,20,5))
+    # Sculpt the zygomatic arch, the hollow of the temple and the
+    # masseter as separate volumes instead of pinching the lower face.
+    orbit = (-7*p(34,1639,24,14)+7*p(31,1654,32,11)
+             +4*p(51,1642,13,15)-4*p(68,1652,14,23))
+    nose = (13*p(0,1621,10,29)+13*p(0,1606,10,9)
+            +8*p(13,1601,6,6)-4*p(9,1598,4,3)
+            -3*p(20,1601,4,7)+4*p(0,1598,4,5))
+    cheek = (6*p(53,1617,25,20)+4*p(49,1585,21,26)
+             +6*p(60,1570,15,19)+4*p(29,1603,18,18))
+    # Cupid's bow, paired lip tubercles, philtrum and mental crease.
+    lips = (5*p(6,1582,16,5)+4*p(0,1572,17,5)
+            -1.5*p(0,1577,20,1.8)-4*p(26,1577,6,6)
+            +2*p(5,1589,3,7)-2*p(0,1564,17,5)+3*p(0,1549,22,10))
     return orbit+nose+cheek+lips
 
 
-def sculpt(angles):
+# The visible eye is a convex corneal patch under a real opening.
+# Both edges share the same depth function so the lids follow the globe.
+def globe(x,y):
+    u=abs(x)-34
+    return 91-.32*u-.017*u*u-.032*(y-1638)**2
+
+
+def socket(x,y,z):
+    u=abs(x)
+    t=(u-34)/18.5
+    weight=smooth((1.38-abs(t))/.45)
+    if not weight or y<1625 or y>1655:
+        return y,z
+    arch=max(0,1-t*t)**.74
+    angle=1638+1.9*t
+    lower=angle-3.9*arch
+    upper=angle+5.5*arch
+    # Source rows run from infraorbital plane to supraorbital ridge.
+    # The central pair are the two free lid margins.
+    loops={1632:(lower-3.4,.8,.72),1635:(lower-1.1,.8,1),
+           1638:(lower,.25,1),1640.5:(upper,.25,1),
+           1643:(upper+1.3,1.0,1),1645.5:(upper+2.9,-.3,.88),
+           1648:(upper+5.5,1,.48)}
+    if y not in loops:
+        return y,z
+    h,rise,strength=loops[y]
+    # Keep supporting rings in order at both canthi.
+    h=min(1650.0,max(1630.1,h))
+    return y+(h-y)*weight,z+(globe(x,h)+rise-z)*strength*weight
+
+
+def eyes(side):
+    rows,uv=[],[]
+    for j in range(-6,7):
+        row=[]
+        for i in range(-11,12):
+            x=34*side+i*2
+            y=1638+j*1.7
+            # Bury the patch boundary behind the eye socket.
+            recess=8*smooth((abs(i)-9)/2)+9*smooth((abs(j)-4)/2)
+            row.append((x,y,globe(x,y)-recess))
+            uv.append((.5+(side*178+i*10.2)/1254,1-(506-j*8.6)/1254,1))
+        rows.append(row)
+    return rows,uv
+
+
+def aperture(quad,points):
+    coords=[points[i] for i in quad]
+    x=sum(v[0] for v in coords)/4
+    return (all(v[2]>50 for v in coords) and 16<abs(x)<52 and
+            min(v[1] for v in coords)==1638 and max(v[1] for v in coords)==1640.5)
+
+
+def sculpt(angles, openings=None):
     rows,uv=[],[]
     # Smooth the profile across adjacent sculpt sections without moving
     # the eyelid or lip anchors vertically.
@@ -79,14 +136,26 @@ def sculpt(angles):
                 v=pixel+4*min(1,(x/27)**2)*exp(-((y-1577)/8)**2)
                 blend=smooth(c/.78)*smooth((430-u)/98)*smooth((1200-v)/110)
                 uv.append((.5+(u if x>=0 else -u)/1254,1-v/1254,blend))
-                row.append((x,y,z))
+                if openings is not None:
+                    openings.append((x,y,z))
+                h=y
+                if c>0:
+                    h,z=socket(x,y,z)
+                    if 1632<=y<=1648 and 13<abs(x)<56:
+                        # Do not sample the iris on the lid itself.
+                        scan={1632:558,1635:547,1638:539,1640.5:471,
+                              1643:464,1645.5:458,1648:452}
+                        uv[-1]=(uv[-1][0],1-scan.get(y,pixel)/1254,blend)
+                row.append((x,h,z))
             rows.append(row)
     rows.append([(2*sin(t),1798,-7+2*cos(t)) for t in angles])
+    if openings is not None:
+        openings.extend(rows[-1])
     uv.extend([(.5,.99,0)]*len(angles))
     return rows,uv
 
 
-def deform(name,x,y,z):
+def deform(name,x,y,z,source_height=None):
     """Displace connected skin in rest space. Each identity key is additive."""
     u=abs(x)
     dx=dy=dz=0
@@ -97,9 +166,18 @@ def deform(name,x,y,z):
         brow=patch(x,y,34,1654,30,9)
         if name in ("BlinkL","BlinkR") and (x<0)==(name=="BlinkL"):
             # Compress only the opening. The upper lid descends further.
-            amount=smooth((u-10)/10)*smooth((59-u)/11)
-            lid=1633+.003*(u-33)**2
-            dy=(lid-y)*amount*smooth((y-1622)/9)*smooth((1654-y)/10)
+            amount=smooth((u-10)/6)*smooth((59-u)/7)
+            lid=1636+.11*(u-34)
+            dy=(lid-y)*amount*smooth((y-1626)/6)*smooth((1652-y)/7)
+            # Move the margin fully, but fan support loops over the globe
+            # so the brow stays fixed instead of stretching into the lash.
+            if source_height is not None:
+                offsets={1632:-3.7,1635:-1.8,1638:0,1640.5:0,
+                         1643:1.6,1645.5:6.2,1648:10}
+                if source_height not in offsets:
+                    return x,y,z
+                dy=(lid+offsets[source_height]-y)*amount
+            dz=(globe(x,y+dy)+1.4-z)*amount*smooth((y-1624)/7)*smooth((1653-y)/7)
         elif name=="Raise":
             dy=8*brow
         elif name=="Knit":

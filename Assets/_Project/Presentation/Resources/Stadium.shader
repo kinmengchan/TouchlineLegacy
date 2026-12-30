@@ -248,11 +248,17 @@ Shader "Touchline/Stadium"
                         float2 px=float2(abs(faceUV.x-.5),1-faceUV.y)*1254;
                         float3 skinColour=albedo*tone/float3(.66,.276,.143);
                         float iris=1-smoothstep(30,36,length(px-float2(178,502)));
-                        float eye=1-smoothstep(.83,1.02,length((px-float2(178,506))/float2(85,32)));
+                        float eye=i.kit.g;
+                        float lash=smoothstep(.32,.97,i.kit.b);
                         // Preserve the dark pupil and specular catchlight when tinting the iris.
                         float3 irisColour=lerp(albedo,_LookEye.rgb*min(.38,albedo.r*4),.77);
                         irisColour=lerp(irisColour,albedo,smoothstep(.16,.36,albedo.r));
-                        skinColour=lerp(skinColour,lerp(albedo,irisColour,iris),eye);
+                        // One small stadium reflection, fixed to the cornea as lids move.
+                        float2 highlight=px-float2(178-sign(faceUV.x-.5)*10,497);
+                        float shine=1-smoothstep(1,5+min(fwidth(px.y),3),length(highlight));
+                        float3 cornea=lerp(albedo,irisColour,iris)+float3(.37,.42,.5)*shine;
+                        skinColour=lerp(skinColour,cornea,eye);
+                        skinColour=lerp(skinColour,float3(.035,.013,.01),lash*.87);
                         float mouth=(1-smoothstep(3,6,abs(px.y-927-4*saturate(px.x*px.x/22500))))*
                             (1-smoothstep(119,154,px.x));
                         skinColour=lerp(skinColour,float3(.047,.011,.014),mouth);

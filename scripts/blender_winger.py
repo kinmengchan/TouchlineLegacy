@@ -171,13 +171,21 @@ if squad:
     angles=sorted(angles+[(i-32)*pi/64 for i in range(25,40,2)])
 if hero:
     angles=sorted(angles[:64]+angles[64::2]+[(i-31.5)*pi/64 for i in range(26,38)])
-    rings,face_uv=kai_head.sculpt(angles)
+    rest=[]
+    rings,face_uv=kai_head.sculpt(angles,rest)
 else:
     for y in sorted(set([r[0] for r in profile]+list(range(1546,1678,5 if squad else 3)))):
         w,d,z = skull(y)
         rings.append([(w*sin(a),y,z+d*cos(a)+(sculpt(w*sin(a),y) if cos(a)>0 else 0))
                       for a in angles])
 surface(rings,skin,head)
+lid_end = len(vertices)
+if hero:
+    faces[:]=[q for q in faces if not kai_head.aperture(q,rest)]
+    for side in (-1,1):
+        eye_rows,eye_uv=kai_head.eyes(side)
+        surface(eye_rows,skin,head,False)
+        face_uv.extend(eye_uv)
 skull_end = len(vertices)
 if hero:
     # Carry the neck down into the trapezius. The two oblique ridges run
@@ -188,7 +196,7 @@ if hero:
         row=[]
         for a in angles:
             ridge=5*exp(-((abs(a)-.42-(y-1470)*.009)/.23)**2)
-            row.append(((w+ridge)*sin(a),y,(d+ridge)*cos(a)-11))
+            row.append(((w+ridge)*sin(a),y,(d+ridge)*cos(a)-11-10*kai_head.smooth((y-1492)/78)))
         neck.append(row)
     surface(neck,skin,body)
 elif not squad:
@@ -199,10 +207,10 @@ for s in (-1,1):
     if hero:
         # Sloping helix, recessed concha and attached lobe.
         loft(head,skin,[(1595,3,5,2,0),(1602,9,9,1,2*s),(1617,13,13,-2,4*s),
-                        (1636,13,15,-6,7*s),(1649,11,13,-9,7*s),
+                        (1636,11,16,-6,6*s),(1649,10,14,-9,6*s),
                         (1655,6,7,-10,5*s),(1656,2,3,-10,4*s)],82*s)
-        oval(head,shade,96*s,1628,4,5,18,8)
-        oval(head,skin,96*s,1633,4,3,11,4)
+        oval(head,shade,97*s,1629,-4,3,15,8)
+        oval(head,skin,99*s,1633,-5,2,10,4)
         oval(head,skin,90*s,1620,9,4,6,5)
         continue
     else:
@@ -355,30 +363,30 @@ def sweep():
             a=1.04+.305*j
             x,z=s*sin(a),cos(a)
             yield ((78*x,1740,77*z),(115*x,1700+8*sin(j*3),119*z-10),
-                   (104*s*sin(a+.32),1618+39*z+11*sin(4*j),118*cos(a+.32)-9),15,13)
+                   (97*s*sin(a+.32),1628+35*z+12*sin(4*j),111*cos(a+.32)-9),15,13)
     for j in range(7):
-        yield ((24,1725+9*j,77-21*j),(-49,1847+25*sin(j*2),134-40*j),
-               (-106-10*sin(3*j),1715+7*j+14*sin(j*2),42-24*j),18+3*sin(j),16)
+        yield ((24,1725+9*j,77-21*j),(-39,1826+20*sin(j*2),129-36*j),
+               (-94-4*sin(3*j),1707+7*j+14*sin(j*2),42-22*j),18+3*sin(j),16)
     for j in range(4):
-        yield ((12,1738+12*j,71-18*j),(84,1811+9*j,113-47*j),
-               (99,1685+13*j,18-29*j),16+2*j,16)
+        yield ((12,1738+12*j,71-18*j),(78,1793+9*j,102-43*j),
+               (86,1694+12*j,28-25*j),16+2*j,16)
 
 def accents(emit):
     # Finer overlapping locks follow the crown, with separate forehead wisps.
     # Alternate cuts tuck these strands against their own hairline.
     for j in range(12):
         t=j/11
-        emit((19+6*sin(j),1744+25*t,76-80*t),(-31-40*t,1830+32*t,148-131*t),
-             (-87-28*t,1688+88*t+12*sin(j*2),75-99*t),5+4*sin(j)**2,6)
+        emit((19+6*sin(j),1744+25*t,76-80*t),(-23-40*t,1799+42*t,133-112*t),
+             (-78-14*t,1665+86*t+15*sin(j*2),69-99*t),5+4*sin(j)**2,6)
     for j in range(6):
-        emit((20,1732+j*7,76-10*j),(75,1808+j*7,126-23*j),
-             (100+8*sin(j*4),1680+j*14,44-15*j),5,7)
-    emit((22,1748,91),(-69,1824,148),(-101,1716,67),12,10)
+        emit((20,1732+j*7,76-10*j),(67,1790+j*7,119-22*j),
+             (78+4*sin(j*4),1677+j*12,53-14*j),5,7)
+    emit((22,1748,91),(-69,1824,148),(-90,1690,59),12,10)
     emit((27,1747,87),(-51,1782,141),(-70,1685,94),8,8)
     emit((17,1748,88),(43,1786,128),(89,1684,72),10,8)
-    emit((24,1750,86),(-3,1748,136),(-32,1676,111),8,7)
-    emit((17,1751,84),(-45,1754,131),(-61,1673,99),5,5)
-    emit((17,1744,86),(46,1737,121),(65,1673,86),6,5)
+    emit((24,1750,86),(-24,1740,137),(-15,1657,106),6,5)
+    emit((17,1751,84),(-56,1737,122),(-42,1673,99),8,6)
+    emit((17,1744,86),(52,1737,119),(63,1670,85),7,6)
 
 locks_start = len(vertices)
 if speaker:
@@ -738,7 +746,10 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
             contact+=.35*exp(-((y-.506)/.017)**2)+.24*exp(-((abs(x)-.062)/.024)**2)
         if .93<y<1.24:
             contact+=.29*exp(-((y-1.127)/.023)**2)
-        tag=.44-.106*contact
+        if 1.45<y<1.61:
+            # Occlusion below the chin and along the clavicle.
+            contact+=.83*exp(-((y-1.54)/.042)**2)+.4*exp(-((y-1.462)/.025)**2)
+        tag=max(.24,.44-.106*contact)
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
     elif tint==0x138592:
@@ -746,7 +757,13 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
     elif tint in (shade,lip,0xAC5038,0x9D483A,0xC98A71,0xA96651,0xA56750):
         tag = .74
     if hero and i<skull_end:
-        colour.color=(face_uv[i][2],0,0,.18)
+        # G identifies the separate cornea. B marks the upper lash line.
+        lash=0
+        if i<lid_end:
+            x,y,z=rest[i]
+            if y==1640.5 and z>50 and 15<abs(x)<53:
+                lash=1
+        colour.color=(face_uv[i][2],float(i>=lid_end),lash,.18)
     else:
         colour.color_srgb = (*[(tint>>i & 255)/255 for i in (16,8,0)],tag)
 player = bpy.data.objects.new("Winger",mesh)
@@ -755,9 +772,16 @@ scene.collection.objects.link(player)
 # back onto the cheek or brow, preserving the depth ordering of the ink.
 player.shape_key_add(name="Basis")
 def sculpt_key(key,name):
-    for i,(x,z,y) in enumerate(vertices[:skull_end]):
-        pos=kai_head.deform(name,x*1000,y*1000,-z*1000)
+    for i,(x,z,y) in enumerate(vertices[:lid_end]):
+        pos=kai_head.deform(name,x*1000,y*1000,-z*1000,rest[i][1])
         key.data[i].co=fitted(i,xyz(*pos))
+    # At phone LOD the corneal patch can pierce the closing lid
+    # between samples. Retract it behind the lid on that side only.
+    if name in ("BlinkL","BlinkR"):
+        for i in range(lid_end,skull_end):
+            x,z,y=vertices[i]
+            if (x<0)==(name=="BlinkL"):
+                key.data[i].co=fitted(i,(x,z+.005,y))
     assert any((key.data[i].co-mesh.vertices[i].co).length>.001 for i in range(skull_end)), name
 
 for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
@@ -859,6 +883,43 @@ mesh.materials.append(mat)
 bpy.ops.export_scene.fbx(filepath=str(out/(asset+".fbx")),object_types={'ARMATURE','MESH'},
                          use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False,colors_type='LINEAR')
 print(len(mesh.vertices),"vertices",len(mesh.loop_triangles),"triangles")
+# Optional geometry inspection. Keep this branch after export so the
+# neutral material and camera cannot leak into the game mesh.
+if hero and "--clay" in sys.argv:
+    for key in mesh.shape_keys.key_blocks:
+        key.value=0
+    player.active_shape_key_index=0
+    bpy.context.view_layer.update()
+    tree.links.remove(tree.nodes.get("Principled BSDF").inputs["Base Color"].links[0])
+    tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value=(.52,.49,.46,1)
+    tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value=.72
+    scene.world=bpy.data.worlds.new("Grey")
+    scene.world.color=(.15,.17,.20)
+    aim=Vector((0,-.01,1.626))
+    for loc,power,size in [((-.48,-.58,2.28),14,.48),((.28,.32,2),10,.35),((.48,-.6,1.68),4,.5)]:
+        bpy.ops.object.light_add(type="AREA",location=loc)
+        lamp=bpy.context.object
+        lamp.rotation_euler=(aim-lamp.location).to_track_quat('-Z','Y').to_euler()
+        lamp.data.energy=power
+        lamp.data.size=size
+    bpy.ops.object.camera_add()
+    cam=scene.camera=bpy.context.object
+    cam.data.lens=105
+    scene.render.engine="CYCLES"
+    scene.cycles.samples=5
+    scene.render.resolution_x,scene.render.resolution_y=480,540
+    scene.render.resolution_percentage=100
+    for label,angle in [("Front",0),("ThreeQuarter",.68),("Side",pi/2)]:
+        cam.location=aim+Vector((sin(angle),-cos(angle),.012))*.92
+        cam.rotation_euler=(aim-cam.location).to_track_quat('-Z','Y').to_euler()
+        scene.render.filepath=str(out/("Clay"+label+".png"))
+        if label=="ThreeQuarter":
+            bpy.ops.object.select_all(action="DESELECT")
+            player.select_set(True)
+            bpy.context.view_layer.objects.active=player
+            bpy.ops.wm.save_as_mainfile(filepath=str(out/"Kai-ME36.blend"))
+        bpy.ops.render.render(write_still=True)
+    sys.exit(0)
 if speaker or "--outfit" in sys.argv or "--players-only" in sys.argv:
     sys.exit(0)
 scene.world = bpy.data.worlds.new("Studio")

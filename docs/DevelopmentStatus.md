@@ -1,3 +1,74 @@
+# ME-36 · No. 7 portrait and eyelids · 30 December 2026
+
+Local feature/me-36-portrait-sculpt · [Review route](Playtest.md#me-36--kai-geometry-review) · Fixture seed 872101
+
+[Previous](captures/ME35Face.png) · [Portrait](captures/ME36Face.png) · [Profile](captures/ME36Profile.png) · [Focus](captures/ME36Focus.png) · [Smile](captures/ME36Smile.png) · [Blink](captures/ME36FaceBlink.png) · [Wink](captures/ME36FaceWink.png) · [Kit](captures/ME36Front.png) · [Run](captures/ME36Run.png)
+
+Blender neutral views · [Front](captures/ME36ClayFront.png) · [Three-quarter](captures/ME36ClayThreeQuarter.png) · [Side](captures/ME36ClaySide.png)
+
+The Blender model is generated from authored geometry in scripts/kai_head.py and scripts/blender_winger.py. This is a procedural sculpt, not a hand-sculpted likeness. Reshaped facial planes, lips, nose, hair guides, ears and neck. Upper and lower lid loops surround separate curved eye patches. The original blink leaked the iris and stretched the brow. The corrected version spreads the moving lid over the eye and retracts the cornea during closure. Early clay renders had combined shape keys. The final inspection scene explicitly zeros them. Assets/_Project/Presentation/Resources/Stadium.shader uses two face colour channels for the lashes and corneal highlight. Updated Glasswater07, Street07, Varsity07, Drill07 and Sleeves07 under Assets/_Project/Art/Resources/Match. The home model has 26,765 vertices and 46,472 triangles before import. The shared No. 7 base affects custom looks. Squad, story, save codes and gameplay are unchanged.
+
+Six tests passed in tests/kai_head_test.py including aperture coverage and lid closure. Reopened Builds/Art/Players34/Kai-ME36.blend with the armature and all 14 neutral controls. Unity compilation, validation and MatchCapture passed. EditMode 570 passed, one skipped. PlayMode 34 passed, seven skipped. Builds/Review/Touchline-ME36-Kai.mp4 decoded successfully, 522 frames at 780 × 1688. A preliminary Unity capture had missing button labels. The final sampled views have readable text.
+
+The development APK is 133,661,726 bytes. SHA-256 ce983adb2eddf5be93f77bbe9a22b1e45ef6ba49ca7b5a88cff06e49a3173cec and v2 signature verified. Offline emulator install, launch and preset save passed. [Android portrait](captures/ME36Kai.png) · [Run](captures/ME36AndroidRun.png). No Unity or AndroidRuntime errors were printed in the filtered log. Physical hardware and iOS remain unverified. Eye direction is fixed. The hair reads in broad strips and the open mouth still uses a dark seam. Next review side hair and facial proportions against the concept before expanding to other players. Commands assume fresh local output names and the same 1080 × 2400 AVD.
+
+```sh
+set -e
+python tests/kai_head_test.py
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only --clay > Logs/ME36-clay.log 2>&1 && cp Builds/Art/Players34/Clay*.png Logs/
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME36-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME36-$name.log"
+done
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players34/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+TOUCHLINE_FACE_MOVIE=1 scripts/unity.sh MatchCapture
+for check in Compile Validate EditMode PlayMode; do scripts/unity.sh "$check"; done
+/Applications/Blender.app/Contents/MacOS/Blender -b Builds/Art/Players34/Kai-ME36.blend --python-exit-code 1 --python-expr 'import bpy; m=bpy.data.objects["Winger"]; keys=m.data.shape_keys.key_blocks; assert len(keys)==15 and not any(k.value for k in keys); print(len(m.data.vertices),len(keys),m.parent.type)'
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME36-Kai.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.8 -i Logs/KaiFace.png -loop 1 -framerate 30 -t 1.8 -i Logs/KaiFocus.png -loop 1 -framerate 30 -t 1.8 -i Logs/KaiProfile.png -loop 1 -framerate 30 -t 1.8 -i Logs/Kit07.png -loop 1 -framerate 30 -t 1.8 -i Logs/Run07.png -filter_complex '[1:v][2:v][3:v][4:v][5:v][0:v]concat=n=6:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 16 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME36-Kai-Head-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME36-Kai-Head-arm64.apk && shasum -a 256 Touchline-Legacy-ME36-Kai-Head-arm64.apk | tee Touchline-Legacy-ME36-Kai-Head-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME36-Kai-Head-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME36-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+set -e
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME36-Kai-Head-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME36Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME36Android.png
+device shell 'input swipe 920 500 920 500 230; sleep 3; input swipe 540 2155 540 2155 230; sleep 3; input swipe 540 2285 540 2285 230; sleep 3'
+device exec-out screencap -p > Logs/ME36Edit.png
+device shell 'input swipe 890 2285 890 2285 230; sleep 4'
+device exec-out screencap -p > Logs/ME36Kai.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME36AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+```
+
 # ME-35 · No. 7 facial proportions · 30 December 2026
 
 Local feature/me-35-face-proportions. Visual review pending. Replay seed 872101. [Prior face](captures/ME34Face.png) · [New face](captures/ME35Face.png) · [Profile](captures/ME35Profile.png) · [Focus](captures/ME35Focus.png) · [Smile](captures/ME35Smile.png) · [Full kit](captures/ME35Front.png) · [Run](captures/ME35Run.png)

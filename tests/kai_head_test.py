@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from kai_head import sculpt, deform
+from kai_head import sculpt, deform, aperture, eyes
 
 
 class KaiHeadTests(unittest.TestCase):
@@ -32,6 +32,36 @@ class KaiHeadTests(unittest.TestCase):
             bottom = deform(name, x, 1632, 89)
             self.assertLess(abs(top[1]-bottom[1]), .2)
             self.assertEqual(deform(name, -x, 1643, 89), (-x, 1643, 89))
+
+    def test_lids_meet_without_folding(self):
+        angles = [i*pi/64 for i in range(-16,17)]
+        rest = []
+        rings, _ = sculpt(angles,rest)
+        for column, angle in enumerate(angles):
+            heights = []
+            for row, ring in enumerate(rings):
+                source = rest[row*len(angles)+column][1]
+                blink = "BlinkL" if angle < 0 else "BlinkR"
+                heights.append(deform(blink,*ring[column],source)[1])
+            self.assertEqual(heights,sorted(heights))
+            if 5 <= abs(column-16) <= 13:
+                lower, upper = [heights[j] for j in range(len(rings))
+                                if rest[j*len(angles)+column][1] in (1638,1640.5)]
+                self.assertAlmostEqual(lower, upper, delta=.03)
+
+    def test_openings_over_independent_cornea_patches(self):
+        angles = [i*pi/64 for i in range(-32,32)]
+        rest = []
+        rings, _ = sculpt(angles,rest)
+        holes = [i for i in range(len(rest)-65)
+                 if aperture([i,i+1,i+65,i+64],rest)]
+        self.assertEqual(len(holes),20)
+        for side in (-1,1):
+            rows, uv = eyes(side)
+            self.assertEqual(len(uv),sum(map(len,rows)))
+            self.assertTrue(all(0<=v<=1 for pixel in uv for v in pixel))
+            self.assertLess(rows[0][11][2],rows[6][11][2])
+            self.assertEqual(rows[6][11][0],34*side)
 
     def test_surface_and_atlas(self):
         rows, uv = sculpt([0, pi/2, pi, -pi/2])
