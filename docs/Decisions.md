@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-31 · Match cameras and tackle recovery
+
+Blend the follow camera from central to wide settings over 18–26 metres from the pitch axis. Use distance rather than previous frame state so a replay seek or rapid cutback produces the same framing. The separate goal replay uses a low tracking shot, a lateral arc and more space near the goal line. Live input and time limits remain unchanged.
+
+The standing challenge separates extension from knee recovery and arm counterbalance. Ease the opponent's stumble out using remaining recovery ticks. This is presentation only. No physics impulse or extra recovery delay.
+
+The pitch shader positions tufts in world space with deterministic offsets and fades them by screen footprint and distance. Reuse the grass function under shadows. Painted roof shade and distance haze add depth without a second light or shadow map.
+
 ## ME-30 · Player detail and shoulder contact
 
 Preserve facial identity and hairstyle shape keys. Use sculpted cheek, chin and lip planes, recessed shading and curved ridges along existing locks. Stagger the fingers in the resting mesh without adding hand bones. The full-size player gains 160 triangles, with no extra material or texture lookup. Crowd scarves, changing row spacing, lower-tier light and banner folds use the existing stadium shader.

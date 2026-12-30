@@ -1003,6 +1003,27 @@ public class FixtureTests
                 yield return Frame("Duel"+move);
                 Assert.AreEqual(DisplayStyle.None,root.Q<Button>("Signal").style.display.value);
             }
+            // Cross the old camera threshold from either side. A 2 cm step
+            // should never cause a jump in framing or change the saved replay.
+            foreach(int sign in new[]{-1,1})
+            {
+                var wing=FullMatch.Start(872101,Situation.Escape);
+                wing.pending=false;
+                wing.squad[FullMatch.User].x=sign*21990;
+                host.RenderMotionSample(wing);
+                var eye=Camera.main;
+                var start=eye.transform.position;
+                var heading=eye.transform.rotation;
+                float lens=eye.fieldOfView;
+                wing.squad[FullMatch.User].x=sign*22010;
+                var beforeWing=JsonUtility.ToJson(wing);
+                host.RenderMotionSample(wing);
+                Assert.AreEqual(beforeWing,JsonUtility.ToJson(wing));
+                Assert.Less(Vector3.Distance(start,eye.transform.position),.12f);
+                Assert.Less(Quaternion.Angle(heading,eye.transform.rotation),.5f);
+                Assert.Less(Mathf.Abs(lens-eye.fieldOfView),.1f);
+                Assert.That(lens,Is.InRange(64f,66f));
+            }
             foreach(var skill in new[]{DribbleMove.BodyFeint,DribbleMove.Stepover,DribbleMove.Cut,DribbleMove.StopGo})
             {
                 var sample=FullMatch.Start(872101,Situation.Escape);

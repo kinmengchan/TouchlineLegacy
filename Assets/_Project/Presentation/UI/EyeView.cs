@@ -831,13 +831,14 @@ namespace Touchline.Presentation
             }
             else
             {
-                var goal=new Vector3(0,0,52*d);
-                bool wide=Mathf.Abs(focus.x)>22;
-                if(wide) goal.z=42*d;
+                // Spatial easing makes crossing either wing reversible on a replay seek.
+                float wing=Mathf.SmoothStep(0,1,(Mathf.Abs(focus.x)-18)/8);
+                var goal=new Vector3(0,0,Mathf.Lerp(52,42,wing)*d);
                 float angle=Mathf.Atan2(goal.x-focus.x,goal.z-focus.z)*Mathf.Rad2Deg+(Shoulder==0 ? manualYaw : Shoulder*ScanAngle);
                 var forward=Quaternion.Euler(0,angle,0);
-                camera.fieldOfView=wide ? 68 : 62;
-                var position=focus+Vector3.up*(wide ? 3.25f : 2.6f)-forward*new Vector3(-.62f,0,wide ? 5.2f : 4.65f);
+                camera.fieldOfView=Mathf.Lerp(62,68,wing);
+                var position=focus+Vector3.up*Mathf.Lerp(2.6f,3.25f,wing)
+                    -forward*new Vector3(-.62f,0,Mathf.Lerp(4.65f,5.2f,wing));
                 bool duel=Shoulder==0 && match.owner==FullMatch.User && match.restart==Restart.None &&
                     (match.ControllingTouch || match.pending && !match.inAir && windup<=0);
                 float lift=0;
@@ -863,7 +864,7 @@ namespace Touchline.Presentation
                 }
                 position.x=Mathf.Clamp(position.x,-37.7f,37.7f);
                 position.z=Mathf.Clamp(position.z,-54.6f,54.6f);
-                camera.transform.SetPositionAndRotation(position,Quaternion.Euler((wide ? 21 : 20)+8*lift,angle,0));
+                camera.transform.SetPositionAndRotation(position,Quaternion.Euler(20+wing+8*lift,angle,0));
                 if(duel && recoveryTicks==0) MarkScreenedBall(match);
             }
         }
@@ -900,10 +901,15 @@ namespace Touchline.Presentation
             var path=goal-new Vector3(frame.originX*.001f,goal.y,frame.originY*.001f);
             var forward=path.sqrMagnitude>1 ? path.normalized : Vector3.forward*d;
             var lateral=Vector3.Cross(Vector3.up,forward);
-            var rail=ball.position-forward*(10-2*sweep)+lateral*(side*d*(3.2f-1.4f*sweep));
-            rail.y=4.25f-1.8f*sweep;
-            var target=Vector3.Lerp(ball.position,goal,.32f);
-            camera.fieldOfView=Mathf.Lerp(61,49,sweep);
+            // Ease from a low tracking shot to a wider finish. Hold back as the
+            // ball reaches the box so the keeper stays visible at either post.
+            float arrival=1-Mathf.SmoothStep(0,1,Mathf.Abs(ball.position.z-goal.z)/13);
+            float arc=4*sweep*(1-sweep);
+            var rail=ball.position-forward*(9.6f-1.5f*sweep+3.7f*arrival)
+                +lateral*(side*d*(3.3f+1.25f*arc-2.6f*arrival));
+            rail.y=2.25f+1.65f*arc+.65f*arrival;
+            var target=Vector3.Lerp(ball.position,goal,.16f+.33f*arrival);
+            camera.fieldOfView=Mathf.Lerp(57,49,sweep)+9*arrival;
             camera.transform.SetPositionAndRotation(rail,Quaternion.LookRotation(target-rail));
         }
 

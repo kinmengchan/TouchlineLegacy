@@ -107,10 +107,20 @@ Shader "Touchline/Stadium"
             float3 grass(float2 p,float distanceToEye)
             {
                 float stripe=smoothstep(-.06,.06, sin(p.y*.60415));
-                float crossCut=sin(p.x*.462);
-                float3 turf=lerp(float3(.024,.193,.073),float3(.041,.261,.093),stripe);
-                float detail=1-smoothstep(3,12,distanceToEye);
-                float blade=grain(floor(p*float2(78,36)));
+                float crossCut=smoothstep(-.18,.18,sin(p.x*.462));
+                float3 turf=lerp(float3(.021,.174,.063),float3(.045,.273,.089),stripe);
+                // Anchor tapered tufts to pitch coordinates. Fade before individual
+                // blades become subpixel, including at grazing camera angles.
+                float2 tuft=float2(p.x+.32*p.y,p.y)*float2(37,15);
+                float detail=(1-smoothstep(4,14,distanceToEye))*(1-smoothstep(.32,1,length(fwidth(tuft))));
+                float seed=grain(floor(tuft));
+                // Scatter tips inside their cells without changing the world seed.
+                float2 cell=frac(tuft);
+                cell.x+=.48*(frac(seed*17)-.5);
+                cell.y+=.27*(frac(seed*31)-.5);
+                float lean=(seed-.5)*.64;
+                float blade=1-smoothstep(.025,.21,abs(cell.x-.5-lean*(cell.y-.5))+.14*cell.y);
+                blade*=smoothstep(0,.27,cell.y)*(1-smoothstep(.65,1,cell.y));
                 float wear=1-smoothstep(.7,5,length(float2(p.x*.74,abs(p.y)-51)));
                 wear+=.32*(1-smoothstep(.3,2.9,length(p)));
                 turf=lerp(turf,float3(.18,.198,.074),wear*(.18+.50*noise2(p*2.1)));
@@ -118,7 +128,12 @@ Shader "Touchline/Stadium"
                 // Break up large flat areas without noisy blades in distant views.
                 sun*=.92+.14*noise2(p*.146);
                 sun*=1-.22*smoothstep(44,48,p.y+.18*p.x);
-                turf*=sun*(.91+.05*crossCut+.17*noise2(p*.84)+.26*detail*(blade-.5));
+                // Soft roof shadow with repeating truss gaps along the sideline.
+                float roof=p.x+.23*p.y;
+                float truss=abs(frac((p.y-.23*p.x)/5.8)-.5);
+                sun*=1-.13*smoothstep(20,22,roof)*(1-smoothstep(.02,.08,truss));
+                turf*=sun*(.85+.093*crossCut+.19*noise2(p*.84)+detail*(.23*(seed-.5)+.32*blade));
+                turf+=float3(.021,.038,.006)*detail*blade*seed;
                 return lerp(turf,float3(.16,.35,.3),.35*smoothstep(12,74,distanceToEye));
             }
             float4 frag(V i):SV_Target
@@ -329,7 +344,8 @@ Shader "Touchline/Stadium"
                     // A continuous shadow under the roof and a shaft of daylight
                     // across the lower seats. Keep the goal background subdued.
                     terrace*=.78+.39*smoothstep(-.5,.5,sin(.17*along+.42*w.y))*(1-smoothstep(6,8,w.y));
-                    float shade=.27+.38*smoothstep(1.3,8.3,w.y);
+                    float shade=.22+.39*smoothstep(1.3,8.3,w.y);
+                    shade+=.09*smoothstep(22,85,length(i.view));
                     float3 haze=float3(.022,.046,.088);
                     return float4(lerp(terrace,haze,shade+.19*step(.9,frac(w.y/1.2))),1);
                 }

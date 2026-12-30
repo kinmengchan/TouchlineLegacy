@@ -727,7 +727,10 @@ namespace Touchline.Presentation
             if(match.SlideVisible) { SlidePose(match,recoveryTicks); return; }
             int tick=match.tick-match.challengeStart+recoveryTicks;
             if(match.lastMove!=MatchAction.Tackle || tick<0 || tick>=32 || !match.OnPitch) return;
-            float reach=Mathf.SmoothStep(0,1,(tick+1)/7f)*(1-Mathf.SmoothStep(0,1,(tick-8)/23f));
+            // Extend first, then fold the trailing knee under the hips while
+            // the shoulders finish their turn. Both envelopes settle by tick 31.
+            float reach=Mathf.SmoothStep(0,1,(tick+1)/7f)*(1-Mathf.SmoothStep(0,1,(tick-8)/16f));
+            float gather=Mathf.SmoothStep(0,1,(tick-8)/8f)*(1-Mathf.SmoothStep(0,1,(tick-16)/15f));
             int foot=match.challengeFoot;
             int side=2*foot-1;
             int k=6+foot;
@@ -739,9 +742,19 @@ namespace Touchline.Presentation
             rigs[3].torso.localPosition-=Vector3.right*(side*.068f*reach);
             legs[7-foot].localRotation=Quaternion.Slerp(legs[7-foot].localRotation,Quaternion.Euler(-31,0,-side*8),reach);
             knees[7-foot].localRotation=Quaternion.Slerp(knees[7-foot].localRotation,Quaternion.Euler(59,0,0),reach);
+            knees[k].localRotation*=Quaternion.Euler(32*gather,0,0);
+            legs[k].localRotation*=Quaternion.Euler(-17*gather,0,0);
+            rigs[3].boots[foot].localRotation*=Quaternion.Euler(-13*reach+9*gather,side*16*reach,0);
+            rigs[3].torso.localRotation*=Quaternion.Euler(6*gather,-side*13*gather,-side*5*gather);
+            arms[k].localRotation*=Quaternion.Euler(25*reach-21*gather,0,side*19*gather);
+            rigs[3].forearms[foot].localRotation*=Quaternion.Euler(-26*gather,0,0);
             int victim=System.Array.IndexOf(Order,match.challengeVictim);
             if(victim<0 || !match.poked || match.recovery[match.challengeVictim]<=match.tick) return;
-            float stumble=reach*Mathf.SmoothStep(0,1,tick/10f);
+            float remaining=match.recovery[match.challengeVictim]-match.tick-recoveryTicks;
+            float stumble=Mathf.SmoothStep(0,1,tick/10f)*Mathf.SmoothStep(0,1,remaining/9f)
+                *(1-Mathf.SmoothStep(0,1,(tick-13)/18f));
+            rigs[victim].torso.localPosition-=Vector3.up*(.054f*stumble);
+            rigs[victim].head.localRotation*=Quaternion.Euler(-11*stumble,-side*12*stumble,0);
             rigs[victim].torso.localRotation*=Quaternion.Euler(23*stumble,0,side*14*stumble);
             arms[2*victim].localRotation*=Quaternion.Euler(0,0,-43*stumble);
             arms[2*victim+1].localRotation*=Quaternion.Euler(0,0,54*stumble);

@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-31 · Match presentation
+
+Training Ground → Play 11 v 11 → Close Down. Try a successful standing tackle, then miss one. Check knee recovery, opponent balance and whether the loose ball remains readable. Cut from centre to either wing and back. Watch for a jump in zoom around 22 m from the pitch axis. Try reduced motion too.
+
+In Finishing, check near grass, goal contrast and shading while turning. After a goal watch the replay through the dive and celebration. Verify that the score changes only once. The automated replay uses seed 872101. Check moving turf on a physical phone and measure frame time after a full match.
+
 ## ME-30 · Player detail and contact
 
 Training Ground → Play 11 v 11 → Player Studio. Check No. 7, No. 9 and opposing No. 4. Switch expressions, turn side-on and check the jaw, fringe, eye closure and hand silhouette on the run.

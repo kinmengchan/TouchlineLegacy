@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-31** · [Match presentation](../Playtest.md#me-31--match-presentation). VERIFY wing transitions, replay visibility at extreme angles, turf shimmer and sustained frame time on physical phones.
+
 **ME-30** · [Player detail and contact](../Playtest.md#me-30--player-detail-and-contact). VERIFY hand and shoulder clearance, crowd readability and sustained performance on physical phones.
 
 **ME-29** · [Player motion and fabric](../Playtest.md#me-29--player-motion-review). VERIFY fast lateral steps, boot contact, shoulder deformation, shirt stability and sustained frame time on physical devices.

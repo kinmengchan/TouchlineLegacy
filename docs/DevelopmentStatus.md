@@ -1,3 +1,51 @@
+# ME-31 · Match presentation · 30 December 2026
+
+Local feature/me-31-match-presentation. [Review route](Playtest.md#me-31--match-presentation) · [Before](captures/ME31Before.png) · [Pitch](captures/ME31Pitch.png) · [Standing challenge](captures/ME31Tackle.png) · [Goal replay](captures/ME31Replay.png). Seed 872101, Escape, Press and second-half goal fixture. Kept the GDD cel shading, match simulation, controls and replay state unchanged.
+
+Changed Assets/_Project/Presentation/UI/EyeView.cs for gradual wing framing and a separate arcing replay shot. Presentation/UI/MatchMotion.cs separates tackle reach from recovery and eases the opponent back into balance. Presentation/Resources/Stadium.shader draws scattered grass tufts, roof support shadows and stand depth. Tests/PlayMode/FixtureTests.cs checks a two-centimetre crossing on both wings for position, angle, lens and unchanged replay state. Documentation includes docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME31*.png.
+
+Reference, specification and career checks passed. Unity compiled and validated. EditMode 570 passed and 1 skipped. PlayMode 34 passed and 7 skipped. EyeCapture, MatchCapture and MatchdayCapture passed separately and again after varying tuft positions. Reviewed samples and verified all 418 frames of the 13.93 s local video decode, including stills for the tunnel and two duels. Android arm64 APK built and verified by signature and checksum. Installed and launched offline on the API 35 emulator and opened [Finishing](captures/ME31Android.png). No Unity or AndroidRuntime errors in the filtered log. No physical device, sustained frame rate or iOS checks. Next measure a full match on hardware and review extreme-angle goals and wing tracking.
+
+Commands run from the project root in zsh. The emulator taps use the temporary 1080×2400 AVD. Choose fresh output filenames when repeating the video and APK exports.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre31-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_REPLAY_MOVIE=1 TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+scripts/unity.sh Compile && scripts/unity.sh EyeCapture && TOUCHLINE_REPLAY_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture && scripts/unity.sh MatchdayCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME31-Match-Presentation.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/ME15Film/%03d.png -loop 1 -framerate 30 -t 1.4 -i Logs/DuelTackle.png -loop 1 -framerate 30 -t 1.4 -i Logs/ShoulderDuel.png -loop 1 -framerate 30 -t 1.4 -i Logs/MatchdayTunnel49.png -filter_complex '[4:v][0:v][2:v][3:v][1:v]concat=n=5:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME31-Match-Presentation-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME31-Match-Presentation-arm64.apk && shasum -a 256 Touchline-Legacy-ME31-Match-Presentation-arm64.apk | tee Touchline-Legacy-ME31-Match-Presentation-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME31-Match-Presentation-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME31-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME31-Match-Presentation-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME31Live.png
+device shell 'input swipe 920 500 920 500 230; sleep 3; input swipe 282 1870 282 1870 230; sleep 3'
+device exec-out screencap -p > Logs/ME31Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-30 · Player detail and contact · 30 December 2026
 
 Local feature/me-30-player-detail. [Review route](Playtest.md#me-30--player-detail-and-contact) · [ME-29 portrait](captures/ME30Before.png) · [Current portrait](captures/ME30Face.png) · [Shoulder duel](captures/ME30Duel.png) · [Half-time](captures/ME30Half.png). Escape and matchday seed 872101. The goal is more natural detail within GDD §15 cel shading. Retained customisation, saved identities, original reference fixtures and simulation rules.
