@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-42 · Shooting stride
+
+[Fixed-camera comparison](../ME42.html). Longer final step and earlier arm movement for shooting. VERIFY on a phone, especially with quick releases and a close defender.
+
 ## ME-41 · Plant and dive
 
 [Review six clips](../ME41.html). Implemented on the live match rig. VERIFY on a phone, including high and low saves from angled shots and recovery into a second save.

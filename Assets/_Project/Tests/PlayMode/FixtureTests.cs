@@ -331,6 +331,31 @@ public class FixtureTests
                 host.RenderMotionSample(Strike(true));
                 var low=Wrist();
                 var drive=Strike(false);
+                foreach(var situation in new[]{Situation.Finish,Situation.Penalty,Situation.FreeKick})
+                {
+                    var shotStep=FullMatch.Start(872101,situation);
+                    shotStep.squad[FullMatch.User].foot=foot;
+                    Assert.True(shotStep.Choose(MatchAction.Shoot,0,0,90,ShotMethod.Power));
+                    var hips=System.Array.FindAll(actor.GetComponentsInChildren<Transform>(),t=>t.name=="Thigh");
+                    var rear=System.Array.Find(hips,t=>(t.localPosition.x<0)==(foot=="L")).Find("Shin/Boot");
+                    var support=System.Array.Find(hips,t=>(t.localPosition.x<0)!=(foot=="L")).Find("Shin/Boot");
+                    for(int lead=24;lead>=20;lead--)
+                    {
+                        host.RenderMotionSample(shotStep,lead);
+                        var toe=rear.TransformPoint(new Vector3(0,-.099f,.2f));
+                        Assert.GreaterOrEqual(actor.InverseTransformPoint(toe).y,0,"Push boot below pitch "+situation);
+                    }
+                    Vector3 pushOff=rear.position;
+                    host.RenderMotionSample(shotStep,12);
+                    Assert.Greater(Wrist().y,1.18f,"Late balancing arm "+situation);
+                    Assert.Greater(Mathf.Abs(Wrist().x),.56f,"Narrow balancing arm "+situation);
+                    host.RenderMotionSample(shotStep,6);
+                    Vector3 plantPoint=support.position;
+                    float strideLength=Vector3.ProjectOnPlane(plantPoint-pushOff,Vector3.up).magnitude;
+                    Assert.That(strideLength,Is.InRange(1.38f,1.90f),"Final step "+foot+" "+situation);
+                    host.RenderMotionSample(shotStep);
+                    Assert.Less(Vector3.Distance(plantPoint,support.position),.012f,"Support foot moved "+situation);
+                }
                 host.RenderMotionSample(drive,9);
                 var load=Wrist();
                 host.RenderMotionSample(drive);

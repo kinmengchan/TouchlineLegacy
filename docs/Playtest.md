@@ -861,6 +861,10 @@ These are part of Academy Career. Match Review cannot earn practice, caps or awa
 
 In Match Centre and career decisions, the closest active opponent sets the open-play window. At 1 m or closer you get 5 seconds. At 5.5 m you get 8 seconds. At 10 m or farther you get 11 seconds. Restarts get 11 seconds. The segmented bar shows the time left. Charging a shot still takes one second. The ticker turns red in the final second. Changing technique, camera or target does not renew time. With no choice, the player cushions, recovers defensively, or passes at a restart. A penalty or a selected shot that times out goes wide.
 
+## ME-42 · Final stride
+
+[Compare the previous and revised shots](ME42.html). The left half uses ME-41. On the right, look for the early balancing arm, longer last step and stable support boot. Pick open play, penalty or free kick and use At plant. Toggle Half speed off for normal timing. In the match, check both feet, early releases and crowded situations for overlap.
+
 ## ME-41 · Run-up and dive
 
 [Loop the six fixed-camera Unity clips](ME41.html). Select a clip, tap At contact and step backwards. Look for the boot beside the ball staying planted, then check the penalty balance arm. For the three saves, watch the knee dip, glove contact, lateral carry and brace before the keeper rises. Check the same sequence in Training Ground at normal speed. The keeper clips use controlled trajectories and do not measure save probability.

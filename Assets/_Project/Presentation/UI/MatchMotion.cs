@@ -107,6 +107,21 @@ namespace Touchline.Presentation
         public static int ApproachTicks(Restart restart) =>
             restart==Restart.Penalty ? 84 : restart==Restart.FreeKick ? 78 : 24;
 
+        // Open the arm opposite the kicking leg before the support boot
+        // lands. The other elbow trails the hip, then drives through contact.
+        static void LoadArms(int side,bool support,float tick,ref Quaternion upper,ref Quaternion fore)
+        {
+            float open=Mathf.SmoothStep(0,1,(tick+22)/11)*(1-Mathf.SmoothStep(0,1,(tick+7)/9));
+            if(open<=0) return;
+            float sweep=Mathf.SmoothStep(0,1,(tick+15)/11);
+            var elbow=support ? new Vector3(-side,.16f,-.07f+.29f*sweep)
+                              : new Vector3(side*.42f,-.71f,-.65f+.4f*sweep);
+            var hand=support ? new Vector3(-side*.76f,-.12f+.2f*sweep,.56f+.37f*sweep)
+                             : new Vector3(side*.1f,-.8f,.49f+.36f*sweep);
+            upper=Quaternion.Slerp(upper,Quaternion.FromToRotation(Vector3.down,elbow),open*.91f);
+            fore=Quaternion.Slerp(fore,Quaternion.FromToRotation(Vector3.down,hand),open*.88f);
+        }
+
         void ApproachPose(int slot,int foot,float tick,Restart restart,float amount=1)
         {
             if(tick>=-3 || amount<=0) return;
@@ -120,6 +135,12 @@ namespace Touchline.Presentation
             float plant=amount*Mathf.SmoothStep(0,1,(tick+13)/7);
             float blend=amount*Mathf.SmoothStep(0,1,(-tick-4)/8);
             var delta=Axis(12);
+            // The mocap starts in a confined area. Move the earlier steps
+            // back together, then spend the extra distance in one bound.
+            // Leave all launch coordinates and the planted interval intact.
+            float push=Mathf.SmoothStep(0,1,(tick+19)/12);
+            float bound=4*push*(1-push);
+            delta.z-=(penalty ? .36f : .47f)*(1-push);
             // Translate the actor on the ground, leaving the shadow at grass height.
             players[slot].position+=players[slot].rotation*new Vector3(delta.x,0,delta.z)*travel;
             // Open play begins mid-stride in the source. Set both boots down while
@@ -141,6 +162,7 @@ namespace Touchline.Presentation
             }
             var up=Axis(0);
             var chest=Quaternion.LookRotation(Vector3.Cross(Axis(1)*side,up),up);
+            chest=Quaternion.Euler(8*bound,-side*12*bound,side*5*bound)*chest;
             void Apply(Transform joint,Quaternion rotation) =>
                 joint.localRotation=Quaternion.Slerp(joint.localRotation,rotation,blend);
             Apply(rig.torso,chest);
@@ -148,7 +170,7 @@ namespace Touchline.Presentation
             // Lower the pelvis through the last step and let the support
             // knee absorb the landing rather than translating a straight leg.
             float compress=Mathf.SmoothStep(0,1,(tick+15)/8)*(1-Mathf.SmoothStep(0,1,(tick+7)/5));
-            float hip=.814f+delta.y*.86f-.062f*compress;
+            float hip=.814f+delta.y*.86f-.062f*compress+.018f*bound;
             rig.torso.localPosition=Vector3.Lerp(rig.torso.localPosition,Vector3.up*(hip+.064f),blend);
             for(int j=0;j<2;j++)
             {
@@ -156,11 +178,16 @@ namespace Touchline.Presentation
                 int k=slot*2+limb;
                 var upper=Quaternion.FromToRotation(Vector3.down,Axis(2+j*2));
                 var fore=Quaternion.FromToRotation(Vector3.down,Axis(3+j*2));
+                LoadArms(side,j==0,tick,ref upper,ref fore);
                 Apply(arms[k],Quaternion.Inverse(chest)*upper);
                 Apply(rig.forearms[limb],Quaternion.Inverse(upper)*fore);
                 int link=j==0 ? 8 : 6;
                 var thigh=Quaternion.FromToRotation(Vector3.down,Axis(link));
                 var shin=Quaternion.FromToRotation(Vector3.down,Axis(link+1));
+                // Lead with the knee while the heel of the striking leg
+                // folds up behind. Lengths stay fixed, even at full stretch.
+                thigh=Quaternion.Euler((j==0 ? -10 : 5)*bound,0,0)*thigh;
+                shin=Quaternion.Euler((j==0 ? -4 : 8)*bound,0,0)*shin;
                 var toe=Axis(10+j);
                 // Source toe markers are below the ankle even with a flat boot.
                 var shoe=Quaternion.LookRotation(toe,Vector3.up)*Quaternion.Euler(-20,0,0);
@@ -172,6 +199,24 @@ namespace Touchline.Presentation
                 Apply(legs[k],thigh);
                 Apply(knees[k],Quaternion.Inverse(thigh)*shin);
                 Apply(rig.boots[limb],Quaternion.Inverse(shin)*shoe);
+                if(j==1 && tick>-25 && tick<-13)
+                {
+                    // Extend the rear leg through toe-off. Leave the original
+                    // heel recovery free once the leading leg comes through.
+                    float press=amount*Mathf.SmoothStep(0,1,(tick+25)/4)*
+                        (1-Mathf.SmoothStep(0,1,(tick+18)/5));
+                    float extension=Mathf.SmoothStep(0,1,(tick+22)/6);
+                    float pitch=27*extension;
+                    var rollingBoot=Quaternion.Euler(pitch,0,0);
+                    float ankleHeight=.013f-(rollingBoot*new Vector3(0,-.099f,.2f)).y;
+                    var flex=LegAngles(-.14f-.196f*extension,legs[k].localPosition.y-ankleHeight);
+                    var pushLeg=Quaternion.Euler(0,0,side*5)*Quaternion.Euler(flex.x,0,0);
+                    var pushKnee=Quaternion.Euler(flex.y,0,0);
+                    legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,pushLeg,press);
+                    knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,pushKnee,press);
+                    rig.boots[limb].localRotation=Quaternion.Slerp(rig.boots[limb].localRotation,
+                        Quaternion.Inverse(pushLeg*pushKnee)*rollingBoot,press);
+                }
                 if(j==0 && plant>0)
                 {
                     // Target is in strike space, so subtract the remaining
@@ -258,6 +303,7 @@ namespace Touchline.Presentation
                     fore=Quaternion.Slerp(fore,Quaternion.FromToRotation(Vector3.down,
                         new Vector3(-side*(.77f-across),.29f,.6f+across*.28f)),balance*.72f);
                 }
+                if(shot) LoadArms(side,j==0,tick,ref upper,ref fore);
                 Apply(arms[2*slot+arm],Quaternion.Inverse(chest)*upper,blend);
                 Apply(rig.forearms[arm],Quaternion.Inverse(upper)*fore,blend);
             }

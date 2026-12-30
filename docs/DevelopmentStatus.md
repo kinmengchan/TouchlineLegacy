@@ -1,3 +1,25 @@
+# ME-42 · Final shooting stride
+
+[Compare](ME42.html) · [Half-speed MP4](captures/ME42.mp4) · Unity 6000.7.1f1 · Seed 872101
+
+Assets/_Project/Presentation/UI/MatchMotion.cs lengthens the last step, rolls the rear boot off the turf and opens the opposite arm before planting. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks the step, wrist position, toe height and plant stability on both feet in Finish, Penalty and FreeKick. Compared with 75bec6e. The distance between rear ankle at tick −20 and support ankle at −6 in the ball-relative trace rose from 1.10 to 1.51 m for Finish and 1.25 to 1.66 m for Penalty. Maximum support ankle displacement from contact over ticks −6 to 0 stayed at 1.58 mm. Keeper, pass, celebration and running samples matched the previous export exactly.
+
+Studied silent match footage locally using FFmpeg, including [Lincoln at 1.8–2.2 s](https://commons.wikimedia.org/wiki/File:Lincoln-Penalty_kick_out.ogv) and [Saša Viciknez at 3.5–4.4 s](https://commons.wikimedia.org/wiki/File:Sa%C5%A1a_Viciknez_scoring_a_goal.ogv). Distance and framing limit arm detail. No reference footage included in the game or comparison.
+
+Passed Unity validation, compilation, MatchCapture, 570 EditMode and 34 PlayMode tests. Standard runs skipped one and seven respectively. Python checks passed. FFmpeg decoded all 138 comparison frames. Checked button timing and speed with mock video controls in Node. VERIFY hardware playback, fast releases and close pressure. No APK. Reproduce using a new output path.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_FOOTWORK_MOVIE=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Validate
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+ffmpeg -nostdin -v error -n -i docs/captures/ME41.mp4 -framerate 30 -start_number 132 -i Logs/ME41/%03d.png -filter_complex "[0:v]trim=start_frame=132:end_frame=270,setpts=PTS-STARTPTS,crop=780:840:0:420[a];[1:v]crop=780:840:0:420[b];[a][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=840:c=0x50e3ce:t=fill,setpts=2*PTS[out]" -map "[out]" -frames:v 138 -r 15 -g 12 -crf 17 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME42-review.mp4
+```
+
 # ME-41 · Plant and dive
 
 [Interactive Unity review](ME41.html) · [MP4](captures/ME41.mp4) · Seed 872101 · Unity 6000.7.1f1

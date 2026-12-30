@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-42 · Momentum into the plant
+
+Offset the approach start and carry the extra distance into the final stride before the planted interval. Keep the existing 60 Hz release and shot result. Use the same arm targets across the approach and strike blends to avoid resetting the reach. Proportions are animation choices. The professional penalty recordings are qualitative references only.
+
 ## ME-41 · Anchor the support boot in strike space
 
 Finish the turn before planting. Subtract the remaining approach displacement from the ankle target, then solve the hip and knee to absorb the final step. The dive uses the current ball, the recorded save offset and the existing recovery deadline. Delay release of the take-off leg and carry the body sideways into a separate brace and tuck. No change to shot accuracy, save probability, decision time or game clock.
