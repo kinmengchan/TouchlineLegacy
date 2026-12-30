@@ -3,6 +3,7 @@ Shader "Touchline/Stadium"
     Properties {
         _Tint("Tint", Color)=(1,1,1,1)
         [HideInInspector] _Surface("Ground surface", Float)=0
+        [HideInInspector] _KaiSkin("No. 7 skin", 2D)="white"{}
         _Player("Kit lighting", Float)=0
         [HideInInspector] _ClubShirt("Club shirt", Vector)=(0,0,0,0)
         [HideInInspector] _ClubTrim("Club trim", Vector)=(0,0,0,0)
@@ -23,6 +24,8 @@ Shader "Touchline/Stadium"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_KaiSkin);
+            SAMPLER(sampler_KaiSkin);
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber, _Ground, _Visitors, _Crowd;
             float _Surface, _Player, _CyanTrim, _Everyday, _PearlTrim;
@@ -35,8 +38,6 @@ Shader "Touchline/Stadium"
                 // Vertex alpha identifies colour regions. Keep the source mesh shared.
                 // Player heads carry socket, temple and nose shading in a reserved
                 // alpha range. Retain that detail under every saved complexion.
-                if(abs(kit.a-.18)<.01)
-                    kit.rgb*=(_LookSkin.a>.5 ? _LookSkin.rgb : float3(.905,.381,.171))/.82;
                 if(kit.a>.23 && kit.a<.46)
                 {
                     float occlusion=saturate((.44-kit.a)*3.5);
@@ -63,6 +64,8 @@ Shader "Touchline/Stadium"
                 // The skinned jersey carries a cylindrical print. Rigid squad
                 // torsos use their local coordinates in the same metre scale.
                 o.fabric=float3(any(uv!=0) ? uv-float2(.5,0) : pos.xy,panel ? 1 : 0);
+                if(abs(kit.a-.18)<.01)
+                    o.fabric=float3(uv,0);
                 if(abs(kit.a-.84)<.01 && uv.y>1.9)
                     o.fabric=float3(uv,-1);
                 if(panel) kit.a=1;
@@ -237,9 +240,27 @@ Shader "Touchline/Stadium"
                         // Warm key and cooler reflected light on the facial planes.
                         light=lerp(float3(.32,.32,.42),float3(1.01,1.04,1.12),smoothstep(-.54,.82,wrap));
                         light+=float3(.13,.16,.22)*saturate(-n.x*.4-n.y);
-                        // Low-contrast skin variation anchored to the face in bind space.
-                        float detail=1-smoothstep(1.6,3.4,length(i.view));
-                        light*=1+detail*.079*(grain(floor(i.fabric.xy*665))-.5);
+                        // The frontal diffuse map fades out at the temples. Use
+                        // shared appearance colours for the scalp, ears and neck.
+                        float2 faceUV=i.fabric.xy;
+                        float3 albedo=SAMPLE_TEXTURE2D(_KaiSkin,sampler_KaiSkin,faceUV).rgb;
+                        float3 tone=_LookSkin.a>.5 ? _LookSkin.rgb : float3(.73,.29,.13);
+                        float2 px=float2(abs(faceUV.x-.5),1-faceUV.y)*1254;
+                        float3 skinColour=albedo*tone/float3(.66,.276,.143);
+                        float iris=1-smoothstep(30,36,length(px-float2(178,502)));
+                        float eye=1-smoothstep(.83,1.02,length((px-float2(178,506))/float2(85,32)));
+                        // Preserve the dark pupil and specular catchlight when tinting the iris.
+                        float3 irisColour=lerp(albedo,_LookEye.rgb*min(.38,albedo.r*4),.77);
+                        irisColour=lerp(irisColour,albedo,smoothstep(.16,.36,albedo.r));
+                        skinColour=lerp(skinColour,lerp(albedo,irisColour,iris),eye);
+                        float mouth=(1-smoothstep(3,6,abs(px.y-927-4*saturate(px.x*px.x/22500))))*
+                            (1-smoothstep(119,154,px.x));
+                        skinColour=lerp(skinColour,float3(.047,.011,.014),mouth);
+                        float influence=i.kit.r;
+                        i.kit.rgb=lerp(tone,skinColour,influence);
+                        light=lerp(lerp(float3(.48,.36,.42),float3(1.05,.98,.93),
+                            smoothstep(-.45,.56,wrap)),light,influence);
+                        light=lerp(light,1,eye*.85);
                     }
                     float3 lit=i.kit.rgb*light+float3(.18,.24,.3)*rim;
                     if(i.kit.a>.81 && i.kit.a<.91)
@@ -251,11 +272,13 @@ Shader "Touchline/Stadium"
                     }
                     if(i.fabric.z<-.5)
                     {
-                        float fibre=i.fabric.x*24+.28*sin(6*i.fabric.y);
+                        float fibre=i.fabric.x*9+.17*sin(7*i.fabric.y);
                         float fade=1-smoothstep(.15,.6,fwidth(fibre));
                         float streak=sin(6.283*fibre)+.46*sin(11.7*fibre);
-                        lit*=.9+.25*fade*streak;
-                        lit+=float3(.026,.036,.055)*smoothstep(.56,.99,glint)*(.8+.25*fade*streak);
+                        lit*=.87+.42*fade*streak;
+                        lit+=float3(.024,.031,.047)*fade*max(0,streak)*saturate(wrap+.28);
+                        lit*=.72+.39*smoothstep(2,2.5,i.fabric.y);
+                        lit+=float3(.03,.042,.064)*smoothstep(.49,.97,glint)*(.8+.25*fade*streak);
                     }
                     if(skin)
                         lit+=float3(.034,.013,.006)*saturate(1-facing)*saturate(wrap+.3);

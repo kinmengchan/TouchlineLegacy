@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-34 · Kai face review
+
+Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07 → Save look. Use a test profile to preserve a custom appearance. Compare [previous](captures/ME33Face.png) and [current](captures/ME34Face.png) at portrait zoom. Cycle expressions and watch the lips and blinks. Turn 90° and inspect the crown, ear, nose and jaw. Switch to full kit and Run to judge how the head fits the body. Try Crop and Lift and a different complexion. Check that the saved look persists in match play. Replay seed 872101.
+
 ## ME-33 · Kai close-up review
 
 Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07 → Save look. Compare the [previous portrait](captures/ME32Face.png) with [this build](captures/ME33Face.png) at the same zoom. Inspect neutral and focused poses and watch blinks. Turn 90° to check the nose, chin, ear, neck and hairline. Check other saved appearances before saving any changes. Review the silhouette while running and in Finishing.

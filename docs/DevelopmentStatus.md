@@ -1,3 +1,77 @@
+# ME-34 · Kai head and expressions · 30 December 2026
+
+Local feature/me-34-kai-head · [Review route](Playtest.md#me-34--kai-face-review) · Match fixture seed 872101
+
+[Previous](captures/ME33Face.png) · [Portrait](captures/ME34Face.png) · [Profile](captures/ME34Profile.png) · [Focus](captures/ME34Focus.png) · [Smile](captures/ME34Smile.png) · [Kit](captures/ME34Front.png) · [Run](captures/ME34Run.png)
+
+The full No. 7 model uses authored cross-sections in scripts/kai_head.py and layered hair cards in scripts/blender_winger.py. A rear cap covers the scalp gap found during profile review. The home export has 26,167 vertices and 45,464 triangles before Unity import. Rebuilt Glasswater07, Sleeves07, Street07, Varsity07 and Drill07 in Assets/_Project/Art/Resources/Match with the existing rig and asset identities. This applies to custom looks using that base head. Squad and story assets remain separate.
+
+Under Assets/_Project/Presentation, UI/AppearanceStudio.cs and UI/EyeView.cs bind Resources/KaiSkin.png to Resources/Stadium.shader. The texture was generated for Kai using OpenAI image generation. The shader blends toward saved skin colour along the jaw and temples. The iris is textured and does not track independently. Check extreme expressions, hair edges and complexion variations on a phone. Next review neck and shoulder anatomy and lighting alongside the new face. Art approval, performance on physical devices and iOS remain open.
+
+Unity compilation and validation passed. EditMode 570 passed, 1 skipped. PlayMode 34 passed, 7 skipped. MatchCapture checks material binding in Assets/_Project/Tests/PlayMode/FixtureTests.cs. EyeCapture, MatchCapture and MatchdayCapture passed separately. An earlier Tunnel12 button coverage reading of 0.01139 fell below 0.012. The unchanged rerun and final run passed. Earlier capture text corruption did not appear in sampled final frames. No test thresholds changed. Three tests in tests/kai_head_test.py passed. Local review film Builds/Review/Touchline-ME34-Kai-Head.mp4 decoded successfully at 780 × 1688, 804 frames, 26.8 seconds.
+
+Android ARM64 development APK 132,352,454 bytes, SHA-256 d59a7f78ab3cbcc95386b2c2cb53369a53dd1e52074248f4b45e3b0dce5c5e2a. Checksum and v2 signature verified. Installed and launched offline on a temporary API 35 emulator. Selected Kai and saved the look. [Android portrait](captures/ME34Kai.png) · [Running](captures/ME34AndroidRun.png). No Unity or AndroidRuntime errors in the filtered log. Local zsh commands below assume fresh output paths and the same 1080 × 2400 emulator layout.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+python tests/kai_head_test.py
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME34-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME34-$name.log"
+done
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players34/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre34-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_REPLAY_MOVIE=1 TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME34-Kai-Head.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/ME29Stride/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiFace.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiProfile.png -loop 1 -framerate 30 -t 1.6 -i Logs/Kit07.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiSide.png -loop 1 -framerate 30 -t 1.6 -i Logs/Back07.png -loop 1 -framerate 30 -t 1.6 -i Logs/KaiFocus.png -filter_complex '[3:v][8:v][4:v][5:v][6:v][7:v][1:v][0:v][2:v]concat=n=9:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME34-Kai-Head-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME34-Kai-Head-arm64.apk && shasum -a 256 Touchline-Legacy-ME34-Kai-Head-arm64.apk | tee Touchline-Legacy-ME34-Kai-Head-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME34-Kai-Head-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME34-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME34-Kai-Head-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME34Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME34Android.png
+device shell 'input swipe 920 500 920 500 230; sleep 3; input swipe 540 2155 540 2155 230; sleep 3; input swipe 540 2285 540 2285 230; sleep 3'
+device exec-out screencap -p > Logs/ME34Edit.png
+device shell 'input swipe 890 2285 890 2285 230; sleep 4'
+device exec-out screencap -p > Logs/ME34Kai.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME34AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-33 · Kai facial sculpt · 30 December 2026
 
 Local feature/me-33-kai-sculpt. [Review route](Playtest.md#me-33--kai-close-up-review) · [ME-32](captures/ME32Face.png) · [New face](captures/ME33Face.png) · [Focus](captures/ME33Focus.png) · [Profile](captures/ME33Profile.png) · [Full kit](captures/ME33Front.png) · [Run](captures/ME33Run.png). Match fixture seed 872101. The goal remains a semi-realistic interpretation of the approved Kai concept with GDD §15 stylised shading. Hair still has visible clumps, the skin is smoother than the concept and the eyelids use fitted patches. No other squad character was remodelled.

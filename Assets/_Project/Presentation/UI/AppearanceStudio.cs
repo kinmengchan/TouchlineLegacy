@@ -118,6 +118,7 @@ namespace Touchline.Presentation
                 pivot.position=new Vector3(100,0,0);
                 kit=new Material(Resources.Load<Shader>("Stadium"));
                 kit.SetFloat("_Player",1);
+                kit.SetTexture("_KaiSkin",Resources.Load<Texture2D>("KaiSkin"));
                 var target=new RenderTexture(pair ? 768 : conversation ? 448 : 640,400,24);
                 camera=new GameObject("Portrait camera").AddComponent<Camera>();
                 camera.targetTexture=target;

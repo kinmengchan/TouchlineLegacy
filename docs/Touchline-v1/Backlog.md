@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-34 · No. 7 facial mesh, skin and hair
+
+Implemented locally for all five full-body No. 7 outfits. [Review steps](../Playtest.md#me-34--kai-face-review). Pending art sign-off and physical device checks. Review the neck, shoulders and kit shading before expanding to other players.
+
 **ME-33** · [Kai close-up review](../Playtest.md#me-33--kai-close-up-review). VERIFY the revised head on hardware and compare against the concept before any squad rollout. Check facial expression extremes and shader cost.
 
 **ME-32** · [Kai Tan model review](../Playtest.md#me-32--kai-tan-model-review). VERIFY visual approval against the concept, device frame time, heat, outfit clipping and saved custom faces before extending the style to the squad.

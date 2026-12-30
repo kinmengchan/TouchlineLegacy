@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-34 · No. 7 head and hair
+
+Use authored anatomical sections in scripts/kai_head.py for the full player. Keep eyelid and mouth deformation on the textured mesh so expressions follow existing identity sliders. Blend the dedicated KaiSkin.png into the saved complexion at the sides. The original skin image was generated with OpenAI image generation for this fictional character. Curved hair strips share topology across cuts and sit over a cap to cover the crown in profile. Retain the existing rig and five asset GUIDs. Keep squad and story models separate pending visual review. This decision leaves simulation and save formats unchanged.
+
 ## ME-33 · Kai facial anatomy
 
 Keep the No. 7 geometry separate from the squad and story cast. Model orbital depth, eyelid edges and the upper and lower lips on the shared facial surface. Retain both independent blinks, all identity channels and saved palette indices. A vertex alpha of 0.18 marks local skin reflectance. RGB modulates the saved skin tone to retain socket shading, cheek colour and jaw variation. UVs on the face anchor the surface detail when the head moves.

@@ -337,6 +337,7 @@ namespace Touchline.Presentation
             }
             skin.rootBone=actor;
             skin.localBounds=new Bounds(Vector3.up,Vector3.one*2.8f);
+            looks[slot].SetTexture("_KaiSkin",Resources.Load<Texture2D>("KaiSkin"));
             faces[slot]=new FaceRig(skin,looks[slot]);
             foreach(var part in original) part.enabled=false;
         }

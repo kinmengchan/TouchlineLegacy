@@ -211,6 +211,10 @@ public class FixtureTests
             Assert.AreEqual(FootballerLook.Original,FootballerLook.ForPlayer(7));
             Tap("EditLook"); Tap("KaiLook"); Tap("SaveLook");
             Assert.AreEqual(FootballerLook.Kai,FootballerLook.ForPlayer(7));
+            var kaiTexture=Resources.Load<Texture2D>("KaiSkin");
+            Assert.IsNotNull(kaiTexture);
+            Assert.AreSame(kaiTexture,facial.sharedMaterial.GetTexture("_KaiSkin"));
+            Assert.IsFalse(facial.sharedMaterial.shader.name.Contains("Error"));
             yield return Frame("KaiFace");
             // Check that the same face can still emote after applying the preset.
             var kaiIdentity=Identity(facial);
