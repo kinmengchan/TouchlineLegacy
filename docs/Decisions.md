@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-40 · Keep presentation downstream of match decisions
+
+Use the existing stride accumulator, strike clock and measured approach. The keeper reads the ball in local space and the simulation’s saved contact once available. Bank the legs around explicit ankle targets to keep the lower foot clear during landing. A presentation-only marker prevents playing the gather twice after a frozen setback. Append celebration IDs to preserve saved favourites. Export poses only during an opt-in test. Keep the 140k-vertex study and animation outside Assets. It is unsuitable as a direct replacement for 22 mobile characters.
+
 ## ME-39 · Player studio art study
 
 Keep the connected ME-38 base intact. On a separate copy, use two shape keys for facial and athletic form. Project the existing KaiSkin atlas into the face and fade it out at the jaw and temples. Keep the finished high-resolution body separate from the editable shape controls for the inner-ear sculpt. Keep the hair and garment surfaces separate for silhouette review. The dressed study is a static high-detail source with fixed accessories. It needs deformation tests and a mobile budget before use in Unity.

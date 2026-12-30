@@ -325,7 +325,7 @@ namespace Touchline.Presentation
             if(studioSlot==3)
             {
                 Button(controls,"PickGoal",Favourite==preview ? "07    /    Selected" : "Use for No. 7",()=>Choose(preview),"wide");
-                Button(controls,"RotateGoals",Favourite<0 ? "Rotation on" : "Rotate all eight",()=>Choose(-1),"quiet");
+                Button(controls,"RotateGoals",Favourite<0 ? "Rotation on" : $"Rotate all {names.Length}",()=>Choose(-1),"quiet");
             }
             Button(controls,"CloseCelebrations","Player studio",()=>Studio(studioSlot),"quiet");
             Render();

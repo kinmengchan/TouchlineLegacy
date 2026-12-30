@@ -861,9 +861,13 @@ These are part of Academy Career. Match Review cannot earn practice, caps or awa
 
 In Match Centre and career decisions, the closest active opponent sets the open-play window. At 1 m or closer you get 5 seconds. At 5.5 m you get 8 seconds. At 10 m or farther you get 11 seconds. Restarts get 11 seconds. The segmented bar shows the time left. Charging a shot still takes one second. The ticker turns red in the final second. Changing technique, camera or target does not renew time. With no choice, the player cushions, recovers defensively, or passes at a restart. A penalty or a selected shot that times out goes wide.
 
+## ME-40 · Football movement
+
+[Loop a movement or watch at half speed](ME40.html). The review uses a camera centred on the actor, including the ball relative to that player. The blue outfield kit doubles as the keeper in the Blender study. Unity uses a separate keeper with gloves. Compare the keeper’s low gather, extended hand, landing and return to play in Finishing and Penalty. Check the winger drill too. Check both shooting feet and look for the boot remaining alongside the ball until after the strike.
+
 ## Goal celebrations
 
-Open **Play 11 v 11 → Player Studio → 07 → Celebrations**. Swipe on the model to rotate it. Use **Next** to check Double pump, Wings, Knee slide, Skyward, Jump punch, Salute, Side shuffle and Take a bow. Choose **Use for No. 7**, restart offline and check that the choice is marked Selected. **Rotate all eight** returns to automatic selection. Other featured players can preview the same moves.
+Open **Play 11 v 11 → Player Studio → 07 → Celebrations**. Swipe on the model to rotate it. Use **Next** to check Double pump, Wings, Knee slide, Skyward, Jump punch, Salute, Side shuffle, Take a bow, Hear the crowd, Archer, Leap and land and Calm down. Choose **Use for No. 7**, restart offline and check that the choice is marked Selected. **Rotate all 12** returns to automatic selection. Other featured players can preview the same moves.
 
 Score in Penalty practice. Check that the scorer turns towards the camera, the goal remains on the scoreboard and **Skip** ends the two-second motion. In live play, skipping goes to kickoff. The delegated simulation and shootout have separate flows. Reduced motion holds the pose at tick 40. Check framing on a narrow phone and compare the planted feet against the grass.
 

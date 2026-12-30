@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touchline Legacy · Motion review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071725;color:#edf8fc;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1024px;margin:auto;padding:clamp(16px,4vw,46px)}
+h1,h2{letter-spacing:-.045em;font-style:italic;line-height:1.05}
+h1{font-size:clamp(38px,7vw,74px);margin:8px 0 24px}
+small,a{color:#58e2d5}small{letter-spacing:.16em;font-weight:bold}
+section{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:start}
+video,img{display:block;width:100%;border-radius:8px;background:#383838}
+nav{display:grid;gap:4px}
+button{font:inherit;font-weight:650;text-align:left;color:inherit;background:#102e44;border:0;
+padding:9px 13px;border-radius:5px;cursor:pointer}
+button[aria-current=true]{background:#edff54;color:#091a28}
+button:hover{box-shadow:inset 0 0 0 2px #58e2d5}
+button:focus-visible{outline:3px solid white}
+p{color:#bed1dd}
+aside{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:660px){section{grid-template-columns:1fr;gap:12px}nav{grid-template-columns:1fr 1fr}button{font-size:14px;min-height:44px}aside{gap:5px}}
+</style>
+<main>
+<small>TOUCHLINE LEGACY　/　ME–40</small>
+<h1>Movement study</h1>
+<section>
+<div>
+<video controls playsinline preload="metadata" src="captures/ME40.mp4" aria-label="Kai movement study"></video>
+<p>Choose a clip to loop it. Use the video controls to scrub through contact.</p>
+<button id="full">Play full reel</button> <button id="slow">Half speed</button>
+</div>
+<nav aria-label="Clips"></nav>
+</section>
+<p>The camera follows the player. This Blender study fits the selected kit to joint movements captured from Unity. The keeper drills use staged ball paths and Kai as a stand-in. The shirt, hands and shoulders still need a final skinning pass.</p>
+<h2>Unity match captures</h2>
+<aside>
+<a href="captures/ME40GloveContact.png"><img src="captures/ME40GloveContact.png" alt="Save at glove contact"></a>
+<a href="captures/ME40KeeperLanding.png"><img src="captures/ME40KeeperLanding.png" alt="Landing after the parry"></a>
+<a href="captures/ME40GoalPose8.png"><img src="captures/ME40GoalPose8.png" alt="Hear the crowd in Player Studio"></a>
+</aside>
+<p>Seed 872101 · Current in-game mesh · <a href="../ArtSource/Kai-Motion-ME40.blend">Animated Blender study</a></p>
+</main>
+<script>
+const film=document.querySelector("video"), menu=document.querySelector("nav");
+const clips=[[0,"Run"],[40,"Open-play strike"],[58,"Penalty run-up"],[96,"Low catch"],[125,"Diving parry"],
+ [154,"Hear the crowd"],[194,"Archer"],[234,"Leap and land"],[274,"Calm down"],[314,"Side-foot pass"]];
+let selected=-1;
+function cue(i){
+ selected=i;
+ Array.from(menu.children).forEach((b,n)=>b.setAttribute("aria-current",String(n===i)));
+ film.currentTime=i<0?0:clips[i][0]/20;
+ film.play();
+}
+clips.forEach(([frame,name],i)=>{
+ const b=document.createElement("button");
+ b.textContent=String(i+1).padStart(2,"0")+"　"+name;
+ b.onclick=()=>cue(i);
+ menu.append(b);
+});
+document.querySelector("#full").onclick=()=>cue(-1);
+document.querySelector("#slow").onclick=e=>{
+ film.playbackRate=film.playbackRate===1 ? .5 : 1;
+ e.target.textContent=film.playbackRate===1?"Half speed":"Normal speed";
+};
+function monitor(){
+ if(selected>=0 && !film.paused && film.currentTime>=(clips[selected+1]?.[0]??325)/20)
+   film.currentTime=clips[selected][0]/20;
+ if(!film.paused) requestAnimationFrame(monitor);
+}
+film.onplay=monitor;
+film.onended=()=>{if(selected>=0) cue(selected)};
+</script>
+</html>

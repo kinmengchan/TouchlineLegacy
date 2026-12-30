@@ -1,3 +1,30 @@
+# ME-40 · Football movement
+
+[Loop clips](ME40.html) · [Reel](captures/ME40.mp4) · [Blender study](../ArtSource/Kai-Motion-ME40.blend) · [Unity contact](captures/ME40GloveContact.png) · [Landing](captures/ME40KeeperLanding.png)
+
+Seed 872101. Assets/_Project/Presentation/UI/{MatchMotion,EyeView,MatchScreen}.cs changes support timing, heel return, arm counter-swing, approach translation, strike release, keeper positioning and the 12-move rotation. The old eight favourites retain their indices. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks distinct poses, mirrored saves, both gloves on a low catch, ankle height and recovery. It exports an optional 60 Hz joint trace for scripts/kai_motion.py. No simulation tuning, save schema or GDD changes.
+
+Reference work sampled the owner-supplied Soccer pack takes 01, 09 and 12–17 in Blender. Timing and posture cues only for new gestures. No broadcast footage used. See [kick mechanics](https://pmc.ncbi.nlm.nih.gov/articles/PMC3786235/) and [keeper stance research](https://pubmed.ncbi.nlm.nih.gov/33344939/). Contact timing stays on the existing game clock. A first inspection found the gloves above a scoop and an ankle below ground. Those cases now pass, with both palm centres within 15 cm of the ball centre in the low fixture.
+
+Unity 6000.7.1f1 passed Validate and Compile, 570 EditMode and 34 PlayMode tests, no failures. One and seven tests respectively skipped by the standard runs. Explicit MatchCapture and EyeCapture passed separately. Python reference, nine head tests, specifications and catalogue passed. Blender 5.3.1 reopened 12 bones, 973 samples and ten markers. FFmpeg decoded 325 frames at 20 fps. Checked local links and ten cue buttons, speed and restart using mock controls in Node. Reproduce on a clean output path.
+
+```sh
+python tests/reference.py
+python tests/kai_head_test.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EyeCapture
+scripts/unity.sh Validate
+scripts/unity.sh Compile
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec ArtSource/Kai-Studio-ME39G.blend --python-exit-code 1 -P scripts/kai_motion.py -- --movie
+ffmpeg -nostdin -v error -n -framerate 20 -i Builds/Review/ME40/Frames/%04d.png -frames:v 325 -c:v libx264 -g 10 -crf 16 -pix_fmt yuv420p -movflags +faststart Builds/Review/ME40/review.mp4 && ffprobe -v error -show_entries stream=duration,nb_frames,width,height Builds/Review/ME40/review.mp4 && ffmpeg -v error -xerror -i Builds/Review/ME40/review.mp4 -f null -
+```
+
+VERIFY phone performance, sleeve and shoulder weights under raised arms, hands, cloth clearance, diving transitions and high shots. The Blender study is actor-relative and uses staged keeper paths. Its outfield kit is a stand-in for checking the skeleton. It is not the runtime mesh. The Unity screenshots use the existing mobile characters. No APK, physical device, or mobile browser validation. Next refine shoulder weights and create a mobile mesh budget before integrating the selected kit.
+
 # ME-39G · Selected kit
 
 [Front, side and back](ME39.html) · [Blender](../ArtSource/Kai-Studio-ME39G.blend). Retain the ME39 shirt and captain’s band with the longer, wider ME39F shorts. Prior sources preserved. Static studio pose, no replay seed. Next test sprint and kick clearance on the rig.

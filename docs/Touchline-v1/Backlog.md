@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-40 · Match movement and Kai fitting rig
+
+[Review](../ME40.html) · [Checks](../DevelopmentStatus.md). Running, approach, follow-through, keeper stance and saves, four celebrations and the animated Blender study implemented locally. VERIFY on device. Review the sleeves and shorts in motion before mobile retopology and kit integration.
+
 ## ME-39 · Kai visual development
 
 [Gallery](../ME39.html) and editable Blender study available locally. VERIFY profile, eyes, hair and full figure. Next test the accepted shape in a sprint and kick before adapting the rig and building mobile assets.

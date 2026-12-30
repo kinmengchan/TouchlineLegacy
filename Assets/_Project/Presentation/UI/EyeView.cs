@@ -18,7 +18,7 @@ namespace Touchline.Presentation
         public Point? ReturnTarget(int now) => scan.Remaining(now)>0 ? Meeting.At(scan.Last,PassDrill.Reaction) : (Point?)null;
         public bool Assisted { get; set; }
         int shoulder;
-        public void Reset() { scan=default; shoulder=0; ForgetRunner(); ClearTags(); Hide(); }
+        public void Reset() { gatheredTick=-1; scan=default; shoulder=0; ForgetRunner(); ClearTags(); Hide(); }
         readonly Dictionary<(Color,int),Material> materials=new();
         readonly Transform[] players=new Transform[22];
         public bool Chase { get; set; }
@@ -584,6 +584,15 @@ namespace Touchline.Presentation
             }
             ball.localRotation=restBall;
             ball.position=new Vector3(state.Ball.X*.001f,Mathf.Max(110,state.BallHeight)*.001f,state.Ball.Y*.001f);
+            if(!fixture)
+            {
+                var keeper=players[2];
+                var local=keeper.InverseTransformPoint(ball.position);
+                float ready=shooting ? Mathf.SmoothStep(0,1,(state.ClockTicks-Contact.ContactTick-PassDrill.Reaction)/8f) : 0;
+                float reach=ready*Mathf.SmoothStep(0,1,(9-Mathf.Abs(local.z))/7.6f);
+                KeeperPose(2,state.ClockTicks,Vector3.Dot(keeper.right,Vector3.right)*state.Keeper.vx,
+                    local.x,local.y,reach,false,0);
+            }
             PlaceBallShade();
             var v=camera.WorldToViewportPoint(ball.position);
             var side=camera.transform.InverseTransformPoint(ball.position).x;
@@ -766,20 +775,30 @@ namespace Touchline.Presentation
             ball.localRotation=match.ControllingTouch
                 ? Quaternion.Euler((match.tick-match.controlStart)*(match.shield ? 4 : match.lastMove==MatchAction.Cushion ? 1 : 18),0,0)
                 : Quaternion.Euler(match.tick*17,match.tick*7,0);
-            if(match.shot || match.parries>0 && match.tick-match.saveTick<54 &&
-                match.recovery[match.keeperIndex]>match.tick)
+            bool holding=match.owner==match.keeperIndex && match.keeperOutcome==KeeperOutcome.Caught &&
+                match.restart==Restart.None && match.age<180;
+            bool parrying=match.keeperOutcome==KeeperOutcome.Parried && match.recovery[match.keeperIndex]>match.tick;
+            if(!match.celebrate && (match.shot || parrying || holding))
             {
                 int keeper=match.shot ? (match.team==0 ? 2 : 4) : (match.keeperIndex==11 ? 2 : 4);
                 KeeperReach(keeper,match);
             }
-            if(match.owner==match.keeperIndex && match.keeperOutcome==KeeperOutcome.Caught &&
-                match.restart==Restart.None && match.age<180)
+            else if(!match.celebrate && !match.interval && match.owner>=0 && match.owner%11!=0)
+            {
+                int keeper=match.team==0 ? 2 : 4;
+                if((players[keeper].position-ball.position).sqrMagnitude<32*32)
+                    KeeperReach(keeper,match,true);
+            }
+            if(holding)
             {
                 int keeper=match.keeperIndex==11 ? 2 : 4;
                 var root=players[keeper];
                 float held=1-Mathf.SmoothStep(0,1,(match.age-144)/36f);
                 Vector3 chest=rigs[keeper].torso.position+Vector3.up*.22f+root.forward*.32f;
-                ball.position=Vector3.Lerp(ball.position,chest,held);
+                // Gather at the save height before tucking the ball to the chest.
+                var contact=root.position+new Vector3(match.saveOffset*.001f,match.saveHeight*.001f,0)+root.forward*.38f;
+                var gather=Vector3.Lerp(contact,chest,Mathf.SmoothStep(0,1,SaveAge(match)/16f));
+                ball.position=Vector3.Lerp(ball.position,gather,held);
                 for(int j=0;j<2;j++)
                     Glove(keeper,j,ball.position+root.right*((2*j-1)*.11f),held);
             }
@@ -944,9 +963,9 @@ namespace Touchline.Presentation
         void GoalCamera(Vector3 origin,int direction,int move)
         {
             camera.fieldOfView=32;
-            float distance=Mathf.Max(move==4 ? 5.4f : 4.65f,(move==1 ? 3.65f : 3.15f)/camera.aspect);
+            float distance=Mathf.Max((move==4 || move==10) ? 5.4f : 4.65f,(move==1 ? 3.65f : 3.15f)/camera.aspect);
             var look=Vector3.forward*(-direction);
-            camera.transform.SetPositionAndRotation(origin+Vector3.up*(move==4 ? 1.28f : 1.07f)-look*distance,
+            camera.transform.SetPositionAndRotation(origin+Vector3.up*((move==4 || move==10) ? 1.28f : 1.07f)-look*distance,
                 Quaternion.LookRotation(look));
         }
 

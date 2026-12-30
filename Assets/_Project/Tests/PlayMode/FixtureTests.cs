@@ -73,6 +73,35 @@ public class FixtureTests
             Pointer("Strike",EventType.MouseUp,Vector2.zero);
             Assert.IsNull(root.Q("Strike"));
         }
+        // Optional actor-local joint trace for the offline Blender fitting rig.
+        bool study=System.Environment.GetEnvironmentVariable("TOUCHLINE_RIG_STUDY")=="1";
+        if(study) File.WriteAllText("Logs/ME40.csv","");
+        void Trace(string clip,int frame,int slot=3,bool withBall=false)
+        {
+            if(!study) return;
+            var actor=GameObject.Find("Footballer "+slot).transform;
+            var joints=actor.GetComponentsInChildren<Transform>();
+            var row=new System.Collections.Generic.List<string>{clip,frame.ToString()};
+            void Add(float n) => row.Add(n.ToString("R",System.Globalization.CultureInfo.InvariantCulture));
+            void Point(Vector3 v) { Add(v.x); Add(v.y); Add(v.z); }
+            Point(withBall ? actor.InverseTransformPoint(GameObject.Find("Ball(Clone)").transform.position) : Vector3.zero);
+            void Joint(Transform joint)
+            {
+                Point(actor.InverseTransformPoint(joint.position));
+                var q=Quaternion.Inverse(actor.rotation)*joint.rotation;
+                Add(q.x); Add(q.y); Add(q.z); Add(q.w);
+            }
+            Joint(actor.Find("Spine")); Joint(actor.Find("Spine/Head"));
+            foreach(int sign in new[]{-1,1})
+            {
+                Transform Limb(string name) => sign<0 ? System.Array.Find(joints,t=>t.name==name) :
+                    System.Array.FindLast(joints,t=>t.name==name);
+                var arm=Limb("Sleeve"); var thigh=Limb("Thigh");
+                Joint(arm); Joint(arm.Find("Elbow")); Joint(thigh);
+                Joint(thigh.Find("Shin")); Joint(thigh.Find("Shin/Boot"));
+            }
+            File.AppendAllText("Logs/ME40.csv",string.Join(",",row)+System.Environment.NewLine);
+        }
         bool movie=System.Environment.GetEnvironmentVariable("TOUCHLINE_MOTION_MOVIE")=="1";
         bool runMovie=System.Environment.GetEnvironmentVariable("TOUCHLINE_RUNUP_MOVIE")=="1";
         int runFrame=0;
@@ -151,11 +180,12 @@ public class FixtureTests
             Tap("StudioExit"); Tap("Studio");
             Tap("Celebrate");
             var poses=new System.Collections.Generic.HashSet<Quaternion>();
-            for(int move=0;move<8;move++)
+            for(int move=0;move<12;move++)
             {
                 if(move!=0) Tap("NextGoal");
                 for(int tick=0;tick<120;tick++)
                 {
+                    if(move>=8) Trace("goal"+move,tick);
                     if(goalsMovie && tick%2==0) yield return Frame($"Goals/{move*60+tick/2:000}",2);
                     if(tick==40)
                     {
@@ -165,8 +195,8 @@ public class FixtureTests
                     host.MatchTick();
                 }
             }
-            Assert.AreEqual(8,poses.Count);
-            Tap("PickGoal"); Assert.AreEqual(7,PlayerPrefs.GetInt(choice));
+            Assert.AreEqual(12,poses.Count);
+            Tap("PickGoal"); Assert.AreEqual(11,PlayerPrefs.GetInt(choice));
             Tap("RotateGoals"); Assert.AreEqual(-1,PlayerPrefs.GetInt(choice));
             Tap("NextGoal"); Tap("PickGoal"); Assert.AreEqual(0,PlayerPrefs.GetInt(choice));
             Tap("CloseCelebrations");
@@ -258,6 +288,7 @@ public class FixtureTests
             for(int f=0;f<120;f++)
             {
                 host.MatchTick();
+                Trace("run",f);
                 float heightAboveRoot=hip.parent.InverseTransformPoint(boot.position).y;
                 lowestAnkle=Mathf.Min(lowestAnkle,heightAboveRoot);
                 highestAnkle=Mathf.Max(highestAnkle,heightAboveRoot);
@@ -303,6 +334,90 @@ public class FixtureTests
                 Assert.Greater(Wrist().y,low.y+.35f);
                 Assert.Greater(Wrist().z,load.z+.14f);
                 Assert.That(Mathf.Sign(load.x),Is.EqualTo(foot=="R" ? -1f : 1f));
+            }
+            // A central scoop and mirrored parries must load, extend and
+            // recover without modifying the simulation or reading the target.
+            var keeperRoot=GameObject.Find("Footballer 2").transform;
+            var saveSpine=keeperRoot.Find("Spine");
+            foreach(int side in new[]{-1,0,1})
+            {
+                var sample=FullMatch.Start(872101,Situation.Penalty);
+                host.RenderMotionSample(sample);
+                var keeperBones=keeperRoot.GetComponentsInChildren<Transform>();
+                var feet=System.Array.FindAll(keeperBones,b=>b.name=="Boot");
+                var elbows=System.Array.FindAll(keeperBones,b=>b.name=="Elbow");
+                Assert.AreEqual(2,feet.Length);
+                Assert.AreEqual(2,elbows.Length);
+                float setHeight=saveSpine.localPosition.y;
+                Assert.That(setHeight,Is.InRange(.79f,.87f));
+                Assert.True(sample.Choose(MatchAction.Shoot,0,0,90,ShotMethod.Power));
+                for(int t=-32;t<=54;t++)
+                {
+                    sample.tick=100+t;
+                    sample.flight=32+t;
+                    sample.x=sample.squad[11].x+side*1200;
+                    sample.y=sample.squad[11].y+sample.Direction(1)*Mathf.Max(380,-t*430);
+                    sample.height=side==0 ? 110 : 950;
+                    if(t>=0)
+                    {
+                        sample.shot=false;
+                        sample.saveTick=100; sample.saveOffset=side*1200; sample.saveHeight=sample.height;
+                        if(side!=0)
+                        {
+                            // Synthetic rebound leaves the hands while the keeper lands.
+                            sample.x+=side*t*155;
+                            sample.y+=sample.Direction(1)*t*95;
+                            sample.height=Mathf.Max(110,950-t*22);
+                        }
+                        sample.keeperIndex=11;
+                        sample.keeperOutcome=side==0 ? KeeperOutcome.Caught : KeeperOutcome.Parried;
+                        sample.recovery[11]=side==0 ? 0 : 154;
+                        sample.owner=side==0 ? 11 : -1;
+                        sample.age=t;
+                    }
+                    host.RenderMotionSample(sample);
+                    foreach(var shoe in feet)
+                        Assert.Greater(keeperRoot.InverseTransformPoint(shoe.position).y,.098f,$"Ankle {side}/{t}");
+                    if(t==0)
+                    {
+                        float closest=float.MaxValue;
+                        var point=new Vector3(side*1.2f*sample.Direction(1),sample.height*.001f,.38f);
+                        foreach(var elbow in elbows)
+                        {
+                            var palm=keeperRoot.InverseTransformPoint(elbow.TransformPoint(Vector3.down*.33f));
+                            float gap=Vector3.Distance(palm,point);
+                            if(side==0) Assert.Less(gap,.15f,"Both gloves must meet a scoop");
+                            closest=Mathf.Min(gap,closest);
+                        }
+                        Assert.Less(closest,.15f,"Lead glove missed contact");
+                    }
+                    if(t==0 && side!=0) Assert.Greater(saveSpine.localPosition.x*side*sample.Direction(1),.3f);
+                    if(t==15) Assert.Less(saveSpine.localPosition.y,side==0 ? setHeight : .38f);
+                    if(t==53) Assert.Greater(saveSpine.localPosition.y,.79f);
+                    if(side>=0) Trace(side==0 ? "catch" : "dive",t,2,true);
+                }
+            }
+            if(study)
+            {
+                var sideFootSample=FullMatch.Start(872101,Situation.Finish);
+                Assert.True(sideFootSample.Choose(MatchAction.Pass,0,0,70,ShotMethod.Normal));
+                for(int t=-10;t<=22;t++)
+                {
+                    if(t>0) sideFootSample.Step();
+                    host.RenderMotionSample(sideFootSample,Mathf.Max(0,-t));
+                    Trace("pass",t,3,true);
+                }
+                foreach(bool penalty in new[]{false,true})
+                {
+                    var take=FullMatch.Start(872101,penalty ? Situation.Penalty : Situation.Finish);
+                    Assert.True(take.Choose(MatchAction.Shoot,0,0,90,ShotMethod.Power));
+                    for(int t=penalty ? -84 : -24;t<=28;t++)
+                    {
+                        if(t>0) take.Step();
+                        host.RenderMotionSample(take,Mathf.Max(0,-t));
+                        Trace(penalty ? "penalty" : "drive",t,3,true);
+                    }
+                }
             }
             bool captureKicks=System.Environment.GetEnvironmentVariable("TOUCHLINE_KICK_MOVIE")=="1";
             if(captureKicks)
