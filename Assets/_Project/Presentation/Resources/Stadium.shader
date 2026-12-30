@@ -257,9 +257,11 @@ Shader "Touchline/Stadium"
                         float x=frac(along/(3+fmod(_Ground.x,4)));
                         float weave=_Ground.x<4.5 ? x : abs(x*2-1);
                         float band=step(.65,frac(weave+.46*y));
+                        // Pleats and a moving edge shade give the fabric depth.
+                        float fold=sin(31.416*x+1.3*y+_Time.y*_Ground.y);
                         float3 flag=lerp(primary,accent,band);
                         flag=lerp(accent,flag,step(.1,y)*step(y,.9));
-                        return float4(flag*(.38+.14*abs(2*x-1))+float3(.034,.062,.105),1);
+                        return float4(flag*(.39+.13*abs(2*x-1)+.072*fold)+float3(.034,.062,.105),1);
                     }
                 }
                 if ((endStand || sideStand) && w.y>1.18 && w.y<8.32)
@@ -272,7 +274,9 @@ Shader "Touchline/Stadium"
                     }
                     float tier=frac((w.y+.02)/1.2);
                     if(tier<.055) return float4(.047,.076,.116,1);
-                    float2 uv=float2(along*2.04,w.y*1.68);
+                    // Alternate the spacing by row to break up the regular grid.
+                    float row=floor(w.y*1.68);
+                    float2 uv=float2(along*(1.96+.17*frac(row*.618)),w.y*1.68);
                     uv.x+=.5*fmod(floor(uv.y),2);
                     float2 id=floor(uv);
                     float pick=frac(52.982*frac(dot(id,float2(.06711,.00584))));
@@ -284,6 +288,11 @@ Shader "Touchline/Stadium"
                     crowd=lerp(crowd,float3(.85,.85,.72),step(.84,pick));
                     crowd=lerp(crowd,float3(.96,.19,.07),step(.93,pick));
                     float scarf=0,arms=0;
+                    float3 scarfColour=float3(.16,.74,.8);
+                    float lift=0;
+                    float3 block=lerp(float3(.014,.19,.23),float3(.035,.082,.16),
+                                      step(.5,frac(floor(along/13.5)*.618)));
+                    crowd=lerp(crowd,block,.28);
                     if(_Ground.x>.5)
                     {
                         crowd=lerp(primary,accent,step(.68,pick));
@@ -291,17 +300,20 @@ Shader "Touchline/Stadium"
                         // Stable seat assignment, independent of shirt colour and animation.
                         float seat=frac(31.27*frac(dot(id,float2(.371,.719))));
                         if(seat>=_Crowd.x) return float4(.009,.031,.065,1);
-                        float lift=guests ? _Crowd.z : _Crowd.y;
+                        scarfColour=accent;
+                        lift=guests ? _Crowd.z : _Crowd.y;
                         float wave=sin(.38*id.x+_Time.y*_Ground.y*(2+.13*_Ground.x+1.2*_Crowd.w));
                         c.y-=(.05+.075*lift)*wave;
-                        scarf=step(.92-.8*lift,pick)*step(abs(c.y-.36),.048+.035*lift)*step(abs(c.x),.45);
-                        // Raise hands to the scarf in the celebrating end, with stable gaps between fans.
-                        float reach=step(.92-.8*lift,pick)*step(.02,c.y)*step(c.y,.36);
-                        arms=reach*step(abs(abs(c.x)-(.22+.42*c.y)),.05);
                         crowd=lerp(crowd,accent,.26*lift);
                     }
+                    // Keep seat selection fixed as groups lift scarves together.
+                    float raised=step(.89-.73*lift,frac(variation*17));
+                    float scarfY=.33+.045*lift+(variation-.5)*.16*c.x;
+                    scarf=raised*step(abs(c.y-scarfY),.056)*step(abs(c.x),.43);
+                    arms=raised*step(.02,c.y)*step(c.y,scarfY)*step(abs(abs(c.x)-(.22+.42*c.y)),.05);
+                    scarfColour=lerp(scarfColour,crowd,step(.29,abs(c.x)));
                     float3 base=float3(.008,.029,.061);
-                    float shoulder=length(float2(c.x*.94,max(c.y+.21,0)));
+                    float shoulder=length(float2(c.x*(.84+.22*variation),max(c.y+.21,0)));
                     // Blended shirt sleeves, collar and a narrow shoulder stripe.
                     float chest=abs(c.x)*.64-c.y;
                     crowd=lerp(crowd,float3(.55,.63,.66),.25*step(abs(chest-.19),.032));
@@ -313,7 +325,10 @@ Shader "Touchline/Stadium"
                     float3 terrace=lerp(base,crowd*(.49+.4*variation),body);
                     terrace=lerp(terrace,lerp(spectator,cap,smoothstep(.19,.27,c.y)),head);
                     terrace=lerp(terrace,spectator,arms);
-                    terrace=lerp(terrace,accent,scarf);
+                    terrace=lerp(terrace,scarfColour,scarf);
+                    // A continuous shadow under the roof and a shaft of daylight
+                    // across the lower seats. Keep the goal background subdued.
+                    terrace*=.78+.39*smoothstep(-.5,.5,sin(.17*along+.42*w.y))*(1-smoothstep(6,8,w.y));
                     float shade=.27+.38*smoothstep(1.3,8.3,w.y);
                     float3 haze=float3(.022,.046,.088);
                     return float4(lerp(terrace,haze,shade+.19*step(.9,frac(w.y/1.2))),1);

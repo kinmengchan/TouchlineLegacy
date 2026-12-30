@@ -25,7 +25,7 @@ drill = asset == "Drill07"
 long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
 if "--players-only" in sys.argv:
-    out = out.parent / "Players29"
+    out = out.parent / "Players30"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
 joints = {}
@@ -105,8 +105,8 @@ profile = [(1526,4,7,65),(1531,21,27,52),(1540,37,49,35),
 
 if not speaker:
     # Adult chin and cheek planes with a broader mandibular angle.
-    profile[:8] = [(1526,9,11,65),(1531,30,30,51),(1540,48,49,33),
-                   (1558,68,70,15),(1576,76,84,6),(1603,82,94,0),
+    profile[:8] = [(1526,9,11,65),(1531,30,30,51),(1540,51,51,33),
+                   (1558,70,72,15),(1576,77,84,6),(1603,82,94,0),
                    (1623,87,98,-2),(1650,90,100,-5)]
 if speaker and speaker.stage in ("Infant","Little","Junior"):
     fullness={"Infant":1.27,"Little":1.20,"Junior":1.12}[speaker.stage]
@@ -132,9 +132,11 @@ def sculpt(x,y):
             return exp(-((abs(x)-cx)/w)**2-((y-cy)/h)**2)
         return (16*bulge(0,1606,11,10)+11*bulge(0,1621,10,26)
                 +5*bulge(11,1603,6,5)-6*bulge(36,1639,23,13)
-                +5*bulge(32,1656,26,11)+5*bulge(46,1614,25,15)
+                +6*bulge(32,1656,26,11)+7*bulge(48,1614,24,15)
+                +2*bulge(37,1627,16,4)-2*bulge(21,1602,7,10)
+                +1.8*bulge(6,1587,4,7)-2*bulge(24,1578,5,5)
                 -3*bulge(55,1586,18,22)-2*bulge(0,1591,4,6)
-                +5*bulge(0,1581,28,10)+3*bulge(0,1572,18,4)
+                +6*bulge(0,1581,26,8)+4*bulge(0,1572,18,4)
                 -2*bulge(0,1564,20,5)+4*bulge(0,1547,24,10))
     return (.45 if young else 1)*(12*exp(-(x/9)**2-((y-1607)/10)**2)
             + 8*exp(-(x/8)**2-((y-1621)/23)**2)
@@ -279,11 +281,14 @@ def lock_rows(a,b,c,w,d):
         axis = tangent.cross(side).normalized()
         scale = .009 + sin(pi*(t+.25)/1.25)**.93
         def sample(angle, lift=0):
-            return centre + side*(w*scale*sin(angle)) + axis*((d*scale+lift)*cos(angle))
+            # Bend the flutes along each lock. All three cuts sample the same
+            # cross-section so a stored shape key retains its vertex order.
+            radius=scale if speaker else scale*(1+.058*cos(5*angle+1.7*t)+.035*sin(3*angle-t))
+            return centre + side*(w*radius*sin(angle)) + axis*((d*radius+lift)*cos(angle))
         rows.append([sample(j*pi/7) for j in range(14)])
         if 3 <= i <= 7:
-            angle = -.44 + .09*(i-3)
-            glint.append([sample(angle+k*.16*sin((i-3)*pi/4),.65) for k in (-1,1)])
+            angle = -.44 + .09*(i-3) if speaker else -.5+.12*(i-3)
+            glint.append([sample(angle+k*(.16 if speaker else .095)*sin((i-3)*pi/4),.65) for k in (-1,1)])
     if squad:
         rows = [row[::2] for row in rows[::2]+[rows[-1]]]
     return rows[::-1],glint[::-1]
@@ -512,10 +517,14 @@ if not squad and not speaker:
              (827,14,13,68,-25*s),(856,17,16,50,-12*s),(870,12,14,43,-9*s)],253*s,12)
         for i,length in enumerate((54,65,71,65)):
             z=-9+i*19
-            curl=27-4*i
-            loft(wrist,skin,[(821-length,2,3,z+3,-curl*s),
-                 (826-length,8,8,z+3,-curl*s),(845-length,9,9,z+2,-curl*.49*s),
-                 (800,10,10,z,-3*s),(823,12,11,z,0),(831,9,9,z,0)],253*s,10)
+            # Stagger knuckles and curl the shorter fingers towards the palm.
+            curl=43-7*i
+            tip=821-length+max(0,11-4*i)
+            fan=(i-1.5)*2
+            loft(wrist,skin,[(tip,2,3,z+fan,-curl*s),
+                 (tip+4,7,7,z+fan,-(curl-4)*s),(tip+13,8,8,z+fan,-curl*.66*s),
+                 (tip+23,9,9,z+fan*.7,-curl*.4*s),(803,9,9,z,-4*s),
+                 (817+i,11,11,z,0),(831,9,9,z,0)],253*s,10)
 
 
 rig = bpy.data.armatures.new("Glasswater")
@@ -576,7 +585,10 @@ for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
         temple=exp(-((y-1693)/27)**2)
         cheek=exp(-((x-56)/23)**2-((y-1587)/24)**2)
         chin=exp(-((y-1531)/14)**2)
-        tag=.44-(.078*socket+.058*nose+.087*temple+.038*cheek+.079*chin if z<0 else 0)
+        lower_lip=exp(-(x/19)**2-((y-1566)/4)**2)
+        mouth=exp(-(x/24)**2-((y-1578)/6)**2)
+        tag=.44-(.09*socket+.069*nose+.087*temple+.05*cheek+.079*chin
+                 +.038*lower_lip+.047*mouth if z<0 else 0)
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
     elif tint==0x138592:

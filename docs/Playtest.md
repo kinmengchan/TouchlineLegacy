@@ -1,5 +1,11 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-30 · Player detail and contact
+
+Training Ground → Play 11 v 11 → Player Studio. Check No. 7, No. 9 and opposing No. 4. Switch expressions, turn side-on and check the jaw, fringe, eye closure and hand silhouette on the run.
+
+Use Beat the Press (Escape, seed 872101). Compare a carry, a shoulder challenge and a shield. Look for a free arm balancing the player, the near elbow folding, and a readable ball cue. Review the lower stands, scarves and roof shade while turning. Check for shimmer, crowd distraction and sustained frame rate on a physical phone.
+
 ## ME-29 · Player motion review
 
 Training Ground → Play 11 v 11 → Player Studio → No. 7 → Full kit → Turn 90° → Run. Compare [previous](captures/ME29Before.png) and [current](captures/ME29Run.png) running poses. The stride phases differ. Inspect knee drive, shoulder clearance and foot landing over several cycles. Check No. 9 and opposing No. 4 from both sides.

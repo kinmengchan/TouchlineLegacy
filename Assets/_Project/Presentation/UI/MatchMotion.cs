@@ -595,6 +595,22 @@ namespace Touchline.Presentation
             arms[2*slot+1-foot].localRotation*=Quaternion.Euler(0,0,-side*30*weight);
         }
 
+        void BraceShoulder(int slot,Vector3 normal,float weight)
+        {
+            var rig=rigs[slot];
+            var local=players[slot].InverseTransformDirection(normal);
+            // Compress the shoulder on the contact side, bend the elbow and
+            // counterbalance with the free arm. Leave the planted legs alone.
+            float load=weight*Mathf.Abs(local.x);
+            int near=local.x>0 ? 1 : 0;
+            float sign=2*near-1;
+            rig.torso.localPosition-=new Vector3(.024f*local.x,.022f,.018f*local.z)*weight;
+            rig.torso.localRotation*=Quaternion.Euler((6-4*local.z)*weight,sign*9*load,-sign*7*load);
+            arms[2*slot+near].localRotation*=Quaternion.Euler(14*load,0,-sign*11*load);
+            rig.forearms[near].localRotation*=Quaternion.Euler(-20*load,-sign*12*load,0);
+            arms[2*slot+1-near].localRotation*=Quaternion.Euler(-9*load,0,-sign*22*load);
+        }
+
         void ControlPose(FullMatch match,int slot,int foot)
         {
             int age=match.tick-match.controlStart;
@@ -605,18 +621,23 @@ namespace Touchline.Presentation
             float lean=Mathf.Clamp(travel.x/90f,-1,1);
             rig.torso.localRotation*=Quaternion.Euler(0,lean*16,-lean*13);
             rig.head.localRotation*=Quaternion.Euler(0,lean*10,0);
+            // Only the nearest active marker can load the carrier's shoulder.
+            // Calculate both responses in local space, even for opposite facings.
+            int marker=-1;
+            float distance=2.4f;
             for(int j=0;j<Order.Length;j++)
             {
-                if(Order[j]<11 || match.cards[Order[j]]>=2) continue;
-                var delta=players[j].position-root.position;
-                if(delta.sqrMagnitude>.85f*.85f) continue;
-                float contact=Mathf.InverseLerp(.85f,.54f,delta.magnitude);
-                float side=Mathf.Clamp(root.InverseTransformDirection(delta).x/.4f,-1,1);
-                rig.torso.localRotation*=Quaternion.Euler(contact*6,0,-side*contact*10);
-                var local=players[j].InverseTransformDirection(-delta.normalized);
-                rigs[j].torso.localRotation*=Quaternion.Euler(local.z*contact*9,0,-local.x*contact*10);
-                int arm=side>0 ? 1 : 0;
-                arms[2*slot+arm].localRotation*=Quaternion.Euler(18*contact,0,-side*12*contact);
+                int index=Order[j];
+                if(index<=11 || match.cards[index]>=2 || match.recovery[index]>match.tick) continue;
+                float gap=Vector3.Distance(players[j].position,root.position);
+                if(gap<distance) { distance=gap; marker=j; }
+            }
+            if(marker>=0 && distance<.85f)
+            {
+                var normal=(players[marker].position-root.position).normalized;
+                float contact=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.85f,.53f,distance));
+                BraceShoulder(slot,normal,contact);
+                BraceShoulder(marker,-normal,contact);
             }
             if(match.ShowingFeint && match.dribbleMove!=DribbleMove.BodyFeint)
             {
@@ -626,14 +647,6 @@ namespace Touchline.Presentation
             if(match.shield)
             {
                 float brace=Mathf.SmoothStep(0,1,age/7f);
-                int marker=-1;
-                float distance=2.4f;
-                for(int j=0;j<Order.Length;j++)
-                {
-                    if(Order[j]<11 || match.cards[Order[j]]>=2) continue;
-                    float gap=Vector3.Distance(players[j].position,players[slot].position);
-                    if(gap<distance) { distance=gap; marker=j; }
-                }
                 float pressure=brace*Mathf.InverseLerp(2.4f,.65f,distance);
                 int arm=marker>=0 && players[slot].InverseTransformPoint(players[marker].position).x>0 ? 1 : 0;
                 int side=2*arm-1;

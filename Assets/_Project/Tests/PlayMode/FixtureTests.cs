@@ -1080,6 +1080,18 @@ public class FixtureTests
                 var state=JsonUtility.ToJson(turn);
                 host.RenderMotionSample(turn);
                 Assert.AreEqual(state,JsonUtility.ToJson(turn));
+                // A second presser in contact range must not stack another
+                // shoulder response on the carrier. Keep the first marker closer.
+                var spine=actor.Find("Spine");
+                var single=spine.localRotation;
+                var second=turn.squad[15];
+                var carrier=turn.squad[FullMatch.User];
+                Assert.Less(Vector3.Distance(actor.position,defender.parent.position),.75f);
+                turn.squad[15].x=carrier.x-750;
+                turn.squad[15].y=carrier.y;
+                host.RenderMotionSample(turn);
+                Assert.Less(Quaternion.Angle(single,spine.localRotation),.1f,"Stacked contact poses");
+                turn.squad[15]=second;
                 host.RenderMotionSample(turn,reduced:true);
                 var fixedView=Camera.main.transform.position;
                 Assert.Less(fixedView.y,high-1);

@@ -1,3 +1,75 @@
+# ME-30 · Player detail and contact · 30 December 2026
+
+Local feature/me-30-player-detail. [Review route](Playtest.md#me-30--player-detail-and-contact) · [ME-29 portrait](captures/ME30Before.png) · [Current portrait](captures/ME30Face.png) · [Shoulder duel](captures/ME30Duel.png) · [Half-time](captures/ME30Half.png). Escape and matchday seed 872101. The goal is more natural detail within GDD §15 cel shading. Retained customisation, saved identities, original reference fixtures and simulation rules.
+
+Changed scripts/blender_winger.py and Assets/_Project/Art/Resources/Match/{Glasswater07,SquadHead,Sleeves07,Street07,Varsity07,Drill07}.fbx for cheek, lip and jaw definition, fluted hair locks and relaxed finger poses on full bodies. Under Assets/_Project, Presentation/Resources/Stadium.shader updates crowd and banner shading, Presentation/UI/MatchMotion.cs applies a paired brace and Tests/PlayMode/FixtureTests.cs checks that adding a second marker leaves the carrier's torso rotation unchanged. Updated docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME30*.png.
+
+Reference tests, career data, specification and Git checks passed. Blender exported six models. Unity compiled and validated. EditMode 570 passed and 1 skipped. PlayMode 34 passed and 7 skipped. EyeCapture, MatchCapture and MatchdayCapture passed separately. Recompiled and reran MatchCapture with the additional contact assertion. Inspected sample frames and decoded all 804 frames of the 26.8 s review video, including stills of the duels. Android arm64 development APK built, signature and checksum verified. Installed and launched offline on the API 35 emulator. [Android portrait](captures/ME30Android.png) · [Running pose](captures/ME30AndroidRun.png). No Unity or AndroidRuntime errors in the filtered log. Physical devices and iOS unverified. Fingers have a fixed curl. Contact is a visual pose and does not prevent all limb overlap. Next profile a full match on a phone and review close shielding from multiple angles.
+
+Commands run from the repository root in zsh. The input sequence uses a temporary 1080×2400 emulator. The extra studio captures dismiss Android's immersive tutorial when present. Use fresh filenames for another encode and APK.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME30-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME30-$name.log"
+done
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players30/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre30-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+scripts/unity.sh Compile && scripts/unity.sh MatchCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME30-Player-Detail.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/MatchdayAwayBreak49.png -loop 1 -framerate 30 -t 1.6 -i Logs/Player04.png -loop 1 -framerate 30 -t 1.6 -i Logs/Player09.png -loop 1 -framerate 30 -t 1.6 -i Logs/MatchdayTunnel49.png -framerate 30 -i Logs/ME29Stride/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/ShoulderDuel.png -loop 1 -framerate 30 -t 1.6 -i Logs/ME17Shoulder.png -filter_complex '[2:v][4:v][3:v][5:v][6:v][7:v][8:v][0:v][1:v]concat=n=9:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME30-Player-Detail-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME30-Player-Detail-arm64.apk && shasum -a 256 Touchline-Legacy-ME30-Player-Detail-arm64.apk | tee Touchline-Legacy-ME30-Player-Detail-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME30-Player-Detail-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME30-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME30-Player-Detail-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME30Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME30Android.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME30AndroidRun.png
+device shell 'input tap 920 500; sleep 2'
+device exec-out screencap -p > Logs/ME30AndroidRun.png
+device shell 'input swipe 540 1995 540 1995 230; sleep 2; input swipe 880 1995 880 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME30Android.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME30AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-29 · Player motion and fabric · 30 December 2026
 
 Local feature/me-29-player-movement. [Review route](Playtest.md#me-29--player-motion-review) · [Before](captures/ME29Before.png) · [Run](captures/ME29Run.png) · [Kit](captures/ME29Kit.png) · [Strike](captures/ME29Contact.png) · [Half-time](captures/ME29Half.png). Matchday replay seed 872101, Malaysia, first offer. Retain stylised shading and saved identities. Motion changes are visual only. The studio uses 84 mm per tick for the running preview.

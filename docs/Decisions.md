@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-30 · Player detail and shoulder contact
+
+Preserve facial identity and hairstyle shape keys. Use sculpted cheek, chin and lip planes, recessed shading and curved ridges along existing locks. Stagger the fingers in the resting mesh without adding hand bones. The full-size player gains 160 triangles, with no extra material or texture lookup. Crowd scarves, changing row spacing, lower-tier light and banner folds use the existing stadium shader.
+
+A controlled touch uses one active outfield opponent for shoulder contact and shielding. Choose the nearest eligible marker, skipping dismissals, recovery and goalkeepers. Apply the contact direction separately in each local frame. Keep the planted legs, ball position, tackles, possession and match clock under their existing systems.
+
 ## ME-29 · Player motion and fabric
 
 Use the same two-link leg solve for the studio run, moving outfield drill actors and live outfield strides. The fixture retains its simulation phase. Convert velocity into the facing frame before placing the boot. Cap inward steps to separate the feet and compensate the ankle for thigh roll. This prioritises a readable shuffle during a fast lateral press. It cannot guarantee world-space foot locking on sharp turns. Keep keeper poses and contact overrides separate.
