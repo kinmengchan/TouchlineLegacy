@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-38 · Separate body source
+
+Use a connected quad body with detachable eyes, local selection groups and unapplied subdivision for sculpting. Keep the candidate outside Assets until shape and deformation review. Do not propagate shape changes to existing saves or squad meshes during this study.
+
 ## ME-37 · Fit the entire No. 7 model
 
 In scripts/player_form.py apply the same Blender-space fit to cloth, trim and underlying limb before binding. Preserve rig pivots, contact points and morph identities. Match the taper of the rear scalp and hair and resample a narrow underlay from the skull to avoid a skin gap. Keep the procedural source and untextured views for reproducibility. Check the full kit and running silhouette alongside portraits before changing more characters.

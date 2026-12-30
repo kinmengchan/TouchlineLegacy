@@ -1,3 +1,29 @@
+# ME-38 · Standalone athlete base · 30 December 2026
+
+Local feature/me-38-base-mesh. [Front](captures/ME38Front.png) · [Side](captures/ME38Side.png) · [Back](captures/ME38Back.png) · [Three-quarter](captures/ME38Quarter.png) · [Portrait](captures/ME38Portrait.png) · [Profile](captures/ME38Profile.png) · [Face cage](captures/ME38Cage.png) · [Body cage](captures/ME38BodyCage.png).
+
+ArtSource/Kai-Base-ME38.blend contains an original procedural adult A-pose in metres, with separate eyes, a single connected body and a live subdivision modifier. The shorts are a material region. Feet are simplified for boots. scripts/athlete_base.py and scripts/figure_studio.py generate geometry and neutral views. The review archive Builds/Review/Kai-Base-ME38.zip contains the Blender file, the Y-up body-only quad OBJ and nine stills. No downloaded assets or existing game meshes were used.
+
+Blender 5.3.1 reported 8,791 vertices and 8,789 quads on the body, one connected component, no non-manifold or inconsistently wound edges. Early checks detected collisions at the shoulders and fingers. Final BVH tests found no intersections between faces without shared vertices on the cage or level-two surface. This excludes eye objects and does not check rig deformation. tests/verify_athlete_blender.py reopened the file, checked the selections, eyes and subdivision, and compared every OBJ face and coordinate. ZIP integrity passed.
+
+VERIFY anatomy and art direction. This is a script-built base for sculpting, not an artist-finished asset. No hair, UV unwrap, rig, facial controls or Unity integration. No runtime changes, Unity tests or APK. No random inputs or replay seed used in the studio views. Retain match seed 872101 for comparison after integration. Next review cheeks, jaw and nape from the side, then test shoulder, hip and knee deformation on a duplicate.
+
+Run from the repo root using fresh review paths. Preserve the existing ArtSource file when iterating.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/athlete_base.py -- --check-only
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/athlete_base.py
+set -e
+cp -n Builds/Review/ME38/Kai-Base.blend ArtSource/Kai-Base-ME38.blend
+cmp Builds/Review/ME38/Kai-Base.blend ArtSource/Kai-Base-ME38.blend
+for view in Front Side Back Quarter Face Profile Portrait Cage BodyCage; do
+  cp -n "Builds/Review/ME38/$view.png" "docs/captures/ME38$view.png"
+done
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec ArtSource/Kai-Base-ME38.blend --python-exit-code 1 -P tests/verify_athlete_blender.py
+(cd Builds/Review/ME38 && zip -q ../Kai-Base-ME38.zip Kai-Base.blend Kai-Cage.obj *.png && unzip -t ../Kai-Base-ME38.zip | tail -1)
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+```
+
 # ME-37 · Full figure review · 30 December 2026
 
 Local feature/me-37-player-silhouette · [Review page](ME37.html) · [Route](Playtest.md#me-37--full-figure-review) · Replay seed 872101

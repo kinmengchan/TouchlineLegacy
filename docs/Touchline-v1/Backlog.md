@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-38 · Original athlete base mesh
+
+Standalone Blender source and review captures delivered locally. [Review and verification](../DevelopmentStatus.md). VERIFY anatomical review and a deformation study before any game replacement.
+
 ## ME-37 · Whole-player silhouette
 
 Five No. 7 outfits updated locally. [Review page](../ME37.html). Physical device and art review remain open. Verify the moving silhouette before adapting squad and story players.
