@@ -183,8 +183,8 @@ if hero:
     # Carry the neck down into the trapezius. The two oblique ridges run
     # from behind the ears toward the clavicles.
     neck=[]
-    for y,w,d in [(1450,93,74),(1476,70,65),(1492,60,59),(1513,55,57),
-                  (1539,55,57),(1566,58,58),(1595,59,55)]:
+    for y,w,d in [(1450,93,74),(1476,70,65),(1492,60,59),(1513,52,55),
+                  (1539,50,55),(1566,51,55),(1595,52,54),(1628,43,45)]:
         row=[]
         for a in angles:
             ridge=5*exp(-((abs(a)-.42-(y-1470)*.009)/.23)**2)
@@ -657,7 +657,10 @@ def fitted(index,position):
         return position
     x,z,y=position
     if hero:
-        return x*.89,z*.92,1.516+(y-1.52)*.96-max(0,y-1.67)*.19
+        # Scale the skull and all morphs around the eye line. Lift the
+        # rear jaw behind the ear so it meets the neck below the mastoid.
+        lift=.017*kai_head.smooth((z-.012)/.072)*kai_head.smooth((1.644-y)/.072)
+        return x*.85,z*.84,1.524+(y-1.52)*.89-max(0,y-1.67)*.22+lift
     return x*.905,z*.935,1.52+(y-1.52)*.924
 mesh.from_pydata([fitted(i,v) for i,v in enumerate(vertices)],[],faces)
 mesh.update()

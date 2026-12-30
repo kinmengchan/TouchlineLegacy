@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-35 · No. 7 face proportions
+
+Local visual study across five outfits. [Compare the Unity captures](../DevelopmentStatus.md). Art approval remains open. Keep the squad unchanged.
+
 ## ME-34 · No. 7 facial mesh, skin and hair
 
 Implemented locally for all five full-body No. 7 outfits. [Review steps](../Playtest.md#me-34--kai-face-review). Pending art sign-off and physical device checks. Review the neck, shoulders and kit shading before expanding to other players.

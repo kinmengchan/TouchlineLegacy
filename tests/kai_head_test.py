@@ -9,6 +9,14 @@ from kai_head import sculpt, deform
 
 
 class KaiHeadTests(unittest.TestCase):
+    def test_jaw_tapers_from_cheek_for_both_identity_extremes(self):
+        rows, _ = sculpt([pi/2])
+        for wide in (False, True):
+            widths = [deform("Jaw", x, y, z)[0] if wide else x
+                      for [(x, y, z)] in rows if 1545 <= y <= 1618]
+            self.assertTrue(all(a < b for a, b in zip(widths, widths[1:])))
+            self.assertLess(widths[0], .65 * widths[-1])
+
     def test_connected_mouth(self):
         # The inner lip seam opens while the corner and rear skull stay put.
         def gap(name):

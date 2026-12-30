@@ -1,3 +1,37 @@
+# ME-35 · No. 7 facial proportions · 30 December 2026
+
+Local feature/me-35-face-proportions. Visual review pending. Replay seed 872101. [Prior face](captures/ME34Face.png) · [New face](captures/ME35Face.png) · [Profile](captures/ME35Profile.png) · [Focus](captures/ME35Focus.png) · [Smile](captures/ME35Smile.png) · [Full kit](captures/ME35Front.png) · [Run](captures/ME35Run.png)
+
+In scripts/kai_head.py the jaw now narrows progressively below the cheek even when fully widened. Reduced the brow and cheek ridges and shortened the chin. In scripts/blender_winger.py reduced skull size around eye height, lifted the rear jaw and extended the neck into the skull. Updated the Glasswater07, Drill07, Sleeves07, Street07 and Varsity07 exports in Assets/_Project/Art/Resources/Match. This changes the common base for all No. 7 looks. The rig, texture, camera, save codes, teammates and story models are unchanged. tests/kai_head_test.py guards the taper across both extremes of the jaw slider.
+
+Review in Training Ground → Play 11 v 11 → Player Studio → No. 7 → Edit look → Kai 07. Compare at portrait and full-kit distances. Hair clumps and texture-based eyes still limit realism. Next compare an artist-sculpted head using the same lighting before rolling out to teammates. No new APK or device check for this visual iteration.
+
+Unity compilation, validation, MatchCapture and four geometry checks passed. EditMode 570 passed and one skipped. PlayMode 34 passed and seven skipped.
+
+```sh
+set -e
+python tests/kai_head_test.py
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME35-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME35-$name.log"
+done
+set -e
+for name in Glasswater07 Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players34/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+scripts/unity.sh MatchCapture
+for check in Compile Validate EditMode PlayMode; do scripts/unity.sh "$check"; done
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+```
+
 # ME-34 · Kai head and expressions · 30 December 2026
 
 Local feature/me-34-kai-head · [Review route](Playtest.md#me-34--kai-face-review) · Match fixture seed 872101
