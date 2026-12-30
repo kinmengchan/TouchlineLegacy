@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-28 · Player identity and pitch readability
+
+Preserve the nine saved appearance indices and all 14 facial and identity channels. Rebuild Crop and Lift from separate curves with the same vertex order as the sweep. Alter only player exports. Use the first six appearance indices to vary squad torso proportions, excluding complexion, iris and hair colour. Apply inverse scale at the head and keep leg length and match coordinates unchanged. No new rating effects.
+
+Bake tonal fabric panels into reserved vertex alpha values 241–250 and decode them after club dye. Reuse the existing stand surfaces for dark pitch-side graphics, steps and supporters. Use local directions for off-ball attention. Compute ground roll from release distance and airborne spin from flight ticks. Spin is visual, with no change to trajectories, saves or shot accuracy. Player and ball rendering remain separate from simulation.
+
 ## ME-27 · Player anatomy and movement
 
 Keep the cel shading and team colours from the GDD. Fit the updated facial mesh and all fourteen expression and identity shapes to the same neck pivot. Reserve vertex alpha between .23 and .46 for local face shading that survives changes of complexion. Leave the story portrait generator on its existing proportions.

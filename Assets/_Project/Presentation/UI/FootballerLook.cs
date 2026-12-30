@@ -143,8 +143,10 @@ namespace Touchline.Presentation
         readonly Dictionary<string,int> channels=new();
         int identity,revision;
         string current;
-        public FaceRig(SkinnedMeshRenderer renderer,Material kit)
+        readonly MatchPlayer squadBody;
+        public FaceRig(SkinnedMeshRenderer renderer,Material kit,MatchPlayer squadBody=null)
         {
+            this.squadBody=squadBody;
             surface=renderer;
             surface.sharedMaterial=material=kit;
             var mesh=renderer.sharedMesh;
@@ -200,6 +202,18 @@ namespace Touchline.Presentation
             if(current==code && currentAge==age) return;
             currentAge=age;
             current=code;
+            if(squadBody!=null)
+            {
+                // Body variation follows the saved appearance, even after a transfer.
+                // Keep boot locations and head proportions independent of the torso.
+                int build=0;
+                for(int i=0;i<6;i++) build=(build*7+code[i]-'0')%31;
+                float width=.91f+.03f*(build%7);
+                float height=.95f+.025f*(build/7);
+                float depth=.94f+.04f*(build%4);
+                squadBody.torso.localScale=new Vector3(width,height,depth);
+                squadBody.head.localScale=new Vector3(1/width,1/height,1/depth);
+            }
             for(int i=0;i<5;i++) Set(FootballerLook.Parts[i],(code[i]-'0')*.5f);
             Set("Crop",code[5]=='1' ? 1 : 0);
             Set("Lift",code[5]=='2' ? 1 : 0);

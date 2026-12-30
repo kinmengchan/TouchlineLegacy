@@ -129,6 +129,21 @@ namespace Touchline.Presentation
         readonly Color ink=new Color32(15,33,57,255), teal=new Color32(15,224,209,255);
         RenderTexture texture;
         Transform ball,ballShade;
+        Quaternion restBall;
+
+        void RollBall(FullMatch match)
+        {
+            // Resolve from the release point on every render, including rewind.
+            ball.localRotation=restBall;
+            if(match.owner>=0 || match.flight<=0) return;
+            var delta=ball.position-new Vector3(match.originX*.001f,ball.position.y,match.originY*.001f);
+            if(delta.sqrMagnitude<.000004f) return;
+            var axis=Quaternion.LookRotation(delta);
+            float turn=match.shot || match.launchHeight>300
+                ? match.flight*(match.shot ? 31f : 20f)
+                : delta.magnitude/.11f*Mathf.Rad2Deg;
+            ball.localRotation=axis*Quaternion.Euler(turn,0,0)*Quaternion.Inverse(axis)*restBall;
+        }
 
         void PlaceBallShade()
         {
@@ -256,7 +271,7 @@ namespace Touchline.Presentation
             // when parenting it to the existing head pivot.
             model.transform.SetParent(rigs[slot].head,true);
             rigs[slot].head.GetComponent<MeshRenderer>().enabled=false;
-            faces[slot]=new FaceRig(surface,looks[slot]);
+            faces[slot]=new FaceRig(surface,looks[slot],rigs[slot]);
         }
 
         void Footballer(int i)
@@ -477,6 +492,7 @@ namespace Touchline.Presentation
             Footballer(2);
             Footballer(3);
             ball=Import("Ball",root);
+            restBall=ball.localRotation;
             ballShade=Shape(root,Vector3.zero,Vector3.one,Color.white,surface:2);
             ball.localScale*=1.12f;
         }
@@ -559,6 +575,7 @@ namespace Touchline.Presentation
                 memory.style.left=Mathf.Clamp(last.x*field.contentRect.width-54,0,field.contentRect.width-108);
                 memory.style.top=(1-last.y)*field.contentRect.height;
             }
+            ball.localRotation=restBall;
             ball.position=new Vector3(state.Ball.X*.001f,Mathf.Max(110,state.BallHeight)*.001f,state.Ball.Y*.001f);
             PlaceBallShade();
             var v=camera.WorldToViewportPoint(ball.position);
@@ -637,6 +654,20 @@ namespace Touchline.Presentation
                 if(speed>5 && i%11!=0 && !(match.pending && i==match.owner) && !match.celebrate)
                     RunCycle(slot,speed,match.tick,match.stridePhase!=null && i<match.stridePhase.Length
                         ? match.stridePhase[i]/(float)FullMatch.StrideUnits : -1);
+                if(!match.celebrate && match.owner!=i && i!=match.lastKicker && match.cards[i]<2)
+                {
+                    // Follow nearby play without swivelling a runner's entire body.
+                    var rig=rigs[slot];
+                    var toward=rig.torso.InverseTransformDirection(ball.position-rig.head.position);
+                    float interest=1-Mathf.SmoothStep(0,1,(toward.magnitude-7)/17);
+                    if(interest>0)
+                    {
+                        float yaw=Mathf.Atan2(toward.x,Mathf.Max(.32f,toward.z))*Mathf.Rad2Deg;
+                        float dip=Mathf.Atan2(-toward.y,Mathf.Max(1,toward.magnitude))*Mathf.Rad2Deg;
+                        rig.head.localRotation=Quaternion.Slerp(rig.head.localRotation,
+                            Quaternion.Euler(Mathf.Clamp(dip-8,-15,19),Mathf.Clamp(yaw,-54,54),0),interest*.78f);
+                    }
+                }
                 if(match.owner<0 && match.lastKicker==i && !match.celebrate && !match.loose)
                 {
                     int foot=match.strikeFoot==Boot.Auto ? (team[i].foot=="R" ? 1 : 0) :
@@ -745,6 +776,7 @@ namespace Touchline.Presentation
                 for(int j=0;j<2;j++)
                     Glove(keeper,j,ball.position+root.right*((2*j-1)*.11f),held);
             }
+            RollBall(match);
             PlaceBallShade();
             if(match.blockTick>0 && match.tick-match.blockTick<18 && !match.celebrate)
             {

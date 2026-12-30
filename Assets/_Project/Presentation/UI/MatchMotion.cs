@@ -438,6 +438,7 @@ namespace Touchline.Presentation
                 ball.position=p;
             }
             ball.localRotation*=Quaternion.Euler(370*t,0,0);
+            PlaceBallShade();
             Reaction(t,slipped,side,frame.shot);
             int partner=MatchSoundscape.Partner(frame);
             if(!reduced && !frame.Practice && partner>=0 && MatchSoundscape.Reply(frame,kind)!=null)

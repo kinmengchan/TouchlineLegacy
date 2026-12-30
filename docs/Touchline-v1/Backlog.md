@@ -1,5 +1,7 @@
 # Touchline Legacy • Development backlog v1.0
 
+**ME-28** · [Football art review](../Playtest.md#me-28--football-art-review). VERIFY motion and player recognition at phone size, especially under sustained 11v11 load and after substitutions.
+
 **ME-27** · [Semi-realistic player models and movement](../Playtest.md#me-27--semi-realistic-players). VERIFY mobile frame time and heat during 11v11, saved custom faces across kits, shoulder clearance and close-up expressions on physical phones.
 
 **ME-26** · [Shared 3D graphics and comparison](../Playtest.md#me-26--3d-graphics-comparison). VERIFY sustained phone performance and mobile light/dark kit contrast. Next art pass should address the shoulder joint, hands, facial anatomy and shirt folds on the existing rig.

@@ -25,7 +25,7 @@ drill = asset == "Drill07"
 long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
 if "--players-only" in sys.argv:
-    out = out.parent / "Players27"
+    out = out.parent / "Players28"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
 joints = {}
@@ -101,9 +101,9 @@ profile = [(1526,4,7,65),(1531,21,27,52),(1540,37,49,35),
 
 
 if not speaker:
-    # Wider chin and a gentler cheek-to-temple transition.
-    profile[:8] = [(1526,9,11,65),(1531,28,30,51),(1540,46,48,33),
-                   (1558,66,70,15),(1576,74,84,6),(1603,82,94,0),
+    # Adult chin and cheek planes with a broader mandibular angle.
+    profile[:8] = [(1526,9,11,65),(1531,30,30,51),(1540,48,49,33),
+                   (1558,68,70,15),(1576,76,84,6),(1603,82,94,0),
                    (1623,87,98,-2),(1650,90,100,-5)]
 if speaker and speaker.stage in ("Infant","Little","Junior"):
     fullness={"Infant":1.27,"Little":1.20,"Junior":1.12}[speaker.stage]
@@ -129,7 +129,8 @@ def sculpt(x,y):
             return exp(-((abs(x)-cx)/w)**2-((y-cy)/h)**2)
         return (16*bulge(0,1606,11,10)+11*bulge(0,1621,10,26)
                 +5*bulge(11,1603,6,5)-6*bulge(36,1639,23,13)
-                +4*bulge(32,1656,26,11)+4*bulge(46,1614,25,15)
+                +5*bulge(32,1656,26,11)+5*bulge(46,1614,25,15)
+                -3*bulge(55,1586,18,22)-2*bulge(0,1591,4,6)
                 +5*bulge(0,1581,28,10)+3*bulge(0,1572,18,4)
                 -2*bulge(0,1564,20,5)+4*bulge(0,1547,24,10))
     return (.45 if young else 1)*(12*exp(-(x/9)**2-((y-1607)/10)**2)
@@ -189,10 +190,10 @@ for s in (-1,1):
                     y+=6
             if not speaker:
                 if part in ("eye","lid","crease","cheek"):
-                    y=1638+(y-1639)*.82-.104*(x-39)
-                    x=36+(x-39)*.76
+                    y=1638+(y-1639)*.78-.132*(x-39)
+                    x=35+(x-39)*.71
                 elif part=="brow":
-                    y=1659+(y-1660)*.82-.14*(x-39)
+                    y=1658+(y-1660)*.80-.165*(x-39)
                     x=36+(x-39)*.86
                 elif part=="mouth":
                     y-=1.45*s*(x/23)
@@ -206,20 +207,30 @@ for s in (-1,1):
 
     top = [(14,1634),(26,1642),(40,1647),(56,1649),(69,1648)]
     bottom = [(14,1634),(26,1630),(40,1629),(56,1631),(69,1648)]
-    line(white,bottom,top,1.8)
+    if not speaker:
+        top=[(14,1635),(24,1642),(38,1647),(52,1649),(62,1647),(69,1644)]
+        bottom=[(14,1635),(24,1631),(38,1629),(52,1630),(62,1635),(69,1644)]
+    line(white if speaker else 0xEBDDD1,bottom,top,1.8)
     # Concentric elliptical iris patches, clipped under the upper eyelid.
     for colour,cx,cy,rx,ry,dz in [(ink,39,1639,11,10,3),(0x138592,39,1638,8.8,8,4),
                                   (ink,39,1641,5.5,6.8,5),(white,35,1643,2.9,2.9,6),
                                   (mint,43,1633,2.8,1.2,6)]:
         arc = [pi*i/16 for i in range(17)]
         line(colour, *[[(cx-rx*cos(a), cy+k*ry*sin(a)) for a in arc] for k in (-1,1)], dz)
-    line(0x412038,[(39,1629),(55,1630),(69,1648)],[(39,1629),(56,1632),(69,1648)],3)
+    if speaker:
+        line(0x412038,[(39,1629),(55,1630),(69,1648)],[(39,1629),(56,1632),(69,1648)],3)
+    else:
+        line(0x412038,[(38,1629),(52,1629),(62,1634),(69,1644)],bottom[2:],3)
     part = "crease"
     line(0xAC5038,[(21,1649),(44,1656),(66,1657)],[(21,1649),(43,1658),(66,1657)],3)
     part = "lid"
-    line(ink,top,[(14,1634),(26,1645),(40,1651),(57,1654),(74,1649)],6)
+    line(ink,top,[(14,1634),(26,1645),(40,1651),(57,1654),(74,1649)] if speaker else
+         [(14,1635),(24,1645),(38,1651),(52,1653),(63,1650),(72,1645)],6)
     part = "brow"
-    if speaker and speaker.soft:
+    if not speaker:
+        line(ink,[(13,1651),(26,1653),(47,1662),(60,1665),(75,1661)],
+             [(15,1656),(26,1661),(47,1670),(60,1671),(75,1661)],3)
+    elif speaker.soft:
         line(ink,[(15,1661),(32,1665),(52,1667),(71,1661)],
              [(15,1664),(32,1670),(52,1671),(71,1661)],3)
     else:
@@ -251,7 +262,7 @@ surface([[(108*sin(a)*cos(t*.86), 1707+107*sin(t)-(1-cos(a))*61*(1-sin(t)),
 oval(head,hair,0,1690,-55,85,111,65,36)
 
 
-def lock(a,b,c,w,d,tint=hair):
+def lock_rows(a,b,c,w,d):
     # Sweep an ellipse normal to the quadratic curve. Transport the short axis
     # along the bend so the crown keeps its volume as the ends turn outward.
     a,b,c = map(Vector,(a,b,c))
@@ -272,8 +283,13 @@ def lock(a,b,c,w,d,tint=hair):
             glint.append([sample(angle+k*.16*sin((i-3)*pi/4),.65) for k in (-1,1)])
     if squad:
         rows = [row[::2] for row in rows[::2]+[rows[-1]]]
-    surface(rows[::-1],tint,head)
-    surface(glint[::-1],sheen,head,False)
+    return rows[::-1],glint[::-1]
+
+
+def lock(a,b,c,w,d,tint=hair):
+    rows,glint=lock_rows(a,b,c,w,d)
+    surface(rows,tint,head)
+    surface(glint,sheen,head,False)
 
 
 locks_start = len(vertices)
@@ -288,7 +304,6 @@ else:
         lock((s*64,1700,-47),(s*98,1628,-83),(s*85,1575,-53),17,25)
         lock((s*28,1740,-88),(s*65,1685,-129),(s*85,1600,-90),26,23)
         lock((s*19,1650,-86),(s*42,1596,-93),(s*56,1555,-68),21,23)
-    front_start = len(vertices)
     for data in [
         ((38,1773,-21),(-24,1848,-58),(-112,1784,-83),25,35),
         ((44,1775,13),(-6,1850,24),(-98,1810,34),19,26,0x29294F),
@@ -304,6 +319,42 @@ else:
         lock(*data)
 
 hair_end = len(vertices)
+
+
+def cut(style):
+    # Reuse the topology of the 14 side and 11 crown locks. Each preset
+    # has its own part, growth direction, tips and volume on the same skull.
+    points=[]
+    def strand(*args):
+        for rows in lock_rows(*args):
+            points.extend(xyz(*p) for row in rows for p in row)
+    for s in (-1,1):
+        # Taper above each ear. Shift the tips around the skull, away from the face.
+        for j in range(7):
+            a=1.04+j*.29
+            x,z=sin(a)*s,cos(a)
+            strand((79*x,1740,85*z-8),(110*x,1699,119*z-10),
+                   (100*sin(a+.14)*s,1625+37*z,113*cos(a+.14)-8),17,10)
+    if style=="Crop":
+        # Short textured fringe. Stagger adjacent ends to break the hairline.
+        for j in range(11):
+            f=(j-5)/5
+            x=f*86
+            arch=1-f*f
+            strand((x*.86,1741,0),(x+7,1764+56*arch+9*sin(j*2),78+22*arch),
+                   (x-9,1675+17*arch+8*sin(j*4),55+55*arch),15+3*sin(j),14)
+    else:
+        # Side part. Layers run across the brow, then bend back over the crown.
+        for j in range(8):
+            strand((56-j*3,1708+9*j,68-11*j),(4-3*j,1785+8*j,154-23*j),
+                   (-96+3*j,1692+12*j,47-14*j),20+4*sin(j),21)
+        strand((53,1713,72),(88,1774,82),(101,1678,6),17,16)
+        strand((43,1730,44),(97,1810,57),(98,1718,-26),21,21)
+        strand((33,1763,7),(91,1822,-14),(87,1712,-84),23,21)
+    assert len(points)==hair_end-locks_start
+    return points
+
+
 if not squad and not speaker:
     shirt = [(929,166,113,0,0),(952,170,115,0,0),(982,162,107,0,0),
              (1010,175,115,0,0),(1070,159,103,0,0),(1150,154,100,0,0),
@@ -335,7 +386,9 @@ if not squad and not speaker:
             wrinkle=fold(w*sin(a),y)
             ring.append(((w+wrinkle)*sin(a),y,z+(d+wrinkle)*cos(a)))
         fabric_rows.append(ring)
+    shirt_start=len(vertices)
     surface(fabric_rows,fabric,body)
+    shirt_end=len(vertices)
     loft(body,navy,[(1448,102,89,-5,0),(1477,82,78,-6,0),(1488,72,72,-6,0),(1489,50,52,-6,0)])
     loft(body,mint,[(1473,87,81,-6,0),(1481,80,77,-6,0)])
     oval(body,navy,0,909,0,174,122,118)
@@ -487,14 +540,22 @@ attribute = mesh.color_attributes.new(name="Kit",type="BYTE_COLOR",domain="POINT
 # Alpha is a region tag, leaving the approved RGB values intact.
 for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
     tag = .5 if tint==skin else 1
+    # A tonal side panel follows the fabric through every pose. Ten discrete
+    # values are interpolated after club dye in Stadium.shader.
+    if not (speaker or squad or street or drill) and shirt_start<=i<shirt_end:
+        column=(i-shirt_start)%48
+        side=abs(sin(column*pi/24))
+        tag=(241 if side>.92 else 248 if side>.85 else 245 if side>.78 else 250 if column%2 else 248)/255
     if not speaker and i<skull_end:
         x,z,y=vertices[i]
         x,y=abs(x)*1000,y*1000
         # Encode subtle anatomical occlusion separately from complexion.
         socket=exp(-((x-36)/28)**2-((y-1643)/14)**2)
         nose=exp(-(x/16)**2-((y-1599)/4)**2)
-        temple=exp(-((y-1702)/30)**2)
-        tag=.44-(.095*socket+.08*nose+.064*temple if z<0 else 0)
+        temple=exp(-((y-1693)/27)**2)
+        cheek=exp(-((x-56)/23)**2-((y-1587)/24)**2)
+        chin=exp(-((y-1531)/14)**2)
+        tag=.44-(.078*socket+.058*nose+.087*temple+.038*cheek+.079*chin if z<0 else 0)
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
     elif tint==0x138592:
@@ -551,12 +612,23 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
 # Keep the same anchor points, skeleton and original positions at zero weight.
 for name in (() if speaker else ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lift")):
     key = player.shape_key_add(name=name,from_mix=False)
+    if name in ("Crop","Lift"):
+        # Keep the cap inside the new silhouette with a tapered temple edge.
+        for i in range(hair_start,locks_start):
+            x,z,y=vertices[i]
+            low=max(0,min(1,(1.72-y)*12))
+            high=max(0,min(1,(y-1.71)*10))
+            pos=(x*(.968-.052*low),z*(.98-.04*low),y-.012*high+.004*low)
+            key.data[i].co=fitted(i,pos)
+        for i,pos in enumerate(cut(name),locks_start):
+            key.data[i].co=fitted(i,pos)
+        continue
     for i,(px,pz,py) in enumerate(vertices[:hair_end]):
         x,y,z = px*1000,py*1000,-pz*1000
         part,side,upper = features.get(i,("",0,False))
         dx = dy = dz = 0
         if name=="Jaw" and i<skull_end:
-            dx = x*.145*exp(-((y-1554)/31)**2)
+            dx = x*.117*exp(-((y-1554)/31)**2)
         elif name=="Eyes" and part in ("eye","lid","crease","cheek"):
             dy = -4*(abs(x)-36)/30
         elif name=="Brows" and part=="brow":
@@ -566,13 +638,6 @@ for name in (() if speaker else ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lif
         elif name=="Mouth" and part in ("mouth","chin"):
             dx = x*.36
             dy = -3*abs(x)/23
-        elif name=="Crop" and locks_start<=i<hair_end:
-            # Keep a short broken fringe around the temples.
-            dx,dy,dz = -x*.12,(1710-y)*.31,-z*.13
-        elif name=="Lift" and front_start<=i<hair_end:
-            dy = 6+max(0,1770-y)*.52
-            dx = x*.05
-            dz = -max(0,z-65)*.27
         if part and (dx or dy):
             dz += face(x+dx,y+dy)-face(x,y)
         if dx or dy or dz:

@@ -79,10 +79,9 @@ namespace Touchline.Presentation
             for(int i=0;i<5;i++)
             {
                 Beam(0,3.04f,-2*i,4.7f,.16f,.21f,wall);
-                if(host.Active)
-                    Shape(root,new Vector3(0,2.73f,-2*i),new Vector3(4.64f,.34f,.05f),
-                        i%2==0 ? host.shirt : stripe);
-                Beam(0,2.95f,-2*i,2.6f,.035f,.16f,Color.white);
+                Beam(0,2.79f,-2*i,4.68f,.26f,.16f,ink);
+                Beam(0,2.68f,.1f-2*i,4.68f,.045f,.04f,stripe);
+                Beam(0,2.79f,.1f-2*i,2.45f,.071f,.047f,Color.white);
                 Beam(0,.012f,-2*i,4.65f,.004f,.045f,new Color32(47,75,90,255));
             }
             foreach(int side in new[]{-1,1})
@@ -141,11 +140,11 @@ namespace Touchline.Presentation
                 var rig=rigs[slot];
                 if(entering)
                 {
-                    float phase=seconds*6.45f+slot;
+                    float phase=seconds*6.45f+slot*1.7f;
                     float swing=Mathf.Sin(phase);
                     rig.torso.localRotation=Quaternion.Euler(3,7*swing,2*swing);
                     rig.torso.localPosition=new Vector3(.026f*swing,.955f+.023f*swing*swing,0);
-                    rig.head.localRotation=Quaternion.Euler(-3,-8*swing+14*Mathf.Sin(seconds*1.5f),0);
+                    rig.head.localRotation=Quaternion.Euler(-3+2*Mathf.Cos(phase),-7*swing+12*Mathf.Sin(seconds*1.5f+slot),2*swing);
                     for(int j=0;j<2;j++)
                     {
                         float side=j*2-1,stride=side*swing;
@@ -171,13 +170,20 @@ namespace Touchline.Presentation
                     {
                         float side=j*2-1;
                         bool braced=side*lean<0;
+                        if(match.interval && slot==0)
+                        {
+                            // Rest hands at the hips with elbows behind the body.
+                            arms[slot*2+j].localRotation=Quaternion.Euler(27+breath,side*8,side*32);
+                            rig.forearms[j].localRotation=Quaternion.Euler(-61,-side*14,-side*64);
+                            continue;
+                        }
                         arms[slot*2+j].localRotation=Quaternion.Euler(braced ? 24 : 5+breath,side*7,side*(braced ? 19 : 10));
                         rig.forearms[j].localRotation=Quaternion.Euler(braced ? -61 : -19,0,braced ? -side*19 : 0);
                     }
                     float listen=match.interval ? Mathf.Sin(Mathf.PI*Mathf.Clamp01(seconds/2.8f)) : 0;
                     float nod=match.interval ? Mathf.Sin(Mathf.PI*Mathf.Clamp01((seconds-1.3f)/.57f)) : 0;
                     rig.head.localRotation=Quaternion.Euler((margin<0 ? 4 : 1)-7*t+breath+nod*6,
-                        -9+15*t+(slot==3 ? -25 : 12)*listen,0);
+                        -9+15*t+(slot==3 ? -25 : slot==0 ? 16 : -12)*listen,lean*3);
                 }
                 AnimateFace(seconds+slot*.05f,entering ? Expression.Focus : win ? Expression.Smile :
                     margin<0 ? Expression.Frustration : match.interval ? Expression.Focus : Expression.Neutral,1,slot);
@@ -197,7 +203,7 @@ namespace Touchline.Presentation
                     for(int i=0;i<Order.Length;i++)
                         if(Order[i]<11 && match.cards[Order[i]]<2 && i!=0 && i!=11) { centre=i; break; }
                 }
-                Actor(centre,0,0,-14);
+                Actor(centre,0,0,-11);
                 if(centre!=0) Actor(0,win ? -1.02f : -.59f,.49f,31);
                 if(centre!=11) Actor(11,win ? 1.04f : .61f,.61f,-28);
             }

@@ -1,5 +1,18 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-28 · Football art review
+
+Training Ground → Play 11 v 11 → Player Studio. Switch between No. 7, No. 9 and the opposing No. 4. Rotate each model and check the hairline, jaw and neck. Verify the same appearance after returning to the menu and after reloading. The saved presets remain Sweep, Crop and Quiff.
+
+| View | Earlier | Updated |
+|---|---|---|
+| Forward | ![Before](captures/ME27Squad.png) | ![Quiff](captures/ME28Forward.png) |
+| Defender | ![Before](captures/ME28OldPlayer04.png) | ![Crop](captures/ME28Defender.png) |
+| Half-time | ![Before](captures/ME27Away.png) | ![Group](captures/ME28Team.png) |
+| Beat the press | ![Before](captures/ME28OldME24Pass.png) | ![Match](captures/ME28Press.png) |
+
+Try through ball, finishing and penalty from Review All. Check the still ball during the approach and rotation after contact. Compare the net against the panels behind the keeper. Look for head turns as a pass approaches. The matchday comparison uses Malaysia, first offer, seed 872101. Local silent video in Builds/Review/Touchline-ME28-Football-Art.mp4.
+
 ## ME-27 · Semi-realistic players
 
 Training Ground → Play 11 v 11 → Player Studio. Compare No. 7 with No. 9 and the opposing No. 4. Turn 90°, cycle expressions, switch to full kit and try Run. Then try Review All for through balls, shots and headers. Check the supporting foot in the [shot](captures/ME27Shot.png) and the shoulder as the player accelerates. The local silent preview is Builds/Review/Touchline-ME27-Players.mp4.

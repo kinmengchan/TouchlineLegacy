@@ -213,9 +213,17 @@ namespace Touchline.Presentation
             torso=Joint(actor,"Spine",0,.962f);
             Form(shorts,(-.127f,.172f,.114f,0,-.01f),(-.047f,.19f,.129f,0,-.012f),(.065f,.154f,.102f,0,0));
             Color panel=Color.Lerp(shirt,ink,.62f);
+            int shirtStart=points.Count;
             Form(shirt,jersey);
+            for(int n=shirtStart;n<points.Count;n++)
+            {
+                var colour=colors[n];
+                float lateral=Mathf.Abs(points[n].x);
+                colour.a=(lateral>.172f ? 241 : lateral>.144f ? 245 : n%2==0 ? 248 : 250)/255f;
+                colors[n]=colour;
+            }
             Form(trim,(.015f,.182f,.126f,0,0),(.029f,.183f,.125f,0,0));
-            Form(face,(.49f,.072f,.068f,0,0),(.55f,.057f,.057f,0,0),(.61f,.049f,.048f,0,-.004f));
+            Form(face,(.49f,.072f,.068f,0,0),(.55f,.057f,.057f,0,0),(.61f,.055f,.052f,0,-.004f));
             Form(panel,(.498f,.122f,.113f,0,0),(.53f,.095f,.087f,0,0),(.542f,.083f,.081f,0,0));
             Form(trim,(.527f,.099f,.093f,0,0),(.539f,.09f,.087f,0,0));
             for(int i=-1;i<=1;i+=2)

@@ -50,11 +50,15 @@ Shader "Touchline/Stadium"
                         kit.a=1;
                     }
                     if(_LookHair.a>.5 && abs(kit.a-.84)<.01)
-                        kit.rgb=_LookHair.rgb*(.90+kit.r*9);
+                        kit.rgb=_LookHair.rgb*(.68+kit.r*11);
                     if(_LookHair.a>.5 && abs(kit.a-.88)<.01)
-                        kit.rgb=_LookHair.rgb*1.35+float3(.08,.07,.09);
+                        kit.rgb=_LookHair.rgb*1.28+float3(.034,.032,.044);
                     if(abs(kit.a-.92)<.01) kit.rgb=_LookEye.rgb;
                 }
+                // Decode shirt panels separately from skin, eye and hair tags.
+                bool panel=kit.a>.938 && kit.a<.986;
+                float dye=panel ? lerp(.57,1.055,saturate((kit.a*255-241)/9)) : 1;
+                if(panel) kit.a=1;
                 // Glasswater07 has matching gold boots and captain's band (#FFC345).
                 if ((_CyanTrim>.5 || _PearlTrim>.5) && kit.r>.97 && abs(kit.g-.546)<.04 && kit.b<.09)
                     kit.rgb=_CyanTrim>.5 ? float3(.005,.61,.95) : float3(.96,.94,.85);
@@ -75,6 +79,7 @@ Shader "Touchline/Stadium"
                     else if (kit.r<.05 && kit.g>.8 && kit.b>.5)
                         kit.rgb=float3(.95,.87,.69);
                 }
+                kit.rgb*=dye;
                 o.kit=kit;
                 o.clip=TransformObjectToHClip(pos);
                 o.normal=TransformObjectToWorldNormal(normal);
@@ -103,7 +108,13 @@ Shader "Touchline/Stadium"
                 float3 turf=lerp(float3(.024,.193,.073),float3(.041,.261,.093),stripe);
                 float detail=1-smoothstep(3,12,distanceToEye);
                 float blade=grain(floor(p*float2(78,36)));
-                float sun=1-.31*smoothstep(24,32,p.x+sin(p.y*.071)*3);
+                float wear=1-smoothstep(.7,5,length(float2(p.x*.74,abs(p.y)-51)));
+                wear+=.32*(1-smoothstep(.3,2.9,length(p)));
+                turf=lerp(turf,float3(.18,.198,.074),wear*(.18+.50*noise2(p*2.1)));
+                float sun=1-.35*smoothstep(23,30,p.x+sin(p.y*.071)*3);
+                // Break up large flat areas without noisy blades in distant views.
+                sun*=.92+.14*noise2(p*.146);
+                sun*=1-.22*smoothstep(44,48,p.y+.18*p.x);
                 turf*=sun*(.91+.05*crossCut+.17*noise2(p*.84)+.26*detail*(blade-.5));
                 return lerp(turf,float3(.16,.35,.3),.35*smoothstep(12,74,distanceToEye));
             }
@@ -120,7 +131,9 @@ Shader "Touchline/Stadium"
                     float along=clamp(dot(delta,axis),0,.83);
                     float shade=1-smoothstep(.11,.36,length(delta-axis*along));
                     float foot=1-smoothstep(.09,.48,length(delta));
-                    float3 tint=lerp(float3(1,1,1),float3(.28,.38,.52),max(foot,shade*.71));
+                    float opacity=max(foot,shade*.71);
+                    if(opacity<.003) discard;
+                    float3 tint=lerp(float3(1,1,1),float3(.28,.38,.52),opacity);
                     return float4(grass(w.xz,length(i.view))*tint,1);
                 }
                 if(_Surface>2.5)
@@ -142,7 +155,8 @@ Shader "Touchline/Stadium"
                     float2 uv=ray.xz/max(.055,ray.y);
                     float cloud=noise2(uv*1.2)+.38*noise2(uv*3.6);
                     sky=lerp(sky,float3(.99,.975,.945),smoothstep(.79,1.1,cloud)*.84*smoothstep(.04,.18,ray.y));
-                    return float4(sky,1);
+                    float sunDisc=saturate(dot(ray,normalize(float3(-.55,.79,.38))));
+                    return float4(sky+float3(1,.82,.54)*pow(sunDisc,32)*.63,1);
                 }
                 if(_Surface>.5)
                 {
@@ -185,6 +199,15 @@ Shader "Touchline/Stadium"
                     // Retain colour on bright away strips and round out sleeve silhouettes.
                     light*=lerp(.78,1.0,smoothstep(.08,.74,facing));
                     float3 lit=i.kit.rgb*light+float3(.18,.24,.3)*rim;
+                    if(i.kit.a>.81 && i.kit.a<.91)
+                    {
+                        // A broad cool reflection across the crown, with dark roots.
+                        float gloss=smoothstep(.42,.69,n.y)*(1-smoothstep(.72,.97,n.y));
+                        lit*=.72+.32*saturate(n.y+.35);
+                        lit+=float3(.028,.036,.059)*gloss*max(.18,wrap);
+                    }
+                    if(skin)
+                        lit+=float3(.034,.013,.006)*saturate(1-facing)*saturate(wrap+.3);
                     lit+=float3(1,.91,.76)*pow(glint,24)*(skin ? .029 : i.kit.a<.91 ? .054 : .017);
                     lit-=.48*max(lit-.76,0);
                     float ink=1-smoothstep(.028,.106,facing);
@@ -197,6 +220,20 @@ Shader "Touchline/Stadium"
                 bool guests=(endStand && w.z<0 && w.x>20) || (sideStand && w.x>0 && w.z<-32);
                 float3 primary=guests ? _Visitors.rgb : _ClubShirt.rgb;
                 float3 accent=guests ? float3(.96,.95,.88) : _ClubTrim.rgb;
+                // Use the same terrace geometry for neutral and club grounds.
+                // Keep a dark, continuous background behind the white net.
+                if((endStand || sideStand) && w.y<1.18 && w.y>=0)
+                {
+                    float2 board=float2(frac(along/7.5),w.y/1.18);
+                    float3 paint=_Ground.x>.5 ? primary : float3(.01,.37,.49);
+                    float3 panel=lerp(float3(.006,.023,.061),paint*.34,board.x);
+                    float arrow=board.x+.085*abs(board.y-.5);
+                    float mark=step(abs(arrow-.43),.018)+step(abs(arrow-.49),.018);
+                    float rail=step(.92,board.y)+step(board.y,.055);
+                    float dash=step(abs(board.y-.5),.021)*step(.6,board.x)*step(board.x,.92);
+                    panel+=float3(.22,.55,.57)*(mark*step(abs(board.y-.5),.28)+.6*dash);
+                    return float4(lerp(panel,float3(.055,.09,.14),rail),1);
+                }
                 if(_Ground.x>.5)
                 {
                     if(!endStand && !sideStand) return float4(.012,.034,.066,1);
@@ -213,11 +250,22 @@ Shader "Touchline/Stadium"
                 }
                 if ((endStand || sideStand) && w.y>1.18 && w.y<8.32)
                 {
-                    float2 uv=float2((endStand ? w.x : w.z)*1.89,w.y*1.68);
+                    float aisle=abs(frac(along/13.5)-.5);
+                    if(aisle<.041)
+                    {
+                        float stair=.075+.064*step(.76,frac(w.y*5));
+                        return float4(float3(.78,.89,1)*stair,1);
+                    }
+                    float tier=frac((w.y+.02)/1.2);
+                    if(tier<.055) return float4(.047,.076,.116,1);
+                    float2 uv=float2(along*2.04,w.y*1.68);
                     uv.x+=.5*fmod(floor(uv.y),2);
                     float2 id=floor(uv);
                     float pick=frac(52.982*frac(dot(id,float2(.06711,.00584))));
                     float2 c=frac(uv)-.5;
+                    float variation=grain(id);
+                    c.x+=.13*(variation-.5);
+                    c.y+=.15*(frac(variation*11)-.5);
                     float3 crowd=lerp(float3(.013,.052,.12),float3(.01,.48,.46),step(.5,pick));
                     crowd=lerp(crowd,float3(.85,.85,.72),step(.84,pick));
                     crowd=lerp(crowd,float3(.96,.19,.07),step(.93,pick));
@@ -239,14 +287,21 @@ Shader "Touchline/Stadium"
                         crowd=lerp(crowd,accent,.26*lift);
                     }
                     float3 base=float3(.008,.029,.061);
-                    float body=step(abs(c.x),.33)*step(c.y,.04);
-                    float head=step(length(c-float2(0,.18)),.17);
-                    float3 terrace=lerp(base,crowd,body);
-                    terrace=lerp(terrace,float3(.42,.22,.12),head);
-                    terrace=lerp(terrace,float3(.51,.29,.16),arms);
+                    float shoulder=length(float2(c.x*.94,max(c.y+.21,0)));
+                    // Blended shirt sleeves, collar and a narrow shoulder stripe.
+                    float chest=abs(c.x)*.64-c.y;
+                    crowd=lerp(crowd,float3(.55,.63,.66),.25*step(abs(chest-.19),.032));
+                    crowd*=.66+.34*smoothstep(-.45,.06,c.y);
+                    float body=1-smoothstep(.295,.384,shoulder);
+                    float head=1-smoothstep(.135,.19,length(float2(c.x*1.15,c.y-.18)));
+                    float3 spectator=lerp(float3(.14,.061,.038),float3(.76,.45,.27),variation);
+                    float3 cap=lerp(float3(.019,.015,.025),crowd,step(.78,variation));
+                    float3 terrace=lerp(base,crowd*(.49+.4*variation),body);
+                    terrace=lerp(terrace,lerp(spectator,cap,smoothstep(.19,.27,c.y)),head);
+                    terrace=lerp(terrace,spectator,arms);
                     terrace=lerp(terrace,accent,scarf);
-                    float shade=.46+.28*smoothstep(1.3,8.3,w.y);
-                    float3 haze=float3(.039,.082,.138);
+                    float shade=.27+.38*smoothstep(1.3,8.3,w.y);
+                    float3 haze=float3(.022,.046,.088);
                     return float4(lerp(terrace,haze,shade+.19*step(.9,frac(w.y/1.2))),1);
                 }
                 float key=dot(n,normalize(float3(-.55,.82,-.38)));

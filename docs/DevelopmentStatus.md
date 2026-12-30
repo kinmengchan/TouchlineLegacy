@@ -1,3 +1,71 @@
+# ME-28 · Football art · 30 December 2026
+
+Local feature/me-28-football-art. [Player and match comparison](Playtest.md#me-28--football-art-review) · [Design choices](Decisions.md) · [No. 7](captures/ME28Face.png) · [Wide drill](captures/ME28Winger.png) · [Tunnel](captures/ME28Tunnel.png). Matchday seed 872101, Malaysia and first offer. Preserved the GDD cel shading, source art, appearance codes, importer metadata and simulation rules.
+
+Changed scripts/blender_winger.py and Assets/_Project/Art/Resources/Match/{Glasswater07,SquadHead,Drill07,Sleeves07,Street07,Varsity07}.fbx for the new hairstyle curves and facial features. Under Assets/_Project, Presentation/Resources/Stadium.shader and Presentation/UI/{EyeView,FootballerLook,MatchPlayer,MatchMotion,MatchdaySequence}.cs update squad builds, ball rotation, off-ball gaze, team talk, kit panels, venue and shadows. Tests/PlayMode/FixtureTests.cs verifies the ball stays still through the approach and rotates after launch. Documentation includes docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME28*.png.
+
+Blender 5.3.1 generated six models. The existing use_nodes deprecation warning was nonfatal. Unity compiled and validated. EditMode 570 passed with one explicit skipped. PlayMode 34 passed with seven explicit skipped. EyeCapture, MatchCapture and MatchdayCapture passed separately. The first wide drill render after the final shader edit had corrupt text despite a passing test. Reran EyeCapture unchanged and inspected both camera views with clean final text. The intermittent batch text issue remains open. Python reference before and after, spec links, career fixtures and diff checks passed. Verified decoding of a 21.6 s silent local MP4 with 648 frames at 30 fps. Four 1.6 s Unity stills precede motion and expression footage.
+
+Android development build passed checksum and v2 verification, installed offline and displayed [One on one](captures/ME28Android.png) on a read-only API 35 emulator. Verify sustained performance and appearance consistency after substitutions on physical phones next. iOS, thermal load and frame time unverified. Stadium seating and shadows remain procedural.
+
+### Verification commands
+
+Use a clean checkout for regenerating runtime models. The copy step updates six tracked assets. Use fresh build and preview paths on subsequent runs. Emulator assumes a free port, a 1080 × 2400 screen and the full-screen prompt. Wait for each screen before continuing.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME28-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME28-$name.log"
+done
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players28/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre28-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+scripts/unity.sh EyeCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME28-Football-Art.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -loop 1 -framerate 30 -t 1.6 -i Logs/MatchdayAwayBreak49.png -loop 1 -framerate 30 -t 1.6 -i Logs/Player04.png -loop 1 -framerate 30 -t 1.6 -i Logs/Player09.png -loop 1 -framerate 30 -t 1.6 -i Logs/MatchdayTunnel49.png -filter_complex '[2:v][4:v][3:v][5:v][0:v][1:v]concat=n=6:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME28-Football-Art-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME28-Football-Art-arm64.apk && shasum -a 256 Touchline-Legacy-ME28-Football-Art-arm64.apk | tee Touchline-Legacy-ME28-Football-Art-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME28-Football-Art-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME28-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME28-Football-Art-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 14'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME28Live.png
+device shell 'input swipe 280 1725 280 1725 240; sleep 3'
+device exec-out screencap -p > Logs/ME28Android.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-27 · Semi-realistic footballers · 30 December 2026
 
 Branch feature/me-27-player-art. [Before and after, controls and captures](Playtest.md#me-27--semi-realistic-players) · [Decisions](Decisions.md). Replay seed 872101. Preserved registrations, importer metadata, matching appearance channels, career saves and simulation rules. This changes the shared player models and movement while retaining the GDD cel shading. No new external art. The source Blender scenes and non-player story cast were left intact.

@@ -543,6 +543,7 @@ public class FixtureTests
                     if(trackRun) Assert.Greater(Vector3.Distance(actor.position,start),lead>24 ? .85f : .14f);
 
                 }
+                var heldRotation=matchBall.localRotation;
                 for(int i=0;i<18;i++)
                 {
                     if(trackRun && runMovie && i%2==0) yield return Frame($"RunUp/{runFrame++:000}",2);
@@ -552,6 +553,10 @@ public class FixtureTests
                         Assert.Less(Vector3.Distance(matchBall.position,beforeKick),.002f,"Moved before contact "+n);
                     if(trackRun && i==14)
                         Assert.Greater(Vector3.Distance(matchBall.position,beforeKick),.05f,"Ball still at launch "+n);
+                    if(trackRun && i<=13)
+                        Assert.Less(Quaternion.Angle(heldRotation,matchBall.localRotation),.1f,"Spin before contact "+n);
+                    if(trackRun && i==14)
+                        Assert.Greater(Quaternion.Angle(heldRotation,matchBall.localRotation),1f,"Ball did not rotate "+n);
                     if(i==6 && n==2) yield return Frame("LoadShot");
                     if(i==13 && n==2) yield return Frame("BallStrike");
                     if(i==(moves[n]=="Shoot" ? 14 : n==1 ? 10 : 7) && n>=1 && n<=6)
