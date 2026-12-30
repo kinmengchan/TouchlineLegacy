@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import figure_studio as studio
 
-out=studio.ROOT/"Builds/Review/ME39F"
+out=studio.ROOT/"Builds/Review/ME39G"
 out.mkdir(exist_ok=True,parents=True)
 studio.OUT=out
 scene=bpy.context.scene
@@ -457,7 +457,7 @@ def garment(name,pick,offset,mat):
         x,f,h=coords(co)
         p=co+mesh.vertices[k].normal*(.001*offset(x,f,h))
         if name.endswith("top"):
-            p.z-=.029*g((h-951)/54)*(.84+.16*cos(.042*x))
+            p.z-=.017*g((h-951)/54)*(.84+.16*cos(.042*x))
         elif name.endswith("shorts"):
             # Flare out from the hip without pushing the inseams together.
             flare=ramp((959-h)/228)
@@ -481,7 +481,7 @@ def drape(x,f,h):
     # Let the fabric hang away from the waist and upper arm.
     sleeve=ramp((abs(x)-143)/50)*g((h-1270)/104)
     hem=g((h-975)/63)
-    return 9+waist*(33+4.5*fold)+14*hem+14*sleeve+5*g((h-1320)/70)
+    return 8+waist*(18+3.7*fold)+7*hem+6*sleeve+3*g((h-1320)/70)
 
 
 shirt=garment("No. 7 • top",lambda x,f,h: (949<h<1480 and (abs(x)<191 or h>1236)),

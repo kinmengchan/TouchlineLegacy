@@ -1,6 +1,25 @@
+# ME-39G · Selected kit
+
+[Front, side and back](ME39.html) · [Blender](../ArtSource/Kai-Studio-ME39G.blend). Retain the ME39 shirt and captain’s band with the longer, wider ME39F shorts. Prior sources preserved. Static studio pose, no replay seed. Next test sprint and kick clearance on the rig.
+
+Repeat the ME-39F commands below with ME39G in the output path. Verify evaluated vertex positions, polygon indices and material slots with this command.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --disable-autoexec Builds/Review/ME39G/Kai-Studio.blend --python-exit-code 1 -P scripts/kai_turntable.py --python-expr 'import bpy, os
+def snapshot(name):
+ o=bpy.data.objects[name].evaluated_get(bpy.context.evaluated_depsgraph_get())
+ return [tuple(v.co) for v in o.data.vertices],[(tuple(p.vertices),p.material_index) for p in o.data.polygons]
+current={name:snapshot(name) for name in ("No. 7 • top","Captain","No. 7 • shorts")}
+for suffix,names in [("",["No. 7 • top","Captain"]),("F",["No. 7 • shorts"])]:
+ bpy.ops.wm.open_mainfile(filepath=os.path.abspath("ArtSource/Kai-Studio-ME39"+suffix+".blend"),use_scripts=False)
+ for name in names:
+  assert snapshot(name)==current[name],name
+  print("Exact match",name,len(current[name][0]))' -- --check-only
+```
+
 # ME-39F · Relaxed match kit
 
-[Fit comparisons](ME39.html) · [Blender](../ArtSource/Kai-Studio-ME39F.blend). Preserve the earlier ME39 study below at de150a8. The current scripts target ME39F. The earlier movie and archive show the previous fit.
+[Fit comparisons](ME39.html) · [Blender](../ArtSource/Kai-Studio-ME39F.blend). Preserve the earlier ME39 study below at de150a8. Scripts at c6fa8a8 target ME39F. The earlier movie and archive show the previous fit.
 
 Wider sleeves, lower shirt hem, longer shorts and more space at the outer seams. Evaluated garment widths in 20 mm slices centred at 1.08 m and 0.74 m increased from 302 to 336 mm at the waist and 342 to 367 mm across both legs. Checked front, side and back in the static pose. No simulation seed needed. Sprint and kick clearance remain unverified.
 
