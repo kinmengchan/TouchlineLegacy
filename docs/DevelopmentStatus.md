@@ -1,3 +1,72 @@
+# ME-27 · Semi-realistic footballers · 30 December 2026
+
+Branch feature/me-27-player-art. [Before and after, controls and captures](Playtest.md#me-27--semi-realistic-players) · [Decisions](Decisions.md). Replay seed 872101. Preserved registrations, importer metadata, matching appearance channels, career saves and simulation rules. This changes the shared player models and movement while retaining the GDD cel shading. No new external art. The source Blender scenes and non-player story cast were left intact.
+
+Changed scripts/blender_winger.py, Assets/_Project/Art/Resources/Match/{Glasswater07,SquadHead,Sleeves07,Drill07,Street07,Varsity07}.fbx and Assets/_Project/Presentation/{Resources/Stadium.shader,UI/EyeView.cs,UI/MatchMotion.cs,UI/MatchPlayer.cs}. Documentation includes docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and docs/captures/ME27*.png.
+
+Blender 5.3.1 exported six files with a nonfatal Material.use_nodes deprecation notice. Corrected mouth occlusion, neck and shirt trim after viewing the first pass. Python reference before and after, catalogue, specs, Unity compilation and validation passed. EditMode 570 passed, one explicit skipped. PlayMode 34 passed, seven explicit skipped. EyeCapture, MatchdayCapture and MatchCapture passed separately. Two earlier MatchdayCapture runs failed caption checks and one early MatchCapture had corrupted text. The final rerun passed with unchanged assertions. The intermittent batch glyph problem remains open. Inspected sample stills including expressions, shirt detail, home and away teams, running and contact. Silent review video verified by decoding 456 frames at 30 fps (15.2 seconds), comprising 204 frames of match action and 252 frames in the player studio.
+
+ARM64 APK checksum and v2 signature verified. Offline API 35 emulator launched the [portrait](captures/ME27Android.png) and [running preview](captures/ME27AndroidRun.png). Physical devices and iOS unverified. Next profile a full 11v11 match on a phone, with attention to sustained frame time and the more detailed squad head. Check hands and shirt intersections during fast turns.
+
+### Reproduction
+
+Run the model refresh only on a clean checkout. The copy step replaces generated runtime FBX files. Use fresh APK and video names for repeat runs. The emulator commands expect an unused port and 1080 × 2400 screen. Wait for each screen before tapping.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  case "$name" in
+    Glasswater07) flags=() ;;
+    SquadHead) flags=(--squad-head) ;;
+    *) flags=(--outfit "$name") ;;
+  esac
+  /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P scripts/blender_winger.py -- --players-only "${flags[@]}" > "Logs/ME27-$name.log" 2>&1
+  grep 'vertices.*triangles' "Logs/ME27-$name.log"
+done
+set -e
+for name in Glasswater07 SquadHead Sleeves07 Street07 Varsity07 Drill07; do
+  src="Builds/Art/Players27/$name.fbx"
+  dst="Assets/_Project/Art/Resources/Match/$name.fbx"
+  test -s "$src" && test -f "$dst.meta" && cp "$src" "$dst" && cmp "$src" "$dst" || exit 1
+done
+set -e
+for dir in Motion Expressions; do if test -d "Logs/$dir"; then mv "Logs/$dir" "Logs/$dir-pre27-$(date +%s)"; fi; done
+scripts/unity.sh Compile
+scripts/unity.sh EyeCapture
+TOUCHLINE_FACE_MOVIE=1 TOUCHLINE_MOTION_MOVIE=1 scripts/unity.sh MatchCapture
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh Validate
+scripts/unity.sh MatchdayCapture
+mkdir -p Builds/Review
+clip=Builds/Review/Touchline-ME27-Players.mp4
+ffmpeg -nostdin -v error -n -framerate 30 -i Logs/Motion/%03d.png -framerate 30 -i Logs/Expressions/%03d.png -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]' -map '[v]' -c:v libx264 -crf 17 -preset veryfast -movflags +faststart "$clip" && ffprobe -v error -show_entries stream=nb_frames,width,height,duration "$clip" && ffmpeg -nostdin -v error -xerror -i "$clip" -f null -
+(scripts/unity.sh Android && cd Builds/Android && cp -n Touchline.apk Touchline-Legacy-ME27-Players-arm64.apk && cmp Touchline.apk Touchline-Legacy-ME27-Players-arm64.apk && shasum -a 256 Touchline-Legacy-ME27-Players-arm64.apk | tee Touchline-Legacy-ME27-Players-arm64.apk.sha256)
+(cd Builds/Android && export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+tools="$HOME/Library/Android/sdk/build-tools/36.0.0"
+apk=Touchline-Legacy-ME27-Players-arm64.apk
+shasum -a 256 -c "$apk.sha256" && "$tools/apksigner" verify --verbose "$apk" && "$tools/aapt" dump badging "$apk" | grep -E 'package:|native-code:|sdkVersion:')
+~/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_35 -port 5580 -read-only -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > Logs/ME27-emulator.log 2>&1 &
+A="$HOME/Library/Android/sdk/platform-tools/adb"
+device() { "$A" -s emulator-5580 "$@"; }
+device wait-for-device
+for i in {1..25}; do [[ "$(device shell getprop sys.boot_completed)" == 1 ]] && break; sleep 2; done
+device shell getprop sys.boot_completed
+device shell cmd connectivity airplane-mode enable && device shell svc wifi disable && device shell svc data disable
+device shell cmd connectivity airplane-mode
+device shell wm size
+device shell cmd connectivity airplane-mode | grep -x enabled && device install --no-streaming -r Builds/Android/Touchline-Legacy-ME27-Players-arm64.apk && device shell monkey -p com.touchlinelegacy.game -c android.intent.category.LAUNCHER 1
+device shell 'input swipe 920 500 920 500 230; sleep 7'
+device shell 'input swipe 522 2132 522 2132 230; sleep 5; input swipe 530 1680 530 1680 240; sleep 5'
+device exec-out screencap -p > Logs/ME27Live.png
+device shell 'input swipe 540 1315 540 1315 240; sleep 5'
+device exec-out screencap -p > Logs/ME27Android.png
+device shell 'input swipe 880 1995 880 1995 230; sleep 2; input swipe 540 1995 540 1995 230; sleep 2'
+device exec-out screencap -p > Logs/ME27AndroidRun.png
+device shell cmd connectivity airplane-mode; device logcat -d -s Unity:E AndroidRuntime:E|tail -6; device emu kill
+```
+
 # ME-26 · Shared 3D graphics · 30 December 2026
 
 Local feature/me-26-match-visuals. [Before and after](Playtest.md#me-26--3d-graphics-comparison) · [Lighting and resolution choices](Decisions.md). Career seed 872101, Malaysia and first offer. Preserved the cel-shading decision in GDD §15, saved appearances, source models and football systems.

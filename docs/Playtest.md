@@ -1,5 +1,18 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-27 · Semi-realistic players
+
+Training Ground → Play 11 v 11 → Player Studio. Compare No. 7 with No. 9 and the opposing No. 4. Turn 90°, cycle expressions, switch to full kit and try Run. Then try Review All for through balls, shots and headers. Check the supporting foot in the [shot](captures/ME27Shot.png) and the shoulder as the player accelerates. The local silent preview is Builds/Review/Touchline-ME27-Players.mp4.
+
+| View | Earlier | Updated |
+|---|---|---|
+| No. 7 | ![Earlier](captures/ME27Before.png) | ![New](captures/ME27Face.png) |
+| Away shirt | ![Earlier team](captures/ME26Away.png) | ![New team](captures/ME27Away.png) |
+
+[Side profile](captures/ME27Profile.png) · [Smile](captures/ME27Smile.png) · [Squad](captures/ME27Squad.png) · [Running](captures/ME27Run.png) · [Home kit](captures/ME27Home.png)
+
+Career comparison uses seed 872101, Malaysia and the first offer. On a phone check readability, shoulder seams, hand clearance and match performance. Test a saved custom look across the wardrobe, tunnel and pitch.
+
 ## ME-26 · 3D graphics comparison
 
 Each row compares the same view in Unity. Use the full-size images to check faces, jersey trim, grass and the white ball. Matchday uses offer seed 872101, Malaysia and the first offer. The wide drill uses its built-in scenario.

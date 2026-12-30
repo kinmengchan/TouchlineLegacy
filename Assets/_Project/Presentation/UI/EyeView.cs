@@ -352,15 +352,18 @@ namespace Touchline.Presentation
                 Quaternion.Euler(0,Mathf.Atan2(a.faceX,a.faceY)*Mathf.Rad2Deg,0));
             if(shadows[i].gameObject.activeSelf==preview) shadows[i].gameObject.SetActive(!preview);
             float pace=Mathf.Clamp01(Mathf.Sqrt((float)a.vx*a.vx+(float)a.vy*a.vy)/85f);
+            // Contact phases stay locked to the replay clock. A runner counters
+            // pelvic rotation with the shoulders, keeping the gaze downfield.
             float cycle=tick*.222f+i;
             float stride=Mathf.Sin(cycle)*pace;
             float lift=Mathf.Cos(cycle)*pace;
             float ready=1-pace;
-            rigs[i].head.localRotation=Quaternion.Euler(-pace*8,-stride*10-ready*9,ready*2);
+            float breath=ready*Mathf.Sin(tick*.047f+i*1.6f);
+            rigs[i].head.localRotation=Quaternion.Euler(-pace*13,-stride*9-ready*7,ready*2-stride*2);
             bool keeper=Order[i]%11==0;
             float bend=keeper ? 17 : 8;
-            rigs[i].torso.localRotation=Quaternion.Euler(6+pace*9+(keeper ? 9 : 0),stride*12+ready*11,-stride*4-ready*3);
-            rigs[i].torso.localPosition=new Vector3(-.018f*ready,.951f+Mathf.Abs(stride)*.024f,0);
+            rigs[i].torso.localRotation=Quaternion.Euler(5+pace*12+(keeper ? 9 : 0),stride*11+ready*9,stride*3-ready*2);
+            rigs[i].torso.localPosition=new Vector3(-.013f*ready+.012f*stride,.951f+lift*lift*.026f+breath*.004f,pace*.018f);
             for(int j=0;j<2;j++)
             {
                 float phase=j==0 ? stride : -stride;
@@ -382,8 +385,10 @@ namespace Touchline.Presentation
                 float toe=(ankle+sole*new Vector3(0,-.099f,.2f)).y;
                 float plant=.018f-Mathf.Min(heel,toe);
                 legs[k].localPosition=new Vector3(side*.104f,Mathf.Max(plant,Mathf.Lerp(plant,.893f,pace)),0);
-                arms[k].localRotation=Quaternion.Euler(7-phase*36+ready*side*15,0,side*(keeper ? 37 : 15+pace*4));
-                rigs[i].forearms[j].localRotation=Quaternion.Euler(-34-pace*35,0,0);
+                float drive=phase*.96f+side*lift*.18f;
+                arms[k].localRotation=Quaternion.Euler(9-drive*39+ready*side*9+breath*2,
+                    -side*(6+drive*10),side*(keeper ? 37 : 11+pace*5));
+                rigs[i].forearms[j].localRotation=Quaternion.Euler(-24-pace*48-drive*14,0,-side*(4+pace*6));
             }
         }
 

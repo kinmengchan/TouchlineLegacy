@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-27 · Player anatomy and movement
+
+Keep the cel shading and team colours from the GDD. Fit the updated facial mesh and all fourteen expression and identity shapes to the same neck pivot. Reserve vertex alpha between .23 and .46 for local face shading that survives changes of complexion. Leave the story portrait generator on its existing proportions.
+
+Use a weighted shoulder cap, relaxed fingers and sculpted waist folds across the five playable outfits. Keep the lower-detail squad body in Unity. The shared head export has 7,071 vertices and 12,360 triangles in Blender. The short-sleeve player has 22,532 vertices and 40,096 triangles. Keep the existing captured kick, foot contact and distance-based running timing. Add wrist and arm follow-through, track the strike with the eyes through head rotation, and animate breathing against the replay clock.
+
+The staging flag --players-only exports FBX to Builds/Art/Players27 without rendering or saving over source scenes. The six runtime FBX files retain their importer metadata and LFS tracking.
+
 ## ME-26 · Shared stadium and player rendering
 
 Keep the GDD §15 cel-shaded look. Shape the light bands differently for skin and kit, reduce edge ink, and compress bright highlights without changing saved colours or mesh bindings. All lighting remains procedural. The stadium uses one pitch surface, distance-faded grass grain, a directional sky and soft ground patches under runners and the ball. The shadows approximate contact and do not project articulated player silhouettes.

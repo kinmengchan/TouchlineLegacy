@@ -27,9 +27,12 @@ namespace Touchline.Presentation
             float lean=Mathf.Lerp(8,18,pace);
             float hip=.835f-.029f*Mathf.Sin(4*Mathf.PI*cycle-.6f);
             float sway=Mathf.Cos(cycle*2*Mathf.PI);
+            // The hands trail shoulder rotation slightly. Keep the support
+            // foot and heel recovery on the existing distance-based phase.
+            float pump=Mathf.Cos(cycle*2*Mathf.PI-.19f);
             rig.torso.localPosition=Vector3.Lerp(rig.torso.localPosition,new Vector3(.018f*sway,hip+.064f,0),blend);
-            rig.torso.localRotation=Quaternion.Slerp(rig.torso.localRotation,Quaternion.Euler(lean,-13*sway,3*sway),blend);
-            rig.head.localRotation=Quaternion.Slerp(rig.head.localRotation,Quaternion.Euler(-lean*.68f,9*sway,-2*sway),blend);
+            rig.torso.localRotation=Quaternion.Slerp(rig.torso.localRotation,Quaternion.Euler(lean,-(6+7*pace)*sway,3*sway),blend);
+            rig.head.localRotation=Quaternion.Slerp(rig.head.localRotation,Quaternion.Euler(-lean*.78f,(5+6*pace)*sway,-2*sway),blend);
             for(int j=0;j<2;j++)
             {
                 int k=2*slot+j,side=2*j-1;
@@ -47,8 +50,8 @@ namespace Touchline.Presentation
                 legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(angles.x,0,side*2),blend);
                 knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(angles.y,0,0),blend);
                 rig.boots[j].localRotation=Quaternion.Slerp(rig.boots[j].localRotation,Quaternion.Euler(Mathf.Clamp(56*recover-angles.x-angles.y,-50,32),0,0),blend);
-                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(9-side*sway*(25+23*pace),side*8,side*13),blend);
-                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,Quaternion.Euler(-68-19*pace+side*12*sway,0,0),blend);
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(11-side*pump*(19+23*pace),-side*6-pump*9,side*(10+5*pace)),blend);
+                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,Quaternion.Euler(-48-27*pace-side*14*pump,0,-side*(5+5*pace)),blend);
             }
         }
 
@@ -186,7 +189,11 @@ namespace Touchline.Presentation
             void Apply(Transform joint,Quaternion rotation,float strength) =>
                 joint.localRotation=Quaternion.Slerp(joint.localRotation,rotation,strength);
             Apply(rig.torso,chest,blend);
-            Apply(rig.head,Quaternion.Inverse(chest)*Quaternion.Euler(12-10*swing,0,0),blend);
+            // Eyes stay over the ball through contact and follow the strike after
+            // the boot clears it. Preserve the recorded arm and plant trajectories.
+            float follow=Mathf.SmoothStep(0,1,(tick-2)/(shot ? 10 : 7));
+            Apply(rig.head,Quaternion.Inverse(chest)*Quaternion.Euler(
+                14+4*load-15*follow,side*(open*.28f*follow-4*load),-side*3*load),blend);
             for(int j=0;j<2;j++)
             {
                 int arm=j==0 ? 1-foot : foot;

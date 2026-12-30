@@ -24,6 +24,8 @@ jacket = asset == "Varsity07"
 drill = asset == "Drill07"
 long_sleeve = jacket or drill or asset == "Sleeves07"
 out = Path(__file__).resolve().parents[1] / "Builds/Art/Modular"
+if "--players-only" in sys.argv:
+    out = out.parent / "Players27"
 out.mkdir(exist_ok=True, parents=True)
 vertices, faces, colours, weights = [], [], [], []
 joints = {}
@@ -98,6 +100,11 @@ profile = [(1526,4,7,65),(1531,21,27,52),(1540,37,49,35),
            (1700,94,105,-7),(1738,88,102,-8),(1775,66,77,-10),(1799,1,2,-8)]
 
 
+if not speaker:
+    # Wider chin and a gentler cheek-to-temple transition.
+    profile[:8] = [(1526,9,11,65),(1531,28,30,51),(1540,46,48,33),
+                   (1558,66,70,15),(1576,74,84,6),(1603,82,94,0),
+                   (1623,87,98,-2),(1650,90,100,-5)]
 if speaker and speaker.stage in ("Infant","Little","Junior"):
     fullness={"Infant":1.27,"Little":1.20,"Junior":1.12}[speaker.stage]
     profile=[(y,w*(fullness if y<1600 else 1.04),d,z) for y,w,d,z in profile]
@@ -116,6 +123,15 @@ def section(rows, y):
 young=speaker and speaker.stage in ("Infant","Little","Junior")
 
 def sculpt(x,y):
+    if not speaker:
+        # Bridge, alae, recessed orbits, brow ridge, zygoma, lips and chin.
+        def bulge(cx,cy,w,h):
+            return exp(-((abs(x)-cx)/w)**2-((y-cy)/h)**2)
+        return (16*bulge(0,1606,11,10)+11*bulge(0,1621,10,26)
+                +5*bulge(11,1603,6,5)-6*bulge(36,1639,23,13)
+                +4*bulge(32,1656,26,11)+4*bulge(46,1614,25,15)
+                +5*bulge(0,1581,28,10)+3*bulge(0,1572,18,4)
+                -2*bulge(0,1564,20,5)+4*bulge(0,1547,24,10))
     return (.45 if young else 1)*(12*exp(-(x/9)**2-((y-1607)/10)**2)
             + 8*exp(-(x/8)**2-((y-1621)/23)**2)
             - 4*exp(-((abs(x)-40)/24)**2-((y-1640)/14)**2)
@@ -138,7 +154,10 @@ rings = []
 angles = [(i-32)*pi/64 for i in range(64)] + [pi/2+i*pi/24 for i in range(24)]
 if squad or speaker:
     angles = angles[::2]
-for y in sorted(set([r[0] for r in profile]+list(range(1546,1678,6 if squad else 3)))):
+if squad:
+    # More resolution near the nose than on the back of a distant head.
+    angles=sorted(angles+[(i-32)*pi/64 for i in range(25,40,2)])
+for y in sorted(set([r[0] for r in profile]+list(range(1546,1678,5 if squad else 3)))):
     w,d,z = skull(y)
     rings.append([(w*sin(a),y,z+d*cos(a)+(sculpt(w*sin(a),y) if cos(a)>0 else 0))
                   for a in angles])
@@ -168,6 +187,15 @@ for s in (-1,1):
                 elif part in ("mouth","chin"):
                     x*=.77
                     y+=6
+            if not speaker:
+                if part in ("eye","lid","crease","cheek"):
+                    y=1638+(y-1639)*.82-.104*(x-39)
+                    x=36+(x-39)*.76
+                elif part=="brow":
+                    y=1659+(y-1660)*.82-.14*(x-39)
+                    x=36+(x-39)*.86
+                elif part=="mouth":
+                    y-=1.45*s*(x/23)
             return x*s,y
         strip(head,tint, ([feature(x,y) for x,y in row] for row in (lower,upper)),
               lambda x,y: face(x,y)+offset, s>0)
@@ -202,7 +230,13 @@ for s in (-1,1):
     part = "nose"
     line(lip,[(4,1599),(8,1599),(11,1602)],[(4,1599),(8,1601),(11,1602)],2)
     part = "mouth"
-    line(lip,[(0,1576),(12,1577),(23,1579+2*s)],[(0,1579),(12,1579),(23,1579+2*s)],2)
+    if speaker:
+        line(lip,[(0,1576),(12,1577),(23,1579+2*s)],[(0,1579),(12,1579),(23,1579+2*s)],2)
+    else:
+        # Additional samples and clearance stop the lip dipping through the
+        # curved face when Open stretches the mouth vertically.
+        line(lip,[(0,1576),(6,1576),(12,1577),(18,1578+s),(23,1579+2*s)],
+             [(0,1579),(6,1580),(12,1579),(18,1579+s),(23,1579+2*s)],3.2)
     part = "chin"
     line(shade,[(0,1570),(10,1572)],[(0,1572),(10,1572)],2)
 
@@ -284,7 +318,24 @@ if not squad and not speaker:
             loft(body,navy,[(1438,124,108,-6,0),(1498,90,85,-6,0),(1513,81,76,-6,0)])
             loft(body,white,[(1497,91,86,-6,0),(1503,87,82,-6,0)])
     fabric = 0x293456 if jacket else 0x087675 if drill else blue
-    loft(body,fabric,shirt,n=48)
+    # Low-amplitude tension folds branch from the side seams, dying out
+    # before the chest graphics. Drape the back number over the same cloth.
+    def fold(x,y):
+        t=(y-960)/210
+        if t<=0 or t>=1:
+            return 0
+        return sin(pi*t)**2*(4*sin(.085*y+.026*x)+2*sin(.143*y-.041*x))
+    heights=sorted(set([r[0] for r in shirt]+list(range(960,1170,9))))
+    fabric_rows=[]
+    for y in heights:
+        w,d,z,_=section(shirt,y)
+        ring=[]
+        for j in range(48):
+            a=j*pi/24
+            wrinkle=fold(w*sin(a),y)
+            ring.append(((w+wrinkle)*sin(a),y,z+(d+wrinkle)*cos(a)))
+        fabric_rows.append(ring)
+    surface(fabric_rows,fabric,body)
     loft(body,navy,[(1448,102,89,-5,0),(1477,82,78,-6,0),(1488,72,72,-6,0),(1489,50,52,-6,0)])
     loft(body,mint,[(1473,87,81,-6,0),(1481,80,77,-6,0)])
     oval(body,navy,0,909,0,174,122,118)
@@ -293,7 +344,8 @@ if not squad and not speaker:
     def graphic(tint, path, back=False):
         def depth(x,y):
             w,d,z,_ = section(shirt,y)
-            return z+(1-2*back)*(d*sqrt(max(0,1-(x/w)**2))+3)
+            wrinkle=fold(x,y)
+            return z+(1-2*back)*((d+wrinkle)*sqrt(max(0,1-(x/(w+wrinkle))**2))+3)
         rows = []
         for a,b in zip(path,path[1:]):
             for i in range(5):
@@ -383,8 +435,8 @@ if not squad and not speaker:
                 (1290,64,76,0,19*s)],214*s)
             loft(wrist,navy,[(875,39,45,17,0),(913,46,52,15,0)],253*s)
             loft(wrist,white,[(887,44,49,17,0),(896,45,51,16,0)],253*s)
-        loft(arm,0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
-                       (1396,75,94,0,6*s),(1431,65,82,0,0),(1450,39,57,0,-17*s),
+        loft(blend(body,arm,1443,60),0xF6E2BE if jacket else fabric,[(1240,66,73,0,20*s),(1250,69,77,0,20*s),(1319,68,80,0,18*s),
+                       (1370,71,85,0,6*s),(1400,68,87,0,0),(1426,60,78,0,-6*s),(1445,43,62,0,-18*s),
                        (1453,3,7,0,-30*s)],214*s)
         loft(arm,navy if street else mint,[(1241,68,76,0,20*s),(1252,70,79,0,20*s)],214*s)
         if s < 0 and not street and not drill:
@@ -392,13 +444,17 @@ if not squad and not speaker:
         if s > 0 and not street and not long_sleeve:
             loft(wrist,white,[(890,32,37,17,0),(938,35,40,12,0)],253*s)
             loft(wrist,navy,[(900,34,39,16,0),(909,34,40,15,0)],253*s)
-        oval(wrist,skin,254*s,853,24,28,56,42)
-        oval(wrist,skin,235*s,851,54,15,39,18)
-        for i in range(4):
-            z = -3+i*17
-            y = 810+abs(1-i)*6
-            loft(wrist,skin,[(y-33,2,2,z,-17*s),(y-28,9,8,z,-14*s),
-                             (y-9,11,9,z,-3*s),(y+16,11,10,z,0),(y+34,10,10,z,0)],254*s,10)
+        # Thumb opposition and a relaxed cascade from index to little finger.
+        loft(wrist,skin,[(810,16,33,19,-4*s),(823,23,42,21,0),
+             (856,25,40,23,0),(879,23,35,20,0),(898,24,31,18,0)],253*s)
+        loft(wrist,skin,[(793,3,4,71,-33*s),(798,10,10,74,-33*s),
+             (827,14,13,68,-25*s),(856,17,16,50,-12*s),(870,12,14,43,-9*s)],253*s,12)
+        for i,length in enumerate((54,65,71,65)):
+            z=-9+i*19
+            curl=27-4*i
+            loft(wrist,skin,[(821-length,2,3,z+3,-curl*s),
+                 (826-length,8,8,z+3,-curl*s),(845-length,9,9,z+2,-curl*.49*s),
+                 (800,10,10,z,-3*s),(823,12,11,z,0),(831,9,9,z,0)],253*s,10)
 
 
 rig = bpy.data.armatures.new("Glasswater")
@@ -415,7 +471,14 @@ for key,(parent,p) in joints.items():
         bone.parent = rig.edit_bones["GW_"+parent]
 bpy.ops.object.mode_set(mode="OBJECT")
 mesh = bpy.data.meshes.new(asset)
-mesh.from_pydata(vertices,[],faces)
+# Apply the same adult scale to the resting head and every morph. Keep
+# the neck joint fixed so all outfits and the squad rig still align.
+def fitted(index,position):
+    if speaker or head not in weights[index]:
+        return position
+    x,z,y=position
+    return x*.905,z*.935,1.52+(y-1.52)*.924
+mesh.from_pydata([fitted(i,v) for i,v in enumerate(vertices)],[],faces)
 mesh.update()
 assert not mesh.validate()
 for polygon in mesh.polygons:
@@ -424,6 +487,14 @@ attribute = mesh.color_attributes.new(name="Kit",type="BYTE_COLOR",domain="POINT
 # Alpha is a region tag, leaving the approved RGB values intact.
 for i,(colour,tint) in enumerate(zip(attribute.data,colours)):
     tag = .5 if tint==skin else 1
+    if not speaker and i<skull_end:
+        x,z,y=vertices[i]
+        x,y=abs(x)*1000,y*1000
+        # Encode subtle anatomical occlusion separately from complexion.
+        socket=exp(-((x-36)/28)**2-((y-1643)/14)**2)
+        nose=exp(-(x/16)**2-((y-1599)/4)**2)
+        temple=exp(-((y-1702)/30)**2)
+        tag=.44-(.095*socket+.08*nose+.064*temple if z<0 else 0)
     if hair_start<=i<hair_end:
         tag = .88 if tint==sheen else .84
     elif tint==0x138592:
@@ -445,6 +516,8 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
         dy = dx = 0
         if name.startswith("Blink") and (side<0)==(name=="BlinkL"):
             lid = (1626 if young else 1631) + .007*(u-35)**2
+            if not speaker:
+                lid=1633+.003*(u-36)**2
             if part == "eye":
                 dy = lid-y
             elif part == "lid":
@@ -470,7 +543,9 @@ for name in ("BlinkL","BlinkR","Raise","Knit","Smile","Frown","Open"):
             dy = 3
         if dx or dy:
             depth = face(x+dx,y+dy)-face(x,y)
-            key.data[index].co = xyz(x+dx,y+dy,z+depth)
+            if not speaker and name=="Open" and part=="mouth":
+                depth+=4*max(0,1-(u/23)**2)
+            key.data[index].co = fitted(index,xyz(x+dx,y+dy,z+depth))
     assert any((key.data[i].co-mesh.vertices[i].co).length>.001 for i in features), name
 # Identity channels are additive and independent of the seven animation keys.
 # Keep the same anchor points, skeleton and original positions at zero weight.
@@ -501,7 +576,7 @@ for name in (() if speaker else ("Jaw","Eyes","Brows","Nose","Mouth","Crop","Lif
         if part and (dx or dy):
             dz += face(x+dx,y+dy)-face(x,y)
         if dx or dy or dz:
-            key.data[i].co = xyz(x+dx,y+dy,z+dz)
+            key.data[i].co = fitted(i,xyz(x+dx,y+dy,z+dz))
     assert any((key.data[i].co-mesh.vertices[i].co).length>.001 for i in range(hair_end)), name
 player.parent = armature
 player.modifiers.new("Skin","ARMATURE").object = armature
@@ -521,7 +596,7 @@ mesh.materials.append(mat)
 bpy.ops.export_scene.fbx(filepath=str(out/(asset+".fbx")),object_types={'ARMATURE','MESH'},
                          use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False,colors_type='LINEAR')
 print(len(mesh.vertices),"vertices",len(mesh.loop_triangles),"triangles")
-if speaker or "--outfit" in sys.argv:
+if speaker or "--outfit" in sys.argv or "--players-only" in sys.argv:
     sys.exit(0)
 scene.world = bpy.data.worlds.new("Studio")
 scene.world.color = (.27,.34,.44)

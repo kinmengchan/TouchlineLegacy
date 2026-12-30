@@ -33,6 +33,14 @@ Shader "Touchline/Stadium"
             {
                 V o;
                 // Vertex alpha identifies colour regions. Keep the source mesh shared.
+                // Player heads carry socket, temple and nose shading in a reserved
+                // alpha range. Retain that detail under every saved complexion.
+                if(kit.a>.23 && kit.a<.46)
+                {
+                    float occlusion=saturate((.44-kit.a)*3.5);
+                    float3 baseSkin=_LookSkin.a>.5 ? _LookSkin.rgb : kit.rgb;
+                    kit.rgb=baseSkin*(1-occlusion*float3(.72,.97,1));
+                }
                 if(_LookSkin.a>.5)
                 {
                     if(abs(kit.a-.5)<.01 || abs(kit.a-.66)<.01) kit.rgb=_LookSkin.rgb;
@@ -169,7 +177,7 @@ Shader "Touchline/Stadium"
                     bool skin=i.kit.a<.8;
                     if(skin)
                     {
-                        light=lerp(float3(.61,.48,.51),float3(1.08,1,.93),smoothstep(-.59,.44,wrap));
+                        light=lerp(float3(.48,.36,.42),float3(1.05,.98,.93),smoothstep(-.45,.56,wrap));
                         light+=float3(.09,.055,.045)*smoothstep(.55,.83,wrap);
                     }
                     float glint=saturate(dot(n,normalize(sun+view)));
@@ -177,7 +185,7 @@ Shader "Touchline/Stadium"
                     // Retain colour on bright away strips and round out sleeve silhouettes.
                     light*=lerp(.78,1.0,smoothstep(.08,.74,facing));
                     float3 lit=i.kit.rgb*light+float3(.18,.24,.3)*rim;
-                    lit+=float3(1,.91,.76)*pow(glint,24)*(skin ? .042 : i.kit.a<.91 ? .099 : .025);
+                    lit+=float3(1,.91,.76)*pow(glint,24)*(skin ? .029 : i.kit.a<.91 ? .054 : .017);
                     lit-=.48*max(lit-.76,0);
                     float ink=1-smoothstep(.028,.106,facing);
                     return float4(lerp(lit,float3(.008,.014,.032),ink*.68),1);

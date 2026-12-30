@@ -97,8 +97,10 @@ namespace Touchline.Presentation
         }
         static readonly (float y,float w,float r,float x,float z)[] jersey={
             (.012f,.18f,.123f,0,0),(.055f,.181f,.119f,0,0),(.078f,.167f,.107f,0,0),
-                (.092f,.178f,.113f,0,0),(.148f,.161f,.102f,0,0),(.225f,.178f,.111f,0,0),
-                (.304f,.202f,.123f,0,0),(.407f,.232f,.13f,0,.006f),(.471f,.232f,.117f,0,0),
+                (.092f,.178f,.113f,0,0),(.113f,.172f,.106f,0,.003f),(.126f,.169f,.111f,0,.001f),
+                (.148f,.166f,.103f,0,0),(.166f,.165f,.109f,0,.002f),(.182f,.169f,.104f,0,0),
+                (.225f,.183f,.111f,0,0),
+                (.304f,.202f,.123f,0,0),(.407f,.222f,.126f,0,.006f),(.471f,.214f,.109f,0,0),
                 (.501f,.187f,.107f,0,0),(.524f,.093f,.078f,0,0)
         };
 
@@ -131,7 +133,7 @@ namespace Touchline.Presentation
             }
             Vector2 Pt(int i) => new Vector2(path[i].x,path[i].y);
             for(int i=1;i<path.Length-1;i++)
-                Patch(Pt(0),Pt(i),Pt(i+1),path[0].y>.35f && layer>.003f ? 1 : 2);
+                Patch(Pt(0),Pt(i),Pt(i+1),path[0].y>.35f && path[0].y<.5f && layer>.003f ? 1 : 2);
         }
 
         void Mark(float x,float y,float z,float w,float h,float tilt,Color color)
@@ -213,7 +215,7 @@ namespace Touchline.Presentation
             Color panel=Color.Lerp(shirt,ink,.62f);
             Form(shirt,jersey);
             Form(trim,(.015f,.182f,.126f,0,0),(.029f,.183f,.125f,0,0));
-            Form(face,(.49f,.072f,.068f,0,0),(.61f,.061f,.061f,0,.016f));
+            Form(face,(.49f,.072f,.068f,0,0),(.55f,.057f,.057f,0,0),(.61f,.049f,.048f,0,-.004f));
             Form(panel,(.498f,.122f,.113f,0,0),(.53f,.095f,.087f,0,0),(.542f,.083f,.081f,0,0));
             Form(trim,(.527f,.099f,.093f,0,0),(.539f,.09f,.087f,0,0));
             for(int i=-1;i<=1;i+=2)
@@ -221,7 +223,7 @@ namespace Touchline.Presentation
                 Detail(trim,i,.003f,(0,.452f),(.08f,.513f),(.102f,.508f),(0,.424f));
                 Detail(panel,i,.005f,(0,.472f),(.08f,.512f),(0,.452f));
                 // Shoulder slash, side darts and diagonal creases at the waistband.
-                Detail(trim,i,.004f,(.083f,.51f),(.149f,.498f),(.19f,.48f),(.169f,.474f));
+                Detail(trim,i,.006f,(.083f,.504f),(.135f,.494f),(.17f,.478f),(.147f,.471f));
                 Detail(panel,i,.003f,(.143f,.346f),(.188f,.409f),(.166f,.298f),(.142f,.23f));
                 Detail(panel,i,.003f,(.151f,.209f),(.134f,.188f),(.103f,.168f),(.143f,.203f));
                 Detail(Shade(shirt,1.28f),i,.003f,(.158f,.158f),(.115f,.129f),(.045f,.113f),(.127f,.144f));
@@ -281,7 +283,7 @@ namespace Touchline.Presentation
                 Finish(boots[j]);
                 var arm=arms[k]=Joint(torso,"Sleeve",side*.214f,.458f);
                 Form(face,(-.315f,.045f,.047f,0,0),(-.215f,.058f,.064f,0,0),(-.111f,.06f,.063f,0,0));
-                Form(shirt,(-.18f,.072f,.083f,0,0),(-.083f,.078f,.092f,0,0),(-.025f,.076f,.089f,0,0),(.015f,.061f,.072f,-.009f*side,0),(.034f,.038f,.048f,-.026f*side,0),(.042f,.014f,.025f,-.034f*side,0));
+                Form(shirt,(-.18f,.072f,.083f,0,0),(-.083f,.071f,.083f,0,0),(-.036f,.069f,.085f,-.004f*side,0),(.007f,.057f,.072f,-.013f*side,0),(.026f,.042f,.052f,-.028f*side,0),(.036f,.018f,.027f,-.043f*side,0));
                 Form(trim,(-.183f,.073f,.085f,0,0),(-.154f,.075f,.088f,0,0));
                 Form(panel,(-.159f,.075f,.089f,0,0),(-.14f,.076f,.09f,0,0));
                 if(id==7 && j==0) Form(boot,(-.129f,.079f,.092f,0,0),(-.068f,.081f,.096f,0,0));
@@ -289,15 +291,17 @@ namespace Touchline.Presentation
                 var elbow=forearms[j]=Joint(arm,"Elbow",0,-.29f);
                 Form(keeper ? shirt : face,(-.25f,.032f,.037f,0,0),(-.101f,.052f,.048f,0,0),(.02f,.044f,.045f,0,0));
                 Form(white,(-.254f,.036f,.038f,0,0),(-.222f,.037f,.039f,0,0));
-                float glove=keeper ? .066f : .041f;
+                float glove=keeper ? .066f : .032f;
                 Color palm=keeper ? trim : face;
                 Form(palm,(-.334f,glove*.77f,.047f,0,.01f),(-.295f,glove*.82f,.051f,0,.005f),(-.246f,.031f,.035f,0,0));
                 Form(palm,(-.335f,.01f,.012f,-side*.037f,.052f),(-.297f,.019f,.021f,-side*.024f,.048f),(-.273f,.013f,.012f,0,.036f));
                 for(int finger=0;finger<4;finger++)
                 {
-                    float z=-.024f+finger*.022f;
-                    Form(palm,(-.39f+.004f*(finger-2)*(finger-2),.009f,.009f,-side*.024f,z+.006f),
-                        (-.353f,.013f,.012f,0,z),(-.318f,.015f,.012f,0,z));
+                    float z=-.022f+finger*.019f;
+                    float tip=-.396f+.004f*(finger-2)*(finger-2);
+                    float curl=-side*(.027f-.004f*finger);
+                    Form(palm,(tip,.003f,.004f,curl,z+.004f),(tip+.006f,.008f,.009f,curl,z+.003f),
+                        (tip+.024f,.009f,.009f,curl*.48f,z),(-.344f,.011f,.01f,0,z),(-.318f,.012f,.011f,0,z));
                 }
                 Finish(elbow);
             }
