@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-54 · Close slide challenge
+
+[Review the closer tackle](../ME54.html). Check the slide window on a phone, including weak and strong tacklers in open play.
+
 ## ME-53 · Sideways and reverse chops
 
 Implemented sideways and reverse chops against committed slides. [Review three exits](../ME53.html). Verify stick feel and timing on a phone.

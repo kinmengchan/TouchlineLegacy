@@ -31,7 +31,9 @@ namespace Touchline.Domain
         {
             var g=Start(seed,Situation.Escape);
             g.Place(User,8000,29500);
-            g.Place(14,8000,36900);
+            // Leave one close escape before the leading boot reaches a straight carry.
+            const int approachGap=6700;
+            g.Place(14,8000,29500+approachGap);
             g.squad[User].vy=88;
             g.squad[14].vy=-75;
             g.Claim(User);
@@ -164,6 +166,15 @@ namespace Touchline.Domain
             if(s.slot==User) duelUntil=0;
         }
 
+        // At close range the contest ends before full extension. Scale the
+        // first strides from the committed reach, keeping the 70-rated baseline.
+        static int SlideReach(int reach,int glide)
+        {
+            const int baseline=1200,extension=135;
+            int perTick=Math.Clamp(extension+(reach-baseline)/2,50,190);
+            return Math.Min(reach,420+glide*perTick);
+        }
+
         bool SlideContact()
         {
             ref var s=ref slideV1;
@@ -185,7 +196,7 @@ namespace Touchline.Domain
                 return true;
             }
             if(!behind && (!shield || owner==User && !BodyBetween(s.slot,point)) && height<=550 && cross<=410 && along>=0 &&
-                along<=Math.Min(s.reach,420+glide*135))
+                along<=SlideReach(s.reach,glide))
             {
                 int tackler=s.slot;
                 FinishSlide(SlideResult.Ball);

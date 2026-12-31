@@ -1981,6 +1981,26 @@ public class FullMatchTests
         Assert.Greater((g.x-8000*d)*side*d,1000);
     }
 
+    [TestCase(-1)]
+    [TestCase(1)]
+    [TestCase(0)]
+    public void LateChopEscapesWithinOneStrideOfTheTackle(int side)
+    {
+        var g=CommittedSlide(1);
+        for(int i=0;i<11;i++) g.Step();
+        g.steerX=side*1000;
+        g.steerY=side==0 ? -1000 : 0;
+        g.Step();
+        Assert.Greater(g.slideV1.chop,g.tick);
+        for(int i=0;i<12 && g.tick<g.slideV1.chop-1;i++) g.Step();
+        Assert.AreEqual(g.slideV1.chop-1,g.tick);
+        var defender=g.squad[g.slideV1.slot];
+        Assert.Less(g.TouchPoint.SquaredDistance(new Point(defender.x,defender.y)),1200*1200);
+        for(int i=0;i<30 && g.Sliding;i++) g.Step();
+        Assert.AreEqual(SlideResult.Chopped,g.slideV1.result);
+        Assert.AreEqual(FullMatch.User,g.owner);
+    }
+
     [Test]
     public void SlideTimingRespondsToBothProfiles()
     {

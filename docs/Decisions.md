@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-54 · Close slide challenge
+
+The 1v1 chop drill starts with 6.7 m between players, down from 7.4 m. At this distance the tackle can finish before either player reaches full extension. Use the committed reach to vary the rate of extension for all slides, capped at 50–190 mm per tick. Rating 70 retains 135 mm per tick. The leading leg follows the committed line while the folded leg opens out. The review timing is scripted. Live flicks remain immediate inputs with the existing skill delay.
+
 ## ME-53 · Sideways and reverse chops
 
 Measure the stick against the incoming run when the defender commits. The stronger component selects sideways or back, with ties going sideways. Save the reverse flag alongside the existing foot choice. Older slides default to sideways. Both exits persist after release. The defender keeps the committed path and cover can still win possession.

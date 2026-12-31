@@ -440,7 +440,7 @@ public class FixtureTests
             bool chopReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_CHOP_REVIEW")=="1";
             if(dribbleReview || chopReview)
             {
-                string folder=chopReview ? "ME53" : "ME49";
+                string folder=chopReview ? "ME54" : "ME49";
                 Directory.CreateDirectory("Logs/"+folder);
                 var pad=root.Q("MatchPad");
                 var visibility=pad.style.visibility;
@@ -475,6 +475,8 @@ public class FixtureTests
                         : sample.ChooseDribble(clip==4 ? DribbleMove.Stepover :
                             clip==5 ? DribbleMove.Cut : DribbleMove.StopGo,clip==6 ? 0 : 900,700);
                     Assert.True(chosen,"Dribble setup "+clip);
+                    // Start the close review eleven ticks into the approach.
+                    if(chopReview) for(int i=0;i<11;i++) sample.Step();
                     int duration=sample.feintUntil-sample.controlStart;
                     bool planted=false,cutAcross=false;
                     for(int f=0;f<34;f++)
@@ -507,6 +509,18 @@ public class FixtureTests
                         Assert.AreEqual(beforePose,JsonUtility.ToJson(sample));
                         var point=sample.TouchPoint;
                         Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
+                        if(chopReview && sample.tick==sample.slideV1.chop-1)
+                        {
+                            Assert.AreEqual(14,sample.slideV1.slot);
+                            var tackler=GameObject.Find("Footballer 1").transform;
+                            bool left=sample.squad[14].foot=="L";
+                            var leg=System.Array.Find(tackler.GetComponentsInChildren<Transform>(),
+                                t=>t.name=="Thigh" && (t.localPosition.x<0)==left);
+                            var toe=leg.Find("Shin/Boot").TransformPoint(new Vector3(0,-.05f,.16f));
+                            float gap=Vector3.Distance(football.position,toe);
+                            Debug.Log($"Chop {clip} leading toe to ball centre {gap:F3} m");
+                            Assert.Less(gap,.45f,"Tackle too far from the ball");
+                        }
                         if(clip>=8 && clip!=10 && sample.PullAge>=0)
                         {
                             var a=turnBoots[0];
@@ -554,7 +568,7 @@ public class FixtureTests
                             var separation=new Vector3(opponent.x*.001f,0,opponent.y*.001f)-actor.position;
                             focus+=separation*(chopReview ? .32f : .44f);
                             offset=new Vector3(-.75f,3.25f,-6.3f)*(1+separation.magnitude*.054f);
-                            if(chopReview) offset*=1.18f;
+                            if(chopReview) offset=new Vector3(4.5f,3.45f,-5.4f)*(1+separation.magnitude*.043f);
                         }
                         camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
                         yield return Frame($"{folder}/{clip*34+f:000}",2);

@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-54 · Close slide challenge
+
+[Review close tackles](ME54.html). Compare the earlier approach via the link below the controls. In Slide & Chop, wait until the defender drops, then flick sideways or back. Repeat with an early flick and a straight run. Check for visible clearance and whether the timing feels fair at match speed.
+
 ## ME-53 · Sideways and reverse chops
 
 [Loop the three exits](ME53.html). Equip Cut and carry forward in the chop drill. Once the defender commits, flick firmly left, right or back and release. Watch the ball and the next stride. Try the same inputs late and check for a second defender behind you.

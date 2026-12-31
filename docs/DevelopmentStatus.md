@@ -1,3 +1,16 @@
+# ME-54 · Close slide challenge
+
+[Review](ME54.html) · [MP4](captures/ME54.mp4) · ChopDrill seed 872101. Three clips at ticks 11–44 with the flick on tick 24. At tick 27 Unity measured leading toe to ball centre at 0.268 m left, 0.256 m right and 0.277 m back. These are rendered landmarks, not collision radii. The camera angle and scripted timing apply only to the capture.
+
+Under Assets/_Project, Simulation/MatchEngine/MatchSlide.cs closes the drill gap and varies early reach for all slides. Presentation/UI/MatchMotion.cs aligns the reaching leg. Tests/EditMode/FullMatchTests.cs checks late escapes against the committed defender. Tests/PlayMode/FixtureTests.cs checks the leading toe. A fixed extension speed initially erased the rating difference in this setup. The original profile assertions are unchanged. Phone feel and wider match balance remain unverified.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+TOUCHLINE_CHOP_REVIEW=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -y -framerate 15 -i Logs/ME54/%03d.png -vf 'crop=780:990:0:350' -frames:v 102 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME54-review.mp4 && ffmpeg -v error -xerror -i Logs/ME54-review.mp4 -f null - && ffprobe -v error -show_entries stream=duration,nb_frames Logs/ME54-review.mp4
+```
+
 # ME-53 · Sideways and reverse chops
 
 [Review](ME53.html) · [MP4](captures/ME53.mp4) · ChopDrill seed 872101. Flick left, right or back at tick 13. Review clips end at tick 33. In a separate one-tick backward flick replay, slot 18 took possession at tick 40 after slot 14 missed. The isolated regression keeps cover away to test the sliding defender alone. No change to the rules for winning possession.

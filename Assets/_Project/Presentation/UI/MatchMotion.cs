@@ -1181,8 +1181,12 @@ namespace Touchline.Presentation
                 bool extend=j==lead;
                 float sign=j*2-1;
                 int k=2*slot+j;
+                // Keep the reaching boot on the committed line. Only the
+                // folded leg opens out to the side as the hips drop.
+                float yaw=extend ? 11*(1-slide) : 11;
+                float roll=extend ? 7*(1-slide) : 7+13*slide;
                 legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,
-                    Quaternion.Euler(-36-(extend ? 47 : 79)*slide,sign*11,sign*(7+13*slide)),plant);
+                    Quaternion.Euler(-36-(extend ? 47 : 79)*slide,sign*yaw,sign*roll),plant);
                 knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,
                     Quaternion.Euler(Mathf.Lerp(64,extend ? 6 : 97,slide),0,0),plant);
                 arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,
