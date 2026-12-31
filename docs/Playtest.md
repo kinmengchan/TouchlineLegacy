@@ -1,5 +1,12 @@
 # Matchday Legend · Glasswater preview
 
+## ME-71 · A day in the career
+
+1. Sign with a club. Read the morning briefing and check messages. On Today choose Plan the day. Change the pause option and go back. Check that the clock, energy and training have not changed.
+2. Review the exact sessions and confirm. If a new invitation interrupts, check the headline matches the promised stop. Check that a promised evening stays available and that Saturday morning stops at kickoff.
+3. After the match check the score, reaction and interview. Open Schedule → Week highlights or the Sunday review card. Compare the personal stats with the match report and the league position with the table.
+4. Try a second week with reduced motion. Watch for unwanted interruptions, especially around club duties and personal commitments.
+
 ## ME-70 · Career time
 
 Start a signed career on Today. Check the highlighted third of the day, time and next opponent. Browse cards and cancel a plan. Confirm activities through the evening and check the new morning, energy and countdown. Open Schedule and advance to a fixture. Confirm the stadium is reachable immediately and that the next opponent changes after the game. Repeat with reduced motion.

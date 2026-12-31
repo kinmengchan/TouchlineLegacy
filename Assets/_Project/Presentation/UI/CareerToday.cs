@@ -171,7 +171,9 @@ namespace Touchline.Presentation
                 Visit(District.Stadium,"Facing "+rival,!string.IsNullOrEmpty(save.fixture) ? "Your match is in progress." :
                     w.WingChance ? $"Coach wants you on the right. You have {w.Recommended} minutes to earn your place." :
                     w.MustWatch ? "You’re on the bench. Check in at the ground." :
-                    $"Kickoff this afternoon. The staff recommend {w.Recommended} minutes.");
+                    w.International ? $"Represent {w.national.country} in the {w.national.Title}. The staff plan for {w.Recommended} minutes." :
+                    w.CupToday is CupDraw draw ? $"{draw.Stage}   ·   {(draw.Away ? "Away" : "Home")}. The staff plan for {w.Recommended} minutes." :
+                    $"{(w.Away ? "Away" : "Home")}   ·   Round {w.Round+1} of {w.SeasonGames}. The staff plan for {w.Recommended} minutes.");
             }
             else
             {
@@ -180,7 +182,13 @@ namespace Touchline.Presentation
                         w.homeLife.due==slot ? "Tonight is your last chance to keep your promise." :
                         "You promised an evening together. Make it tonight?","Review plans");
                 Offer("CoachDoor",District.Ground,"A word before you go","The coach waves you over. "+w.breakthrough.name+" is still by the lockers.","Talk to them");
-                Offer("MediaRequest",District.Stadium,"Still in your kit","The cameras are waiting. What will you say about the match?","Meet the press");
+                var report=w.media.Latest;
+                if(report!=null && report.slot+1==slot)
+                {
+                    string reaction=CareerCopy(report.Reaction);
+                    if(w.InterviewOpen) Offer("MediaRequest",District.Stadium,report.score,reaction,"Meet the press");
+                    else cards.Add((District.Stadium,report.score,reaction,"Match reaction",WeekReview));
+                }
                 Offer("ClubGoodbye",District.Stadium,"One last lap","Say goodbye to "+w.formerClub+".","Watch the farewell");
                 Offer("Ceremony",District.Stadium,"The season in lights","The awards have been announced.","See the results");
                 if(w.managedReturn) Offer("TodayPath",District.Ground,"Return to play","A short appearance or a supervised reserve session.","Compare options");
@@ -200,6 +208,16 @@ namespace Touchline.Presentation
                 {
                     var path=w.personality.Lead(catalogue.personality);
                     Offer("TodayPersona",District.Ground,path.title,ContactName(path.person)+"   /   "+path.message,"Review invitation");
+                }
+                if(w.Period==0 && string.IsNullOrEmpty(save.fixture))
+                {
+                    if(w.Day==6)
+                        cards.Add((District.Home,"Sunday review",report!=null && report.slot/21==slot/21 ?
+                            report.score+"   ·   "+CareerCopy(report.Headline) : MorningLine(w),"Week highlights",WeekReview));
+                    else
+                        cards.Add((District.Ground,w.NextKickoffSlot/3==slot/3 ? "Matchday briefing" :
+                            w.NextKickoffSlot/3==slot/3+1 ? "One day to go" : "Morning briefing",
+                            MorningLine(w),"Read messages",OpenPhone));
                 }
                 Offer("IntakeTrial",District.Ground,w.intakeRound==0 ? "Earn your place" : "Another shot",
                     "Show the coaches how you receive, move and recover.","Review trial");
@@ -229,6 +247,22 @@ namespace Touchline.Presentation
                 Session(0,"Put your feet up and save your energy for the next fixture.");
                 Session(1,"Loosen up with a light recovery session.");
             }
+            // Resolve the announced stop against the live save, never a preview callback.
+            if(arrivalSlot==slot && arrivalId!=null && !w.Matchday)
+            {
+                var inbox=PhoneInbox(w,guide).Find(item=>item.id==arrivalId);
+                string title=arrivalId=="Encounter" ? guide.encounter?.speaker : inbox?.subject;
+                int found=cards.FindIndex(card=>card.title==title);
+                if(found>0)
+                {
+                    var pause=cards[found];
+                    cards.RemoveAt(found);
+                    cards.Insert(0,pause);
+                }
+                else if(found<0 && inbox!=null)
+                    cards.Insert(0,(inbox.venue??District.Home,inbox.sender,inbox.subject,"View message",inbox.open));
+            }
+            arrivalId=null;
             if(cards.Count==0) Visit(guide.focus,"Around Glasswater","See what’s happening in town.");
 
             Label Caption(VisualElement parent,string value,string style)
@@ -328,9 +362,7 @@ namespace Touchline.Presentation
                 PinAdvance(launch,root);
                 return;
             }
-            int suggested=w.ReturnDue ? 1 : w.Resting || w.energy<35 || w.fatigue>=70 ? 0 :
-                w.Period==2 ? 12 : w.Period==1 ? w.CoachDrill(w.Team(0),w.Year) : w.Duty;
-            if(!w.Available(suggested)) suggested=w.Available(1) ? 1 : 0;
+            int suggested=SuggestedSession(w);
             if(!w.Available(suggested)) return;
             var activity=AcademyWeek.Sessions[suggested];
             string label=w.ReturnDue ? "Return session" : activity.name;
@@ -338,15 +370,29 @@ namespace Touchline.Presentation
                 { name="NextPeriod", text=w.Period==2 ? NextPeriod(w)+"    ›" : "Continue   →   "+NextPeriod(w) };
             advance.AddToClassList("active");
             PinAdvance(advance,root);
-            string cost=activity.cost==0 ? "Free" : $"{-activity.cost:+0;-0} energy";
+            int change=activity.EnergyAfter(w.energy)-w.energy;
+            string cost=activity.cost==0 ? "Free" : $"{change:+0;-0;0} energy";
             var summary=new Label(label+"   /   "+cost);
             advanceBar.Insert(0,summary);
             int available=0;
             for(int i=0;i<AcademyWeek.Sessions.Length;i++) if(w.Available(i)) available++;
-            if(available<2) return;
+            bool canPlan=w.Period!=2 && !w.ReturnDue && string.IsNullOrEmpty(save.fixture);
+            var planButton=canPlan ? new Button(()=>{ if(Current()) PlanDay(); })
+                {name="PlanDay",text=w.RivalLive ? "Transfer decision" : w.CoachWaiting ? "Meet the coach" :
+                    w.InterviewOpen ? "Meet the press" : "Plan the day"} : null;
+            if(available<2)
+            {
+                if(canPlan) advanceBar.Add(planButton);
+                return;
+            }
             var other=new Button(()=>{ if(Current()) ChooseActivity(); })
                 { name="OtherPlans",text="Choose another activity" };
-            advanceBar.Add(other);
+            if(!canPlan) { advanceBar.Add(other); return; }
+            var options=new VisualElement {name="DayOptions"};
+            other.text="Other activities";
+            options.Add(other);
+            options.Add(planButton);
+            advanceBar.Add(options);
         }
     }
 }

@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-71 · A day in the career
+
+[Playtest](../Playtest.md) · Morning briefings, opt-in daily simulation, invitation stops, fixture context, post-match reactions and weekly highlights. Next evaluate interruptions and the transition to the next season over a longer career.
+
 ## ME-70 · Career time
 
 [Playtest](../Playtest.md) · Weekly timeline, explicit time on activity confirmations, countdown to the next confirmed game and feedback on time and energy changes. Check pacing across a full week on a phone.

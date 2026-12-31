@@ -21,6 +21,8 @@ namespace Touchline.Domain
         {
             public readonly string name;
             public readonly int cost,load,skill,points;
+            public int EnergyAfter(int current) => Clamp(current-cost);
+            public int FatigueAfter(int current) => Clamp(current+load);
             public Activity(string name,int cost,int load,int skill=-1,int points=0)
             {
                 this.name=name; this.cost=cost; this.load=load; this.skill=skill; this.points=points;
@@ -154,8 +156,8 @@ namespace Touchline.Domain
                 if(!t.Resolved && t.drill==id) t.trained=true;
             TrainForSelection(id);
             var a=Sessions[id];
-            energy=Clamp(energy-a.cost);
-            fatigue=Clamp(fatigue+a.load);
+            energy=a.EnergyAfter(energy);
+            fatigue=a.FatigueAfter(fatigue);
             if(id==12) family+=3;
             if(id==3 || id==13) chemistry+=2;
             bool clearance=ReturnDue;

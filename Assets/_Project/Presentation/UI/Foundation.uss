@@ -882,3 +882,11 @@
     font-size: 13px; -unity-text-align: middle-center; -unity-font-style: bold-and-italic;
 }
 .fixture .performance.warning { background-color: #ffbf4d; color: #04182c; }
+
+.academy #DayOptions { flex-direction: row; max-width: 478px; align-self: center; width: 100%; }
+.academy #AdvanceBar #DayOptions Button { width: 49%; min-height: 44px; font-size: 15px; }
+.academy #AdvanceBar #PlanDay { color: #71efdc; background-color: #113550; border-radius: 8px; }
+
+.academy #RoutineFilter { color: #71efdc; min-height: 44px; margin: 6px 0; }
+.academy .routine-session { margin-top: 10px; }
+.academy #PlanInbox { min-height: 44px; }

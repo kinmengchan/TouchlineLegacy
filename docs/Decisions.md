@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-71 · A day in the career
+
+Plan the day is an opt-in preview of the remaining periods up to the next morning. The default pauses for fixtures, medical clearance, pending evening promises and new football or personal messages. Every invitation also stops for city leads and street encounters. Existing optional invitations may expire as in manual play. The full skip to the next fixture stays available separately through Schedule.
+
+The preview uses an isolated copy of AcademyWeek because Book resolves training, relationships, fatigue, missed opportunities and recovery together. Confirmation runs the same bookings on the live career. Inbox links are resolved again from that career. The pause preference applies to one plan. No schema or balance changes.
+
+Weekly highlights use the stored match reports for that calendar week. The score, reaction and player totals come from those reports. The season panel uses the current table and campaign. No new simulated results or fictional messages are generated for these screens.
+
 ## ME-70 · Career time
 
 Keep GDD §05 daily activities on the existing three periods per day. The displayed 08:00, 14:00 and 20:00 are representative times. Menus, previews and reading take no game time. Preserve save slots, training costs, recovery, fixture dates and the in-match clock.

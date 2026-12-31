@@ -1389,6 +1389,7 @@ namespace Touchline.Presentation
                 today=new VisualElement {name="TodayPlans"};
                 body.Add(today);
                 Text("FULL SCHEDULE","city-meta");
+                Option("WeekHighlights","Week highlights",WeekReview);
             }
             else Banner(stage,$"SEASON {w.Season:00}    /    WEEK {w.Week:00}    /    {w.credits} CR");
             if(w.Signed) Text($"{w.Team(0).ToUpperInvariant()}    ·    D{w.division+1}   {Country(w.ClubCountry).leagues[w.division]}","city-meta");

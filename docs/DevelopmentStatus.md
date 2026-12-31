@@ -1,3 +1,43 @@
+# ME-71 · A day in the career
+
+[Morning](captures/Briefing71.png) · [Day plan](captures/Planner71.png) · [Every invitation](captures/EveryInvite71.png) · [Radio story](captures/Arrival71.png) · [Full time](captures/Result71.png) · [Weekly highlights](captures/Highlights71.png)
+
+Morning briefings link to messages. Plan the day previews the remaining routine and stops for a fixture or a new decision. The optional invitation filter includes city and street events. Saturday’s match card shows competition context. Recent match reports feed the reaction card and weekly summary. Sunday mornings and Schedule both lead to highlights. The season panel uses the current standings and club record. The existing full fixture skip remains separate.
+
+Source paths under Assets/_Project include Presentation/UI/{AcademyHub.cs,CareerDay.cs,CareerDay.cs.meta,CareerToday.cs,Foundation.uss}, Simulation/Career/AcademyWeek.cs and Tests/PlayMode/SceneFlowTests.cs. Documentation paths include docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and linked files in docs/captures.
+
+Review rounds
+
+1. An initial regression test exposed a missing planner when morning duties left one valid activity. Fixed it and verified the planned Saturday stops before kickoff. Compared energy, fatigue and practice against manual bookings. Checked cancel, both pause settings and a pending evening promise.
+2. On the first visual pass the planner promised an interview and arrived at an unrelated street encounter. Fixed the landing card and asserted the exact headline. The Unity capture uses MAS, first offer, seed 872101. The match result is a staged 2–1 test fixture with one player goal and 17 passes.
+3. On an offline Android API 35 emulator, 720 × 1600, created a new career, signed for a Malaysian club, simulated Monday through to Tuesday and stopped at the radio interview. The first preview showed a fatigue reduction on zero fatigue. Changed the planner to apply the same limits as booking and separate the overnight change.
+
+Verification from the project root
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+dotnet run --project tests/Headless --configuration Release --no-restore -p:UseSharedCompilation=false
+scripts/unity.sh Compile
+scripts/unity.sh Validate
+scripts/unity.sh PlayMode
+scripts/unity.sh Android
+scripts/unity.sh EditMode
+scripts/unity.sh Capture
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --verbose Builds/Android/MatchdayLegend.apk
+```
+
+Verified Python fixtures, headless regression, Unity compilation and validation, 619 EditMode passed (1 skipped), 39 PlayMode passed (7 skipped), separate Capture and signed Android build. [Corrected Android preview](captures/FinalPlan71.png) · [Radio invitation on Android](captures/FinalEvent71.png). Updated the app over the existing career and resumed Tuesday evening with 88 energy and 6 fatigue. Started a second career, verified zero fatigue reduction when already rested, checked the predicted next morning (100 energy, 0 fatigue) and chose every invitation to stop at the radio story. No Unity or AndroidRuntime errors in the sampled emulator log.
+
+The final wording-only build labels the season totals as Appearances, Goals and Assists. Verified in Unity and checked the packaged metadata and v2 signature. APK SHA-256 331f63368af0e76ac584d1bc41ab117f0ed3889432bcc75365f0ab44b247b6ca. The Android playthrough preceded this wording change. Physical phone, iOS, and a whole season of manual play remain unverified. Next check pacing through a transfer window and the end-of-season transition.
+Two direct-graphics batch runs returned passing XML but produced corrupt lettering. The inspected default-graphics run had readable text. The intermittent batch issue is unresolved. Rerun the fallback with
+
+```sh
+TOUCHLINE_CAPTURE=1 /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath "$PWD" -logFile "$PWD/Logs/MenuMetal71.log" -runTests -testPlatform PlayMode -testResults "$PWD/Logs/MenuMetal71.xml" -testFilter SceneFlowTests.CaptureMenu
+```
+
 # ME-70 · Career time
 
 [Afternoon](captures/Today70.png) · [Elapsed time](captures/Change70.png) · [Evening](captures/Evening70.png) · [Matchday](captures/Fixture70.png) · Offer seed 872101, MAS, first offer.

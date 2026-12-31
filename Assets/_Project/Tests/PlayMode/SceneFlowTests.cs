@@ -399,6 +399,72 @@ public class SceneFlowTests
     }
 
     [UnityTest]
+    public IEnumerator PlanDayPreviewsWithoutWritingAndStopsAtKickoff()
+    {
+        const string key="Touchline.Academy.Offers.v1";
+        string prior=PlayerPrefs.GetString(key,"");
+        try
+        {
+            var pack=JsonUtility.FromJson<AcademyCatalogue>(Resources.Load<TextAsset>("Glasswater/Career").text);
+            var w=new AcademyWeek {offerSeed=872101,ratings=new int[24]};
+            Assert.True(w.Shortlist(pack.nations.First(n=>n.code=="MAS")));
+            Assert.True(w.Sign(pack.nations,"MAS",w.offers[0]));
+            w.slot=15;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new AcademySave {week=w}));
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            var root=Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            void Tap(string id)
+            {
+                var button=root.Q<Button>(id);
+                Assert.NotNull(button,id);
+                using var e=NavigationSubmitEvent.GetPooled();
+                e.target=button; button.SendEvent(e);
+            }
+            Tap("Academy");
+            var before=PlayerPrefs.GetString(key);
+            Tap("PlanDay");
+            StringAssert.Contains("14:00",root.Q<Button>("RunDay").text);
+            StringAssert.Contains("Fatigue 0",root.Q<Label>("SessionDelta0").text);
+            Tap("WeekBack");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("PlanDay"); Tap("RunDay");
+            Assert.True(w.Book(15,w.Duty));
+            var after=JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(key)).week;
+            Assert.AreEqual(16,after.slot);
+            Assert.True(after.Matchday);
+            Assert.AreEqual(w.energy,after.energy);
+            Assert.AreEqual(w.fatigue,after.fatigue);
+            Assert.IsNull(root.Q("PlanDay"));
+            Assert.NotNull(root.Q("TodayOpen"));
+            Tap("ExitAcademy");
+            w.slot=3;
+            w.homeLife=new FamilyLife {version=1,person="bea",beat=PersonalBeat.Friend,due=5,terms=pack.familyLife};
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new AcademySave {week=w}));
+            Tap("Academy");
+            before=PlayerPrefs.GetString(key);
+            Tap("PlanDay"); Tap("RoutineFilter"); Tap("RoutineFilter"); Tap("WeekBack");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Tap("PlanDay"); Tap("RunDay");
+            after=JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(key)).week;
+            Assert.AreEqual(5,after.slot,"Stop before a promised evening");
+            Assert.True(after.homeLife.Pending);
+            Assert.NotNull(root.Q("TodayPersonal"));
+            Assert.True(w.Book(3,w.Duty));
+            Assert.True(w.Book(4,w.CoachDrill(w.Team(0),w.Year)));
+            Assert.AreEqual(w.energy,after.energy);
+            Assert.AreEqual(w.fatigue,after.fatigue);
+            CollectionAssert.AreEqual(w.practice,after.practice);
+            Tap("ExitAcademy");
+        }
+        finally
+        {
+            if(prior=="") PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key,prior);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator AdvanceMondayFromTodayWithoutSkippingPlans()
     {
         const string key="Touchline.Academy.Offers.v1";
@@ -433,6 +499,11 @@ public class SceneFlowTests
             Assert.AreEqual("08:00",root.Q<Label>("CareerClock").text);
             Assert.IsNull(root.Q("TimeChange"));
             Assert.AreEqual(7,root.Q("DayProgress").childCount);
+            Tap("PlanDay");
+            StringAssert.Contains("Fatigue 0",root.Q<Label>("SessionDelta0").text);
+            Assert.NotNull(root.Q("SleepDelta"));
+            Tap("WeekBack");
+            Assert.AreEqual(before,PlayerPrefs.GetString(key));
             int expected=0;
             foreach(var next in new[]{"Afternoon","Evening","Tuesday morning"})
             {
@@ -1887,6 +1958,41 @@ public class SceneFlowTests
             Submit("Academy"); Submit("ClubTab"); Submit("Journal"); Submit("MatchMemories");
             Submit("ToggleComparison"); Submit("CompareFamily"); Submit("FinishComparison"); Submit("ExitAcademy");
             var life=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(week));
+            var morning=JsonUtility.FromJson<AcademyWeek>(JsonUtility.ToJson(life));
+            morning.slot=3;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new AcademySave {week=morning}));
+            Submit("Academy");
+            yield return new WaitForSecondsRealtime(.65f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Briefing71.png",pixels.EncodeToPNG());
+            Submit("PlanDay");
+            yield return new WaitForSecondsRealtime(.65f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Planner71.png",pixels.EncodeToPNG());
+            Submit("RoutineFilter");
+            yield return new WaitForSecondsRealtime(.5f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/EveryInvite71.png",pixels.EncodeToPNG());
+            Submit("RunDay");
+            Assert.AreEqual("An open microphone",doc.rootVisualElement.Q<Label>(className:"today-title").text);
+            yield return new WaitForSecondsRealtime(1.9f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Arrival71.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
+            morning.slot=16;
+            var played=morning.Kickoff(true);
+            played.finished=true; played.goals[0]=2; played.goals[1]=1; played.scored=1; played.completed=17;
+            Assert.True(morning.Complete(played,pack.nations));
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new AcademySave {week=morning}));
+            Submit("Academy");
+            yield return new WaitForSecondsRealtime(.65f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Result71.png",pixels.EncodeToPNG());
+            Submit("ShowWeek"); Submit("WeekHighlights");
+            yield return new WaitForSecondsRealtime(.65f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Highlights71.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             life.slot=1;
             PlayerPrefs.SetString(key,"{\"week\":"+JsonUtility.ToJson(life)+"}");
             Submit("Academy");
