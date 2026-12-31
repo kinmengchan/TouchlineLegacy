@@ -1996,6 +1996,7 @@ public class FullMatchTests
         Assert.AreEqual(g.slideV1.chop-1,g.tick);
         var defender=g.squad[g.slideV1.slot];
         Assert.Less(g.TouchPoint.SquaredDistance(new Point(defender.x,defender.y)),1200*1200);
+        Assert.LessOrEqual(g.TouchPoint.SquaredDistance(g.Ball),650*650);
         for(int i=0;i<30 && g.Sliding;i++)
         {
             var previous=g.TouchPoint;
@@ -2008,6 +2009,32 @@ public class FullMatchTests
         }
         Assert.AreEqual(SlideResult.Chopped,g.slideV1.result);
         Assert.AreEqual(FullMatch.User,g.owner);
+    }
+
+    // ME-55 tick 27. Restore the exposed touch from the previous drill
+    // so a shorter approach alone cannot hide a wrong possession result.
+    [TestCase(-1,-204,1252)]
+    [TestCase(0,-130,1271)]
+    [TestCase(1,-52,1267)]
+    public void DefenderReachesExposedBallBeforeQueuedChop(int side,int dx,int dy)
+    {
+        var g=FullMatch.ChopDrill(872101);
+        g.squad[14].y=36200;
+        Assert.True(g.Choose(MatchAction.Carry,0,1000));
+        for(int i=0;i<23;i++) g.Step();
+        g.steerX=side*1000;
+        g.steerY=side==0 ? -1000 : 0;
+        for(int i=0;i<4;i++) g.Step();
+        Assert.AreEqual(g.tick+1,g.slideV1.chop);
+        g.touchXV2=g.x+dx;
+        g.touchYV2=g.y+dy;
+        g=Restore(g);
+        g.Step();
+        Assert.AreEqual(SlideResult.Ball,g.slideV1.result);
+        Assert.True(g.loose && g.poked);
+        Assert.AreEqual(14,g.lastKicker);
+        Assert.AreEqual(-1,g.owner);
+        Assert.AreEqual(1,g.losses);
     }
 
     [Test]
@@ -2054,6 +2081,7 @@ public class FullMatchTests
     }
 
     [TestCase(0)]
+    [TestCase(24)]
     [TestCase(27)]
     public void StraightOrLateRunLeavesBallLive(int input)
     {

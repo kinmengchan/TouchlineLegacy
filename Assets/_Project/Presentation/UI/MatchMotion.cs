@@ -1098,6 +1098,21 @@ namespace Touchline.Presentation
                 BraceShoulder(slot,normal,contact);
                 BraceShoulder(marker,-normal,contact);
             }
+            var slide=match.slideV1;
+            int until=slide.chop-match.tick;
+            if(match.Sliding && slide.victim==FullMatch.User && until>=1 && until<=4)
+            {
+                // Meet the rolling ball before the change of direction.
+                int cuttingFoot=slide.side>0 ? 0 : 1;
+                var ankle=root.InverseTransformPoint(ball.position);
+                float load=Mathf.SmoothStep(0,1,(5-until)/4f);
+                LoadControlStep(slot,1-cuttingFoot,load,0,.22f,-.09f);
+                ankle.y=.155f;
+                ankle.z-=.30f;
+                ankle.x-=slide.side*.045f;
+                ReachTouch(slot,cuttingFoot,ankle,0,load);
+                return;
+            }
             if(match.CuttingAcross)
             {
                 // The slide pose supplies the lean. Guide the inside edge of

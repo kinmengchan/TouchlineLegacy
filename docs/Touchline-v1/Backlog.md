@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-56 · First contact on a slide
+
+[Compare three cuts and a tackle](../ME56.html). Check the timing window at match speed with touch input in both halves.
+
 ## ME-55 · Close control against a slide
 
 [Review the shorter touch](../ME55.html). Confirm clearance and the return to full-speed dribbling on a phone.

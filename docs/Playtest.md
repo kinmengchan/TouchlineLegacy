@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-56 · First contact on a slide
+
+[Compare Right and Late](ME56.html). Step through the reach and watch the first boot to arrive. Check that an early exit brings the ball under the boot before it changes direction and that a late attempt leaves a loose ball. Try the same drill at match speed on a phone.
+
 ## ME-55 · Close control against a slide
 
 [Step through the three chops](ME55.html). Pause at the closest approach and check the visible gap to the boot, the direction of the ball and the short first stride. Repeat the drill in real time with a late flick and with no flick to check that the defender can still win possession.

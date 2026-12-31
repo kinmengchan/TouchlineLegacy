@@ -207,13 +207,21 @@ namespace Touchline.Domain
                     if(lastMove==MatchAction.Carry)
                     {
                         lead=Math.Min(1500,lead+spill);
+                        // Shorten the next running stride once a slide is visible.
+                        if(Sliding && slideV1.victim==User)
+                            lead=Math.Min(lead,Math.Max(800,FullLead-(tick-slideV1.start)*70));
                         if(slideV1.victim==User && slideV1.chop>controlStart)
                         {
                             int age=tick-slideV1.chop;
                             // Gather the last stride, then keep the first exit
                             // touch short before returning to normal running.
-                            if(Sliding && age==-2) lead=Math.Min(lead,1300);
-                            if(Sliding && age==-1) lead=Math.Max(CloseLead,lead-110);
+                            if(Sliding && age<0 && touchTickV2==tick) return new Point(touchXV2,touchYV2);
+                            if(Sliding && age<0 && touchTickV2==tick-1)
+                            {
+                                // Let the ball roll on while the runner closes it down.
+                                var previous=new Point(touchXV2,touchYV2);
+                                lead=Math.Max(CloseLead,Distance(previous,At(actor))+40);
+                            }
                             if(age>=ChopTicks && age<ChopTicks+14)
                             {
                                 int stride=age-ChopTicks;

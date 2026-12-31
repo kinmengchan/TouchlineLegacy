@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-56 · First contact on a slide
+
+Use the previous controlled ball position to decide whether a queued chop can begin. Keep the tackle live while the carrier catches up. The runner shortens the stride under a slide and the cutting boot meets the ball before the exit. A successful slide knocks it loose. The 1v1 drill starts 5.97 m apart to keep the contest close with the shorter stride. The simulation uses reach and timing. Rendering follows the result.
+
 ## ME-55 · Close control against a slide
 
 Use the previous controlled ball position and the current runner position to limit ball travel during the chop. A second read during the same tick returns the recorded point. Defenders challenge the same path shown in the replay. Reduce the first exit touch according to dribbling, then restore the running stride gradually.

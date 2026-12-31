@@ -1,3 +1,17 @@
+# ME-56 · First contact on a slide
+
+[Review](ME56.html) · [MP4](captures/ME56.mp4) · ChopDrill seed 872101, ticks 11–44. The first three clips use a tick 24 flick. Late repeats Right at tick 25. On tick 27 of the successful cuts the attacking toe was 0.147 m from the ball centre. The defending toe was 0.405 m left, 0.382 m right and 0.372 m back. These are rig landmarks. Exact mesh collision, other camera angles and phone input remain unverified.
+
+Under Assets/_Project, Simulation/MatchEngine/MatchSlide.cs defers an out-of-reach chop, MatchFootwork.cs shortens the approach, and Presentation/UI/MatchMotion.cs poses the cutting boot before the exit. Tests/EditMode/FullMatchTests.cs restores the exposed ME-55 touch offsets and checks for a defender poke. Tests/PlayMode/FixtureTests.cs checks the attacker and defender toe positions, keeps the swept clearance checks for escapes and verifies a late tackle.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+TOUCHLINE_CHOP_REVIEW=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+scripts/unity.sh Compile && scripts/unity.sh EditMode
+ffmpeg -v error -nostdin -y -framerate 15 -i Logs/ME56/%03d.png -vf 'crop=780:990:0:350' -frames:v 136 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME56-review.mp4 && ffmpeg -v error -xerror -i Logs/ME56-review.mp4 -f null - && ffprobe -v error -show_entries stream=duration,nb_frames Logs/ME56-review.mp4
+```
+
 # ME-55 · Close control against a slide
 
 [Review](ME55.html) · [MP4](captures/ME55.mp4) · ChopDrill seed 872101. Same opponent and flick at tick 24 as ME-54. Ticks 11–44, viewed from the side. No change to the gameplay camera.

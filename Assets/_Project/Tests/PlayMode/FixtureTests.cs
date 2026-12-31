@@ -440,7 +440,7 @@ public class FixtureTests
             bool chopReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_CHOP_REVIEW")=="1";
             if(dribbleReview || chopReview)
             {
-                string folder=chopReview ? "ME55" : "ME49";
+                string folder=chopReview ? "ME56" : "ME49";
                 Directory.CreateDirectory("Logs/"+folder);
                 var pad=root.Q("MatchPad");
                 var visibility=pad.style.visibility;
@@ -458,9 +458,10 @@ public class FixtureTests
                 Assert.AreEqual(2,turnBoots.Length);
                 var turns=new[]{CarryTurn.BodyFeint,CarryTurn.RonaldoChop,CarryTurn.Pullback,CarryTurn.Cruyff,CarryTurn.ReverseChop};
                 int[] pulls={650,1000,450,700,1000};
-                for(int clip=0;clip<(chopReview ? 3 : 8+turns.Length);clip++)
+                for(int clip=0;clip<(chopReview ? 4 : 8+turns.Length);clip++)
                 {
                     bool slideClip=chopReview || clip==7;
+                    bool lateFlick=chopReview && clip==3;
                     var sample=slideClip ? FullMatch.ChopDrill(872101) : FullMatch.Start(872101,Situation.Escape);
                     if(!slideClip)
                     {
@@ -485,10 +486,10 @@ public class FixtureTests
                     float clearance=float.PositiveInfinity;
                     for(int f=0;f<34;f++)
                     {
-                        if(slideClip && f==13)
+                        if(slideClip && f==(lateFlick ? 14 : 13))
                         {
                             Assert.True(sample.Sliding);
-                            sample.steerX=!chopReview || clip==1 ? 1000 : clip==0 ? -1000 : 0;
+                            sample.steerX=!chopReview || lateFlick || clip==1 ? 1000 : clip==0 ? -1000 : 0;
                             sample.steerY=chopReview && clip==2 ? -1000 : 0;
                         }
                         if(!slideClip && f==10 && (clip==1 || clip==2))
@@ -504,7 +505,8 @@ public class FixtureTests
                         }
                         if(f>0) sample.Step();
                         if(clip>=8 && f>=10 && f<=17) Assert.AreEqual(turns[clip-8],sample.ActiveTurn);
-                        Assert.True(sample.ControllingTouch,$"Lost control {clip} {f}");
+                        bool tackled=lateFlick && sample.slideV1.result==SlideResult.Ball;
+                        if(!tackled) Assert.True(sample.ControllingTouch,$"Lost control {clip} {f}");
                         planted|=sample.tick<sample.plantUntilV1;
                         cutAcross|=sample.CuttingAcross;
                         if(chopReview && sample.CuttingAcross) Assert.AreEqual(clip==2,sample.slideV1.backChop);
@@ -512,8 +514,8 @@ public class FixtureTests
                         host.RenderMotionSample(sample);
                         Assert.AreEqual(beforePose,JsonUtility.ToJson(sample));
                         var point=sample.TouchPoint;
-                        Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
-                        if(chopReview)
+                        if(!tackled) Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
+                        if(chopReview && !lateFlick)
                         {
                             Assert.AreEqual(2,boots.Length);
                             // Sweep the ball relative to both boots between frames.
@@ -532,7 +534,7 @@ public class FixtureTests
                                 Assert.Greater(clearance,.25f,"Ball overlaps the defender's boot envelope");
                             }
                         }
-                        if(chopReview && sample.tick==sample.slideV1.chop-1)
+                        if(chopReview && !lateFlick && sample.tick==sample.slideV1.chop-1)
                         {
                             Assert.AreEqual(14,sample.slideV1.slot);
                             var tackler=GameObject.Find("Footballer 1").transform;
@@ -543,6 +545,11 @@ public class FixtureTests
                             float gap=Vector3.Distance(football.position,toe);
                             Debug.Log($"Chop {clip} leading toe to ball centre {gap:F3} m");
                             Assert.Less(gap,.45f,"Tackle too far from the ball");
+                            var cutting=System.Array.Find(turnBoots,t=>(t.parent.parent.localPosition.x<0)==(sample.slideV1.side>0));
+                            float contact=Vector3.Distance(football.position,cutting.TransformPoint(new Vector3(0,-.05f,.16f)));
+                            Debug.Log($"Chop {clip} attacker toe {contact:F3} m");
+                            Assert.Less(contact,.20f,"Cutting foot cannot reach the ball");
+                            Assert.Less(contact,gap,"Defender reached it first");
                         }
                         if(clip>=8 && clip!=10 && sample.PullAge>=0)
                         {
@@ -569,7 +576,7 @@ public class FixtureTests
                                 Assert.Greater(Mathf.Abs(actor.InverseTransformPoint(a.position).z-
                                     actor.InverseTransformPoint(b.position).z),.30f,"Missing heel separation");
                         }
-                        if(clip>=3 && clip<7 && f==duration/2)
+                        if(!slideClip && clip>=3 && clip<7 && f==duration/2)
                         {
                             Assert.Less(body.localPosition.y,.92f,"Missing weight shift "+clip);
                             if(clip==4 || clip==6)
@@ -602,7 +609,12 @@ public class FixtureTests
                             yield return Frame($"ME52/{(clip-8)*34+f:000}",2);
                         }
                     }
-                    if(slideClip) Assert.True(cutAcross,"No chop in slide review");
+                    if(lateFlick)
+                    {
+                        Assert.AreEqual(SlideResult.Ball,sample.slideV1.result);
+                        Assert.False(cutAcross);
+                    }
+                    else if(slideClip) Assert.True(cutAcross,"No chop in slide review");
                     if(!slideClip && (clip==1 || clip==2)) Assert.True(planted,"Missing direction change "+clip);
                 }
                 reviewCue.style.visibility=oldCue;

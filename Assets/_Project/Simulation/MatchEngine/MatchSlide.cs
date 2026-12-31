@@ -32,7 +32,7 @@ namespace Touchline.Domain
             var g=Start(seed,Situation.Escape);
             g.Place(User,8000,29500);
             // Leave one close escape before the leading boot reaches a straight carry.
-            const int approachGap=6700;
+            const int approachGap=5970;
             g.Place(14,8000,29500+approachGap);
             g.squad[User].vy=88;
             g.squad[14].vy=-75;
@@ -107,6 +107,11 @@ namespace Touchline.Domain
             ref var a=ref squad[s.slot];
             a.vx=s.dx*speed/1000; a.vy=s.dy*speed/1000;
             a.faceX=s.dx; a.faceY=s.dy;
+            // A flick cannot retrieve an exposed ball. Keep the challenge
+            // live until the runner actually catches up to the last touch.
+            if(s.victim==User && s.chop==tick && touchTickV2==tick-1 &&
+                Ball.SquaredDistance(new Point(touchXV2,touchYV2))>ChopRange*ChopRange)
+                s.chop++;
             if(s.victim!=User || s.side!=0 || !Allows(Technique.Cut) || !ControllingTouch) return;
             int across=(s.runY*steerX-s.runX*steerY)/1000;
             // Compare against the approach at commitment, before steering
@@ -136,7 +141,7 @@ namespace Touchline.Domain
             runner.vy=exitY*speed/1000;
         }
 
-        const int ChopStep=315,ChopTicks=13;
+        const int ChopRange=650,ChopStep=315,ChopTicks=13;
         int ChopLead => 410+(100-dribbling)*2;
 
         Point ChopContact()
@@ -145,7 +150,7 @@ namespace Touchline.Domain
             int elapsed=tick-s.chop;
             int reach=ChopLead;
             int lateral=s.side*Math.Min(1000,(elapsed+1)*200)*reach/1000;
-            int forward=Math.Max(0,5-elapsed)*110;
+            int forward=Math.Max(0,300-elapsed*145);
             if(s.backChop)
             {
                 // Pass inside the standing boot, then release down the reverse lane.
