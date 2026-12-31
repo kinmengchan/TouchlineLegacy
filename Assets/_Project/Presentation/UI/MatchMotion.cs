@@ -818,6 +818,32 @@ namespace Touchline.Presentation
                 if(index<=11 || match.cards[index]>=2 || match.recovery[index]>match.tick) continue;
                 var marker=players[j];
                 var gap=runner.position-marker.position;
+                // A jockey shortens his steps and stays square. A defender
+                // already moving away must brake on the outside foot first.
+                if(gap.sqrMagnitude<16 && !(match.SlideVisible && index==match.slideV1.slot))
+                {
+                    var local=marker.InverseTransformDirection(gap);
+                    var defender=match.squad[index];
+                    var motion=marker.InverseTransformDirection(new Vector3(defender.vx,0,defender.vy));
+                    float close=Mathf.InverseLerp(4,1.6f,gap.magnitude);
+                    float facing=Mathf.InverseLerp(-.3f,.75f,local.z);
+                    float shuffle=close*facing*(1-Mathf.InverseLerp(45,110,Mathf.Abs(motion.z)));
+                    float slide=Mathf.Clamp(motion.x/70,-1,1);
+                    float brake=close*Mathf.Clamp01(-slide*local.x);
+                    float beat=Mathf.Sin(match.tick*.32f+index);
+                    float shift=shuffle*(.04f*slide+.016f*beat);
+                    var body=rigs[j].torso;
+                    body.localPosition+=new Vector3(shift,-.045f*shuffle-.026f*brake,0);
+                    body.localRotation*=Quaternion.Euler(6*shuffle,Mathf.Clamp(local.x*8,-12,12)*shuffle,slide*(10*brake-5*shuffle));
+                    for(int leg=0;leg<2;leg++)
+                    {
+                        int limb=j*2+leg,sign=leg*2-1;
+                        float plant=brake*Mathf.Max(0,slide*sign);
+                        legs[limb].localRotation*=Quaternion.Euler(-7*shuffle-8*plant,0,sign*(6*shuffle+5*plant));
+                        knees[limb].localRotation*=Quaternion.Euler(14*shuffle+16*plant,0,0);
+                        arms[limb].localRotation*=Quaternion.Euler(0,0,sign*(12*shuffle+18*brake));
+                    }
+                }
                 if(match.MarkerCommitted && match.feintMarker==index)
                 {
                     float response=Mathf.SmoothStep(0,1,(match.tick-match.controlStart-5)/5f)*
