@@ -608,7 +608,7 @@ namespace Touchline.Presentation
                 Contact?.FollowUp==true && Contact.Active ? "TIME PAUSED   /   IN CONTROL" :
                 Contact?.Carrying==true ? (Contact.Action==FirstAction.Shield ? "SHIELDING" : "DRIBBLING") :
                 choosing ? "TIME PAUSED   /   FIRST CONTACT" : shooting ? "SHOT   /   IN FLIGHT" : v.z<0 || v.x<0 || v.x>1 ? (side<0 ? "< BALL" : "BALL >") :
-                v.y<0 ? "BALL AT FEET" : shoulder!=0 ? "07   /   SCAN" : guiding ? "ASSIST ON   /   LIFT THUMB TO RECEIVE" : "07   /   RECEIVE";
+                v.y<0 ? "BALL AT FEET" : shoulder!=0 ? $"{HeroStyle.Number:00}   /   SCAN" : guiding ? "ASSIST ON   /   LIFT THUMB TO RECEIVE" : $"{HeroStyle.Number:00}   /   RECEIVE";
         }
 
         // Slot assignments are stable for the whole match, including the end change.
@@ -661,11 +661,11 @@ namespace Touchline.Presentation
                 if(i==FullMatch.User)
                     looks[slot].SetFloat("_CyanTrim",match.OnPitch && match.cyanBoots ? 1 : 0);
                 int actorId=team[i].id;
-                rigs[slot].BindNumber(FullMatch.ShirtNumber(actorId));
+                rigs[slot].BindNumber(HeroStyle.ShirtFor(actorId));
                 int incumbent=match.legacyFaces?.Length==32 ? match.legacyFaces[actorId-1] : 0;
                 if(incumbent>0 && incumbent!=7) faces[slot]?.Bind(incumbent);
                 else faces[slot]?.Bind(actorId,match.footballers?.Length==32 ? match.footballers[actorId-1] : null,HeroLook,HeroAge);
-                if(i==FullMatch.User) faces[slot]?.Dress(actorId==7 ? HeroStyle : default);
+                if(i==FullMatch.User) faces[slot]?.Dress(actorId==7 ? HeroStyle : new MatchStyle {shirtNumber=HeroStyle.ShirtFor(actorId)});
                 if(slot!=3)
                 {
                     var reaction=match.celebrate ? ((i<11)==(match.team==0) ? Expression.Smile : Expression.Frustration)

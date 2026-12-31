@@ -30,7 +30,7 @@ namespace Touchline.Presentation
             int shown=age;
             bool full=false;
             var history=new Stack<string>();
-            ProfileText(panel,exhibition ? "TRAINING GROUND    /    EXHIBITION" : "MY PLAYER    /    07    RW","city-meta");
+            ProfileText(panel,exhibition ? "TRAINING GROUND    /    EXHIBITION" : $"MY PLAYER    /    {style.Number:00}    RW","city-meta");
             ProfileText(panel,"Make it yours","academy-title");
             var portrait=new Portrait(panel);
             var caption=ProfileText(panel,"","city-tag");

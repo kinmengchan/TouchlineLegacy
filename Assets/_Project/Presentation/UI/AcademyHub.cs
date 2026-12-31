@@ -152,6 +152,12 @@ namespace Touchline.Presentation
             Tab("ClubTab","CLUB",ClubHome);
             Tab("CityMap","CITY",()=>Explore());
             Tab("PlayerTab","PLAYER",Player);
+            if(Week.Choosing && !PlayerPrefs.HasKey(AcademySave.Key))
+            {
+                SelectTab("Today");
+                Identity(()=>Draw(),true);
+                return;
+            }
             Draw();
             if(save.showComparisonV1 && Week.CanCompare && !Week.hideComparisonV1)
             {
@@ -236,9 +242,11 @@ namespace Touchline.Presentation
             Meter("FATIGUE",Week.fatigue,"fatigue");
             Meter("SHARP",Week.sharpness,"sharpness");
         }
+        // Older reports store literal No. 7 in their generated prose.
+        string CareerCopy(string text) => save.identityV1.style.ApplyNumber(text);
         void Text(string text,string style="city-job")
         {
-            var label=new Label(text);
+            var label=new Label(CareerCopy(text));
             label.AddToClassList(style); body.Add(label);
         }
         Button Option(string id,string title,Action action,bool primary=false)
@@ -273,7 +281,7 @@ namespace Touchline.Presentation
             int session=TechniqueBook.Session[index];
             var activity=AcademyWeek.Sessions[session];
             Detail(mentor ? "MENTOR SESSION" : book.MirrorDue((Technique)index) ? "MIRRORED CHALLENGE" : "TECHNIQUE TRIAL");
-            Banner(TechniqueBook.Names[index].ToUpperInvariant(),mentor ? "07   /   ONE LIVE ATTEMPT" : "07   /   TWO FROM THREE");
+            Banner(TechniqueBook.Names[index].ToUpperInvariant(),mentor ? $"{save.identityV1.style.Number:00}   /   ONE LIVE ATTEMPT" : $"{save.identityV1.style.Number:00}   /   TWO FROM THREE");
             DrawFilm(AcademyWeek.Demonstration((Technique)index));
             Text(mentor ? Week.MentorBrief((Technique)index) : TechniqueBook.Hint[index],"city-name");
             Text("Use the named technique on each attempt. "+(index<4 ?
@@ -290,7 +298,7 @@ namespace Touchline.Presentation
             var w=Week;
             var book=w.skillBook;
             bool locked=!string.IsNullOrEmpty(save.fixture);
-            Banner($"MATCH KIT   {book.Slots} / 3",locked ? "LOCKED UNTIL FULL TIME" : "07   ·   RIGHT WING");
+            Banner($"MATCH KIT   {book.Slots} / 3",locked ? "LOCKED UNTIL FULL TIME" : $"{save.identityV1.style.Number:00}   ·   RIGHT WING");
             var row=new VisualElement();
             row.AddToClassList("kit-row"); body.Add(row);
             int used=0;
@@ -396,7 +404,7 @@ namespace Touchline.Presentation
             var w=Week;
             bool offers=region==null && !string.IsNullOrEmpty(w.offerCountry);
             Banner(offers ? "CHOOSE YOUR CLUB" : region==null ? "CHOOSE YOUR NATION" : region.ToUpperInvariant(),
-                offers ? "02    CLUB OFFERS" : "01    ROAD TO THE FIRST TEAM");
+                offers ? "03    CLUB OFFERS" : "02    ROAD TO THE FIRST TEAM");
             if(offers)
             {
                 var country=Country(w.offerCountry);
@@ -1090,7 +1098,7 @@ namespace Touchline.Presentation
             var w=Week;
             int slot=w.slot;
             Detail("ACADEMY TRIAL");
-            Banner("EARN YOUR PLACE","07   /   RIGHT WING");
+            Banner("EARN YOUR PLACE",$"{save.identityV1.style.Number:00}   /   RIGHT WING");
             OutfitLine(Attire.Match);
             if(!string.IsNullOrEmpty(w.parentStory))
             {

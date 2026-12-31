@@ -40,12 +40,12 @@ namespace Touchline.Presentation
             angle.SetEnabled(false);
             Show(hud,walkout); Show(skipGoal,false); Show(sight,false);
             foreach(var target in targets) Show(target,false);
-            string arrival=string.IsNullOrEmpty(eye.Ground) ? "IN THE TUNNEL    /    07" :
+            string arrival=string.IsNullOrEmpty(eye.Ground) ? $"IN THE TUNNEL    /    {eye.HeroStyle.Number:00}" :
                 (game.awayFixture ? "AWAY   /   " : "HOME   /   ")+eye.Ground;
             clock.text=walkout ? arrival : time+(game.finished ? "    /    FULL TIME" : "    /    BREAK");
             report.text=walkout ? "Walk out with the team" : game.interval ? "Half-time team talk" :
                 Margin>0 ? "Celebrate with the team" : Margin<0 ? "The final whistle" : "Honours even";
-            if(game.testimonialV1 && game.finished) report.text="One last wave   /   Thank you, No. 7";
+            if(game.testimonialV1 && game.finished) report.text=$"One last wave   /   Thank you, No. {eye.HeroStyle.Number}";
             if(walkout && crowd!=null)
             {
                 var fans=crowd.Profile;

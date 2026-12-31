@@ -76,9 +76,9 @@ namespace Touchline.Presentation
                 club.style.alignItems=Align.Center;
                 body.Add(club);
                 club.Add(Crest(w.Team(0)));
-                ProfileText(club,"   "+w.Team(0)+"    /    07","city-meta");
+                ProfileText(club,"   "+w.Team(0)+$"    /    {save.identityV1.style.Number:00}","city-meta");
             }
-            else Text("MY PLAYER    /    07","city-meta");
+            else Text($"MY PLAYER    /    {save.identityV1.style.Number:00}","city-meta");
             Text("Wardrobe","academy-title");
             var tabs=new VisualElement(); tabs.AddToClassList("look-row"); body.Add(tabs);
             var portrait=new Portrait(body);

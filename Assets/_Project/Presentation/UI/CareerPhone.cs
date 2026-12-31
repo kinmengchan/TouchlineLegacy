@@ -194,7 +194,7 @@ namespace Touchline.Presentation
                     var badge=Crest(w.Team(0));
                     badge.AddToClassList("mail-crest"); row.Add(badge);
                 }
-                else ProfileText(row,item.group==MailGroup.Deadline ? "!" : "07","mail-badge");
+                else ProfileText(row,item.group==MailGroup.Deadline ? "!" : save.identityV1.style.Number.ToString("00"),"mail-badge");
                 var copy=new VisualElement {pickingMode=PickingMode.Ignore};
                 copy.AddToClassList("mail-copy"); row.Add(copy);
                 ProfileText(copy,item.sender,"mail-from");
@@ -339,7 +339,7 @@ namespace Touchline.Presentation
                             if(deal.club==w.Team(0)) continue;
                             if(i==3) { Card("Rumour3",deal.club+"   /   "+BidDeadline(w),()=>Go(Contracts)); continue; }
                             Card("Rumour"+i,"RUMOUR    /    "+deal.club+(deal.loan ?
-                                " linked with loan for No. 7" : " eye move for No. 7"),()=>Go(Contracts));
+                                $" linked with loan for No. {save.identityV1.style.Number}" : $" eye move for No. {save.identityV1.style.Number}"),()=>Go(Contracts));
                         }
                     }
                     Note(Country(w.ClubCountry).leagues[w.division].ToUpperInvariant(),"phone-meta");

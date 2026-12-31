@@ -1,5 +1,18 @@
 # Matchday Legend · Glasswater preview
 
+## ME-69 · Create a player
+
+[First screen](captures/CreatePlayer69.png) · [Long sleeves](captures/Shirt69.png) · [Android shirt](captures/AndroidShirt69.png)
+
+1. Open Start Career or pick an empty career slot. Enter a name, shirt name and a number from 1 to 99. Check that 0 blocks confirmation.
+2. Change the preferred foot and build. Open Face & hair, select features and save the look. Check the original entries survived. Exit to the menu before confirming to leave the slot empty.
+3. Choose nation saves the player. Open Wardrobe, choose Matchday and swipe to see the number. Try both sleeves. Choose a country, sign and return through Continue Career. Check Player → Player identity and the match rating strip.
+4. In an existing career the shirt defaults to 7. Check that loading takes you directly back into the career.
+
+## ME-68 · Contact audio
+
+Compare receiving, alternate dribbling touches, passing and tackling on a phone speaker. Listen for a distinct boot impact without a repeated click or crowd masking.
+
 ## ME-67 · Passing, close control, sound and substitutions
 
 [Aim](captures/PassAim67.png) · [Warning](captures/Rating67.png) · [Bench](captures/Off67.png) · Seed 872101

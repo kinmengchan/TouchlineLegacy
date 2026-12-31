@@ -661,19 +661,19 @@ namespace Touchline.Presentation
         {
             var flank=game.flankV1;
             if(flank.decoys>0)
-                Text(stats,$"Drew the marker   •   Opened a lane to #{FullMatch.ShirtNumber(flank.lastOutlet)}","description");
+                Text(stats,$"Drew the marker   •   Opened a lane to #{eye.HeroStyle.ShirtFor(flank.lastOutlet)}","description");
             if(flank.recoveries>0)
-                Text(stats,$"Tracked back   •   Closed the lane to #{FullMatch.ShirtNumber(flank.lastThreat)}","description");
+                Text(stats,$"Tracked back   •   Closed the lane to #{eye.HeroStyle.ShirtFor(flank.lastThreat)}","description");
             if(flank.anticipations>0)
                 Text(stats,"Your marker read the pattern. Change direction on the next run.","description");
             if(flank.overlaps>0)
-                Text(stats,$"#{FullMatch.ShirtNumber(flank.lastPartner)} on the ball   •   Your fullback offered width as you cut inside.","description");
+                Text(stats,$"#{eye.HeroStyle.ShirtFor(flank.lastPartner)} on the ball   •   Your fullback offered width as you cut inside.","description");
             var r=game.movementV1;
             if(r.offers>0)
             {
                 Text(stats,r.offers<3 ? "OFF THE BALL  •  Limited evidence" :
                     $"OFF THE BALL  •  Movement {r.Score}/100","role");
-                Text(stats,$"{r.minute}′   You gave #{FullMatch.ShirtNumber(r.passer)} a clear option.  {r.best}/85","description");
+                Text(stats,$"{r.minute}′   You gave #{eye.HeroStyle.ShirtFor(r.passer)} a clear option.  {r.best}/85","description");
                 if(r.offers>=3)
                     Text(stats,$"Impact   {15*r.reached/r.offers}/15   •   Received {r.reached} of {r.offers} runs","description");
                 Text(stats,"Runs   /   Seen   /   Picked   /   Received","description");
@@ -681,7 +681,7 @@ namespace Touchline.Presentation
                 {
                     var link=r.links[i];
                     if(link.available>0)
-                        Text(stats,$"#{FullMatch.ShirtNumber(i)}     {link.available}    /    {link.recognised}    /    {link.selected}    /    {link.reached}","description");
+                        Text(stats,$"#{eye.HeroStyle.ShirtFor(i)}     {link.available}    /    {link.recognised}    /    {link.selected}    /    {link.reached}","description");
                 }
             }
             if(r.offsideMinute>0)
@@ -782,7 +782,7 @@ namespace Touchline.Presentation
             if(revisit!=null)
             {
                 Text(panel,paused ? "MEMORY PAUSED" : "MATCH MEMORY","mast");
-                Text(panel,game.news,"role");
+                Text(panel,eye.HeroStyle.ApplyNumber(game.news),"role");
                 Text(panel,"Practice only   /   Your original result stands.","description");
                 if(paused && !game.finished) Button(panel,"Resume","Resume",()=>{paused=false; BuildControls();},"primary");
                 Button(panel,"ReplayMemory","Try another move",RestartMemory,"quiet");
@@ -794,7 +794,7 @@ namespace Touchline.Presentation
             string result=game.EntranceTrial ? game.EntranceStage : game.overhit ? "OVERHIT" : game.scored>0 ? "GOAL!" : "DRILL COMPLETE";
             Text(panel,game.finished ? game.Practice ? result : outcome : game.interval ? "HALF TIME" : "PAUSED","mast").name="MatchHeading";
             if(academy!=null && academy.identityV1.created)
-                Text(panel,"07    "+academy.identityV1.shirt+"    /    RW","kicker");
+                Text(panel,$"{eye.HeroStyle.Number:00}    "+academy.identityV1.shirt+"    /    RW","kicker");
             if(game.finished && game.Lesson && academy!=null)
             {
                 if(game.EntranceTrial)
@@ -828,7 +828,7 @@ namespace Touchline.Presentation
             }
             if(reviewing && game.finished)
             {
-                Text(panel,game.overhit ? "Release the strike before the ring fills." : game.news,"role");
+                Text(panel,game.overhit ? "Release the strike before the ring fills." : eye.HeroStyle.ApplyNumber(game.news),"role");
                 Button(panel,"ReviewIndex","All scenarios",Summary,"quiet");
                 return;
             }
@@ -851,7 +851,7 @@ namespace Touchline.Presentation
                 if(game.announcedIntentV1!=0) Text(stats,game.Instruction,"role");
             }
             if(stats==panel || game.news!="Half time" && game.news!="Full time")
-                Text(stats,game.news,"role");
+                Text(stats,eye.HeroStyle.ApplyNumber(game.news),"role");
             if(game.bookingMask!=0 || game.callbacks>0 || game.Cautions(0)+game.Cautions(1)>0)
                 Text(stats,$"Bookings  {game.Cautions(0)} / {game.Cautions(1)}    •    Sent off  {game.Dismissals(0)} / {game.Dismissals(1)}","description");
             if(game.missedPokes+game.screens+game.delays>0)
@@ -859,7 +859,7 @@ namespace Touchline.Presentation
             if(game.parries+game.catches>0)
                 Text(stats,$"Both keepers    /    Catches  {game.catches}    •    Parries  {game.parries}","description");
             Text(stats,$"Shots    {game.shots[0]}  /  {game.shots[1]}     •     Passes    {game.passes[0]}  /  {game.passes[1]}","description");
-            Text(stats,$"No. 7    {game.Rating/10f:0.0}    •    Goals   {game.scored}    •    Tackles   {game.tackles}","description");
+            Text(stats,$"No. {eye.HeroStyle.Number}    {game.Rating/10f:0.0}    •    Goals   {game.scored}    •    Tackles   {game.tackles}","description");
             if(game.createdShotsV1>0)
                 Text(stats,$"Chances created   {game.createdShotsV1}    •    Assists   {game.assistsV1}","description");
             if(game.finished && academy!=null && !string.IsNullOrEmpty(academy.week.wingReport) &&
@@ -868,7 +868,7 @@ namespace Touchline.Presentation
             if(!game.Practice && (game.finished || game.interval))
             {
                 for(int j=0;j<Math.Min(game.entries,3);j++)
-                    Text(stats,game.timeline[(game.entries-1-j)%8],"description");
+                    Text(stats,eye.HeroStyle.ApplyNumber(game.timeline[(game.entries-1-j)%8]),"description");
             }
             if(!game.Practice)
                 Text(stats,$"Passes  {game.completed}/{game.userPasses}    •    Touch races won  {game.wonTouches}    •    Lost  {game.losses}","description");
@@ -1103,7 +1103,7 @@ namespace Touchline.Presentation
             string plan=!game.OnPitch ? $"OFF {game.offMinute}′" : !game.Manual ? "SENT OFF" :
                 game.PlannedExit==0 ? "" : game.ExitSoon ? $"SUB IN {game.PlannedExit-game.Minute} MIN" :
                 $"PLANNED OFF {game.PlannedExit}′";
-            performance.text=$"07    RATING  {game.Rating/10f:0.0}"+(plan=="" ? "" : "     /     "+plan);
+            performance.text=$"{eye.HeroStyle.Number:00}    RATING  {game.Rating/10f:0.0}"+(plan=="" ? "" : "     /     "+plan);
             performance.EnableInClassList("warning",game.ExitSoon || !game.Manual);
         }
 
@@ -1184,7 +1184,7 @@ namespace Touchline.Presentation
             clock.EnableInClassList("urgent",game.pending && remaining<=1);
             clock.text=time+"     /     "+(game.finished ? "END" : game.interval ? "BREAK" : game.pending ? $"{(aiming ? "AIM" : picking ? "TARGET" : game.defending ? "DEFEND" : "DECIDE")}   {Math.Ceiling(remaining*10)/10:0.0}s" : game.delegated ? "SIMULATING" : game.loose ? "LOOSE BALL" : game.team==1 ? "DEFEND" : game.Direction(0)>0 ? "ATTACK ↑" : "ATTACK ↓");
             report.text=game.pending ? game.defending ? "Stop the runner" : game.inAir ? "Aerial contact" :
-                game.restart!=Restart.None ? game.restart.ToString()+"   /   No. 7" : "Aim with stick or drag PASS to direct the ball" : game.news;
+                game.restart!=Restart.None ? game.restart.ToString()+$"   /   No. {eye.HeroStyle.Number}" : "Aim with stick or drag PASS to direct the ball" : eye.HeroStyle.ApplyNumber(game.news);
             if(game.ControllingTouch && game.lastMove==MatchAction.Feint && game.feintRead!=MarkerRead.None)
                 report.text=game.feintRead==MarkerRead.Shift ? "BITES    /    Break away" :
                     game.feintRead==MarkerRead.Step ? "STEPS IN    /    Protect the ball" : "HOLDS    /    Find another lane";
@@ -1192,7 +1192,7 @@ namespace Touchline.Presentation
                 game.returnCalledV1 ? "CALLED   /   Find space" : "ONE-TWO   /   Run or call";
             if(game.ReadingWindow) report.text=game.kickQueuedV1 ?
                 (game.firstTouchV1==MatchAction.Shoot ? $"FIRST TIME   /   {game.kickStyleV1} {game.kickPowerV1}%" :
-                    $"FIRST TIME   /   Pass to #{FullMatch.ShirtNumber(game.kickReceiverV1)}") : game.TouchPrepared ?
+                    $"FIRST TIME   /   Pass to #{eye.HeroStyle.ShirtFor(game.kickReceiverV1)}") : game.TouchPrepared ?
                 (game.firstTouchV1==MatchAction.Cushion ? "CUSHION" : game.firstTouchV1==MatchAction.Push ? "PUSH" : "CARRY")+
                 (game.firstSideV1<0 ? " LEFT" : game.firstSideV1>0 ? " RIGHT" : "")+
                 " SET   /   Touch to change" :
@@ -1229,7 +1229,7 @@ namespace Touchline.Presentation
             if(game.pending && game.regathered) report.text="CONTROLLED    /    Choose your next move";
             if(game.TacticalNotice && !game.delegated && !game.pending && !game.ReadingWindow &&
                 !game.LinkedPlay && game.Manual)
-                report.text=paused && game.announcedIntentV1!=0 ? "MATCH PLAN   /   No. 7" : game.Instruction;
+                report.text=paused && game.announcedIntentV1!=0 ? $"MATCH PLAN   /   No. {eye.HeroStyle.Number}" : game.Instruction;
             if(game.Advantage) report.text="ADVANTAGE    /    "+((game.advantageUntil-game.tick)/60f).ToString("0.0")+" s";
             if(!game.Manual && !game.finished) report.text=game.delegated ? "Simulating to full time…" : game.OnPitch ? "Sent off   /   Watching" :
                 game.offMinute==45 ? "Off at half-time   /   Your request" : $"Substituted {game.offMinute}′   /   Planned minutes";
@@ -1255,7 +1255,7 @@ namespace Touchline.Presentation
             if(showingReplay && field.contentRect.width>0 && field.contentRect.height>0)
             {
                 clock.text="REPLAY   /   "+game.TeamCode(game.team)+"   ·   "+time;
-                report.text=$"GOAL   /   #{FullMatch.ShirtNumber(game.squad[game.lastKicker].id)}";
+                report.text=$"GOAL   /   #{eye.HeroStyle.ShirtFor(game.squad[game.lastKicker].id)}";
                 eye.ShowReplay(replay.Frame(),replay.Progress,replay.LeadTicks);
             }
             else if(live && field.contentRect.width>0 && field.contentRect.height>0)

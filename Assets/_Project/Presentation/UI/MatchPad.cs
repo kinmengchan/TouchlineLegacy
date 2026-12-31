@@ -222,7 +222,7 @@ namespace Touchline.Presentation
         }
 
         readonly int[] targetShirts=new int[11];
-        int RunnerNumber(int index) => FullMatch.ShirtNumber(game.squad[index].id);
+        int RunnerNumber(int index) => eye.HeroStyle.ShirtFor(game.squad[index].id);
 
         void SelectRunner(Vector2 direction)
         {

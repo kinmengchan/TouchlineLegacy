@@ -32,7 +32,7 @@ namespace Touchline.Presentation
             Detail("AFTER THE WHISTLE");
             Conversation("One shirt","RIGHT WING    /    "+b.club,District.Ground,Attire.Match,Reaction.Proud,guest:SquadSpeaker(14),scene:FootballScene.Lockers);
             Text(b.score,"city-meta");
-            Text($"NO. 7    /    {b.rating/10f:0.0}    ·    {b.goals} goals    ·    {b.passes} passes","city-tag");
+            Text($"NO. {save.identityV1.style.Number}    /    {b.rating/10f:0.0}    ·    {b.goals} goals    ·    {b.passes} passes","city-tag");
             Text("COACH","city-meta");
             Text("“You’ve got their attention. Can you bring the rest of the team into it next time?”");
             Text(b.name.ToUpperInvariant()+"    /    NO. 14","city-meta");
@@ -92,7 +92,7 @@ namespace Touchline.Presentation
             body.Clear(); scroll.scrollOffset=UnityEngine.Vector2.zero;
             SelectTab("ClubTab");
             Option("WeekBack","‹   Club",ClubHome);
-            Conversation("Dressing room",w.room.captain ? "CAPTAIN   /   07" : w.Reserve ? "RESERVES" :
+            Conversation("Dressing room",w.room.captain ? $"CAPTAIN   /   {save.identityV1.style.Number:00}" : w.Reserve ? "RESERVES" :
                 $"RIGHT WING   /   {w.Recommended} MIN",District.Ground,Attire.Training,topic switch {
                     SquadTopic.Dispute=>Reaction.Troubled,
                     SquadTopic.ShirtRace=>Reaction.Determined,

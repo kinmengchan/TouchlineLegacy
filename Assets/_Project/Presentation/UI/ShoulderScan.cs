@@ -96,9 +96,9 @@ namespace Touchline.Presentation
                 best=gap; spot=point; threatSlot=i; threatOwner=match.owner;
                 string side=(actor.x-viewer.x)*match.Direction(0)<0 ? "LEFT" : "RIGHT";
                 string run=actor.vy*match.Direction(1)>30 ? "RUN" : "OUTLET";
-                threatRead=$"#{FullMatch.ShirtNumber(actor.id)}   {side} {run}   {gap/1000f:0.0}m";
+                threatRead=$"#{HeroStyle.ShirtFor(actor.id)}   {side} {run}   {gap/1000f:0.0}m";
             }
-            if(best<24000) Tag(dangerTag,spot,"#"+FullMatch.ShirtNumber(match.squad[threatSlot].id));
+            if(best<24000) Tag(dangerTag,spot,"#"+HeroStyle.ShirtFor(match.squad[threatSlot].id));
         }
 
         public void ReadShoulder(FullMatch match)
@@ -154,7 +154,7 @@ namespace Touchline.Presentation
                 Mathf.Abs(runnerPoint.y-pressurePoint.y)*field.layout.height<38)
                 runnerPoint.y-=40/field.layout.height;
             ReadLane=run;
-            Tag(runnerTag,runnerPoint,$"#{FullMatch.ShirtNumber(target.id)}   {run}");
+            Tag(runnerTag,runnerPoint,$"#{HeroStyle.ShirtFor(target.id)}   {run}");
         }
 
         static bool Closing(BreakActor user,BreakActor actor)

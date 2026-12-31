@@ -12,6 +12,8 @@ Shader "Touchline/Stadium"
         [HideInInspector] _Ground("Stand design and motion", Vector)=(0,0,0,0)
         [HideInInspector] _Visitors("Away supporters", Vector)=(0,0,0,0)
         _Everyday("Casual palette", Float)=0
+        [HideInInspector] _ShirtPrint("Custom shirt", 2D)="black"{}
+        [HideInInspector] _CustomNumber("Custom number", Float)=0
         _PearlTrim("Pearl accents", Float)=0
         _CyanTrim("Winger boot and armband trim", Float)=0
     }
@@ -26,9 +28,12 @@ Shader "Touchline/Stadium"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_KaiSkin);
             SAMPLER(sampler_KaiSkin);
+            TEXTURE2D(_ShirtPrint);
+            SAMPLER(sampler_ShirtPrint);
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _ClubShirt, _ClubTrim, _ClubNumber, _Ground, _Visitors, _Crowd;
             float _Surface, _Player, _CyanTrim, _Everyday, _PearlTrim;
+            float _CustomNumber;
             float4 _LookSkin, _LookHair, _LookEye;
             CBUFFER_END
             struct V { float4 clip:SV_POSITION; float3 normal:TEXCOORD0; float3 view:TEXCOORD1; float3 world:TEXCOORD2; float4 kit:COLOR; float2 local:TEXCOORD3; float3 fabric:TEXCOORD4; };
@@ -92,6 +97,7 @@ Shader "Touchline/Stadium"
                 kit.rgb*=dye;
                 o.kit=kit;
                 o.clip=TransformObjectToHClip(pos);
+                if(_CustomNumber>.5 && uv.x< -1.5) o.clip=float4(0,0,0,1);
                 o.normal=TransformObjectToWorldNormal(normal);
                 o.world=TransformObjectToWorld(pos);
                 o.local=_Surface>5.5 ? o.world.xz-TransformObjectToWorld(float3(0,0,0)).xz : pos.xz;
@@ -226,6 +232,13 @@ Shader "Touchline/Stadium"
                     if(i.fabric.z>.5)
                     {
                         float2 cloth=i.fabric.xy;
+                        if(_CustomNumber>.5)
+                        {
+                            // The back of the cylindrical UV wraps at the centre seam.
+                            float2 printUV=float2(frac(cloth.x)-.5,cloth.y-.25)*float2(4,3.5)+.5;
+                            float ink=SAMPLE_TEXTURE2D(_ShirtPrint,sampler_ShirtPrint,printUV).r;
+                            i.kit.rgb=lerp(i.kit.rgb,_ClubNumber.a>.5 ? _ClubNumber.rgb : float3(1,.93,.8),ink);
+                        }
                         float diagonal=cloth.y-.58*abs(cloth.x);
                         float stripe=abs(frac(diagonal*14)-.5);
                         float width=max(.01,fwidth(diagonal)*14);

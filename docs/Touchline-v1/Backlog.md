@@ -1,5 +1,13 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-69 · New career player editor
+
+[Playtest](../Playtest.md) · Empty slots open player creation before nation and club selection. Check the phone keyboard, the 3D kit and reloading each slot on device.
+
+## ME-68 · Football contact audio
+
+[Playtest](../Playtest.md) · First touch, dribbling, passing and challenges use separate cuts from original football Foley. Confirm the balance on phone speakers.
+
 ## ME-67 · Passing, close control, sound and substitutions
 
 [Playtest notes](../Playtest.md) · Verify on device. Check two-thumb passes in both halves, close control at sprint speed, menu and contact levels, the planned exit warning and the result after a substitution.

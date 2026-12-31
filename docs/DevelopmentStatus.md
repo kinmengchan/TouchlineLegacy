@@ -1,3 +1,34 @@
+# ME-69 · Create a player
+
+[Start Career](captures/CreatePlayer69.png) · [Long sleeves, No. 29](captures/Shirt69.png)
+
+Every empty slot opens the editor. Player identity includes a display name, shirt name and number (1–99), preferred foot, ambition, build, trim, outfit, face and hair. Choose nation confirms the draft. Use defaults discards edits. Existing careers continue normally. See Decisions and Playtest for kit handling and manual checks. These screens precede the random club draw and do not depend on a match seed. Headless regression seed 872101.
+
+Changed Assets/Editor/PlayerKitImport.cs and its meta, Assets/_Project/Presentation/Resources/Stadium.shader and Presentation/UI/{AcademyHub,AppearanceStudio,CareerPhone,EyeView,FootballerLook,MatchPad,MatchPlayer,MatchScreen,MatchdayMenu,MatchdaySequence,PhoneFeed,PlayerIdentity,PlayerProfile,ShoulderScan,SquadRoomScreen,Wardrobe,WorldScouting}.cs, Tests/PlayMode/SceneFlowTests.cs under Assets/_Project, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and linked captures.
+
+Run from the repository root
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+dotnet run --project tests/Headless --configuration Release --no-restore -p:UseSharedCompilation=false
+scripts/unity.sh Compile
+scripts/unity.sh Validate
+scripts/unity.sh PlayMode
+scripts/unity.sh Capture
+scripts/unity.sh EditMode
+scripts/unity.sh Android
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --verbose Builds/Android/MatchdayLegend.apk
+```
+
+All above passed. EditMode 618 passed, 1 skipped. PlayMode 38 passed, 7 skipped. Explicit Capture passed separately. One batch capture had corrupted text. A repeat showed readable labels and the custom back number on both sleeves. An early version computing digits in the shader repeatedly crashed the Android emulator opening the player editor. The previous APK opened the same editor. The revised build uses a cached texture.
+
+[Android creator](captures/AndroidShirt69.png) · Android API 35, 720 × 1600 offline, Medium_Phone_API_35 in read-only mode with SwiftShader. The host GPU configuration quit while initializing graphics. The updated APK installed and opened Start Career with SwiftShader. Entered Arif, changed number to 29, edited hair, saved appearance and rotated the preview to verify 29. No physical phone, phone speaker or iOS test. APK v2 signature verified. SHA-256 66b96cef4a2d7083827fae4c88383117f6c7a4b8aadf1961c980b77dbcfd4987.
+
+After a forced app restart, Continue Career resumed at nation selection. [Reopening Player identity](captures/AndroidReload69.png) showed Arif, ARIF and 29. Next verify the keyboard and match sound on a physical phone.
+
 # ME-68 · Football contact Foley
 
 Original generated football Foley in ArtSource/FootballContacts.wav. Run python scripts/contact_sfx.py then python scripts/match_sfx_preview.py to rebuild and audition first touch, inside/outside dribble, pass and challenge. Unity Validate, PlayMode (37 passed, 7 explicit skipped) and Android passed. Phone speaker mix awaits review.

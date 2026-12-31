@@ -143,6 +143,34 @@ namespace Touchline.Presentation
             Vertex(x+w,y+h+tilt,z,color); Vertex(x-w,y+h-tilt,z,color);
             if(z>0) Quad(k,k+1,k+2,k+3); else Quad(k+3,k+2,k+1,k);
         }
+        // Share the print across portraits and matches. Keep a clear border
+        // for the clamped UVs outside the number on the shirt.
+        static readonly Texture2D[] prints=new Texture2D[100];
+        internal static Texture2D ShirtPrint(int number)
+        {
+            if(prints[number]) return prints[number];
+            const int size=128;
+            var pixels=new byte[size*size];
+            void Draw(int digit,int centre)
+            {
+                for(int segment=0;segment<7;segment++)
+                {
+                    if((digits[digit] & (1<<segment))==0) continue;
+                    bool bar=segment%3==0;
+                    int x=centre+(bar ? 0 : segment%3==1 ? -18 : 18);
+                    int y=bar ? 112-segment/3*48 : segment<3 ? 88 : 40;
+                    int dx=bar ? 24 : 6,dy=bar ? 6 : 24;
+                    for(int row=y-dy;row<y+dy;row++)
+                        for(int col=x-dx;col<x+dx;col++) pixels[row*size+col]=255;
+                }
+            }
+            if(number>=10) Draw(number/10,35);
+            Draw(number%10,number>=10 ? 93 : 64);
+            var print=new Texture2D(size,size,TextureFormat.R8,false,true) {wrapMode=TextureWrapMode.Clamp};
+            print.LoadRawTextureData(pixels);
+            print.Apply(false,true);
+            return prints[number]=print;
+        }
         void Digit(int number,float x,float size,Color tint)
         {
             for(int i=0;i<7;i++)
@@ -174,14 +202,14 @@ namespace Touchline.Presentation
                 int k=points.Count-4;
                 points[k]+=Vector3.left*.076f; points[k+1]+=Vector3.left*.076f;
             }
-            else if(id>=10) { Digit(1,-.052f,.085f,white); Digit(id%10,.055f,.085f,white); }
+            else if(id>=10) { Digit(id/10,-.052f,.085f,white); Digit(id%10,.055f,.085f,white); }
             else Digit(id,0,.105f,id==1 ? ink : white);
             while(points.Count-start<14*4) Mark(0,.333f,-.133f,0,0,0,white);
         }
 
         public void BindNumber(int shirt)
         {
-            if(number==shirt || shirt<1 || shirt>16) return;
+            if(number==shirt || shirt<1 || shirt>99) return;
             number=shirt;
             Number(shirt);
             for(int i=0;i<points.Count;i++) shirtPoints[numberOffset+i]=points[i];

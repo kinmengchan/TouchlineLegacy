@@ -68,15 +68,15 @@ namespace Touchline.Presentation
                         AcademySave.Slot=slot;
                         Academy();
                     }) {name="CareerSlot"+slot};
-                    string title="New career", detail="Choose your nation    ›";
+                    string title="New career", detail="Create your player    ›";
                     if(PlayerPrefs.HasKey(key))
                     {
                         try
                         {
                             var data=AcademySave.Read(sheet,key);
                             var w=data.week;
-                            title=w.Signed ? w.Team(0) : "Choose a club";
-                            detail=w.Signed ? $"Season {w.Season}   ·   Week {w.Week}   ·   Age {w.Age}" : "Review offers";
+                            title=w.Signed ? w.Team(0) : string.IsNullOrEmpty(w.offerCountry) ? "Choose your nation" : "Choose a club";
+                            detail=w.Signed ? $"Season {w.Season}   ·   Week {w.Week}   ·   Age {w.Age}" : string.IsNullOrEmpty(w.offerCountry) ? "Choose your nation" : "Review offers";
                             if(!string.IsNullOrEmpty(data.identityV1.display))
                             {
                                 detail=w.Signed ? title+"   ·   S"+w.Season+" / W"+w.Week : detail;

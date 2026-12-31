@@ -69,7 +69,7 @@ namespace Touchline.Presentation
             hero.Add(sash);
             ProfileText(hero,"OVERALL","overall-label");
             ProfileText(hero,w.Overall.ToString(),"overall-score").AddToClassList("academy-title");
-            ProfileText(hero,"07   /   "+(save.identityV1.created ? save.identityV1.shirt : "RW"),"shirt-label");
+            ProfileText(hero,$"{save.identityV1.style.Number:00}   /   "+(save.identityV1.created ? save.identityV1.shirt : "RW"),"shirt-label");
             ProfileText(hero,w.playmakerV1 ? w.WingRole : save.identityV1.created ? "RW   ·   "+(w.PreferredFoot=="L" ? "Left" : "Right")+" foot" : "Right wing","wing-label");
             if(save.identityV1.created)
                 ProfileText(body,save.identityV1.display+"   ·   "+save.identityV1.Goal(w),"city-tag");
@@ -202,7 +202,7 @@ namespace Touchline.Presentation
         {
             var w=Week;
             PlayerSection("MY RECORD");
-            Banner(ClubName(0),"NO. 7    /    CLUB",District.Stadium);
+            Banner(ClubName(0),$"NO. {save.identityV1.style.Number}    /    CLUB",District.Stadium);
             int played=w.played-w.unusedGames;
             Text($"{played} played    {w.wins}W   {w.draws}D   {played-w.wins-w.draws}L     /     {w.goals} goals","city-name");
             if(w.unusedGames>0) Text($"Unused substitute   /   {w.unusedGames}");

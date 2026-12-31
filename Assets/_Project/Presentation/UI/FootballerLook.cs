@@ -178,9 +178,15 @@ namespace Touchline.Presentation
         static Color Tint(uint rgb) => new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
         Transform spine;
         Vector3 restScale;
-        int lastBuild=-1,lastTrim=-1,lastOutfit=-1;
+        int lastNumber=-1,lastBuild=-1,lastTrim=-1,lastOutfit=-1;
         public void Dress(MatchStyle style,int casual=0)
         {
+            if(lastNumber!=style.Number)
+            {
+                lastNumber=style.Number;
+                material.SetFloat("_CustomNumber",lastNumber==7 ? 0 : 1);
+                if(lastNumber!=7) material.SetTexture("_ShirtPrint",MatchPlayer.ShirtPrint(lastNumber));
+            }
             if(lastBuild==style.build && lastTrim==style.trim && lastOutfit==casual) return;
             if(lastBuild<0)
             {

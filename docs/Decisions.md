@@ -1,5 +1,13 @@
 # Foundation decisions
 
+## ME-69 · Player identity and shirt numbers
+
+Start Career and each empty slot share one player editor. Face changes stay in the draft until confirmation. Existing saves bypass creation. The first trial remains at right wing.
+
+The shirt number travels in MatchStyle with the current player and replay snapshots. Missing values read as 7. Actor 7 stays the controlled footballer. A teammate wearing the chosen number swaps to 7, including a reserve. Opponents, squad identities and statistical indices retain their original values.
+
+PlayerKitImport tags the original No. 7 decals on the two authored match kits during FBX import. MatchPlayer builds a reusable 128 × 128 single-channel texture from the squad digit masks. Stadium samples it in fabric UVs across the back seam. Custom shorts are unnumbered. Preserve the decal regions when updating the models and check both sleeves in Capture.
+
 ## ME-67 · Passing, close control, sound and substitutions
 
 A pass preview and its launch share the intended pitch point. The narrow assistance cone preserves steering near a teammate. Actual contact can still introduce error. A carrier adjusts the approach to a rolling ball and blends the next impulse with stride direction. A sharp sprint cut can still lose possession. The UI reports the coach’s existing minute limit and uses the match simulation to finish after substitution. Rating is informational. The sound variations rotate in presentation without consuming simulation randomness.

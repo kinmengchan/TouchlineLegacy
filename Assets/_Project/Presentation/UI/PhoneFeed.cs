@@ -7,9 +7,9 @@ namespace Touchline.Presentation
 {
     internal sealed partial class AcademyHub
     {
-        static Label FeedText(VisualElement parent,string text,string style)
+        Label FeedText(VisualElement parent,string text,string style)
         {
-            var label=new Label(text);
+            var label=new Label(CareerCopy(text));
             label.AddToClassList(style);
             parent.Add(label);
             return label;
@@ -38,7 +38,7 @@ namespace Touchline.Presentation
                         ProfileText(cell,value,"prep-number");
                         ProfileText(cell,title,"prep-caption");
                     }
-                    Metric("07","Player");
+                    Metric(save.identityV1.style.Number.ToString("00"),"Player");
                     Metric(match.goals.ToString(),"Goals");
                     Metric(match.passes.ToString(),"Passes made");
                     if(!string.IsNullOrEmpty(match.outcome))

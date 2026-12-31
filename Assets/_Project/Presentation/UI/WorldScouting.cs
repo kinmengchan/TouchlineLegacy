@@ -21,7 +21,7 @@ namespace Touchline.Presentation
                 {
                     if(domestic && club==w.Team(0) && shirt==7)
                     {
-                        Text($"07   /   You   ·   {w.Age} yrs   ·   OVR {w.Overall}","city-tag");
+                        Text($"{save.identityV1.style.Number:00}   /   You   ·   {w.Age} yrs   ·   OVR {w.Overall}","city-tag");
                         continue;
                     }
                     var player=squads.Player(club,shirt);

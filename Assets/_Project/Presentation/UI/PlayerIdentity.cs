@@ -9,7 +9,19 @@ namespace Touchline.Presentation
     [Serializable]
     internal struct MatchStyle
     {
-        public int build,trim;
+        public int build,trim,shirtNumber;
+        public int Number => shirtNumber is >=1 and <=99 ? shirtNumber : 7;
+
+        public string ApplyNumber(string text) => Number==7 ? text : text?.Replace("No. 7","No. "+Number);
+
+        // Match actor IDs stay stable for careers and recorded matches.
+        public int ShirtFor(int actor)
+        {
+            if(actor==7) return Number;
+            int shirt=FullMatch.ShirtNumber(actor);
+            bool teammate=actor is >=1 and <=11 or >=23 and <=27;
+            return teammate && shirt==Number ? 7 : shirt;
+        }
         public bool longSleeves,trainInKit;
         public string Model(bool training) => training && !trainInKit ? "Drill07" :
             longSleeves ? "Sleeves07" : "Glasswater07";
@@ -24,7 +36,7 @@ namespace Touchline.Presentation
         public MatchStyle style;
 
         public string Summary(AcademyWeek week) =>
-            (created ? display+"    /    " : "")+"07   RW    ·    "+(week.PreferredFoot=="L" ? "Left" : "Right")+" foot";
+            (created ? display+"    /    " : "")+$"{style.Number:00}   RW    ·    "+(week.PreferredFoot=="L" ? "Left" : "Right")+" foot";
 
         public string Goal(AcademyWeek w) => ambition switch
         {
@@ -47,16 +59,17 @@ namespace Touchline.Presentation
 
     internal sealed partial class AcademyHub
     {
-        void Identity(Action back)
+        void Identity(Action back,bool creating=false)
         {
             body.Clear(); scroll.scrollOffset=Vector2.zero;
             var w=Week;
             var draft=save.identityV1;
+            string look=save.Look;
             bool left=w.PreferredFoot=="L";
             bool locked=w.Signed && !string.IsNullOrEmpty(w.preferredFootV1);
             bool jacket=w.lifestyle.Wears(LifestyleItem.Jacket);
             bool everyday=jacket || draft.casual!=0;
-            Text("PLAYER IDENTITY    /    GENERATION "+w.generation,"city-meta");
+            Text(creating ? "01    /    CREATE YOUR PLAYER" : "PLAYER IDENTITY    /    GENERATION "+w.generation,"city-meta");
             var portrait=new Portrait(body);
             var badge=ProfileText(body,"","academy-title");
             var info=ProfileText(body,"","city-tag");
@@ -78,8 +91,10 @@ namespace Touchline.Presentation
             var names=Row();
             var display=Input(names,"DisplayName","DISPLAY NAME",draft.display,18);
             var shirt=Input(names,"ShirtName","SHIRT NAME",draft.shirt,9);
+            var number=Input(names,"ShirtNumber","NO. 1–99",draft.style.Number.ToString(),2);
+            number.parent.style.flexGrow=.53f;
             var options=Row();
-            Button foot=null,goal=null,build=null,trim=null,outfit=null;
+            Button confirm=null,foot=null,goal=null,build=null,trim=null,outfit=null;
             foot=Option("PreferredFoot","",()=>{ left=!left; Refresh(); });
             options.Add(foot); foot.SetEnabled(!locked);
             goal=Option("Ambition","",()=>{ draft.ambition=(draft.ambition+1)%3; Refresh(); });
@@ -94,20 +109,38 @@ namespace Touchline.Presentation
             });
             styles.Add(build); styles.Add(trim); styles.Add(outfit);
             outfit.SetEnabled(!jacket);
+            if(creating) Option("EditFace","Face & hair   ›",()=>{
+                // Keep the fields and portrait alive while the nested studio is open.
+                foreach(var child in body.Children()) child.style.display=DisplayStyle.None;
+                var studio=new VisualElement();
+                body.Add(studio);
+                scroll.scrollOffset=Vector2.zero;
+                void Return()
+                {
+                    studio.RemoveFromHierarchy();
+                    foreach(var child in body.Children()) child.style.display=StyleKeyword.Null;
+                    scroll.scrollOffset=Vector2.zero;
+                    Refresh();
+                }
+                Studio(studio,look,w.Age,null,code=>{ look=code; Return(); },Return,false,draft.style,HomeStrip);
+            });
             var actions=Row();
-            actions.Add(Option("CancelIdentity","Cancel",back));
-            actions.Add(Option("SaveIdentity","Save player",()=>{
-                if(w!=Week || !string.IsNullOrEmpty(save.fixture)) return;
+            actions.Add(Option("CancelIdentity",creating ? "Use defaults" : "Cancel",back));
+            confirm=Option("SaveIdentity",creating ? "Choose nation  ›" : "Save player",()=>{
+                if(!ValidNumber() || w!=Week || !string.IsNullOrEmpty(save.fixture)) return;
+                draft.style.shirtNumber=int.Parse(number.value);
                 draft.display=Display();
                 draft.shirt=Shirt();
                 draft.created=true;
                 if(!locked) w.preferredFootV1=left ? "L" : "R";
-                save.identityV1=draft; save.Store(); back();
-            },true));
-            Text("Swipe to turn. The first trial is for a right winger wearing 07. "+
+                save.identityV1=draft; save.lookV1=look; save.Store(); back();
+            },true);
+            actions.Add(confirm);
+            Text("Swipe to turn. You start as a right winger. "+
                 (locked ? "Your preferred foot is fixed." : "Choose your preferred foot before signing.")+
-                " Tide boots override kit trim.","city-job");
+                (creating ? " You can change your kit on the next screen." : " Tide boots override kit trim."),"city-job");
             display.RegisterValueChangedCallback(_=>Caption());
+            number.RegisterValueChangedCallback(_=>Refresh());
             shirt.RegisterValueChangedCallback(_=>Caption());
             Refresh();
 
@@ -123,10 +156,14 @@ namespace Touchline.Presentation
                 if(value=="") return "WINGER";
                 return value.Substring(0,Math.Min(value.Length,9)).ToUpperInvariant();
             }
+            bool ValidNumber() => int.TryParse(number.value,out int n) && n>=1 && n<=99;
             void Caption()
             {
                 badge.text=Display();
-                info.text="07   "+Shirt()+"   /   RW    ·    "+(everyday ? "Off duty" : "Match kit");
+                confirm.SetEnabled(ValidNumber());
+                if(!ValidNumber()) { info.text="Choose a shirt number from 1 to 99"; return; }
+                draft.style.shirtNumber=int.Parse(number.value);
+                info.text=$"{draft.style.Number:00}   "+Shirt()+"   /   RW    ·    "+(everyday ? "Off duty" : "Match kit");
             }
             void Refresh()
             {
@@ -136,7 +173,7 @@ namespace Touchline.Presentation
                 build.text=draft.style.build switch { 1=>"Lean",2=>"Broad",_=>"Athletic" };
                 trim.text=draft.style.trim==1 ? "Pearl trim" : "Gold trim";
                 outfit.text=jacket ? "Varsity" : draft.casual switch {1=>"Coral tee",2=>"Sage tee",_=>"Club kit"};
-                portrait.Show(save.Look,w.Age,true,draft.style,everyday ? draft.casual : 0,
+                portrait.Show(look,w.Age,true,draft.style,everyday ? draft.casual : 0,
                     everyday && jacket ? "Varsity07" : null,!everyday && w.lifestyle.Wears(LifestyleItem.Boots),HomeStrip);
             }
         }

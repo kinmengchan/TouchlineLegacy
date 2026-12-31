@@ -11,6 +11,21 @@ using UnityEngine.UIElements;
 
 public class SceneFlowTests
 {
+    [Test]
+    public void CareerNumbersKeepActorIdsAndOpponentsStable()
+    {
+        Assert.AreEqual(7,JsonUtility.FromJson<MatchStyle>("{}").Number);
+        for(int n=1;n<=99;n++)
+        {
+            var style=new MatchStyle { shirtNumber=n };
+            Assert.AreEqual(n,style.ShirtFor(7));
+            var ours=Enumerable.Range(1,11).Concat(Enumerable.Range(23,5));
+            Assert.AreEqual(16,ours.Select(style.ShirtFor).Distinct().Count());
+            foreach(int opponent in Enumerable.Range(12,11).Concat(Enumerable.Range(28,5)))
+                Assert.AreEqual(FullMatch.ShirtNumber(opponent),style.ShirtFor(opponent));
+        }
+    }
+
     static IEnumerator WaitForScene(string name)
     {
         float deadline = Time.realtimeSinceStartup + 15;
@@ -71,15 +86,41 @@ public class SceneFlowTests
             for(int i=0;i<3;i++)
             {
                 Tap("SaveSlots"); Tap("CareerSlot"+(i+1));
+                Assert.IsNull(root.Q<Button>("StartAsia"));
+                var number=root.Q<TextField>("ShirtNumber");
+                Assert.AreEqual("7",number.value);
                 if(i==1)
                 {
-                    Tap("Identity"); Tap("PreferredFoot"); Tap("CancelIdentity");
+                    number.value="99";
+                    Tap("PreferredFoot"); Tap("CancelIdentity");
                     Assert.False(PlayerPrefs.HasKey(keys[i]));
                     Tap("Identity");
+                    number=root.Q<TextField>("ShirtNumber");
+                    Assert.AreEqual("7",number.value);
+                    foreach(string bad in new[]{"","0","aa","-1"})
+                    {
+                        number.value=bad;
+                        Assert.False(root.Q<Button>("SaveIdentity").enabledSelf);
+                    }
+                    number.value="29";
                     root.Q<TextField>("DisplayName").value="  João Lim  ";
                     root.Q<TextField>("ShirtName").value="<Lim>";
                     Tap("PreferredFoot"); Tap("Ambition"); Tap("KitTrim"); Tap("Physique"); Tap("Everyday");
                     Tap("SaveIdentity");
+                }
+                else
+                {
+                    if(i==2)
+                    {
+                        root.Q<TextField>("DisplayName").value="Ari";
+                        number.value="10";
+                        Tap("EditFace"); Tap("KaiLook"); Tap("SaveLook");
+                        Assert.False(PlayerPrefs.HasKey(keys[i]));
+                        Assert.AreEqual("10",number.value);
+                        Assert.AreEqual("Ari",root.Q<TextField>("DisplayName").value);
+                    }
+                    Tap("SaveIdentity");
+                    if(i==2) Assert.AreEqual(FootballerLook.Kai,JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(keys[i])).Look);
                 }
                 Tap("StartAsia"); Tap("StartMAS"); Tap("Offer"+i); Tap("SignClub");
                 Tap("ExitAcademy");
@@ -88,6 +129,7 @@ public class SceneFlowTests
                 Assert.AreEqual(i+1,PlayerPrefs.GetInt(ActiveSlot));
             }
             Tap("SaveSlots"); Tap("CareerSlot2"); Tap("PlayerTab"); Tap("Identity");
+            Assert.AreEqual("29",root.Q<TextField>("ShirtNumber").value);
             Assert.AreEqual("João Lim",root.Q<TextField>("DisplayName").value);
             Assert.AreEqual("LIM",root.Q<TextField>("ShirtName").value);
             Assert.False(root.Q<Button>("PreferredFoot").enabledSelf);
@@ -628,7 +670,7 @@ public class SceneFlowTests
             PlayerPrefs.DeleteKey(key);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            foreach(var id in new[]{"Academy","Wardrobe","WearMatch","LongKit","SaveWardrobe",
+            foreach(var id in new[]{"Academy","SaveIdentity","Wardrobe","WearMatch","LongKit","SaveWardrobe",
                 "StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","StartIntake"}) Tap(id);
             yield return WaitForScene("InteractiveMoment3D");
             var host=Object.FindAnyObjectByType<Touchline.Presentation.FoundationScreen>();
@@ -681,7 +723,7 @@ public class SceneFlowTests
             PlayerPrefs.DeleteKey(key);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            foreach(var id in new[]{"Academy","StartAsia","StartMAS","Offer0","SignClub","Session1","Book","Session9","LiveTraining"})
+            foreach(var id in new[]{"Academy","SaveIdentity","StartAsia","StartMAS","Offer0","SignClub","Session1","Book","Session9","LiveTraining"})
                 Tap(id);
             yield return WaitForScene("InteractiveMoment3D");
             Tap("PauseFixture"); Tap("BackToWeek");
@@ -1519,7 +1561,7 @@ public class SceneFlowTests
             PlayerPrefs.DeleteKey(key);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return null;
-            Tap("Academy");
+            Tap("Academy"); Tap("CancelIdentity");
             Tap("StartAsia"); Tap("StartMAS");
             string offer=Root().Q<Button>("Offer1").text;
             Tap("ExitAcademy"); Tap("Academy");
@@ -1562,7 +1604,7 @@ public class SceneFlowTests
             Assert.NotNull(Root().Q("CareerContinue"));
             Tap("ExitAcademy");
             PlayerPrefs.DeleteKey(key);
-            Tap("Academy");
+            Tap("Academy"); Tap("CancelIdentity");
             Tap("StartEurope"); Tap("StartENG"); Tap("Offer0"); Tap("SignClub");
             Tap("PlayerTab"); Tap("PlayerLife"); Tap("Family"); Tap("WeekBack");
             Tap("FastWeek"); Tap("AdvanceWeek");
@@ -1674,7 +1716,7 @@ public class SceneFlowTests
             pixels.Apply();
             File.WriteAllBytes("Logs/Academy.png", pixels.EncodeToPNG());
             RenderTexture.active=previous;
-            foreach(string id in new[]{"Identity","Everyday","SaveIdentity","Wardrobe","Varsity","Sage","WearTraining","WearMatch","LongKit","SaveWardrobe","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
+            foreach(string id in new[]{"CancelIdentity","Identity","Everyday","SaveIdentity","Wardrobe","Varsity","Sage","WearTraining","WearMatch","LongKit","SaveWardrobe","StartAsia","StartMAS","Offer0","SignClub","IntakeTrial","WeekBack","TurningPoint","Pledge0","Techniques","Film1","PlayerTab","Growth","ClubTab","WorldFootball","RegionAsia","NationMAS"})
             {
                 var b=doc.rootVisualElement.Q<Button>(id);
                 using var click=NavigationSubmitEvent.GetPooled();
@@ -1683,7 +1725,10 @@ public class SceneFlowTests
                 {
                     doc.rootVisualElement.Q<TextField>("DisplayName").value="Kai Azlan";
                     doc.rootVisualElement.Q<TextField>("ShirtName").value="Azlan";
+                    doc.rootVisualElement.Q<TextField>("ShirtNumber").value="29";
                 }
+                if(id=="WearMatch")
+                    GameObject.Find("Player portrait").transform.Rotate(0,180,0);
                 // A slow import frame can consume the whole wall-clock wait before text renders.
                 for(int frame=0;frame<8;frame++) yield return null;
                 yield return new WaitForSecondsRealtime(.5f);
