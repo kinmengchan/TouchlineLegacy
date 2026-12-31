@@ -1,3 +1,20 @@
+# ME-46 · Strike posture
+
+[Two-angle review](ME46.html) · [MP4](captures/ME46.mp4) · Seed 872101. Select At plant, then advance three frames to contact.
+
+Assets/_Project/Presentation/UI/MatchMotion.cs coordinates the opposite arm, forward lean, shoulder rotation and wider heel recovery. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks ankle height relative to the knee, lateral knee position, support wrist height and head position on both feet for finishes, penalties and free kicks. At tick −6 the penalty ankle moved from 18 cm below the knee to 10 cm above. Keeper, run, pass and celebration samples matched ME-45. The shared free-kick approach can also appear before a free-kick delivery. Phone review pending.
+
+Posture follows the three provided stills. The [Adidas technique guide](https://www.adidas.co.uk/blog/949467-how-to-shoot-a-football-step-by-step) informed the plant and follow-through review. Timing remains hand tuned.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_REVERSE_SHOT=1 TOUCHLINE_FOOTWORK_MOVIE=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -nostdin -v error -n -framerate 30 -start_number 132 -i Logs/ME41/%03d.png -framerate 30 -start_number 132 -i Logs/ME43/%03d.png -filter_complex "[0:v]crop=780:840:0:420[a];[1:v]crop=780:840:0:420[b];[a][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=840:c=0x50e3ce:t=fill,setpts=2*PTS[out]" -map "[out]" -frames:v 138 -r 15 -g 12 -crf 17 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME46-review.mp4
+ffmpeg -v error -xerror -i Logs/ME46-review.mp4 -f null -
+```
+
 # ME-45 · Penalty balance
 
 [Compare with ME-44](ME45.html) · [MP4](captures/ME45.mp4) · Seed 872101. Frames 36, 39, 42 and 47 show reach, plant, contact and follow-through.

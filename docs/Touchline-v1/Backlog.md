@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-46 · Strike posture
+
+[Review shooting posture](../ME46.html). Test both feet on a phone and compare reach, plant and contact.
+
 ## ME-45 · Penalty balance
 
 [Compare penalty poses](../ME45.html). Check both shooting feet at plant and through contact on a phone.

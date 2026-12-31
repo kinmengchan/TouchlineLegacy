@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-46 · Strike posture
+
+Use the same chest and kicking-leg targets in both shot layers so the blend carries the load through the plant. Mirror by striking foot. Use the three supplied photos for posture and retain the ball clock for timing.
+
 ## ME-45 · Penalty balance
 
 Give the penalty taker a longer opposite-arm reach and a later kicking-side arm swing. Preserve the ME-44 hinge and all ball timings. The linked compilation supplied posture cues only. Timing is hand tuned.

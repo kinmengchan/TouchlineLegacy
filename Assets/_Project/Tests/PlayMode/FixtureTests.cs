@@ -387,6 +387,13 @@ public class FixtureTests
                         Assert.Less(hand.z,actor.InverseTransformPoint(trailing.parent.position).z,
                             "Trailing hand advanced before plant "+foot);
                     }
+                    var heel=actor.InverseTransformPoint(rear.position);
+                    var knee=actor.InverseTransformPoint(rear.parent.position);
+                    Assert.Greater(heel.y,knee.y+.05f,"Low backswing "+foot+" "+situation);
+                    Assert.Greater(Mathf.Abs(knee.x),.22f,"Narrow kicking knee "+situation);
+                    Assert.Greater(Wrist().y,1.38f,"Low support arm at plant "+situation);
+                    Assert.Greater(actor.InverseTransformPoint(actor.Find("Spine/Head").position).z,.12f,
+                        "Torso behind the strike "+situation);
                     Vector3 plantPoint=support.position;
                     float strideLength=Vector3.ProjectOnPlane(plantPoint-pushOff,Vector3.up).magnitude;
                     Assert.That(strideLength,Is.InRange(1.38f,1.90f),"Final step "+foot+" "+situation);

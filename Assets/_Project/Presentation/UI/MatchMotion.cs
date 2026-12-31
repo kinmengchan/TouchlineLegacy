@@ -107,6 +107,24 @@ namespace Touchline.Presentation
         public static int ApproachTicks(Restart restart) =>
             restart==Restart.Penalty ? 84 : restart==Restart.FreeKick ? 78 : 24;
 
+        // Share the same shot-space targets across the approach/strike blend.
+        static Quaternion ShotChest(Quaternion recorded,int side,float tick)
+        {
+            float load=Mathf.SmoothStep(0,1,(tick+22)/10)*(1-Mathf.SmoothStep(0,1,(tick+5)/15));
+            float turn=Mathf.SmoothStep(0,1,(tick+10)/13);
+            return Quaternion.Slerp(recorded,Quaternion.Euler(16+5*turn,side*(-17+37*turn),side*11),load);
+        }
+
+        static void Backswing(int side,float tick,ref Quaternion thigh,ref Quaternion shin)
+        {
+            float lift=Mathf.SmoothStep(0,1,(tick+15)/8)*(1-Mathf.SmoothStep(0,1,(tick+7)/6));
+            if(lift<=0) return;
+            // Carry the shin behind the knee in the same tilted plane.
+            var raised=Quaternion.Euler(0,-side*21,side*29)*Quaternion.Euler(21,0,0);
+            thigh=Quaternion.Slerp(thigh,raised,lift);
+            shin=Quaternion.Slerp(shin,raised*Quaternion.Euler(89,0,0),lift);
+        }
+
         // Open the arm opposite the kicking leg before the support boot
         // lands. The other elbow trails the hip, then drives through contact.
         static void LoadArms(int side,bool support,bool penalty,float tick,ref Quaternion upper,ref Quaternion fore)
@@ -117,28 +135,21 @@ namespace Touchline.Presentation
             if(active<=0) return;
             float pump=Mathf.SmoothStep(0,1,(tick+47)/16);
             float open=Mathf.SmoothStep(0,1,(tick+26)/16);
-            float sweep=Mathf.SmoothStep(0,1,(tick+10)/16);
             float lane=support ? -side : side;
             float drive=support ? 2*pump-1 : 1-2*pump;
-            var elbow=new Vector3(lane*.28f,-.87f,drive*.43f);
-            elbow=Vector3.Lerp(elbow,support ? new Vector3(lane*(1-.75f*sweep),.21f-.6f*sweep,-.31f+1.13f*sweep)
-                : new Vector3(lane*.46f,-.76f,-.66f+.94f*sweep),open);
-            float roll=support ? 31+17*sweep : 12;
-            float bend=Mathf.Lerp(72+8*drive,support ? 32+22*sweep : 43+22*sweep,
-                Mathf.SmoothStep(0,1,(tick+24)/15));
-            if(penalty)
-            {
-                // Reach across the plant with a soft elbow. The other hand
-                // stays behind the hip until the kicking leg comes through.
-                float across=Mathf.SmoothStep(0,1,(tick+8)/18);
-                float trail=Mathf.SmoothStep(0,1,(tick+4)/19);
-                var reach=support
-                    ? new Vector3(lane*(1-.94f*across),.06f-.72f*across,-.21f+1.06f*across)
-                    : new Vector3(lane*(.26f+.08f*trail),-.92f,-.65f+.96f*trail);
-                elbow=Vector3.Lerp(elbow,reach,open);
-                roll=Mathf.Lerp(roll,support ? 14+39*across : 7+13*trail,open);
-                bend=Mathf.Lerp(72+8*drive,support ? 17+31*across : 33+27*trail,Mathf.SmoothStep(0,1,(tick+27)/17));
-            }
+            float across=Mathf.SmoothStep(0,1,(tick+7)/15);
+            float trail=Mathf.SmoothStep(0,1,(tick+5)/15);
+            // On the final bound the kicking-side hand is still in front.
+            // Sweep it back as the opposite arm extends over the plant.
+            float wind=Mathf.SmoothStep(0,1,(tick+16)/10);
+            var reach=support
+                ? new Vector3(lane*(1-.89f*across),.38f-1.03f*across,-.38f+1.32f*across)
+                : new Vector3(lane*(.39f+.47f*wind-.5f*trail),-.64f+.17f*wind-.33f*trail,
+                    .38f-.97f*wind+1.05f*trail);
+            var elbow=Vector3.Lerp(new Vector3(lane*.28f,-.87f,drive*.43f),reach,open);
+            float roll=Mathf.Lerp(18,support ? -6+55*across : 10+12*trail,open);
+            float flex=support ? (penalty ? 17 : 14)+34*across : 33-14*wind+40*trail;
+            float bend=Mathf.Lerp(72+8*drive,flex,Mathf.SmoothStep(0,1,(tick+27)/17));
             var shoulder=Quaternion.FromToRotation(Vector3.down,elbow)*Quaternion.Euler(0,-lane*roll,0);
             var local=Quaternion.Inverse(upper)*fore;
             upper=Quaternion.Slerp(upper,shoulder,active);
@@ -197,6 +208,7 @@ namespace Touchline.Presentation
             var up=Axis(0);
             var chest=Quaternion.LookRotation(Vector3.Cross(Axis(1)*side,up),up);
             chest=Quaternion.Euler(9*loadStep+6*bound,-side*(8*loadStep+14*bound),side*3*bound)*chest;
+            chest=ShotChest(chest,side,tick);
             void Apply(Transform joint,Quaternion rotation) =>
                 joint.localRotation=Quaternion.Slerp(joint.localRotation,rotation,blend);
             Apply(rig.torso,chest);
@@ -228,6 +240,7 @@ namespace Touchline.Presentation
                 // folds up behind. Lengths stay fixed, even at full stretch.
                 thigh=Quaternion.Euler((j==0 ? -10 : 5)*bound,0,0)*thigh;
                 shin=Quaternion.Euler((j==0 ? -4 : 8)*bound,0,0)*shin;
+                if(j==1) Backswing(side,tick,ref thigh,ref shin);
                 var toe=Axis(10+j);
                 // Source toe markers are below the ankle even with a flat boot.
                 var shoe=Quaternion.LookRotation(toe,Vector3.up)*Quaternion.Euler(-20,0,0);
@@ -353,6 +366,7 @@ namespace Touchline.Presentation
             float balance=penalty && shot ? Mathf.SmoothStep(0,1,(tick+13)/8)*
                 (1-Mathf.SmoothStep(0,1,(tick-1)/12))*force : 0;
             chest=Quaternion.Euler(9*balance,0,side*6*balance)*chest;
+            if(shot) chest=ShotChest(chest,side,tick);
             Apply(rig.torso,chest,blend);
             // Eyes stay over the ball through contact and follow the strike after
             // the boot clears it. Preserve the recorded arm and plant trajectories.
@@ -381,6 +395,7 @@ namespace Touchline.Presentation
             float swingBlend=blend*Mathf.SmoothStep(0,1,Mathf.Abs(tick)/(tick<0 ? 3.5f : 6f));
             var thigh=Quaternion.FromToRotation(Vector3.down,Axis(6));
             var shin=Quaternion.FromToRotation(Vector3.down,Axis(7));
+            if(shot) Backswing(side,tick,ref thigh,ref shin);
             Apply(legs[k],thigh,swingBlend);
             Apply(knees[k],Quaternion.Inverse(thigh)*shin,swingBlend);
 
