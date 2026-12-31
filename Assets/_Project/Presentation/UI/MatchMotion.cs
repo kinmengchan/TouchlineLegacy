@@ -966,7 +966,18 @@ namespace Touchline.Presentation
             ReachTouch(slot,foot,ankle,yaw,reach);
             float dip=step ? load*Mathf.SmoothStep(0,1,(phase-.32f)/.45f) : sell;
             rig.torso.localRotation*=Quaternion.Euler((stop ? -5 : 11)*load,fake*16*dip,-fake*19*dip);
-            rig.head.localRotation*=Quaternion.Euler(5*load,-fake*19*dip,fake*12*dip);
+            // Look through the false lane first. The head picks up the exit
+            // before the chest and the arms unwind off the standing leg.
+            float redirect=Mathf.SmoothStep(0,1,(phase-.58f)/.32f);
+            float glance=step ? side : fake;
+            rig.head.localRotation*=Quaternion.Euler(5*load,glance*(15*dip-32*redirect),fake*12*dip);
+            rig.torso.localRotation*=Quaternion.Euler(6*transfer,-glance*18*transfer,glance*12*transfer);
+            for(int j=0;j<2;j++)
+            {
+                float arm=j*2-1;
+                rig.forearms[j].localRotation*=Quaternion.Euler(
+                    -12*load-10*arm*glance*(dip-transfer),0,arm*9*transfer);
+            }
             for(int j=0;j<2;j++)
             {
                 float sign=2*j-1;
@@ -1012,6 +1023,10 @@ namespace Touchline.Presentation
                 arms[slot*2+j].localRotation*=Quaternion.Euler(side*(lean*(fake ? 33 : 24)*load+lane*34*wind),0,
                     side*(fake ? 23 : 30)*load-lean*11*load);
             }
+            // A turn finishes with a forward drive into the chosen lane.
+            float push=4*recover*(1-recover);
+            rig.torso.localRotation*=Quaternion.Euler(9*push,lane*8*push,-lane*5*push);
+            rig.head.localRotation*=Quaternion.Euler(-6*push,lane*13*sweep*(1-recover),0);
             Vector3 ankle;
             float yaw;
             if(fake)
