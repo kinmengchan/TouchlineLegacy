@@ -65,6 +65,6 @@ See [workstation setup](docs/Tools.md) for Android support, iOS support, Xcode a
 | `scripts/unity.sh Android` | Build a development APK at Builds/Android/Touchline.apk |
 | `scripts/unity.sh iOS` | Export a development Xcode project to Builds/iOS |
 
-Commands return nonzero on failure. See Logs for per-command logs and NUnit XML. Capture requires a graphics-capable session. Keep work outside the generated Builds folder. The [Xcode command](docs/Tools.md) checks an unsigned iOS build. Device signing and physical touch checks are separate.
+Commands return nonzero on failure. See Logs for per-command logs and NUnit XML. Capture and mobile builds use a graphics-capable session. The [launcher artwork](Assets/_Project/Art/Textures/LegacyIcon.png) has separate player and stadium layers for Android. Keep work outside the generated Builds folder. The [Xcode command](docs/Tools.md) checks an unsigned iOS build. Device signing and physical touch checks are separate.
 
 Python and the .NET SDK are development tools only. No network account or remote service is required by the preview.

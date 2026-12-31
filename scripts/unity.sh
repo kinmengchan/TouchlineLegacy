@@ -99,6 +99,8 @@ if run.get("result") != "Passed" or int(run.get("passed", 0)) == 0:
 PY
         ;;
     Android|iOS)
+        # Mobile builds need graphics to render the launcher textures.
+        graphics=()
         # Prefer the bundled SDK. Fall back to the standard Android Studio path
         # only when both the matching NDK and build tools are already present.
         studio="$HOME/Library/Android/sdk"

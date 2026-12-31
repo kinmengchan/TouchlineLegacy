@@ -1,3 +1,9 @@
+# Mobile launcher artwork
+
+[Number 7 under floodlights](../Assets/_Project/Art/Textures/LegacyIcon.png) is the default and iOS icon. Original generated artwork uses the match palette without a title. The product name remains Touchline Legacy. Android uses LegacyIconPlayer and LegacyIconStadium in the adaptive slots. Keep the face and ball central when revising either layer.
+
+Verified with `python tests/reference.py`, `scripts/unity.sh Validate`, `scripts/unity.sh Android` and `scripts/unity.sh iOS`. Check `aapt dump badging Builds/Android/Touchline.apk` and `unzip -l Builds/Android/Touchline.apk` for the adaptive XML and six foreground/background pairs. Legacy slots alone left the Unity logo in the APK. Checked 19 RGB entries in the exported Xcode icon set. Static artwork has no replay seed. Physical launcher masks remain to be checked.
+
 # ME-66 · Lobs and crosses
 
 [Unity screen review](ME66.html) · Seed 872101 · feature/me-66-lob-cross
