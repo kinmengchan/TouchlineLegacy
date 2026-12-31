@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-66 · Lobs and crosses
+
+Keep PASS and THROUGH available together. Use the existing wide channel and attacking run thresholds relative to the attacking end to switch LOB to CROSS. Keep the alternate under MORE. A floated cross arrives at heading height. A lob drops to feet. An early delivery leads the runner only with target assistance. Cross accuracy weights crossing, long passing and technique 3:1:1. Lob accuracy weights long passing and technique 4:1. These are initial tuning choices. Preserve weak-foot, pressure, scan and power modifiers and append new action IDs to preserve saves.
+
 ## ME-57 through ME-65 · Match polish
 
 The simulation stores the position, pitch-space velocity, drag and contact tick of an open carry. The receiving touch, turns, slide responses and shielding keep their specialised controls. Dribbling skill and pressure shape each new impulse. If the runner overshoots, the existing loose-ball race resolves possession. Serialize the new fields with zero defaults. The visual pose and sound observe contact without drawing new random values. Poked balls keep their target and arrival tick but cover more ground early. Ground spin uses travel distance. The viewer uses optional manually timed effects and staged goal and save examples.

@@ -8,7 +8,7 @@ namespace Touchline.Domain
     public enum Setback { Dispossessed, MissedTackle, Interception, PassOut, Offside, Block, Save, Wide, Over, Short, HeavyTouch, ReboundCleared }
     public enum KeeperOutcome { None, Caught, Parried, Beaten, Wide }
     public enum Restart { None, Kickoff, Penalty, FreeKick, Indirect, Corner, Throw, GoalKick }
-    public enum MatchAction { Pass, Through, Carry, Shield, Shoot, Low, Loft, Cutback, Clear, Tackle, Contain, Head, Cushion, Screen, Recover, Push, Feint, Slide }
+    public enum MatchAction { Pass, Through, Carry, Shield, Shoot, Low, Loft, Cutback, Clear, Tackle, Contain, Head, Cushion, Screen, Recover, Push, Feint, Slide, Lob, Driven, Early }
 
     // Slots 0..10 and 11..21 own formation duties. Actor IDs survive changes of ends.
     // All continuation fields, including the random stream and the active flight, are serializable.
@@ -298,7 +298,7 @@ namespace Touchline.Domain
             side==(awayFixture ? 1 : 0);
         public int ReceiveAllowance(int slot) => !shot && slot%11!=0 && slot/11==team && HomeSide(team)
             && !touchRace && !loose && !poked && (lastMove==MatchAction.Pass || lastMove==MatchAction.Through ||
-                lastMove==MatchAction.Low || lastMove==MatchAction.Loft || lastMove==MatchAction.Cutback)
+                lastMove==MatchAction.Low || AerialDelivery(lastMove) || lastMove==MatchAction.Cutback)
             ? homeSupportV1.receiveMillimetres : 0;
         public static FullMatch Start(int seed,Situation scenario=Situation.League,bool awayFixture=false)
         {
@@ -674,7 +674,7 @@ namespace Touchline.Domain
         public ShotMethod kickStyleV1;
         public bool TouchPrepared => kickQueuedV1 || firstTouchV1==MatchAction.Carry ||
             firstTouchV1==MatchAction.Cushion || firstTouchV1==MatchAction.Push;
-        public bool CanPrepareTouch => ReadingWindow && lastMove!=MatchAction.Loft && restart==Restart.None;
+        public bool CanPrepareTouch => ReadingWindow && !AerialDelivery(lastMove) && restart==Restart.None;
 
         public bool PrepareTouch(MatchAction action,int side,int level)
         {
@@ -905,7 +905,7 @@ namespace Touchline.Domain
                 passes[team]++;
                 if(owner==User && OnPitch) userPasses++;
                 receiver=specified>=0 ? specified : Outlet(action==MatchAction.Through);
-                if (specified<0 && (action==MatchAction.Low || action==MatchAction.Loft || action==MatchAction.Cutback))
+                if (specified<0 && (action==MatchAction.Low || AerialDelivery(action) || action==MatchAction.Cutback))
                 {
                     int runner=action==MatchAction.Cutback ? CutbackRunner() : team*11+8;
                     receiver=runner>=0 ? runner : team*11+9;
@@ -914,13 +914,23 @@ namespace Touchline.Domain
                 if (specified<0 && restart==Restart.Throw && action==MatchAction.Pass) receiver=team*11+7;
                 if (receiver==owner || cards[receiver]>=2) receiver=Outlet(false);
                 var goal=observedDelivery ?? At(squad[receiver],PassDrill.Reaction);
-                if(human && action==MatchAction.Pass && specified>=0 && (passAxisXV1!=0 || passAxisYV1!=0))
+                bool intoSpace=human && specified>=0 && (passAxisXV1!=0 || passAxisYV1!=0) &&
+                    !AimsAtFeet(receiver,passAxisXV1,passAxisYV1);
+                if(intoSpace)
                     goal=PadDestination(goal);
                 targetX=goal.X; targetY=goal.Y;
-                if(action==MatchAction.Through) { targetY+=d*throughLead; speed=ThroughSpeed; }
+                if(action==MatchAction.Through) { if(!intoSpace) targetY+=d*throughLead; speed=ThroughSpeed; }
                 if(human && specified>=0 && passWeight>0) speed=passWeight==1 ? 210 : passWeight==3 ? 405 : speed;
                 if(action==MatchAction.Loft || action==MatchAction.Clear) { rise=3300; speed=310; }
                 if(action==MatchAction.Clear) targetY+=d*15000;
+                if(action==MatchAction.Lob) { rise=2800; speed=330; }
+                if(action==MatchAction.Driven) { rise=850; speed=425; }
+                if(action==MatchAction.Early)
+                {
+                    rise=2100; speed=355;
+                    // Lead the runner towards goal only on assisted deliveries.
+                    if(!intoSpace) targetY=d*Math.Min(51900,targetY*d+ThroughLead);
+                }
                 if(action==MatchAction.Low) speed=380;
                 if(action==MatchAction.Cutback)
                 {

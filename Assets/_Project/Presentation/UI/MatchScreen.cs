@@ -58,7 +58,7 @@ namespace Touchline.Presentation
             "Aerial duel","Interception","Penalty","Free kick","Corner","Throw-in","Goal kick","Shootout","Rebound","Close down","Screen pass","Beat the press","Pick a runner","Advantage"};
         const string ReviewKey="Touchline.Review.1";
         static readonly string[] Hints={"","Beat the keeper or square the ball","Thread a pass ahead of the striker",
-            "Pick a corner and set your power","Try a low cross, loft or cutback","Head it or bring it down",
+            "Pick a corner and set your power","CROSS floats it • MORE for driven, early or low","Head it or bring it down",
             "Try an early tackle from distance","Choose a corner from the spot","Beat the wall or lay it off",
             "Deliver to the six-yard box","Find a short outlet or throw ahead","Move to receive the keeper’s pass",
             "Alternate kicks until a winner emerges","Second chance   /   Finish the rebound",

@@ -1119,7 +1119,11 @@ public class FixtureTests
                     Pointer("Carry",EventType.MouseUp,new Vector2(-47,-51));
                     Assert.IsNull(root.Q("Carry"));
                 }
-                else Tap(moves[n]);
+                else
+                {
+                    if(moves[n]=="Low") { Tap("Deliveries"); yield return null; }
+                    Tap(moves[n]);
+                }
                 yield return null; yield return null;
                 if(moves[n]=="Pass" || moves[n]=="Through" || moves[n]=="Low" || moves[n]=="Loft" || moves[n]=="Head")
                 {
@@ -1352,6 +1356,25 @@ public class FixtureTests
             yield return DuelTicks(30);
             Assert.AreEqual(SlideResult.None,screenDuel.slideV1.result);
             yield return Frame("ME18Screen");
+            foreach(var delivery66 in new[]{MatchAction.Lob,MatchAction.Through,MatchAction.Loft,MatchAction.Driven,MatchAction.Early,MatchAction.Low})
+            {
+                var sample66=FullMatch.Start(872101,delivery66==MatchAction.Lob ? Situation.Escape : Situation.Cross);
+                host.LoadControlSample(sample66);
+                yield return null; yield return null;
+                if(delivery66==MatchAction.Lob) yield return Frame("ME66Lob");
+                if(delivery66==MatchAction.Loft) yield return Frame("ME66Cross");
+                if(delivery66 is MatchAction.Driven or MatchAction.Early or MatchAction.Low)
+                {
+                    Tap("Deliveries"); yield return null;
+                    if(delivery66==MatchAction.Driven) yield return Frame("ME66Types");
+                }
+                string pad66=delivery66.ToString();
+                Pointer(pad66,EventType.MouseDown,Vector2.zero);
+                Pointer(pad66,EventType.MouseDrag,new Vector2(-30,-36));
+                Pointer(pad66,EventType.MouseUp,new Vector2(-30,-36));
+                Assert.AreEqual(delivery66,sample66.lastMove);
+                Assert.False(sample66.pending);
+            }
             var shoulder=FullMatch.Start(872101,Situation.Escape);
             shoulder.squad[14].x=shoulder.x+530;
             shoulder.squad[14].y=shoulder.y;

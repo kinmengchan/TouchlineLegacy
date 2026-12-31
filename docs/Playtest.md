@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-66 · Lobs and crosses
+
+[See the thumb controls](ME66.html). With seed 872101, try Beat the Press for LOB, Cross for CROSS and Corner for LOW. Hold a direction or drag the delivery button. Compare tapping for assistance, holding for power and dragging beyond CANCEL. Scan a runner before a lob and check the ball still lifts. On phones check both thumbs together and the visibility of the box with MORE open.
+
 ## ME-57 through ME-65 · Match polish
 
 [Open Match room](ME65.html). Compare DRI 30 / 90 before watching Overrun and Tackle. Check for a foot at each new push and a readable loose ball. Compare the shoulder line, plant and follow-through of the three shots. Goal and Parry use staged paths. The sound switch previews existing effects with manual timing. Check the runtime sound mix separately. On Android and iOS, test a hard turn under pressure, a late slide, a ground pass and a save at match speed. Verify that the ball remains visible under the normal game camera and reduced motion.

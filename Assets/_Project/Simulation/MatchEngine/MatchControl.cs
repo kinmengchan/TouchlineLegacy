@@ -109,11 +109,19 @@ namespace Touchline.Domain
             return pressure;
         }
 
+        public bool CrossContext => restart==Restart.Corner ||
+            Math.Abs(x)>=WideChannel && y*Direction(team)>=RunStart;
+
+        static bool AerialDelivery(MatchAction action) =>
+            action is MatchAction.Loft or MatchAction.Lob or MatchAction.Driven or MatchAction.Early;
+
         public int DeliveryError(MatchAction action,int distance,bool seen,int power=75)
         {
-            bool cross=action==MatchAction.Low || action==MatchAction.Loft || action==MatchAction.Cutback;
+            bool cross=action is MatchAction.Low or MatchAction.Loft or MatchAction.Cutback or MatchAction.Driven or MatchAction.Early;
             int blend=Math.Clamp(distance-ShortRange,0,LongRange-ShortRange);
-            int skill=cross ? crossing : action==MatchAction.Through || action==MatchAction.Clear ?
+            int skill=cross ? (3*crossing+longPass+TechniqueSkill)/5 :
+                action==MatchAction.Lob ? (4*longPass+TechniqueSkill)/5 :
+                action==MatchAction.Through || action==MatchAction.Clear ?
                 longPass : shortPass+(longPass-shortPass)*blend/(LongRange-ShortRange);
             int error=distance*Math.Clamp(100-skill+WeakPenalty,1,120)/1000;
             // Hard deliveries trade accuracy for time. A sprinting cross also tests
@@ -174,27 +182,26 @@ namespace Touchline.Domain
         public bool sprinting;
         int deliveryPower;
         Point? observedDelivery;
-        public bool PassFromScan(int slot,ScanMemory sight,int power)
+        public bool PassFromScan(int slot,ScanMemory sight,int power,MatchAction action=MatchAction.Pass)
         {
             if(slot<0 || slot>=11 || slot==User || !pending || owner!=User || defending ||
                 cards[slot]>=2 || !Remembers(sight) ||
                 sight.Last.id!=squad[slot].id || shotSelected || restart!=Restart.None) return false;
             observedDelivery=Meeting.At(sight.Last,PassDrill.Reaction);
-            targetSlot=slot; passWeight=2; deliveryPower=Math.Clamp(power,1,100);
-            bool accepted=Choose(MatchAction.Pass,0,0,deliveryPower);
-            targetSlot=-1; deliveryPower=0; observedDelivery=null;
+            bool accepted=Deliver(slot,action,power);
+            observedDelivery=null;
             return accepted;
         }
 
         public static int GoalHeight(int level,ShotMethod style) =>
             style==ShotMethod.LowDriven ? 260+level*140/1000 : 1220+level*1070/1000;
 
-        public bool DeliverPad(int slot,int power,int axisX,int axisY)
+        public bool DeliverPad(int slot,int power,int axisX,int axisY,MatchAction action=MatchAction.Pass)
         {
             if(!pending || kickQueuedV1 && firstTouchV1!=MatchAction.Pass) return false;
             passAxisXV1=Math.Clamp(axisX,-1000,1000);
             passAxisYV1=Math.Clamp(axisY,-1000,1000);
-            bool accepted=Deliver(slot,MatchAction.Pass,power);
+            bool accepted=Deliver(slot,action,power);
             passAxisXV1=passAxisYV1=0;
             return accepted;
         }
@@ -223,7 +230,7 @@ namespace Touchline.Domain
         {
             if(!CanTarget(slot) || defending || !pending || owner!=User ||
                 (action!=MatchAction.Pass && action!=MatchAction.Through && action!=MatchAction.Low &&
-                 action!=MatchAction.Loft && action!=MatchAction.Cutback && action!=MatchAction.Clear)) return false;
+                 !AerialDelivery(action) && action!=MatchAction.Cutback && action!=MatchAction.Clear)) return false;
             targetSlot=slot; passWeight=2;
             deliveryPower=Math.Clamp(power,1,100);
             bool accepted=Choose(action,0,0,deliveryPower);

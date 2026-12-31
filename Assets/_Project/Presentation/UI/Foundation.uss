@@ -374,14 +374,6 @@
 .fixture .equipped, .fixture .disc:active, .fixture .sprint:active { background-color: #4cf5d8; color: #051d2d; border-color: white; }
 
 .fixture .touch-disc { right: 12px; bottom: 12px; width: 98px; height: 98px; font-size: 18px; }
-.fixture .extras {
-    position: absolute; left: 6px; right: 6px; top: 6px;
-    flex-direction: row; justify-content: center;
-}
-.fixture .option {
-    width: 19%; max-width: 80px; height: 38px; font-size: 12px; margin: 0 1px;
-    color: white; background-color: rgba(3,25,48,.75); border-radius: 12px;
-}
 .fixture #GoalSight.outside { border-color: #ff6151; }
 
 .academy { width: 100%; height: 100%; }
@@ -414,10 +406,11 @@
 .fixture .hero-action.held, .fixture .hero-action:active, .fixture .quick-action:active { scale: .93 .93; background-color: #03e7d3; }
 .fixture .knob { background-color: #dffff7; border-color: #14ddce; border-width: 3px; }
 .fixture .stick { background-color: rgba(4,25,49,.58); border-color: #96ece6; }
-.fixture .option, .fixture .chip {
+.fixture .chip {
     border-radius: 5px; border-width: 0; border-bottom-width: 3px; border-bottom-color: #33e9df;
     -unity-font-style: bold-and-italic; background-color: rgba(5,25,48,.89);
 }
+.fixture #Through, .fixture #Cutback { font-size: 10.5px; }
 .fixture .chip.equipped { background-color: #e6ff36; color: #042038; border-bottom-color: white; }
 .fixture .charge { border-color: #e6ff36; background-color: #092845; }
 .fixture .challenge-hub .mast, .fixture .sheet .mast { color: #efff36; font-size: 29px; -unity-font-style: bold-and-italic; }

@@ -4,6 +4,39 @@ using UnityEngine;
 
 public class FullMatchTests
 {
+    [Test]
+    public void WingAndCentralPadsUseDifferentFlightsAndSkills()
+    {
+        var wing=FullMatch.Start(872101,Situation.Cross);
+        Assert.True(wing.CrossContext);
+        Assert.True(FullMatch.Start(872101,Situation.Corner).CrossContext);
+        var central=FullMatch.Start(872101,Situation.Escape);
+        Assert.False(central.CrossContext);
+        central.longPass=35;
+        int error=central.DeliveryError(MatchAction.Lob,23000,false);
+        central.longPass=90;
+        Assert.Less(central.DeliveryError(MatchAction.Lob,23000,false),error);
+        FullMatch Kick(MatchAction action,int power=75,int ax=0)
+        {
+            var g=Restore(wing);
+            Assert.True(g.DeliverPad(8,power,ax,0,action));
+            Assert.AreEqual(action,g.lastMove);
+            return g;
+        }
+        var early=Kick(MatchAction.Early);
+        var floated=Kick(MatchAction.Loft);
+        var driven=Kick(MatchAction.Driven);
+        Assert.Greater(early.requestedPassY,floated.requestedPassY);
+        Assert.Less(driven.duration,floated.duration);
+        Assert.Less(driven.rise,early.rise);
+        Assert.Less(early.rise,floated.rise);
+        Assert.Less(Kick(MatchAction.Low).rise,driven.rise);
+        Assert.Less(Kick(MatchAction.Lob,90).duration,Kick(MatchAction.Lob,45).duration);
+        var manual=Kick(MatchAction.Early,65,1000);
+        Assert.AreEqual(wing.y,manual.requestedPassY);
+        Assert.Greater(manual.requestedPassX,wing.x);
+    }
+
     [TestCase(1)]
     [TestCase(2)]
     public void WidePlaymakerDropsInsideButManualSteeringStillWins(int half)
@@ -1819,6 +1852,8 @@ public class FullMatchTests
 
     [TestCase(MatchAction.Low)]
     [TestCase(MatchAction.Loft)]
+    [TestCase(MatchAction.Driven)]
+    [TestCase(MatchAction.Early)]
     [TestCase(MatchAction.Cutback)]
     public void CrossTradeoffsPreserveReceiverAndRequestedPoint(MatchAction action)
     {

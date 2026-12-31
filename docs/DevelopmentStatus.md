@@ -1,3 +1,25 @@
+# ME-66 · Lobs and crosses
+
+[Unity screen review](ME66.html) · Seed 872101 · feature/me-66-lob-cross
+
+MatchPad, MatchScreen and Foundation.uss now put aerial and through deliveries within thumb reach. FullMatch and MatchControl distinguish flight, lead and accuracy. FullMatchTests and FixtureTests cover power, manual aim, skill and six direct releases. See Decisions, Playtest and the v1 backlog for tuning and device checks. First-time passes on incoming balls remain ground passes. Throws and penalties retain their restrictions.
+
+Run from the project root
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+scripts/unity.sh Compile
+scripts/unity.sh Validate
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+git diff --check
+```
+
+Compilation and validation passed. EditMode 607 passed and 1 skipped. PlayMode 35 passed and 7 skipped. MatchCapture passed separately. Check reach and balance on actual phones before signing off.
+
 # ME-57 through ME-65 · Match polish
 
 [Match room](ME65.html) · [Silent MP4](captures/ME65.mp4) · Seed 872101 except Jockey, which uses 910201. Use the combined branch feature/me-65-match-polish. The intermediate pose checkpoints are cumulative and the compiler name collision from ME-58 is fixed on the combined branch.

@@ -262,7 +262,7 @@ namespace Touchline.Presentation
             {
                 if(draft.active && game.CanTarget(draft.target) && game.restart!=Restart.Penalty &&
                     draft.action is MatchAction.Pass or MatchAction.Through or MatchAction.Low or
-                        MatchAction.Loft or MatchAction.Clear or MatchAction.Cutback)
+                        MatchAction.Loft or MatchAction.Lob or MatchAction.Driven or MatchAction.Early or MatchAction.Clear or MatchAction.Cutback)
                 {
                     picking=true; intent=draft.action; selected=draft.target;
                 }
@@ -437,18 +437,21 @@ namespace Touchline.Presentation
         bool useScan;
         int passFinger=-1,shieldFinger=-1;
         double passTime;
-        Button passPad;
+        Button passPad,activePassPad;
+        MatchAction activeDelivery;
         Vector2 passOrigin,passDrag,passAxis;
         int padWeight;
 
         // Keep keyboard submit on the staged picker. Touch commits on release.
-        void DirectPass(Button button,bool incoming=false)
+        void DirectPass(Button button,bool incoming=false,MatchAction delivery=MatchAction.Pass)
         {
-            passPad=button;
+            if(delivery==MatchAction.Pass) passPad=button;
+            string label=button.text;
             button.RegisterCallback<PointerDownEvent>(e=>{
                 e.StopImmediatePropagation();
                 if(passFinger>=0 || shieldFinger>=0 || quickFinger>=0 || (incoming ? !game.CanPrepareTouch : !game.pending)) return;
                 if(incoming) game.steerX=game.steerY=0;
+                activePassPad=button; activeDelivery=delivery;
                 passFinger=e.pointerId; passTime=0; passOrigin=e.position; passDrag=default;
                 button.CapturePointer(passFinger);
                 PreviewPass();
@@ -466,7 +469,7 @@ namespace Touchline.Presentation
                 if(passFinger!=id) return;
                 passFinger=-1;
                 if(button.HasPointerCapture(id)) button.ReleasePointer(id);
-                button.text="PASS";
+                button.text=label;
                 if(!deliver || (incoming ? !game.CanPrepareTouch : !game.pending) || passDrag.magnitude>WingerGestures.Cancel || selected<0) return;
                 int power=padWeight;
                 int ax=Mathf.RoundToInt(passAxis.x*1000),ay=Mathf.RoundToInt(passAxis.y*1000);
@@ -475,8 +478,8 @@ namespace Touchline.Presentation
                     if(game.QueuePass(selected,power,ax,ay)) Save();
                     return;
                 }
-                if(useScan ? game.PassFromScan(selected,eye.RunnerMemory(selected),power) :
-                    game.DeliverPad(selected,power,ax,ay)) Committed();
+                if(useScan ? game.PassFromScan(selected,eye.RunnerMemory(selected),power,delivery) :
+                    game.DeliverPad(selected,power,ax,ay,delivery)) Committed();
             }
             button.RegisterCallback<PointerUpEvent>(e=>{
                 if(passFinger!=e.pointerId) return;
@@ -504,13 +507,15 @@ namespace Touchline.Presentation
             }
             else if(selected<0)
             {
-                int nearest=int.MaxValue;
+                int preferred=activeDelivery==MatchAction.Cutback ? game.CutbackRunner() : 8;
+                if(activeDelivery!=MatchAction.Pass && game.CanTarget(preferred)) selected=preferred;
+                int nearest=selected>=0 ? 0 : int.MaxValue;
                 for(int i=0;i<11;i++)
                     if(game.CanTarget(i) && game.GapTo(i)<nearest) { selected=i; nearest=game.GapTo(i); }
             }
             useScan=selected>=0 && selected==scanned && passAxis==Vector2.zero;
             padWeight=WingerGestures.PassWeight(passTime,passDrag,passAxis);
-            passPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
+            activePassPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
                 game.AimsAtFeet(selected,Mathf.RoundToInt(passAxis.x*1000),Mathf.RoundToInt(passAxis.y*1000)) ?
                     $"#{RunnerNumber(selected)}\n{padWeight}%" : $"SPACE\n{padWeight}%";
         }
@@ -670,17 +675,44 @@ namespace Touchline.Presentation
             Action(MatchAction.Pass,"Pass",77,116,62);
             if(game.restart!=Restart.Indirect && game.restart!=Restart.Throw && game.restart!=Restart.Corner)
                 Action(MatchAction.Shoot,"Shoot",10,117);
-            var extras=Box(hud,"extras");
-            void Extra(MatchAction a,string title) => Button(extras,a.ToString(),title,()=>Prepare(a),"option");
-            Extra(MatchAction.Through,"Through");
-            if(game.restart==Restart.Throw) return;
-            if(open || game.restart==Restart.Corner || game.restart==Restart.FreeKick)
+            DeliveryControls();
+        }
+
+        void DeliveryControls()
+        {
+            Button Delivery(MatchAction action,string label,int column,int row)
             {
-                Extra(MatchAction.Low,"Low");
-                Extra(MatchAction.Loft,"Loft");
+                var pad=Chip(action.ToString(),label,9+column*69,185+row*48,()=>Prepare(action));
+                pad.style.height=44;
+                DirectPass(pad,delivery:action);
+                return pad;
             }
-            Extra(MatchAction.Cutback,"Cutback");
-            Extra(MatchAction.Clear,"Clear");
+            Delivery(MatchAction.Through,"THROUGH",1,0);
+            if(game.restart==Restart.Throw) return;
+            if(game.CrossContext) Delivery(MatchAction.Loft,"CROSS",0,0);
+            else Delivery(MatchAction.Lob,"LOB",0,0);
+
+            var options=new[]{
+                Delivery(MatchAction.Low,"LOW",2,1),
+                Delivery(MatchAction.Driven,"DRIVEN",1,1),
+                Delivery(MatchAction.Early,"EARLY",0,1),
+                Delivery(MatchAction.Cutback,"CUTBACK",2,2),
+                Delivery(MatchAction.Clear,"CLEAR",1,2),
+                Delivery(game.CrossContext ? MatchAction.Lob : MatchAction.Loft,
+                    game.CrossContext ? "LOB" : "FLOAT",0,2)
+            };
+            bool expanded=false;
+            Button more=null;
+            void Show(bool value)
+            {
+                expanded=value;
+                more.text=value ? "CLOSE" : "MORE +";
+                more.EnableInClassList("equipped",value);
+                foreach(var pad in options) pad.style.display=value ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            more=Chip("Deliveries","MORE +",147,185,()=>{ if(passFinger<0) Show(!expanded); });
+            more.style.height=44;
+            Show(false);
         }
 
         Button callPad,quickPass,quickShot,ratePad,simulatePad;
@@ -814,8 +846,9 @@ namespace Touchline.Presentation
             if(passFinger>=0)
             {
                 PreviewPass();
-                report.text=(game.ContactFoot==Boot.Left ? "Left foot" : "Right foot")+
-                    (useScan ? "   /   Scanned pass" : "   /   Flick for weight or hold to charge");
+                report.text=(activeDelivery==MatchAction.Loft ? "FLOAT" : activeDelivery.ToString().ToUpperInvariant())+
+                    (game.ContactFoot==Boot.Left ? "   /   Left foot" : "   /   Right foot")+
+                    (useScan ? "   /   Scanned pass" : "   /   Flick or hold for power");
             }
             if(picking) report.text=$"Aim at #{RunnerNumber(selected)}    /    Hold to charge";
             if(aiming || picking)
