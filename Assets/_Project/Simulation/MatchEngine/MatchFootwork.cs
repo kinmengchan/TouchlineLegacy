@@ -247,8 +247,9 @@ namespace Touchline.Domain
                     }
                     else if(move==CarryTurn.RonaldoChop)
                     {
-                        forward=85;
-                        across=turnSideV3*240;
+                        // Draw the ball inside and behind the standing heel.
+                        forward=-120;
+                        across=turnSideV3*80;
                     }
                     else if(move==CarryTurn.BodyFeint) across=turnSideV3*155;
                     int cx=actor.x+(actor.faceX*forward+actor.faceY*across)/facing;
@@ -311,7 +312,8 @@ namespace Touchline.Domain
             if(planting)
             {
                 turn=410+agility*2;
-                if(ActiveTurn==CarryTurn.Cruyff && PullAge<4) return;
+                if(ActiveTurn==CarryTurn.Cruyff && PullAge<6) return;
+                if(ActiveTurn==CarryTurn.RonaldoChop && PullAge<4) return;
                 if(ActiveTurn==CarryTurn.BodyFeint && PullAge<3) turn=90;
                 if(ActiveTurn==CarryTurn.ReverseChop && PullAge<3) turn=155;
             }

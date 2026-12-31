@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-52 · Turn clearance
+
+Separate the cutting and standing legs in depth. Advance the support boot, keep the moving knee on its own side and bring the cutting boot back to its own lane before returning to the run. Delay turning the facing direction on the Ronaldo chop and Cruyff turn. The Ronaldo chop contact point moves behind the support heel, so defenders challenge the same point that is rendered.
+
 ## ME-51 · Moving turns
 
 Classify a moving cut against incoming velocity before braking. Latch its technique at the plant while allowing steering to keep adjusting the exit. At 140° and beyond use the reverse family. Keep the original 35% minimum and split stick reach at 60% and 85%. Career uses the existing Cut and Feint loadout. Without Cut, reverse turns fall back to a pullback and sideways moves use Feint if equipped. The first touch, slow steering and a committed slide retain their existing paths.

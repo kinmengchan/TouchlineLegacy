@@ -881,12 +881,12 @@ namespace Touchline.Presentation
 
         // Lower the pelvis and both hips together. Flex the support knee
         // over a flat boot rather than tipping the entire player sideways.
-        void LoadControlStep(int slot,int support,float load,float shift,float width)
+        void LoadControlStep(int slot,int support,float load,float shift,float width,float advance=0,float sink=.088f)
         {
-            var delta=new Vector3(shift,-.088f*load,.025f*load);
+            var delta=new Vector3(shift,-sink*load,.025f*load);
             rigs[slot].torso.localPosition+=delta;
             for(int j=0;j<2;j++) legs[2*slot+j].localPosition+=delta;
-            ReachTouch(slot,support,new Vector3((2*support-1)*width,.117f,0),0,load);
+            ReachTouch(slot,support,new Vector3((2*support-1)*width,.117f,advance),0,load);
         }
 
         void TechniquePose(FullMatch match,int slot,int foot)
@@ -958,45 +958,57 @@ namespace Touchline.Presentation
             float lane=match.turnSideV3;
             float load=Mathf.SmoothStep(0,1,(age+1)/3)*(1-Mathf.SmoothStep(0,1,(age-6)/6));
             float sweep=Mathf.SmoothStep(0,1,(age-1)/4);
-            float recover=Mathf.SmoothStep(0,1,(age-5)/6);
-            float lean=lane*(fake ? 2*Mathf.SmoothStep(0,1,(age-2)/5)-1 : 1-sweep*.65f);
-            float spring=fake || hook ? 0 : Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/5));
+            float recover=Mathf.SmoothStep(0,1,(age-6)/5);
+            // Sit over the outside knee before driving away. The head stays
+            // above the planted boot while the shoulders sell the false lane.
+            float transfer=Mathf.SmoothStep(0,1,(age-4)/4);
+            float lean=lane*(fake ? 2*transfer-1 : 1-sweep*.65f);
+            float spring=fake || hook ? 0 : Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/6));
             var rig=rigs[slot];
-            LoadControlStep(slot,1-foot,load,lean*(fake ? .097f : .045f)*load,fake ? .31f : .22f);
+            float shift=fake ? lane*Mathf.Lerp(-.164f,.088f,transfer) : lean*.038f;
+            LoadControlStep(slot,1-foot,load,shift*load,fake ? .39f : .315f,
+                fake ? .075f : hook ? .155f : .19f,fake ? .132f : .103f);
             if(spring>0)
             {
-                // Unweight the standing foot just long enough to cut underneath.
                 var lift=Vector3.up*(.055f*spring);
                 rig.torso.localPosition+=lift;
                 legs[slot*2].localPosition+=lift;
                 legs[slot*2+1].localPosition+=lift;
             }
             float wind=hook ? Mathf.Sin(Mathf.PI*Mathf.Clamp01((age+1)/5)) : 0;
-            rig.torso.localRotation*=Quaternion.Euler((fake ? 9 : 16)*load,lean*24*load-lane*27*wind,-lean*(fake ? 23 : 14)*load);
-            rig.head.localRotation*=Quaternion.Euler(5*load,lane*13*load,lean*10*load);
+            rig.torso.localRotation*=Quaternion.Euler((fake ? 14 : 16)*load,
+                lean*(fake ? 33 : 24)*load-lane*32*wind,-lean*(fake ? 31 : 14)*load);
+            rig.head.localRotation*=Quaternion.Euler(5*load,lane*13*load,lean*(fake ? 18 : 10)*load);
             for(int j=0;j<2;j++)
             {
                 float side=2*j-1;
-                arms[slot*2+j].localRotation*=Quaternion.Euler(side*(lean*24*load+lane*34*wind),0,
-                    side*(fake ? 16 : 30)*load-lean*11*load);
+                arms[slot*2+j].localRotation*=Quaternion.Euler(side*(lean*(fake ? 33 : 24)*load+lane*34*wind),0,
+                    side*(fake ? 23 : 30)*load-lean*11*load);
             }
             Vector3 ankle;
+            float yaw;
             if(fake)
-                ankle=new Vector3(lane*.19f,.13f,.20f);
+            {
+                ankle=new Vector3(lane*Mathf.Lerp(.135f,.29f,transfer),.13f,.16f);
+                yaw=lane*13;
+            }
             else
             {
-                // Cruyff starts with a false strike. Chops take a shorter
-                // diagonal path, with the heel passing behind the support leg.
-                var start=new Vector3(-lane*.22f,hook ? .36f : .22f,hook ? -.24f : .18f);
-                var finish=new Vector3(lane*(hook ? .075f : .16f),.145f,hook ? -.24f : reverse ? -.16f : -.06f);
-                ankle=Vector3.Lerp(start,finish,sweep);
-                if(hook) ankle.z+=.42f*Mathf.Sin(Mathf.PI*sweep);
+                // Keep the knee on its own side. Finish the hook behind the
+                // standing heel, then withdraw on the kicking side before running.
+                float draw=Mathf.SmoothStep(0,1,(age-2)/3);
+                var ready=new Vector3(-lane*.265f,hook ? .39f : .205f,hook ? -.32f : .205f);
+                var show=new Vector3(-lane*.24f,.155f,hook ? .205f : .085f);
+                var behind=new Vector3(-lane*.048f,.16f,hook ? -.32f : reverse ? -.27f : -.19f);
+                ankle=Vector3.Lerp(ready,show,Mathf.SmoothStep(0,1,age/2));
+                ankle=Vector3.Lerp(ankle,behind,draw);
+                yaw=-lane*Mathf.Lerp(9,44,draw);
             }
-            local.y=.135f;
-            local.z=Mathf.Clamp(local.z-.22f,-.18f,.27f);
-            local.x=Mathf.Clamp(local.x,-.28f,.28f);
-            ReachTouch(slot,foot,Vector3.Lerp(ankle,local,recover),
-                lane*(fake ? 13 : -48)*(1-recover),load);
+            local.y=.14f;
+            local.z=Mathf.Clamp(local.z-.22f,-.12f,.24f);
+            float kickingSide=2*foot-1;
+            local.x=kickingSide*Mathf.Clamp(local.x*kickingSide,.15f,.29f);
+            ReachTouch(slot,foot,Vector3.Lerp(ankle,local,recover),yaw*(1-recover),load);
         }
 
         void CarryPose(FullMatch match,int slot,int foot,int age)

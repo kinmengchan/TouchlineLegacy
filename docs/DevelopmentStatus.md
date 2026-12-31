@@ -1,3 +1,18 @@
+# ME-52 · Turn clearance
+
+[Review](ME52.html) · [MP4](captures/ME52.mp4) · Escape seed 872101. Previous, revised and elevated side views. Same five input sequences as ME-51. The pullback provides a control.
+
+MatchMotion.cs increases the false step and separates the hook from the standing boot. MatchFootwork.cs delays hip rotation and redirects the Ronaldo chop behind the plant. FixtureTests.cs samples four points along each boot, knee spacing, the false-side shift and the ball behind the support foot. The optional overhead camera uses an oblique angle to keep both boots visible. These are checks of rig landmarks. Mesh clipping, device performance and challenge balance still need phone review.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_TURN_OVERHEAD=1 TOUCHLINE_DRIBBLE_REVIEW=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -n -i docs/captures/ME51.mp4 -framerate 15 -start_number 272 -i Logs/ME49/%03d.png -framerate 15 -i Logs/ME52/%03d.png -filter_complex "[0:v]scale=520:660[a];[1:v]crop=780:990:0:430,scale=520:660[b];[2:v]crop=780:990:0:430,scale=520:660[c];[a][b][c]hstack=inputs=3:shortest=1,drawbox=x=519:y=0:w=2:h=660:c=0x50e3ce:t=fill,drawbox=x=1039:y=0:w=2:h=660:c=0x50e3ce:t=fill[out]" -map "[out]" -frames:v 170 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME52-review.mp4
+ffmpeg -v error -xerror -i Logs/ME52-review.mp4 -f null -
+```
+
 # ME-51 · Moving turns
 
 [Five turn clips](ME51.html) · [MP4](captures/ME51.mp4) · Escape seed 872101. The last five clips of the extended ME-49 harness use the same incoming forward run and a stick change at tick 10. The review camera and isolated opponents are for inspection. No phone checks yet.

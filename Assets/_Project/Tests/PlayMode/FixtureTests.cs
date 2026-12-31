@@ -450,6 +450,10 @@ public class FixtureTests
                 reviewCue.style.visibility=Visibility.Hidden;
                 var football=GameObject.Find("Ball(Clone)").transform;
                 var body=actor.Find("Spine");
+                bool overhead=System.Environment.GetEnvironmentVariable("TOUCHLINE_TURN_OVERHEAD")=="1";
+                if(overhead) Directory.CreateDirectory("Logs/ME52");
+                var turnBoots=System.Array.FindAll(actor.GetComponentsInChildren<Transform>(),t=>t.name=="Boot");
+                Assert.AreEqual(2,turnBoots.Length);
                 var turns=new[]{CarryTurn.BodyFeint,CarryTurn.RonaldoChop,CarryTurn.Pullback,CarryTurn.Cruyff,CarryTurn.ReverseChop};
                 int[] pulls={650,1000,450,700,1000};
                 for(int clip=0;clip<8+turns.Length;clip++)
@@ -498,6 +502,31 @@ public class FixtureTests
                         Assert.AreEqual(beforePose,JsonUtility.ToJson(sample));
                         var point=sample.TouchPoint;
                         Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
+                        if(clip>=8 && clip!=10 && sample.PullAge>=0)
+                        {
+                            var a=turnBoots[0];
+                            var b=turnBoots[1];
+                            Assert.Greater(Vector3.Distance(a.parent.position,b.parent.position),.14f,$"Knee clearance {clip}/{f}");
+                            for(int u=0;u<=3;u++)
+                                for(int v=0;v<=3;v++)
+                                {
+                                    var first=a.TransformPoint(new Vector3(0,-.05f,-.04f+.067f*u));
+                                    var second=b.TransformPoint(new Vector3(0,-.05f,-.04f+.067f*v));
+                                    Assert.Greater(Vector3.Distance(first,second),.115f,$"Boot clearance {clip}/{f}");
+                                }
+                            if((clip==9 || clip==11) && sample.PullAge==4)
+                            {
+                                var plantFoot=actor.InverseTransformPoint(a.position).x*sample.turnSideV3>0 ? a : b;
+                                var behindHeel=actor.InverseTransformPoint(plantFoot.position).z-
+                                    actor.InverseTransformPoint(football.position).z;
+                                Assert.Greater(behindHeel,.22f,"Ball caught under standing foot "+clip);
+                            }
+                            if(clip==8 && sample.PullAge==3)
+                                Assert.Greater(-sample.turnSideV3*body.localPosition.x,.14f,"Missing false step");
+                            if(clip!=8 && sample.PullAge==5)
+                                Assert.Greater(Mathf.Abs(actor.InverseTransformPoint(a.position).z-
+                                    actor.InverseTransformPoint(b.position).z),.30f,"Missing heel separation");
+                        }
                         if(clip>=3 && clip<7 && f==duration/2)
                         {
                             Assert.Less(body.localPosition.y,.92f,"Missing weight shift "+clip);
@@ -523,6 +552,12 @@ public class FixtureTests
                         }
                         camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
                         yield return Frame($"ME49/{clip*34+f:000}",2);
+                        if(overhead && clip>=8)
+                        {
+                            var above=new Vector3(-2.8f,2.4f,-1.35f);
+                            camera.transform.SetPositionAndRotation(actor.position+Vector3.up*.44f+above,Quaternion.LookRotation(-above));
+                            yield return Frame($"ME52/{(clip-8)*34+f:000}",2);
+                        }
                     }
                     if(clip==7) Assert.True(cutAcross,"No chop in slide review");
                     if(clip==1 || clip==2) Assert.True(planted,"Missing direction change "+clip);
