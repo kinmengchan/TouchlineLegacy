@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-44 · Shooting elbow stability
+
+Steer the shot with shoulder rotation and hinge the elbow around local X. Keep full arm weight through the handoff to avoid idle roll. The broad sweep follows the two ME-42 video references. Joint angles are artistic choices.
+
 ## ME-43 · Weight transfer
 
 Anchor the rear ankle relative to the strike during the set-piece load. Open the shoulder ahead of the hand so the elbow can flex. Preserve contact timing and the shorter open-play approach.

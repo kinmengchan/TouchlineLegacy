@@ -1,3 +1,20 @@
+# ME-44 · Shooting elbow stability
+
+[Frame review](ME44.html) · [MP4](captures/ME44.mp4) · Seed 872101. Select At plant, then advance three frames to contact.
+
+Assets/_Project/Presentation/UI/MatchMotion.cs puts elbow flexion on local X during the strike. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks both elbows on left and right foot finishes, penalties and free kicks for sideways rotation and jumps from −20 through contact. Maximum deviation between upper and lower arm X axes in the penalty trace fell from 71.4° to under 0.01°. This measures rig alignment, not an anatomical angle. Running, pass, goal and keeper samples matched ME-43. Rechecked both linked ME-42 reference clips locally with FFmpeg. No footage bundled.
+
+Unity compilation, validation and capture passed. EditMode 570 passed and 1 skipped. PlayMode 34 passed and 7 skipped. Python checks passed. Inspected frames and checked review navigation with mocked video controls. No phone build or device check.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_REVERSE_SHOT=1 TOUCHLINE_FOOTWORK_MOVIE=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -nostdin -v error -n -framerate 30 -start_number 132 -i Logs/ME41/%03d.png -framerate 30 -start_number 132 -i Logs/ME43/%03d.png -filter_complex "[0:v]crop=780:840:0:420[a];[1:v]crop=780:840:0:420[b];[a][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=840:c=0x50e3ce:t=fill,setpts=2*PTS[out]" -map "[out]" -frames:v 138 -r 15 -g 12 -crf 17 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME44-review.mp4
+ffmpeg -v error -xerror -i Logs/ME44-review.mp4 -f null -
+```
+
 # ME-43 · Shooting rhythm
 
 [Review both angles](ME43.html) · [Half-speed MP4](captures/ME43.mp4) · Seed 872101

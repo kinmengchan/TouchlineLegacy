@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-44 · Shooting elbow stability
+
+[Review shooting arms](../ME44.html). Editor capture passed for both feet. Phone review pending.
+
 ## ME-43 · Shooting rhythm
 
 Implemented and tested in Editor. [Review both angles](../ME43.html). Pending physical device review.

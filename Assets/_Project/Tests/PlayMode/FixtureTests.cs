@@ -336,6 +336,22 @@ public class FixtureTests
                     var shotStep=FullMatch.Start(872101,situation);
                     shotStep.squad[FullMatch.User].foot=foot;
                     Assert.True(shotStep.Choose(MatchAction.Shoot,0,0,90,ShotMethod.Power));
+                    var elbows=System.Array.FindAll(actor.GetComponentsInChildren<Transform>(),t=>t.name=="Elbow");
+                    Assert.AreEqual(2,elbows.Length);
+                    var previousElbow=new Quaternion[2];
+                    for(int lead=20;lead>=0;lead--)
+                    {
+                        host.RenderMotionSample(shotStep,lead);
+                        for(int arm=0;arm<2;arm++)
+                        {
+                            var local=elbows[arm].localRotation;
+                            Assert.Less(Vector3.Angle(local*Vector3.right,Vector3.right),1f,
+                                $"Sideways elbow twist {foot} {situation} {lead} arm {arm}");
+                            if(lead<20) Assert.Less(Quaternion.Angle(previousElbow[arm],local),7f,
+                                $"Elbow snap {foot} {situation} {lead} arm {arm}");
+                            previousElbow[arm]=local;
+                        }
+                    }
                     var hips=System.Array.FindAll(actor.GetComponentsInChildren<Transform>(),t=>t.name=="Thigh");
                     var rear=System.Array.Find(hips,t=>(t.localPosition.x<0)==(foot=="L")).Find("Shin/Boot");
                     var support=System.Array.Find(hips,t=>(t.localPosition.x<0)!=(foot=="L")).Find("Shin/Boot");
