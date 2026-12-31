@@ -390,6 +390,14 @@ namespace Touchline.Presentation
                 chest=ShotChest(chest,side,tick);
                 chest=Quaternion.Euler(7*force*through,-side*wrap*19*through,side*wrap*6*through)*chest;
             }
+            if(!shot)
+            {
+                // Keep the instep open on the floor and carry the shoulder
+                // farther over the plant on a lifted delivery.
+                float turn=groundPass ? 8 : 18;
+                chest=Quaternion.Euler(groundPass ? 3*through : -5*load,
+                    -side*turn*through,side*(groundPass ? 3 : 8)*through)*chest;
+            }
             Apply(rig.torso,chest,blend);
             // Eyes stay over the ball through contact and follow the strike after
             // the boot clears it. Preserve the recorded arm and plant trajectories.
@@ -1239,11 +1247,19 @@ namespace Touchline.Presentation
             }
             if(match.lastMove!=MatchAction.Cushion) return;
             float weight=Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/15f));
+            float absorb=Mathf.SmoothStep(0,1,age/9f)*weight;
+            rig.torso.localRotation*=Quaternion.Euler(9*weight,(foot*2-1)*12*absorb,0);
+            rig.head.localRotation*=Quaternion.Euler(8*weight,0,0);
             int k=2*slot+foot;
             legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(-32,0,0),weight);
             knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(38,0,0),weight);
             rig.boots[foot].localRotation=Quaternion.Slerp(rig.boots[foot].localRotation,
                 Quaternion.Euler(-12,(2*foot-1)*38,0),weight);
+            var receive=root.InverseTransformPoint(ball.position);
+            receive.y=.145f;
+            receive.z-=.16f+.08f*absorb;
+            receive.x+=(foot*2-1)*.095f;
+            ReachTouch(slot,foot,receive,(2*foot-1)*45,weight);
         }
 
         void SlidePose(FullMatch match,int recoveryTicks)
