@@ -707,7 +707,8 @@ namespace Touchline.Presentation
                             players[slot].rotation*new Vector3(side*.15f,0,.47f);
                         players[slot].position=Vector3.Lerp(plant,players[slot].position,settle);
                         StrikePose(slot,foot,age,match.shot,i==FullMatch.User ? match.method : ShotMethod.Normal,
-                            i==FullMatch.User ? match.shotPower : 75,match.launchRestart==Restart.Penalty);
+                            i==FullMatch.User ? match.shotPower : 75,match.launchRestart==Restart.Penalty,
+                            !match.shot && match.lastMove==MatchAction.Pass);
                         if(i==FullMatch.User && (match.shot || match.launchRestart==Restart.FreeKick))
                             ApproachPose(slot,foot,age,match.launchRestart);
                     }

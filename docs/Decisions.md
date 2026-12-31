@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-48 · Running and passing
+
+Roll the ankle around the toe marker before forward push-off. Drive running arm direction from the shoulder and constrain the elbow to flexion. Lower only the post-contact ground pass arc around the hip, preserving boot orientation and the simulation clock.
+
 ## ME-47 · Balancing arm
 
 Reduce support elbow flexion through the plant only. Restore the existing bend by contact to preserve the hand path through the follow-through.

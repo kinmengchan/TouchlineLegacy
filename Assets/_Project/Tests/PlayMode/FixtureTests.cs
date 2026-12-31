@@ -74,6 +74,8 @@ public class FixtureTests
             Assert.IsNull(root.Q("Strike"));
         }
         // Optional actor-local joint trace for the offline Blender fitting rig.
+        bool movementReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_MOVEMENT_REVIEW")=="1";
+        if(movementReview) Directory.CreateDirectory("Logs/ME48");
         bool study=System.Environment.GetEnvironmentVariable("TOUCHLINE_RIG_STUDY")=="1";
         bool footworkMovie=System.Environment.GetEnvironmentVariable("TOUCHLINE_FOOTWORK_MOVIE")=="1";
         int footworkFrame=0;
@@ -287,16 +289,26 @@ public class FixtureTests
             yield return Frame("Run07");
             Assert.IsTrue(skin.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0),"Missing shirt coordinates");
             if(movie) Directory.CreateDirectory("Logs/ME29Stride");
+            var runningElbows=System.Array.FindAll(hip.parent.GetComponentsInChildren<Transform>(),t=>t.name=="Elbow");
+            Assert.AreEqual(2,runningElbows.Length);
+            bool pushedOff=false;
             float lowestAnkle=float.PositiveInfinity,highestAnkle=float.NegativeInfinity;
             for(int f=0;f<120;f++)
             {
                 host.MatchTick();
                 Trace("run",f);
+                if(movementReview && f<60) yield return Frame($"ME48/{f:000}",2);
                 float heightAboveRoot=hip.parent.InverseTransformPoint(boot.position).y;
+                foreach(var joint in runningElbows)
+                    Assert.Less(Vector3.Angle(joint.localRotation*Vector3.right,Vector3.right),1,"Running elbow twist");
+                float toeY=hip.parent.InverseTransformPoint(boot.TransformPoint(new Vector3(0,-.099f,.2f))).y;
+                Assert.GreaterOrEqual(toeY,-.005f,"Running toe below grass");
+                if(toeY<.03f && heightAboveRoot>.15f) pushedOff=true;
                 lowestAnkle=Mathf.Min(lowestAnkle,heightAboveRoot);
                 highestAnkle=Mathf.Max(highestAnkle,heightAboveRoot);
                 if(movie && f%2==0) yield return Frame($"ME29Stride/{f/2:000}",2);
             }
+            Assert.True(pushedOff,"Missing heel lift before toe-off");
             Assert.That(lowestAnkle,Is.InRange(.10f,.13f),"Running foot missed the pitch");
             Assert.Greater(highestAnkle-lowestAnkle,.15f,"Missing recovery after push-off");
             Tap("RunPose"); Tap("Turn"); yield return Frame("Back07");
@@ -409,6 +421,21 @@ public class FixtureTests
                 Assert.Greater(Wrist().z,load.z+.14f);
                 Assert.That(Mathf.Sign(load.x),Is.EqualTo(foot=="R" ? -1f : 1f));
             }
+            foreach(string foot in new[]{"L","R"})
+            {
+                var passSample=FullMatch.Start(872101,Situation.Finish);
+                passSample.squad[FullMatch.User].foot=foot;
+                Assert.True(passSample.Choose(MatchAction.Pass,0,0,70,ShotMethod.Normal));
+                var passingBoot=System.Array.Find(actor.GetComponentsInChildren<Transform>(),
+                    t=>t.name=="Thigh" && (t.localPosition.x<0)==(foot=="L")).Find("Shin/Boot");
+                for(int tick=0;tick<=12;tick++)
+                {
+                    if(tick>0) passSample.Step();
+                    host.RenderMotionSample(passSample);
+                    float passHeight=actor.InverseTransformPoint(passingBoot.position).y;
+                    Assert.That(passHeight,Is.InRange(.085f,.295f),"Ground pass height "+foot+" "+tick);
+                }
+            }
             bool reverseShot=footworkMovie && System.Environment.GetEnvironmentVariable("TOUCHLINE_REVERSE_SHOT")=="1";
             if(reverseShot) Directory.CreateDirectory("Logs/ME43");
             // The review camera stays fixed in pitch space. Moving with the
@@ -508,7 +535,7 @@ public class FixtureTests
                     if(side>=0 && saveY<=950) Trace(side==0 ? "catch" : "dive",t,2,true);
                 }
             }
-            if(study || footworkMovie)
+            if(study || footworkMovie || movementReview)
             {
                 var sideFootSample=FullMatch.Start(872101,Situation.Finish);
                 Assert.True(sideFootSample.Choose(MatchAction.Pass,0,0,70,ShotMethod.Normal));
@@ -517,6 +544,15 @@ public class FixtureTests
                     if(t>0) sideFootSample.Step();
                     host.RenderMotionSample(sideFootSample,Mathf.Max(0,-t));
                     Trace("pass",t,3,true);
+                    if(movementReview)
+                    {
+                        var camera=Camera.main;
+                        var offset=new Vector3(-6,.55f,-2);
+                        var spot=new Vector3(sideFootSample.originX*.001f,.92f,sideFootSample.originY*.001f);
+                        camera.fieldOfView=42;
+                        camera.transform.SetPositionAndRotation(spot+offset,Quaternion.LookRotation(-offset));
+                        yield return Frame($"ME48/{70+t:000}",2);
+                    }
                 }
                 foreach(var situation in new[]{Situation.Finish,Situation.Penalty,Situation.FreeKick})
                 {

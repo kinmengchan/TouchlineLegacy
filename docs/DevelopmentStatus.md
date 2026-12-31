@@ -1,3 +1,20 @@
+# ME-48 · Running and passing
+
+[Motion comparison](ME48.html) · [MP4](captures/ME48.mp4) · Studio run at speed 84, then Finish seed 872101, normal pass power 70. Both clips display 60 Hz poses at 20 fps.
+
+Assets/_Project/Presentation/UI/MatchMotion.cs adds forward heel roll, running elbow flexion and lower ground pass follow-through. EyeView.cs selects MatchAction.Pass. Assets/_Project/Tests/PlayMode/FixtureTests.cs verifies running toe clearance, push-off, elbow alignment and pass height on both feet. Peak ankle height through tick 12 fell from 37.8 to 26.2 cm. Keeper and celebration samples matched ME-47. Shot samples first differ on return to running at tick 20 for the penalty and 24 for open play. Phone checks pending.
+
+For the baseline, run MatchCapture with the ME-48 capture harness on ME-47 presentation code before adding the new assertions. Copy Logs/ME48 to a fresh Logs/ME48Baseline. Run the following on ME-48.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_MOVEMENT_REVIEW=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -n -framerate 20 -i Logs/ME48Baseline/%03d.png -framerate 20 -i Logs/ME48/%03d.png -filter_complex "[0:v]crop=780:1000:0:'if(lt(n,60),175,385)'[a];[1:v]crop=780:1000:0:'if(lt(n,60),175,385)'[b];[a][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=1000:c=0x50e3ce:t=fill[out]" -map '[out]' -frames:v 93 -r 20 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME48-review.mp4
+ffmpeg -v error -xerror -i Logs/ME48-review.mp4 -f null -
+```
+
 # ME-47 · Balancing arm
 
 [Compare with ME-46](ME47.html) · [MP4](captures/ME47.mp4) · Seed 872101. Select At plant, then step forward three frames to contact.

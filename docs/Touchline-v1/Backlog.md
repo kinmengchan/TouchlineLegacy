@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-48 · Running and passing
+
+[Compare running and passing](../ME48.html). Physical phone review pending. Next review transitions in and out of first touches and tackles.
+
 ## ME-47 · Balancing arm
 
 [Compare arm reach](../ME47.html) on open play, penalties and free kicks. Physical phone review pending.

@@ -58,22 +58,34 @@ namespace Touchline.Presentation
                 float swing=reach*(2*Mathf.SmoothStep(0,1,u)-1)+2*sweep*braking;
                 float stride=t<support ? reach*(1-2*t/support) :
                     swing-.14f*drive*lift*lift*(1-u);
+                // Pivot the ankle around the toe before the leg starts to recover.
+                // Backpedalling and shuffling retain their flat-footed contact.
+                float toeOff=Mathf.SmoothStep(0,1,(t/support-.42f)/.58f)*
+                    (1-Mathf.SmoothStep(0,1,u/.32f))*Mathf.Max(0,travel.z);
+                float roll=toeOff*(11+15*pace);
+                float sin=Mathf.Sin(roll*Mathf.Deg2Rad),arc=1-Mathf.Cos(roll*Mathf.Deg2Rad);
+                stride+=(.099f*sin+.2f*arc)*travel.z;
                 // Limit the inside step to keep a defender's boots apart.
                 float x=side*Mathf.Max(-.05f,.024f+.055f*lateral+side*stride*travel.x);
-                float down=hip-.117f-lift*(.06f+.06f*pace)-recover*.245f*drive;
+                float down=hip-.117f-lift*(.06f+.06f*pace)-recover*.245f*drive-(.2f*sin-.099f*arc);
                 // Prevent a nearly straight leg from popping at full extension.
                 down=Mathf.Min(down,Mathf.Sqrt(Mathf.Max(.01f,.775f*.775f-x*x-stride*stride*travel.z*travel.z)));
                 var angles=LegAngles(stride*travel.z,Mathf.Sqrt(down*down+x*x));
                 var thigh=Quaternion.Euler(0,0,Mathf.Atan2(x,down)*Mathf.Rad2Deg)*Quaternion.Euler(angles.x,0,0);
                 var knee=Quaternion.Euler(angles.y,0,0);
                 // Roll off the toes during recovery, then flatten the sole on landing.
-                var shoe=Quaternion.Euler(recover*(18+38*drive),side*(4+13*lateral),0);
+                var shoe=Quaternion.Euler(roll+recover*(18+38*drive),side*(4+13*lateral),0);
                 legs[k].localPosition=Vector3.Lerp(legs[k].localPosition,new Vector3(side*.101f,hip,0),blend);
                 legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,thigh,blend);
                 knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,knee,blend);
                 rig.boots[j].localRotation=Quaternion.Slerp(rig.boots[j].localRotation,Quaternion.Inverse(thigh*knee)*shoe,blend);
-                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,Quaternion.Euler(12-side*pump*(23+27*pace),-side*6-pump*9,side*(10+5*pace+18*lateral)),blend);
-                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,Quaternion.Euler(-52-23*pace-side*17*elbowBeat,0,-side*(5+5*pace)),blend);
+                // Turn the shoulder inward on the forward drive. Keep elbow
+                // flexion on its hinge even at the rear of the swing.
+                float lead=side*pump;
+                var shoulder=Quaternion.Euler(8-lead*(21+25*pace),-side*(8+9*lead),side*(8+4*pace+18*lateral));
+                arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,shoulder,blend);
+                float bend=57+22*pace+side*15*elbowBeat;
+                rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,Quaternion.Euler(-bend,0,0),blend);
             }
         }
 
@@ -320,7 +332,7 @@ namespace Touchline.Presentation
             }
         }
 
-        void StrikePose(int slot,int foot,float tick,bool shot,ShotMethod style,int power,bool penalty=false)
+        void StrikePose(int slot,int foot,float tick,bool shot,ShotMethod style,int power,bool penalty=false,bool groundPass=false)
         {
             int k=2*slot+foot,other=2*slot+1-foot,side=2*foot-1;
             var rig=rigs[slot];
@@ -399,8 +411,19 @@ namespace Touchline.Presentation
             var thigh=Quaternion.FromToRotation(Vector3.down,Axis(6));
             var shin=Quaternion.FromToRotation(Vector3.down,Axis(7));
             if(shot) Backswing(side,tick,ref thigh,ref shin);
+            // Carry the inside foot low through a ground pass. Rotate around
+            // the hip after contact and preserve the ankle orientation.
+            float lower=!groundPass ? 0 : 13*Mathf.SmoothStep(0,1,tick/9)*
+                (1-Mathf.SmoothStep(0,1,(tick-10)/7));
             Apply(legs[k],thigh,swingBlend);
             Apply(knees[k],Quaternion.Inverse(thigh)*shin,swingBlend);
+            if(lower>0)
+            {
+                var boot=rig.boots[foot];
+                var orientation=boot.rotation;
+                legs[k].localRotation=Quaternion.Euler(lower,0,0)*legs[k].localRotation;
+                boot.rotation=orientation;
+            }
 
         }
 
