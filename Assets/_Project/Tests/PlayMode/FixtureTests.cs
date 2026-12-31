@@ -377,6 +377,16 @@ public class FixtureTests
                     Assert.Greater(Wrist().y,1.18f,"Late balancing arm "+situation);
                     Assert.Greater(Mathf.Abs(Wrist().x),.56f,"Narrow balancing arm "+situation);
                     host.RenderMotionSample(shotStep,6);
+                    if(situation==Situation.Penalty)
+                    {
+                        var trailing=elbows[0]==elbow ? elbows[1] : elbows[0];
+                        var hand=actor.InverseTransformPoint(trailing.TransformPoint(Vector3.down*.28f));
+                        Assert.That(Quaternion.Angle(Quaternion.identity,elbow.localRotation),Is.InRange(12f,25f),
+                            "Penalty reach should keep a soft elbow "+foot);
+                        Assert.Greater(Wrist().y-hand.y,.31f,"Penalty arms lifted together "+foot);
+                        Assert.Less(hand.z,actor.InverseTransformPoint(trailing.parent.position).z,
+                            "Trailing hand advanced before plant "+foot);
+                    }
                     Vector3 plantPoint=support.position;
                     float strideLength=Vector3.ProjectOnPlane(plantPoint-pushOff,Vector3.up).magnitude;
                     Assert.That(strideLength,Is.InRange(1.38f,1.90f),"Final step "+foot+" "+situation);

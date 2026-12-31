@@ -109,7 +109,7 @@ namespace Touchline.Presentation
 
         // Open the arm opposite the kicking leg before the support boot
         // lands. The other elbow trails the hip, then drives through contact.
-        static void LoadArms(int side,bool support,float tick,ref Quaternion upper,ref Quaternion fore)
+        static void LoadArms(int side,bool support,bool penalty,float tick,ref Quaternion upper,ref Quaternion fore)
         {
             // Roll the shoulder to orient the elbow crease. Flex only around
             // local X so the forearm cannot swivel while the sleeve opens.
@@ -126,6 +126,19 @@ namespace Touchline.Presentation
             float roll=support ? 31+17*sweep : 12;
             float bend=Mathf.Lerp(72+8*drive,support ? 32+22*sweep : 43+22*sweep,
                 Mathf.SmoothStep(0,1,(tick+24)/15));
+            if(penalty)
+            {
+                // Reach across the plant with a soft elbow. The other hand
+                // stays behind the hip until the kicking leg comes through.
+                float across=Mathf.SmoothStep(0,1,(tick+8)/18);
+                float trail=Mathf.SmoothStep(0,1,(tick+4)/19);
+                var reach=support
+                    ? new Vector3(lane*(1-.94f*across),.06f-.72f*across,-.21f+1.06f*across)
+                    : new Vector3(lane*(.26f+.08f*trail),-.92f,-.65f+.96f*trail);
+                elbow=Vector3.Lerp(elbow,reach,open);
+                roll=Mathf.Lerp(roll,support ? 14+39*across : 7+13*trail,open);
+                bend=Mathf.Lerp(72+8*drive,support ? 17+31*across : 33+27*trail,Mathf.SmoothStep(0,1,(tick+27)/17));
+            }
             var shoulder=Quaternion.FromToRotation(Vector3.down,elbow)*Quaternion.Euler(0,-lane*roll,0);
             var local=Quaternion.Inverse(upper)*fore;
             upper=Quaternion.Slerp(upper,shoulder,active);
@@ -200,7 +213,7 @@ namespace Touchline.Presentation
                 int k=slot*2+limb;
                 var upper=Quaternion.FromToRotation(Vector3.down,Axis(2+j*2));
                 var fore=Quaternion.FromToRotation(Vector3.down,Axis(3+j*2));
-                LoadArms(side,j==0,tick,ref upper,ref fore);
+                LoadArms(side,j==0,penalty,tick,ref upper,ref fore);
                 // Finish the arm pickup before the legs and hold until the
                 // strike has full weight. Otherwise idle roll leaks into the hinge.
                 float armWeight=amount*Mathf.SmoothStep(0,1,(-tick-4)/5);
@@ -359,7 +372,7 @@ namespace Touchline.Presentation
                     fore=Quaternion.Slerp(fore,Quaternion.FromToRotation(Vector3.down,
                         new Vector3(-side*(.77f-across),.29f,.6f+across*.28f)),balance*.72f);
                 }
-                if(shot) LoadArms(side,j==0,tick,ref upper,ref fore);
+                if(shot) LoadArms(side,j==0,penalty,tick,ref upper,ref fore);
                 Apply(arms[2*slot+arm],Quaternion.Inverse(chest)*upper,blend);
                 Apply(rig.forearms[arm],Quaternion.Inverse(upper)*fore,blend);
             }

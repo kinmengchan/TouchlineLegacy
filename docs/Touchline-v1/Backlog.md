@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-45 · Penalty balance
+
+[Compare penalty poses](../ME45.html). Check both shooting feet at plant and through contact on a phone.
+
 ## ME-44 · Shooting elbow stability
 
 [Review shooting arms](../ME44.html). Editor capture passed for both feet. Phone review pending.

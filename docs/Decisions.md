@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-45 · Penalty balance
+
+Give the penalty taker a longer opposite-arm reach and a later kicking-side arm swing. Preserve the ME-44 hinge and all ball timings. The linked compilation supplied posture cues only. Timing is hand tuned.
+
 ## ME-44 · Shooting elbow stability
 
 Steer the shot with shoulder rotation and hinge the elbow around local X. Keep full arm weight through the handoff to avoid idle roll. The broad sweep follows the two ME-42 video references. Joint angles are artistic choices.

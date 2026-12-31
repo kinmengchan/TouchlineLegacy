@@ -1,3 +1,18 @@
+# ME-45 · Penalty balance
+
+[Compare with ME-44](ME45.html) · [MP4](captures/ME45.mp4) · Seed 872101. Frames 36, 39, 42 and 47 show reach, plant, contact and follow-through.
+
+Assets/_Project/Presentation/UI/MatchMotion.cs gives penalties distinct arm paths. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks support elbow flexion, hand height separation and trailing hand position at plant for both shooting feet. Support elbow flexion at plant changed from 35.4° to 18.1°. Other sampled motions matched ME-44. Only five-second preview stills were available from the [penalty compilation](https://www.youtube.com/watch?v=-fg8VMmzzU0). No reference media included. Phone review pending.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_REVERSE_SHOT=1 TOUCHLINE_FOOTWORK_MOVIE=1 TOUCHLINE_RIG_STUDY=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -nostdin -v error -n -i docs/captures/ME44.mp4 -framerate 15 -start_number 159 -i Logs/ME43/%03d.png -filter_complex "[0:v]trim=start_frame=27:end_frame=84,setpts=PTS-STARTPTS,crop=780:840:780:0[a];[1:v]crop=780:840:0:420[b];[a][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=840:c=0x50e3ce:t=fill[out]" -map "[out]" -frames:v 57 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME45-review.mp4
+ffmpeg -v error -xerror -i Logs/ME45-review.mp4 -f null -
+```
+
 # ME-44 · Shooting elbow stability
 
 [Frame review](ME44.html) · [MP4](captures/ME44.mp4) · Seed 872101. Select At plant, then advance three frames to contact.
