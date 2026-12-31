@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-57 through ME-65 · Match polish
+
+[Match room](../ME65.html) · VERIFY on phones. ME-57 carries, ME-58 defending, ME-59 feints, ME-60 contact, ME-61 shots, ME-62 passing, ME-63 keeping, ME-64 ball motion and ME-65 atmosphere received a first pass. Follow up on touch timing, contact visibility, sound balance and sustained frame rate in full fixtures.
+
 ## ME-56 · First contact on a slide
 
 [Compare three cuts and a tackle](../ME56.html). Check the timing window at match speed with touch input in both halves.

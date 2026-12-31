@@ -8,7 +8,7 @@ namespace Touchline.Presentation
     // Observe each simulation step, even when several steps are presented in one frame.
     internal sealed class MatchSoundscape
     {
-        int owner,save,block,tackles,team,goals;
+        int owner,save,block,tackles,team,goals,lastTap;
         SlideResult slide;
         bool chopping;
         bool pending,ended,danger,shot;
@@ -52,6 +52,7 @@ namespace Touchline.Presentation
 
         void Remember(FullMatch g)
         {
+            lastTap=g.rollContactV1;
             owner=g.owner; team=g.team; shot=g.shot;
             slide=g.slideV1.result; chopping=g.CuttingAcross;
             save=g.saveTick; block=g.blockTick; tackles=g.tackles;
@@ -81,6 +82,7 @@ namespace Touchline.Presentation
             bool end=!ended && (g.interval || g.finished);
             bool foul=restart!=g.restart && (g.restart==Restart.Kickoff || g.restart==Restart.FreeKick || g.restart==Restart.Indirect ||
                 g.restart==Restart.Penalty);
+            bool tap=g.DribbleContact && lastTap!=g.rollContactV1;
             bool chopped=!chopping && g.CuttingAcross;
             bool slideBall=g.slideV1.result==SlideResult.Ball && slide!=SlideResult.Ball;
             bool impact=g.blockTick!=block || tackles!=g.tackles ||
@@ -111,6 +113,7 @@ namespace Touchline.Presentation
             if(slideBall) return PitchSound.Challenge;
             if(chopped) return PitchSound.FirstTouch;
             if(impact && nextContact<=0) { nextContact=.16f; return PitchSound.Challenge; }
+            if(tap && nextContact<=0) { nextContact=.1f; return PitchSound.FirstTouch; }
             if(decision && Clutch && nextPulse<=0) { nextPulse=4; return PitchSound.Pulse; }
             if(!strike && !(arrival && !shot && restart==Restart.None && !g.loose && !wide)) return PitchSound.None;
             bool featured=strike ? g.lastKicker==FullMatch.User || g.shot : g.owner==FullMatch.User;

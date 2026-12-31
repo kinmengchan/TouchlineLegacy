@@ -34,6 +34,8 @@ namespace Touchline.Presentation
                     PitchSound.Whistle or PitchSound.FinalWhistle=>.23f,
                     PitchSound.Pulse=>.36f,
                     PitchSound.BootDrive=>.42f+.0025f*game.shotPower,
+                    PitchSound.FirstTouch when game.DribbleContact=>Mathf.Lerp(.11f,.24f,
+                        new Vector2(game.rollVxV1,game.rollVyV1).magnitude/220f),
                     PitchSound.FirstTouch=>game.owner==FullMatch.User ? .33f : .12f,
                     PitchSound.BootPass=>game.lastKicker==FullMatch.User ? .47f : .23f,
                     _=>.52f

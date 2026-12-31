@@ -967,8 +967,11 @@ namespace Touchline.Presentation
                 aim+=(players[partner].position-centre)*(.5f*share);
                 distance=Mathf.Lerp(distance,Mathf.Max(distance,(nearest+2.3f)/(camera.aspect*.55f)),share);
             }
+            // Hold a shared frame for the first reaction, then ease down
+            // to eye level as the scorer takes over the frame.
             float arc=direction*(pull-.5f)*.38f;
-            var from=aim+new Vector3(arc,.04f,-direction).normalized*(distance*(1-.27f*close));
+            aim.y+=.09f*pull*(1-close);
+            var from=aim+new Vector3(arc,.04f+.105f*pull*(1-close),-direction).normalized*(distance*(1-.27f*close));
             camera.transform.SetPositionAndRotation(from,Quaternion.LookRotation(aim-from));
         }
 

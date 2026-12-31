@@ -1352,6 +1352,25 @@ public class FullMatchTests
     }
 
     [Test]
+    public void SprintingPastTheBallLeavesALiveRace()
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.y=g.squad[FullMatch.User].y=0;
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        g.squad[FullMatch.User].vy=130;
+        g.sprinting=true;
+        g.dribbling=65;
+        Assert.True(g.Choose(MatchAction.Carry,0,1000));
+        for(int i=0;i<9;i++) g.Step();
+        g.steerX=960; g.steerY=280;
+        for(int i=0;i<30 && !g.loose;i++) g.Step();
+        Assert.True(g.loose && g.touchRace);
+        Assert.AreEqual(-1,g.owner);
+        Assert.AreEqual(g.rollXV1,g.originX);
+        Assert.AreEqual(g.rollYV1,g.originY);
+    }
+
+    [Test]
     public void TouchWeightChangesReachAndStrideSurvivesResume()
     {
         FullMatch Sample(MatchAction move,int amount)

@@ -61,7 +61,10 @@ namespace Touchline.Domain
             rollTickV1=tick;
             // The carrier can run off the line of a heavy touch. Reuse the
             // ordinary loose-ball race instead of recalling it to the runner.
-            if(At(runner).SquaredDistance(new Point(rollXV1,rollYV1))>1800*1800)
+            int along=(rollXV1-runner.x)*runner.vx+(rollYV1-runner.y)*runner.vy;
+            const int behindHeel=350,escapeRadius=1800;
+            if(along < -behindHeel*speed ||
+                At(runner).SquaredDistance(new Point(rollXV1,rollYV1))>escapeRadius*escapeRadius)
             {
                 originX=x=rollXV1; originY=y=rollYV1;
                 targetX=x+rollVxV1*5; targetY=y+rollVyV1*5;

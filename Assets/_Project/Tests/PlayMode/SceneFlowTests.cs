@@ -832,6 +832,21 @@ public class SceneFlowTests
         }
     }
 
+    [Test]
+    public void DribbleTapIsAudibleOnceAndSilentOnResume()
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        g.y=g.squad[FullMatch.User].y=0;
+        var audio=new MatchSoundscape(g);
+        Assert.True(g.Choose(MatchAction.Carry,0,650));
+        for(int i=0;i<39 && !g.DribbleContact;i++) g.Step();
+        Assert.True(g.DribbleContact);
+        Assert.AreEqual(PitchSound.FirstTouch,audio.Observe(g,false));
+        Assert.AreEqual(PitchSound.None,audio.Observe(g,false));
+        Assert.AreEqual(PitchSound.None,new MatchSoundscape(g).Observe(g,false));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void AudioSeparatesWideShotsFromSavesAndDoesNotReplay(bool away)

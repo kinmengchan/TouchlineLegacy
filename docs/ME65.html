@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touchline Legacy · Match room</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(125deg,#113747,#071727 58%);min-height:100vh;color:#f5fbfe;font:16px/1.4 system-ui,sans-serif}
+main{max-width:1170px;margin:auto;padding:5vh 3vw;display:grid;grid-template-columns:1.1fr 1fr;gap:3vw;align-items:center}
+header,footer,.strip{display:flex;gap:6px;align-items:center;justify-content:space-between}
+header,small{color:#59e4d6;font-weight:800;letter-spacing:.12em;font-size:12px}
+h1{font-size:clamp(32px,4vw,52px);letter-spacing:-.05em;font-style:italic;line-height:1;margin:15px 0}
+p{min-height:3em;color:#d4e4ed;margin:10px 0}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}
+button{cursor:pointer;background:#15384e;color:white;border:0;border-radius:7px;padding:11px 5px;font:650 14px system-ui}
+button[aria-pressed=true]{background:#eaff50;color:#091b28}
+button:hover,button:focus-visible{outline:2px solid #54dbca}
+.strip button,footer button{flex:1}
+video{display:block;width:100%;max-height:71vh;object-fit:contain}
+figure{margin:0;position:relative;min-width:0;flex:1}
+.stage{display:flex;align-items:center;background:#03101c;border-radius:14px;overflow:hidden;gap:3px}
+figcaption{position:absolute;left:10px;top:10px;background:#051728db;padding:5px 10px;border-radius:5px;font-weight:bold;font-style:italic}
+input{width:100%;accent-color:#eaff50;margin:14px 0;cursor:pointer}
+a{color:#66e1db}aside{margin-top:14px;color:#acc6d5;font-size:13px}
+@media(max-width:760px){main{display:block;padding:12px}video{max-height:40vh}header{margin-top:14px}button{font-size:13px;padding:9px 4px}h1{margin:6px 0}p{font-size:14px}nav{grid-template-columns:repeat(4,1fr)}}
+</style>
+<main>
+<section>
+<div class="stage">
+<figure><video src="captures/ME65.mp4" muted playsinline preload="auto"></video><figcaption></figcaption></figure>
+<figure hidden><video src="captures/ME65.mp4" muted playsinline preload="auto"></video><figcaption>DRI 90</figcaption></figure>
+</div>
+<input type="range" min="0" max="38" value="0" aria-label="Clip frame">
+<footer><button id="prev">−1 frame</button><button id="play">Play</button><button id="next">+1 frame</button><button id="speed" aria-pressed="false">Match speed</button></footer>
+</section>
+<section>
+<header>TOUCHLINE LEGACY <span>ME 57–65</span></header>
+<h1>Match room</h1>
+<div class="strip"><button id="compare">Compare DRI 30 / 90</button><button id="sound" aria-pressed="false">Sound cues</button></div>
+<nav aria-label="Loop a clip"></nav>
+<small id="tag"></small><p aria-live="polite"></p>
+<aside>Choose a clip to loop it. Use ← and → to inspect a touch. Optional sound cues use the game’s effects, timed for this viewer. <a href="ME56.html">Compare early and late chops</a></aside>
+</section>
+</main>
+<script>
+const clips=[
+ ['Walk','Short stick input at 25%. Watch the touches after the first stride.'],
+ ['Jog','65% stick input. The ball rolls on between contacts.'],
+ ['DRI 30','Full stick at sprint speed. Watch how far the first push runs.'],
+ ['DRI 90','Same start and stick input. Compare the earlier recovery.'],
+ ['Pressure','A marker closes from the right. Watch the first push under pressure.'],
+ ['Jockey','The screening defender protects the inside lane.'],
+ ['Stepover','Watch the shoulder sell the move and the eyes pick up the exit.'],
+ ['Shield','The carrier braces on the outside leg and uses his shoulder to protect the ball.'],
+ ['Tackle','Straight carry into a committed slide. The defender knocks the ball loose.'],
+ ['Power','Watch the support leg and the drive through contact.'],
+ ['Finesse','The chest turns and the kicking leg wraps across the body.'],
+ ['Trivela','The outside of the foot stays open through the follow-through.'],
+ ['Pass','Inside-foot pass with a low follow-through.'],
+ ['Cushion','The receiving boot gives with the ball. The clip holds at the decision.'],
+ ['Goal','Staged goal. Watch the reaction and the camera opening up for the teammate.'],
+ ['Parry','Staged save trajectory. Watch the glove meet the ball and the hip absorb the landing.'],
+ ['Overrun','A sharp turn at sprint speed. The runner passes the ball and has to chase it again.']
+];
+const $=s=>document.querySelector(s), film=$('video'), other=$('figure[hidden]'), second=other.querySelector('video');
+const nav=$('nav'), seek=$('input'), fps=15, span=39;
+let clip=0, paired=false, fast=false, playing=false, audible=false, last=-1, timer;
+const cues=[[12,25],[17,34],[22,36],[19,33],[],[],[],[],[27],[15],[15],[15],[15],[2],[0],[16],[14]];
+const sounds={8:'Challenge',9:'BootDrive',10:'BootDrive',11:'BootDrive',12:'BootPass',14:'Roar',15:'Glove'};
+const fx=new Audio();
+function soundFile(){fx.pause();fx.src='../Assets/_Project/Presentation/Resources/Audio/'+(sounds[clip]||'FirstTouch')+'.wav';fx.volume=.32}
+function rate(){film.playbackRate=second.playbackRate=fast?(clip===14?2:4):1}
+function jump(f){
+ f=Math.max(0,Math.min(38,f));seek.value=f;
+ film.currentTime=(clip*span+f+.01)/fps;
+ if(paired)second.currentTime=(3*span+f+.01)/fps;
+ last=f-1;
+}
+function sync(){
+ if(!playing)return;
+ if(!film.seeking){
+  const f=Math.floor(film.currentTime*fps+.001)-span*clip;
+  if(f>=span||film.ended){jump(0);film.play();if(paired)second.play()}
+  else if(f>=0){
+   seek.value=f;
+   if(paired&&!second.seeking&&Math.abs(second.currentTime-film.currentTime-span/fps)>.05)
+    second.currentTime=film.currentTime+span/fps;
+   if(audible&&cues[clip].some(t=>last<t&&t<=f)){fx.currentTime=0;fx.play().catch(()=>{})}
+   last=f;
+  }
+ }
+ timer=requestAnimationFrame(sync);
+}
+function play(on){
+ cancelAnimationFrame(timer);playing=on;$('#play').textContent=on?'Pause':'Play';
+ if(on){rate();film.play();if(paired)second.play();sync()}
+ else{film.pause();second.pause();fx.pause()}
+}
+function choose(i,pair=false,start=true){
+ play(false);clip=i;paired=pair;other.hidden=!pair;
+ [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(!pair&&n===i)));
+ $('#compare').setAttribute('aria-pressed',String(pair));
+ $('figcaption').textContent=clips[i][0];
+ $('#tag').textContent=pair?'SAME RUN · FULL STICK':(i===14||i===15?'STAGED':'UNITY')+' / '+clips[i][0].toUpperCase();
+ $('p').textContent=pair?'Same seed and input. Compare the space between the runner and the ball, then the next touch.':clips[i][1];
+ soundFile();jump(0);if(start)play(true);
+}
+clips.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(i);nav.append(b)});
+function step(d){play(false);jump(+seek.value+d)}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+seek.oninput=()=>step(0);$('#play').onclick=()=>play(!playing);
+$('#speed').onclick=()=>{fast=!fast;rate();$('#speed').setAttribute('aria-pressed',String(fast))};
+$('#sound').onclick=()=>{audible=!audible;$('#sound').setAttribute('aria-pressed',String(audible));if(!audible)fx.pause()};
+$('#compare').onclick=()=>choose(2,true);
+document.onkeydown=e=>{if(e.target!==seek&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
+choose(0,false,false);
+</script>
+</html>

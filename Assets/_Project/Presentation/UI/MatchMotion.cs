@@ -874,9 +874,9 @@ namespace Touchline.Presentation
                     for(int leg=0;leg<2;leg++)
                     {
                         int limb=j*2+leg,sign=leg*2-1;
-                        float plant=brake*Mathf.Max(0,slide*sign);
-                        legs[limb].localRotation*=Quaternion.Euler(-7*shuffle-8*plant,0,sign*(6*shuffle+5*plant));
-                        knees[limb].localRotation*=Quaternion.Euler(14*shuffle+16*plant,0,0);
+                        float brakingLoad=brake*Mathf.Max(0,slide*sign);
+                        legs[limb].localRotation*=Quaternion.Euler(-7*shuffle-8*brakingLoad,0,sign*(6*shuffle+5*brakingLoad));
+                        knees[limb].localRotation*=Quaternion.Euler(14*shuffle+16*brakingLoad,0,0);
                         arms[limb].localRotation*=Quaternion.Euler(0,0,sign*(12*shuffle+18*brake));
                     }
                 }
@@ -1405,7 +1405,14 @@ namespace Touchline.Presentation
             float press=Ease(24,15)-Ease(42,14)+Ease(61,15)-Ease(81,17);
             switch(move)
             {
-                case 0: pitch=-9*rise; yaw=14*beat; nod=-9*rise; break;
+                case 0:
+                    float stamp=4*rise*(1-rise);
+                    pitch=-9*rise+12*stamp;
+                    height=-.065f*stamp;
+                    bend=.24f*stamp;
+                    yaw=14*beat;
+                    nod=-9*rise+5*beat;
+                    break;
                 case 1: bank=16*wave; pitch=14*rise; nod=-pitch; step=beat; break;
                 case 2:
                     slide=Ease(5,24);

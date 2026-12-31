@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-57 through ME-65 · Match polish
+
+The simulation stores the position, pitch-space velocity, drag and contact tick of an open carry. The receiving touch, turns, slide responses and shielding keep their specialised controls. Dribbling skill and pressure shape each new impulse. If the runner overshoots, the existing loose-ball race resolves possession. Serialize the new fields with zero defaults. The visual pose and sound observe contact without drawing new random values. Poked balls keep their target and arrival tick but cover more ground early. Ground spin uses travel distance. The viewer uses optional manually timed effects and staged goal and save examples.
+
 ## ME-56 · First contact on a slide
 
 Use the previous controlled ball position to decide whether a queued chop can begin. Keep the tackle live while the carrier catches up. The runner shortens the stride under a slide and the cutting boot meets the ball before the exit. A successful slide knocks it loose. The 1v1 drill starts 5.97 m apart to keep the contest close with the shorter stride. The simulation uses reach and timing. Rendering follows the result.

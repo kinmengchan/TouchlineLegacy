@@ -1,3 +1,29 @@
+# ME-57 through ME-65 · Match polish
+
+[Match room](ME65.html) · [Silent MP4](captures/ME65.mp4) · Seed 872101 except Jockey, which uses 910201. Use the combined branch feature/me-65-match-polish. The intermediate pose checkpoints are cumulative and the compiler name collision from ME-58 is fixed on the combined branch.
+
+| Work | What changed |
+|---|---|
+| ME-57 | The first six ticks settle the ball. In open carries each further push sets velocity and drag. Pressure shortens the push. A heavy touch beyond reach or behind the runner can become a loose ball. |
+| ME-58–60 | A screening defender bends the outside leg when braking. Feints redirect the head before the torso. Contact loads the outside leg and stumbles have a second recovery step. |
+| ME-61–63 | Power, finesse and outside strikes differ after impact. Low and lofted passes have different shoulder motion. The receiving ankle yields on a cushion. A diving keeper absorbs weight through the lower glove and hip. |
+| ME-64–65 | Ground rotation follows travel, bending shots spin and a poked ball slows. Touch audio follows the contact tick and suppresses duplicates. The goal camera lifts for the teammate reaction and the scorer dips before celebrating. |
+
+Under Assets/_Project, Simulation/MatchEngine/{MatchDribble.cs and its meta, MatchFootwork.cs, FullMatch.cs} contain the rules. Presentation/UI/{MatchMotion,EyeView,MatchScreen,MatchSoundscape}.cs present them. Tests/EditMode/FullMatchTests.cs covers rolling, restore and overshoot. Tests/PlayMode/{SceneFlowTests,FixtureTests}.cs cover sound events and the capture.
+
+Compilation, validation, 604 EditMode and 35 PlayMode cases passed. Eight cases were skipped in the standard runs. Both explicit capture runs passed. The video decoded through all 663 frames.
+
+The initial roll prevented a pressing defender from committing. The revised acceleration term restored the original defender test. Compare the two sprint ratings with initial velocity 130 mm/tick and full stick. Overrun steers at tick 10. Goal and Parry are staged, including a synthetic keeper trajectory. The footage uses 39 frames per clip at 15 fps. Goal samples every second simulation tick. Sound cues use the existing WAVs on a manual schedule. The control test uses stub media elements. Exact mesh contact, audio balance, device performance and phone input remain unverified.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+TOUCHLINE_POLISH_REVIEW=1 scripts/unity.sh MatchCapture
+TOUCHLINE_CHOP_REVIEW=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -y -framerate 15 -i Logs/ME57/%03d.png -vf "crop=780:990:0:'if(between(n,585,623),280,350)'" -frames:v 663 -g 13 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME65-review.mp4 && ffmpeg -v error -xerror -i Logs/ME65-review.mp4 -f null - && ffprobe -v error -show_entries stream=duration,nb_frames Logs/ME65-review.mp4
+node scripts/verify_match_room.js
+```
+
 # ME-56 · First contact on a slide
 
 [Review](ME56.html) · [MP4](captures/ME56.mp4) · ChopDrill seed 872101, ticks 11–44. The first three clips use a tick 24 flick. Late repeats Right at tick 25. On tick 27 of the successful cuts the attacking toe was 0.147 m from the ball centre. The defending toe was 0.405 m left, 0.382 m right and 0.372 m back. These are rig landmarks. Exact mesh collision, other camera angles and phone input remain unverified.

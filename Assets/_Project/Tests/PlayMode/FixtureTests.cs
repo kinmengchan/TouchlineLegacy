@@ -448,7 +448,7 @@ public class FixtureTests
                 var hint=root.Q("DuelBall");
                 var previousHint=hint.style.visibility;
                 hint.style.visibility=Visibility.Hidden;
-                int[] pulls={250,650,1000,1000,650};
+                int[] pulls={250,650,1000,1000,650,1000};
                 for(int clip=0;clip<pulls.Length;clip++)
                 {
                     var sample=FullMatch.Start(872101,Situation.Escape);
@@ -460,7 +460,18 @@ public class FixtureTests
                         sample.squad[14].x=sample.x+1800;
                         sample.squad[14].y=1300;
                     }
+                    if(clip==2 || clip==3 || clip==5)
+                    {
+                        sample.squad[FullMatch.User].vy=130;
+                        sample.sprinting=true;
+                    }
                     Assert.True(sample.Choose(MatchAction.Carry,0,pulls[clip]));
+                    if(clip==5)
+                    {
+                        for(int i=0;i<9;i++) sample.Step();
+                        sample.steerX=960; sample.steerY=280;
+                    }
+                    bool race=false;
                     bool contact=false;
                     for(int f=0;f<39;f++)
                     {
@@ -471,14 +482,77 @@ public class FixtureTests
                             var point=sample.TouchPoint;
                             Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
                         }
+                        race|=sample.loose && sample.touchRace;
                         contact|=sample.DribbleContact;
                         var focus=actor.position+new Vector3(0,.78f,.35f);
-                        var offset=clip==4 ? new Vector3(-2,5,-6) : new Vector3(5,1.75f,-1.35f);
+                        var offset=clip>=4 ? new Vector3(-2,5,-6) : new Vector3(5,1.75f,-1.35f);
                         camera.fieldOfView=42;
                         camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                        yield return Frame($"ME57/{(clip==5 ? 16 : clip)*39+f:000}",1);
+                    }
+                    if(clip==5) Assert.True(race,"Missing heavy touch");
+                    if(clip!=4) Assert.True(contact,"No dribbling touch "+clip);
+                }
+                for(int clip=5;clip<=14;clip++)
+                {
+                    bool kick=clip>=9 && clip<=12;
+                    var sample=clip==5 ? FullMatch.DefenderDrill(910201,DefenderStyle.Screen) :
+                        clip==8 ? FullMatch.ChopDrill(872101) :
+                        FullMatch.Start(872101,kick ? Situation.Finish : Situation.Escape);
+                    if(clip==7)
+                    {
+                        sample.squad[14].x=sample.x+530;
+                        sample.squad[14].y=sample.y;
+                        sample.squad[14].vx=-60;
+                        sample.squad[FullMatch.User].faceX=-100;
+                        sample.squad[FullMatch.User].faceY=0;
+                        sample.strength=90;
+                    }
+                    if(clip==14)
+                    {
+                        sample.celebrate=true;
+                        sample.lastKicker=FullMatch.User;
+                        sample.scenario=Situation.League;
+                        sample.squad[8].x=sample.x+1900;
+                        sample.squad[8].y=sample.y-650;
+                    }
+                    else
+                    {
+                        var method=clip==10 ? ShotMethod.Finesse : clip==11 ? ShotMethod.Trivela : ShotMethod.Power;
+                        bool ok=clip==6 ? sample.ChooseDribble(DribbleMove.Stepover,900,700) :
+                            clip==7 ? sample.Choose(MatchAction.Shield) :
+                            kick ? sample.Choose(clip==12 ? MatchAction.Pass : MatchAction.Shoot,0,0,90,method) :
+                            clip==13 ? sample.Choose(MatchAction.Cushion) :
+                            sample.Choose(MatchAction.Carry,0,clip==5 ? 450 : 1000);
+                        Assert.True(ok,"Review setup "+clip);
+                    }
+                    for(int f=0;f<39;f++)
+                    {
+                        if(clip==14) sample.hold=120-2*f;
+                        else if(!kick || f>15) sample.Step();
+                        host.RenderMotionSample(sample,kick ? Mathf.Max(0,15-f) : 0);
+                        var focus=actor.position+new Vector3(0,.83f,.25f);
+                        var offset=new Vector3(5.6f,1.2f,1.45f);
+                        if(clip==5 || clip==8)
+                        {
+                            var rival=sample.squad[14];
+                            focus=Vector3.Lerp(focus,new Vector3(rival.x*.001f,.82f,rival.y*.001f),.45f);
+                            offset=new Vector3(5,5,-6);
+                        }
+                        if(clip==7) offset=new Vector3(-2,2.8f,5.5f);
+                        if(kick)
+                        {
+                            focus=new Vector3(sample.originX*.001f,.89f,sample.originY*.001f);
+                            offset=actor.rotation*new Vector3(5.7f,.68f,-1.4f);
+                        }
+                        if(clip!=14)
+                        {
+                            camera.fieldOfView=42;
+                            camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                        }
                         yield return Frame($"ME57/{clip*39+f:000}",1);
                     }
-                    if(clip!=4) Assert.True(contact,"No dribbling touch "+clip);
+                    if(clip==8) Assert.AreEqual(SlideResult.Ball,sample.slideV1.result);
                 }
                 hint.style.visibility=previousHint;
                 pad.style.visibility=visibility;
@@ -762,6 +836,15 @@ public class FixtureTests
                         var focus=keeperRoot.position+Vector3.up*.82f+Vector3.right*(side*.42f);
                         yield return FootworkFrame(focus,new Vector3(-side*.85f,.52f,-8.7f),
                             saveY>1000 ? "HIGH SAVE" : saveY<400 ? "LOW SAVE" : "DIVING SAVE");
+                    }
+                    if(polish && side==1 && saveY==950 && t>=-16 && t<=22)
+                    {
+                        var view=Camera.main;
+                        var angle=new Vector3(-.85f,.72f,-7.8f);
+                        view.fieldOfView=42;
+                        view.transform.SetPositionAndRotation(keeperRoot.position+Vector3.up*.82f+
+                            Vector3.right*.42f+angle,Quaternion.LookRotation(-angle));
+                        yield return Frame($"ME57/{15*39+16+t:000}",1);
                     }
                     if(side>=0 && saveY<=950) Trace(side==0 ? "catch" : "dive",t,2,true);
                 }
