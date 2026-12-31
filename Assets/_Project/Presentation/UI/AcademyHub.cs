@@ -1533,6 +1533,7 @@ namespace Touchline.Presentation
             if(!w.Matchday)
                 Option("FastWeek","Advance to next fixture",()=>{
                     Detail("UNTIL KICKOFF");
+                    Text(KickoffLabel(w)+"   ·   "+(w.NextKickoffSlot-slot)+" periods to advance","city-tag");
                     CommitmentStatus();
                     if(w.Invitation is TeamTalk offer)
                         Option("VisitBeforeSkip","Dressing room   /   "+offer.title,()=>TeamConversation(offer));
@@ -1559,12 +1560,10 @@ namespace Touchline.Presentation
 
         void NextFixture(AcademyWeek w,VisualElement parent=null)
         {
-            bool national=w.Registered && w.national.selected && (w.International ||
-                w.national.year==w.Year && w.national.nextSlot/21%14+1==w.Week && w.Day<3 &&
-                (w.Day<2 || w.Period<1));
-            if(WeekCup(w) is CupDraw tie)
+            int kickoff=w.NextKickoffSlot;
+            if(w.CupAt(kickoff) is CupDraw tie)
                 Versus(parent??body,tie.Away ? tie.Rival : w.Team(0),tie.Away ? w.Team(0) : tie.Rival,"CUP");
-            else if(national) Versus(parent??body,w.national.country,w.national.Rival,"CUP");
+            else if(w.InternationalAt(kickoff)) Versus(parent??body,w.national.country,w.national.Rival,"INT");
             else
             {
                 string mine=w.Team(0),other=w.Team(w.Opponent);

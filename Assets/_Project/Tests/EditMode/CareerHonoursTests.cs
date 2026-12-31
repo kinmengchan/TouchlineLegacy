@@ -3062,6 +3062,33 @@ public class CareerHonoursTests
     }
 
     [Test]
+    public void CountdownTracksOnlyConfirmedGamesAcrossTheWeekend()
+    {
+        var w=new AcademyWeek {ratings=new int[24]};
+        Assert.AreEqual(16,w.NextKickoffSlot);
+        w.slot=16;
+        Assert.AreEqual(w.slot,w.NextKickoffSlot);
+        w.slot=17;
+        Assert.AreEqual(37,w.NextKickoffSlot);
+        w.national=new NationalCareer {country="MAS",nextSlot=28};
+        Assert.AreEqual(37,w.NextKickoffSlot);
+        w.national.selected=true;
+        Assert.AreEqual(28,w.NextKickoffSlot);
+        w.roster=new string[8];
+        w.cupVersion=1;
+        w.cupYear=w.Year;
+        w.domesticCup=new CupDraw {club="A",field=new[]{"A","B"},dates=new[]{22}};
+        Assert.AreEqual(22,w.NextKickoffSlot);
+        w.slot=23;
+        Assert.AreEqual(28,w.NextKickoffSlot);
+        w.slot=28;
+        Assert.True(w.Matchday);
+        Assert.AreEqual(28,w.NextKickoffSlot);
+        w.slot++;
+        Assert.AreEqual(37,w.NextKickoffSlot);
+    }
+
+    [Test]
     public void NationalFinalCountsOnceOutsideClubSchedule()
     {
         var w=new AcademyWeek {ratings=new int[24]};

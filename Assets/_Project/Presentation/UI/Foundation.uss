@@ -627,11 +627,24 @@
 .academy #CareerHeader { flex-direction: row; justify-content: space-between; align-items: center; flex-shrink: 0; }
 .academy #CareerHeader #ShowWeek { margin: 0; padding: 6px; }
 .academy #CareerHeader #OpenPhone { margin: 4px 16px 4px 0; min-height: 44px; padding: 6px 14px; color: #66efdb; font-size: 14px; }
-.academy #DayTitle { font-size: 27px; color: white; -unity-font-style: bold-and-italic; }
-.academy #DayProgress { flex-direction: row; margin: 10px 0 13px; }
-.academy #DayProgress Label { flex-grow: 1; flex-basis: 0; -unity-text-align: middle-center; font-size: 14px; padding-top: 5px; margin: 0 2px; border-top-width: 4px; border-top-color: #315371; color: #b5cbdc; }
-.academy #DayProgress .now { border-top-color: #edff21; color: #edff21; -unity-font-style: bold; }
-.academy #DayProgress .done { border-top-color: #55e4cc; color: #55e4cc; }
+.academy #DayHeading { flex-direction: row; align-items: center; justify-content: space-between; }
+.academy #DayTitle { font-size: 23px; color: white; -unity-font-style: bold-and-italic; }
+.academy #CareerClock { font-size: 22px; color: #edff21; -unity-font-style: bold-and-italic; }
+.academy #DayProgress { flex-direction: row; margin: 6px 0 10px; }
+.academy .weekday { flex-grow: 1; flex-basis: 0; margin: 0 2px; }
+.academy .weekday Label { -unity-text-align: middle-center; font-size: 12px; color: #a2b9cc; -unity-font-style: bold; }
+.academy .weekday.fixture Label { color: #53e6d2; }
+.academy .weekday.now Label { color: #edff21; }
+.academy .day-ticks { flex-direction: row; height: 4px; margin-top: 4px; }
+.academy .day-ticks > VisualElement { flex-grow: 1; flex-basis: 0; margin: 0 1px; background-color: #274663; }
+.academy .day-ticks .elapsed { background-color: #539699; }
+.academy .day-ticks .current { background-color: #edff21; }
+.academy .day-ticks .kickoff { background-color: #53e6d2; }
+.academy #NextKickoff { bottom: 9px; left: 9px; color: #71efdc; }
+.academy #TimeChange { background-color: rgba(3,17,36,0.88); justify-content: center; align-items: center; }
+.academy #TimeChange Label { position: relative; background-color: transparent; -unity-text-align: middle-center; font-size: 17px; }
+.academy #TimeChange #TimeHeading { color: #edff21; font-size: 24px; -unity-font-style: bold-and-italic; }
+.academy #TimeChange #TimeEnergy { color: #71efdc; font-size: 15px; }
 .academy #PlanResult { flex-direction: row; background-color: #113550; border-radius: 9px; padding: 14px 0; margin: 8px 0; }
 .academy #PlanResult > VisualElement { flex-grow: 1; flex-basis: 0; }
 .academy #PlanResult Label { -unity-text-align: middle-center; color: #cfebff; font-size: 14px; }

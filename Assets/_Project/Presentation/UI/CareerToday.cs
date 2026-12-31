@@ -12,21 +12,79 @@ namespace Touchline.Presentation
             "arc.home"=>District.Home, "arc.press" or "arc.transfer"=>District.Stadium, _=>District.Ground
         };
 
+        // Display anchors for the three existing periods, never a wall-clock timer.
+        static readonly string[] Hours={"08:00","14:00","20:00"};
         static string NextPeriod(AcademyWeek w) =>
-            w.Period==2 ? Days[(w.Day+1)%7]+" morning" : Times[w.Period+1];
+            (w.Period==2 ? Days[(w.Day+1)%7]+" morning" : Times[w.Period+1])+"  "+Hours[(w.Period+1)%3];
+
+        static string KickoffLabel(AcademyWeek w)
+        {
+            int kickoff=w.NextKickoffSlot;
+            int days=kickoff/3-w.slot/3;
+            string when=days==0 ? "Today "+Hours[kickoff%3] : days==1 ? "Tomorrow "+Hours[kickoff%3] : $"In {days} days";
+            string competition=w.InternationalAt(kickoff) ? "National team" : w.CupAt(kickoff)!=null ? "Cup" : "League";
+            return w.Matchday ? competition+"   /   Matchday" : competition+"   ·   "+when;
+        }
 
         static void DailyHeader(VisualElement parent,AcademyWeek w)
         {
-            var title=new Label(Days[w.Day]+"  ·  "+Times[w.Period]) { name="DayTitle" };
-            parent.Add(title);
+            var heading=new VisualElement {name="DayHeading"};
+            parent.Add(heading);
+            heading.Add(new Label(Days[w.Day]+"  ·  "+Times[w.Period]) { name="DayTitle" });
+            heading.Add(new Label(Hours[w.Period]) { name="CareerClock" });
             var track=new VisualElement { name="DayProgress" };
             parent.Add(track);
-            for(int i=0;i<Times.Length;i++)
+            int monday=w.slot/21*21;
+            for(int day=0;day<7;day++)
             {
-                var phase=new Label(Times[i]);
-                phase.AddToClassList(i==w.Period ? "now" : i<w.Period ? "done" : "later");
-                track.Add(phase);
+                int start=monday+day*3;
+                bool fixture=day==5 || w.CupAt(start+1)!=null || w.InternationalAt(start+1);
+                var cell=new VisualElement();
+                cell.AddToClassList("weekday");
+                cell.EnableInClassList("fixture",fixture);
+                cell.EnableInClassList("now",day==w.Day);
+                track.Add(cell);
+                cell.Add(new Label(Days[day].Substring(0,3).ToUpperInvariant()));
+                var ticks=new VisualElement();
+                ticks.AddToClassList("day-ticks");
+                cell.Add(ticks);
+                for(int period=0;period<3;period++)
+                {
+                    int at=start+period;
+                    var tick=new VisualElement();
+                    tick.AddToClassList(at==w.slot ? "current" : at<w.slot ? "elapsed" :
+                        fixture && period==1 ? "kickoff" : "upcoming");
+                    ticks.Add(tick);
+                }
             }
+        }
+
+        AcademyWeek lastCalendar;
+        int seenSlot,seenEnergy;
+        void ShowTimeChange(VisualElement scene,AcademyWeek w)
+        {
+            int from=seenSlot,energy=w.energy-seenEnergy;
+            bool advanced=lastCalendar==w && w.slot>from;
+            lastCalendar=w; seenSlot=w.slot; seenEnergy=w.energy;
+            if(!advanced) return;
+            int days=w.slot/3-from/3;
+            string title=w.Matchday ? "MATCHDAY" : days>0 ? "A NEW DAY" : Times[w.Period].ToUpperInvariant();
+            string Stamp(int slot) => Days[slot/3%7].Substring(0,3)+" "+Hours[slot%3];
+            var arrival=new VisualElement { name="TimeChange",pickingMode=PickingMode.Ignore };
+            arrival.StretchToParentSize();
+            scene.Add(arrival);
+            void Line(string text,string id) => arrival.Add(new Label(text){name=id,pickingMode=PickingMode.Ignore});
+            Line(title,"TimeHeading");
+            Line(Stamp(from)+"   →   "+Stamp(w.slot),"TimeRange");
+            Line($"Energy  {w.energy}   ({energy:+0;-0;0})","TimeEnergy");
+            bool still=PlayerPrefs.GetInt("Touchline.Menu.ReduceMotion",0)!=0;
+            if(!still)
+            {
+                float start=Time.unscaledTime;
+                arrival.schedule.Execute(()=>arrival.style.opacity=Mathf.Clamp01((1.65f-Time.unscaledTime+start)/.4f))
+                    .StartingIn(1250).Every(33);
+            }
+            arrival.schedule.Execute(arrival.RemoveFromHierarchy).StartingIn(1650);
         }
 
         // The owner disappears when the scroll content is replaced, including via the phone.
@@ -180,7 +238,7 @@ namespace Touchline.Presentation
             }
             bool Current() => w==Week && slot==w.slot && root.parent==body;
             int index=0;
-            Caption(root,$"{w.Team(0)}   /   WEEK {w.Week:00}   ·   {w.credits} CR","today-clock");
+            Caption(root,$"{w.Year}    /    WEEK {w.Week:00}     ·     {w.credits} CR","today-clock");
             DailyHeader(root,w);
             var scene=new VisualElement {name="TodayScene"};
             scene.AddToClassList("today-scene"); root.Add(scene);
@@ -216,6 +274,16 @@ namespace Touchline.Presentation
                 art.StretchToParentSize(); scene.Add(art);
                 if(card.area!=District.Home && card.area!=District.Cafe)
                     Atmosphere(art,guide.weather,w.Period,card.area==District.Pier);
+                if(w.Period!=1)
+                {
+                    var light=new VisualElement { pickingMode=PickingMode.Ignore };
+                    light.StretchToParentSize();
+                    Color tint=w.Period==0 ? new Color32(255,180,76,27) : new Color32(19,19,86,91);
+                    light.style.backgroundColor=tint;
+                    scene.Add(light);
+                }
+                var kickoff=Caption(scene,KickoffLabel(w),"today-kickoff");
+                kickoff.name="NextKickoff";
                 Caption(scene,VenueTitle(w,card.area),"today-place");
                 Caption(scene,Outlook(guide.weather),"today-weather");
                 if(cards.Count>1) Caption(scene,$"SWIPE    {index+1} / {cards.Count}","today-count");
@@ -229,6 +297,8 @@ namespace Touchline.Presentation
                 if(Mathf.Abs(delta.x)>Mathf.Abs(delta.y)) Step(delta.x<0 ? 1 : -1);
             },Open);
             Show();
+
+            ShowTimeChange(scene,w);
 
             // Keep the full schedule reachable without competing with the next action.
             var details=new VisualElement { name="WeekDetails" };
@@ -265,7 +335,7 @@ namespace Touchline.Presentation
             var activity=AcademyWeek.Sessions[suggested];
             string label=w.ReturnDue ? "Return session" : activity.name;
             var advance=new Button(()=>{ if(Current() && w.Available(suggested)) Draw(suggested); })
-                { name="NextPeriod", text="Continue   →   "+NextPeriod(w) };
+                { name="NextPeriod", text=w.Period==2 ? NextPeriod(w)+"    ›" : "Continue   →   "+NextPeriod(w) };
             advance.AddToClassList("active");
             PinAdvance(advance,root);
             string cost=activity.cost==0 ? "Free" : $"{-activity.cost:+0;-0} energy";

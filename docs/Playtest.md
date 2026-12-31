@@ -1,5 +1,9 @@
 # Matchday Legend · Glasswater preview
 
+## ME-70 · Career time
+
+Start a signed career on Today. Check the highlighted third of the day, time and next opponent. Browse cards and cancel a plan. Confirm activities through the evening and check the new morning, energy and countdown. Open Schedule and advance to a fixture. Confirm the stadium is reachable immediately and that the next opponent changes after the game. Repeat with reduced motion.
+
 ## ME-69 · Create a player
 
 [First screen](captures/CreatePlayer69.png) · [Long sleeves](captures/Shirt69.png) · [Android shirt](captures/AndroidShirt69.png)

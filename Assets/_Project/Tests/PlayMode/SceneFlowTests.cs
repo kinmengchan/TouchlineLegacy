@@ -430,6 +430,9 @@ public class SceneFlowTests
             Tap("ClubTab"); Assert.IsNull(root.Q("NextPeriod"));
             Tap("Today");
             Assert.AreEqual(before,PlayerPrefs.GetString(key));
+            Assert.AreEqual("08:00",root.Q<Label>("CareerClock").text);
+            Assert.IsNull(root.Q("TimeChange"));
+            Assert.AreEqual(7,root.Q("DayProgress").childCount);
             int expected=0;
             foreach(var next in new[]{"Afternoon","Evening","Tuesday morning"})
             {
@@ -443,9 +446,15 @@ public class SceneFlowTests
                 StringAssert.Contains(next,root.Q<Button>("Book").text);
                 Tap("Book");
                 Assert.AreEqual(++expected,JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key)).week.slot);
+                Assert.AreEqual(new[]{"14:00","20:00","08:00"}[expected-1],root.Q<Label>("CareerClock").text);
+                Assert.NotNull(root.Q("TimeChange"));
+                Assert.AreEqual(expected,root.Q("DayProgress").Query(className:"elapsed").ToList().Count);
+                Assert.AreEqual(1,root.Q("DayProgress").Query(className:"current").ToList().Count);
             }
             Tap("ExitAcademy"); Tap("Academy");
             StringAssert.Contains("Tuesday",root.Q<Label>("DayTitle").text);
+            Assert.IsNull(root.Q("TimeChange"));
+            Assert.NotNull(root.Q("NextKickoff"));
         }
         finally
         {
@@ -1949,6 +1958,12 @@ public class SceneFlowTests
             WeatherPixels();
             File.WriteAllBytes("Logs/BeaReply.png",pixels.EncodeToPNG());
             Submit("StreetDone");
+            yield return new WaitForSecondsRealtime(.45f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/TimeChange.png",pixels.EncodeToPNG());
+            yield return new WaitForSecondsRealtime(1.55f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/TimeEvening.png",pixels.EncodeToPNG());
             Submit("ExitAcademy");
             var cafeSave=JsonUtility.FromJson<MemorySave>(PlayerPrefs.GetString(key));
             Assert.AreEqual(2,cafeSave.week.neighbours.bea.path);

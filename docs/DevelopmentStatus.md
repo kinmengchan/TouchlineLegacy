@@ -1,3 +1,30 @@
+# ME-70 · Career time
+
+[Afternoon](captures/Today70.png) · [Elapsed time](captures/Change70.png) · [Evening](captures/Evening70.png) · [Matchday](captures/Fixture70.png) · Offer seed 872101, MAS, first offer.
+
+Today shows the year, week and a seven-day timeline. Each day has three periods with display times of 08:00, 14:00 and 20:00. The next confirmed fixture drives the opponent and countdown. The activity preview shows where the clock will land. Returning to Today after time advances briefly shows elapsed time and net energy. It never blocks input and respects reduced motion. New sessions and resumes start without an arrival overlay. The time display is an interpretation of GDD §05. No new dates, game balance, save fields or in-match time rules.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,CareerToday.cs,Foundation.uss}, Assets/_Project/Simulation/Career/WorldFootball.cs, Assets/_Project/Tests/{EditMode/CareerHonoursTests.cs,PlayMode/SceneFlowTests.cs}, docs/{Decisions,DevelopmentStatus,Playtest,Touchline-v1/Backlog}.md and the captures above.
+
+Verification from the repository root
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+dotnet run --project tests/Headless --configuration Release --no-restore -p:UseSharedCompilation=false
+scripts/unity.sh Compile
+scripts/unity.sh Validate
+scripts/unity.sh PlayMode
+scripts/unity.sh Capture
+scripts/unity.sh EditMode
+scripts/unity.sh Android
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --verbose Builds/Android/MatchdayLegend.apk
+```
+
+All checks above passed. EditMode 619 passed, 1 skipped. PlayMode 38 passed, 7 skipped. Capture passed separately and all four linked screens were visually reviewed. Android v2 signature verified, SHA-256 7e8d5edf80b9ac3dd3ae93911d3b07e06a7cf49a87930eeee1f89f55dd876255. Device pacing and iOS remain unverified. Next play through one full week on a phone, especially the move from a match into recovery.
+
 # ME-69 · Create a player
 
 [Start Career](captures/CreatePlayer69.png) · [Long sleeves, No. 29](captures/Shirt69.png)

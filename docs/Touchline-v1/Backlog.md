@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-70 · Career time
+
+[Playtest](../Playtest.md) · Weekly timeline, explicit time on activity confirmations, countdown to the next confirmed game and feedback on time and energy changes. Check pacing across a full week on a phone.
+
 ## ME-69 · New career player editor
 
 [Playtest](../Playtest.md) · Empty slots open player creation before nation and club selection. Check the phone keyboard, the 3D kit and reloading each slot on device.

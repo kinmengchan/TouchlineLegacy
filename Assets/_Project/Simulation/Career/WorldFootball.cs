@@ -361,7 +361,20 @@ namespace Touchline.Domain
             if(!n.selected) n.Schedule(startYear,(n.year-startYear+1)*294);
         }
         public bool Registered => !string.IsNullOrEmpty(national?.country);
-        public bool International => Registered && national.selected && slot==InternationalSlot;
+        public bool InternationalAt(int when) => Registered && national.selected && when==InternationalSlot;
+        public bool International => InternationalAt(slot);
+
+        // Only confirmed fixtures. An unconfirmed call-up must not displace a club match.
+        public int NextKickoffSlot
+        {
+            get
+            {
+                int league=slot+WindowSlots;
+                for(int at=slot;at<league;at++)
+                    if(InternationalAt(at) || CupAt(at)!=null) return at;
+                return league;
+            }
+        }
         public bool Register(Nation[] nations,string code)
         {
             if(Registered || Matchday) return false;

@@ -1,5 +1,11 @@
 # Foundation decisions
 
+## ME-70 · Career time
+
+Keep GDD §05 daily activities on the existing three periods per day. The displayed 08:00, 14:00 and 20:00 are representative times. Menus, previews and reading take no game time. Preserve save slots, training costs, recovery, fixture dates and the in-match clock.
+
+Today uses the next confirmed league, cup or international fixture for both the countdown and the opponent panel. A pending call-up can change the next match during fast forward. Time and energy changes compare successive Today visits in the same open career. Reopening a save establishes a fresh baseline.
+
 ## ME-69 · Player identity and shirt numbers
 
 Start Career and each empty slot share one player editor. Face changes stay in the draft until confirmation. Existing saves bypass creation. The first trial remains at right wing.
