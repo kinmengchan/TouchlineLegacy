@@ -381,7 +381,15 @@ namespace Touchline.Presentation
             float balance=penalty && shot ? Mathf.SmoothStep(0,1,(tick+13)/8)*
                 (1-Mathf.SmoothStep(0,1,(tick-1)/12))*force : 0;
             chest=Quaternion.Euler(9*balance,0,side*6*balance)*chest;
-            if(shot) chest=ShotChest(chest,side,tick);
+            // Rotate through the planted foot after release. A wrapped
+            // finish crosses the body, an outside strike stays open.
+            float through=Mathf.SmoothStep(0,1,tick/10f)*(1-Mathf.SmoothStep(0,1,(tick-12)/12f));
+            float wrap=style==ShotMethod.Finesse ? 1 : style==ShotMethod.Trivela ? -.7f : .38f;
+            if(shot)
+            {
+                chest=ShotChest(chest,side,tick);
+                chest=Quaternion.Euler(7*force*through,-side*wrap*19*through,side*wrap*6*through)*chest;
+            }
             Apply(rig.torso,chest,blend);
             // Eyes stay over the ball through contact and follow the strike after
             // the boot clears it. Preserve the recorded arm and plant trajectories.
@@ -410,7 +418,13 @@ namespace Touchline.Presentation
             float swingBlend=blend*Mathf.SmoothStep(0,1,Mathf.Abs(tick)/(tick<0 ? 3.5f : 6f));
             var thigh=Quaternion.FromToRotation(Vector3.down,Axis(6));
             var shin=Quaternion.FromToRotation(Vector3.down,Axis(7));
-            if(shot) Backswing(side,tick,ref thigh,ref shin);
+            if(shot)
+            {
+                Backswing(side,tick,ref thigh,ref shin);
+                var path=Quaternion.Euler(-7*force*through,-side*wrap*14*through,0);
+                thigh=path*thigh;
+                shin=path*shin;
+            }
             // Carry the inside foot low through a ground pass. Rotate around
             // the hip after contact and preserve the ankle orientation.
             float lower=!groundPass ? 0 : 13*Mathf.SmoothStep(0,1,tick/9)*
