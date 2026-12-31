@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-47 · Balancing arm
+
+[Compare arm reach](../ME47.html) on open play, penalties and free kicks. Physical phone review pending.
+
 ## ME-46 · Strike posture
 
 [Review shooting posture](../ME46.html). Test both feet on a phone and compare reach, plant and contact.

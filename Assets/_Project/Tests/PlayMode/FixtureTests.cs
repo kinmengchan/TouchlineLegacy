@@ -377,6 +377,8 @@ public class FixtureTests
                     Assert.Greater(Wrist().y,1.18f,"Late balancing arm "+situation);
                     Assert.Greater(Mathf.Abs(Wrist().x),.56f,"Narrow balancing arm "+situation);
                     host.RenderMotionSample(shotStep,6);
+                    Assert.That(Quaternion.Angle(Quaternion.identity,elbow.localRotation),Is.InRange(7f,13f),
+                        "Support arm should reach without locking "+foot+" "+situation);
                     if(situation==Situation.Penalty)
                     {
                         var trailing=elbows[0]==elbow ? elbows[1] : elbows[0];

@@ -149,6 +149,9 @@ namespace Touchline.Presentation
             var elbow=Vector3.Lerp(new Vector3(lane*.28f,-.87f,drive*.43f),reach,open);
             float roll=Mathf.Lerp(18,support ? -6+55*across : 10+12*trail,open);
             float flex=support ? (penalty ? 17 : 14)+34*across : 33-14*wind+40*trail;
+            // Extend through the plant, then return to the existing contact pose.
+            if(support)
+                flex-=(penalty ? 5f : 6f)*(1-Mathf.SmoothStep(0,1,(tick+6)/6));
             float bend=Mathf.Lerp(72+8*drive,flex,Mathf.SmoothStep(0,1,(tick+27)/17));
             var shoulder=Quaternion.FromToRotation(Vector3.down,elbow)*Quaternion.Euler(0,-lane*roll,0);
             var local=Quaternion.Inverse(upper)*fore;

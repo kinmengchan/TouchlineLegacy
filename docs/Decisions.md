@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-47 · Balancing arm
+
+Reduce support elbow flexion through the plant only. Restore the existing bend by contact to preserve the hand path through the follow-through.
+
 ## ME-46 · Strike posture
 
 Use the same chest and kicking-leg targets in both shot layers so the blend carries the load through the plant. Mirror by striking foot. Use the three supplied photos for posture and retain the ball clock for timing.
