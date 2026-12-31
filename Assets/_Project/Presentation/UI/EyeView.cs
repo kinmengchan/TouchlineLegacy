@@ -135,6 +135,13 @@ namespace Touchline.Presentation
         {
             // Resolve from the release point on every render, including rewind.
             ball.localRotation=restBall;
+            if(match.ControllingTouch && match.lastMove==MatchAction.Carry && match.touchTickV2==match.tick)
+            {
+                var travel=new Vector3(match.rollAxisYV1,0,-match.rollAxisXV1);
+                if(travel.sqrMagnitude>0)
+                    ball.localRotation=Quaternion.AngleAxis(match.rollDistanceV1/110f*Mathf.Rad2Deg,travel)*restBall;
+                return;
+            }
             if(match.owner>=0 || match.flight<=0) return;
             var delta=ball.position-new Vector3(match.originX*.001f,ball.position.y,match.originY*.001f);
             if(delta.sqrMagnitude<.000004f) return;
@@ -142,7 +149,8 @@ namespace Touchline.Presentation
             float turn=match.shot || match.launchHeight>300
                 ? match.flight*(match.shot ? 31f : 20f)
                 : delta.magnitude/.11f*Mathf.Rad2Deg;
-            ball.localRotation=axis*Quaternion.Euler(turn,0,0)*Quaternion.Inverse(axis)*restBall;
+            float curl=match.shot ? Mathf.Clamp(match.bend*.006f,-12,12)*match.flight : 0;
+            ball.localRotation=Quaternion.Euler(0,curl,0)*axis*Quaternion.Euler(turn,0,0)*Quaternion.Inverse(axis)*restBall;
         }
 
         void PlaceBallShade()
@@ -777,9 +785,6 @@ namespace Touchline.Presentation
                 float yaw=Mathf.Clamp(Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg,-45,45);
                 rigs[slot].head.localRotation=Quaternion.Euler(-6,yaw,0);
             }
-            ball.localRotation=match.ControllingTouch
-                ? Quaternion.Euler((match.tick-match.controlStart)*(match.shield ? 4 : match.lastMove==MatchAction.Cushion ? 1 : 18),0,0)
-                : Quaternion.Euler(match.tick*17,match.tick*7,0);
             bool holding=match.owner==match.keeperIndex && match.keeperOutcome==KeeperOutcome.Caught &&
                 match.restart==Restart.None && match.age<180;
             bool parrying=match.keeperOutcome==KeeperOutcome.Parried && match.recovery[match.keeperIndex]>match.tick;

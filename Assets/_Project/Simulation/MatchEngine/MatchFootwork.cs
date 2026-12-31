@@ -107,6 +107,7 @@ namespace Touchline.Domain
         public int plantUntilV1;
         // Retain the last controlled position in millimetres for a moving
         // cut. A fresh first touch has no preceding dribble to pull back.
+        public int rollDistanceV1,rollAxisXV1,rollAxisYV1;
         public int touchTickV2,touchXV2,touchYV2;
         public int pullTickV2,pullXV2,pullYV2;
         public int PullAge => lastMove==MatchAction.Carry && pullTickV2>controlStart &&
@@ -133,6 +134,13 @@ namespace Touchline.Domain
             if(lastMove!=MatchAction.Carry) return;
             RollDribble();
             var point=TouchPoint;
+            if(touchTickV2==tick-1 && touchTickV2>controlStart)
+            {
+                rollAxisXV1=point.X-touchXV2;
+                rollAxisYV1=point.Y-touchYV2;
+                rollDistanceV1+=Distance(point,new Point(touchXV2,touchYV2));
+            }
+            else rollDistanceV1=rollAxisXV1=rollAxisYV1=0;
             touchTickV2=tick; touchXV2=point.X; touchYV2=point.Y;
         }
         const int CutPull=350,PlantTicks=8;

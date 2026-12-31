@@ -1092,7 +1092,10 @@ namespace Touchline.Domain
             flight++;
             long arc=4L*flight*(duration-flight);
             long square=(long)duration*duration;
+            // A poked ball skids fastest at impact. Retain the endpoint
+            // and arrival tick so the chasing players can still contest it.
             int AdvanceAxis(int start,int end) => start+(end-start)*flight/duration+
+                (loose && poked ? (int)((long)(end-start)*arc/(8*square)) : 0)+
                 (shot ? (int)((long)(end-start)*airLoss*arc/(4000*square)) : 0);
             x=AdvanceAxis(originX,targetX)+(int)(bend*arc/square);
             y=AdvanceAxis(originY,targetY);
