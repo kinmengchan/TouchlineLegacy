@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## Matchday Legend
+
+Use Matchday Legend as the public game name, superseding the GDD working title. Keep the repository name, company, mobile identifiers (com.touchlinelegacy.game), storage keys and namespaces stable for existing installations. The title is painted into MatchdayLegend.png. Preserve the original Matchday.png as source art.
+
 ## ME-66 · Lobs and crosses
 
 Keep PASS and THROUGH available together. Use the existing wide channel and attacking run thresholds relative to the attacking end to switch LOB to CROSS. Keep the alternate under MORE. A floated cross arrives at heading height. A lob drops to feet. An early delivery leads the runner only with target assistance. Cross accuracy weights crossing, long passing and technique 3:1:1. Lob accuracy weights long passing and technique 4:1. These are initial tuning choices. Preserve weak-foot, pressure, scan and power modifiers and append new action IDs to preserve saves.

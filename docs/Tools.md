@@ -30,7 +30,7 @@ TOUCHLINE_ANDROID_SDK="$HOME/Library/Android/sdk" scripts/unity.sh Android
 
 Run the README commands from the root. Set UNITY_EDITOR to the full executable path for a custom installation. Close the interactive project before batch runs. Keep asset .meta files and the package lock together with source. The scripts use batch mode directly. No scene modification bridge is required. Review scene-writing scripts before use.
 
-Logs contains per-target logs and NUnit XML. The .NET console runner exits nonzero on a failed check. Android produces Builds/Android/Touchline.apk for development. iOS produces Builds/iOS. On the Mac verify an unsigned compile with
+Logs contains per-target logs and NUnit XML. The .NET console runner exits nonzero on a failed check. Android produces Builds/Android/MatchdayLegend.apk for development. iOS produces Builds/iOS. On the Mac verify an unsigned compile with
 
 ```sh
 xcodebuild -project Builds/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath Builds/DerivedData CODE_SIGNING_ALLOWED=NO build

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--star", action="store_true", help="Include career and resume checks from approved captures and MatchCapture")
 star = parser.parse_args().star
-OUT = ROOT / "Builds" / "Review" / ("Touchline-Star-Review.html" if star else "Touchline-Shot-Review.html")
+OUT = ROOT / "Builds" / "Review" / ("MatchdayLegend-Star-Review.html" if star else "MatchdayLegend-Shot-Review.html")
 titles = [
     ("One on one", "Shoot high right", "Can you see the keeper and the square pass?"),
     ("Through ball", "Through", "Is the run behind the line easy to spot?"),
@@ -86,7 +86,7 @@ if star:
                   [capture(name) for name in ("Lanes", "Targets", "ResumeAim")]])
 page = r"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Touchline Legacy • Playtest review</title>
+<title>Matchday Legend • Playtest review</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#041629;color:#f4faf7;font:16px/1.4 system-ui,sans-serif}
 main{max-width:1140px;margin:auto;padding:22px}header,nav,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -100,7 +100,7 @@ img{width:100%;max-height:51vh;object-fit:contain;border-radius:8px}textarea{wid
 #count{margin-left:auto}#question{color:white;font-weight:600}nav{border-bottom:1px solid #225065;padding:16px 0}
 @media(max-width:620px){main{padding:12px}.frames{overflow-x:auto;display:flex;scroll-snap-type:x mandatory}figure{min-width:74%;scroll-snap-align:center}img{max-height:53vh}select{max-width:100%}}
 </style><main>
-<header><b>TOUCHLINE LEGACY &nbsp; / &nbsp; GLASSWATER</b><button id="save">Download all notes</button></header>
+<header><b>MATCHDAY LEGEND &nbsp; / &nbsp; GLASSWATER</b><button id="save">Download all notes</button></header>
 <nav><select id="pick" aria-label="Situation"></select><button id="prev">Previous</button><button class="accent" id="next">Next</button><span id="count"></span></nav>
 <h1 id="title"></h1><small id="action"></small><p>Unity captures · Seed 872101 · Swipe across the frames on a phone.</p>
 <div class="frames" id="frames"></div>
@@ -157,8 +157,8 @@ pick.onchange=()=>draw(+pick.value)
 el('save').onclick=()=>{
   const body=notes.map((n,i)=>(i+1)+'. '+items[i][0]+' ['+n.mark+']\n'+n.text).join('\n\n')
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob(['Touchline Legacy / Glasswater 872101\n\n'+body],{type:'text/plain'}))
-  link.download='Touchline-review.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+  link.href=URL.createObjectURL(new Blob(['Matchday Legend / Glasswater 872101\n\n'+body],{type:'text/plain'}))
+  link.download='MatchdayLegend-review.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 draw(items.findIndex(row=>row[0]==='Strike mechanics'))
 </script></html>"""

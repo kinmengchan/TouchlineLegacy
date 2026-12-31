@@ -1612,6 +1612,8 @@ public class SceneFlowTests
             panel.targetTexture = target;
             yield return SceneManager.LoadSceneAsync("MainMenu");
             var doc = Object.FindAnyObjectByType<UIDocument>();
+            // Allow UI Toolkit to finish layout and glyph upload even after a slow import frame.
+            for(int frame=0;frame<8;frame++) yield return null;
             yield return new WaitForSecondsRealtime(.6f);
             RenderTexture.active = target;
             pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
@@ -1648,16 +1650,24 @@ public class SceneFlowTests
                 RenderTexture.active=previous;
                 File.WriteAllBytes("Logs/"+id+".png",pixels.EncodeToPNG());
                 var root=doc.rootVisualElement;
-                var title=root.Q<Label>(className:"academy-title").worldBound;
-                float scale=target.width/root.worldBound.width;
-                int ink=0;
-                for(int x=(int)(title.xMin*scale);x<title.xMax*scale;x++)
-                for(int y=(int)(title.yMin*scale);y<title.yMax*scale;y++)
+                void CheckTitle(string className,bool lime=false)
                 {
-                    Color pixel=pixels.GetPixel(x,target.height-1-y);
-                    if(pixel.r>.85f && pixel.g>.85f && pixel.b>.8f) ink++;
+                    var label=root.Q<Label>(className:className);
+                    Assert.NotNull(label,id+" missing "+className);
+                    var title=label.worldBound;
+                    float scale=target.width/root.worldBound.width;
+                    int ink=0;
+                    for(int x=(int)(title.xMin*scale);x<title.xMax*scale;x++)
+                    for(int y=(int)(title.yMin*scale);y<title.yMax*scale;y++)
+                    {
+                        Color pixel=pixels.GetPixel(x,target.height-1-y);
+                        if(pixel.r>.85f && pixel.g>.85f && (lime ? pixel.b<.35f : pixel.b>.8f)) ink++;
+                    }
+                    Assert.Greater(ink,50,id+" "+className+" missing from rendered frame");
                 }
-                Assert.Greater(ink,50,id+" title missing from rendered frame");
+                // The player card uses the lime overall score as its academy title.
+                if(id=="PlayerTab") CheckTitle("club-name");
+                CheckTitle("academy-title",id=="PlayerTab");
             }
             void Submit(string name)
             {

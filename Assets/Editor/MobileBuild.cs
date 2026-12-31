@@ -45,7 +45,7 @@ public static class MobileBuild
 
     static void Build(BuildTarget target)
     {
-        var path = target == BuildTarget.Android ? "Builds/Android/Touchline.apk" : "Builds/iOS";
+        var path = target == BuildTarget.Android ? "Builds/Android/MatchdayLegend.apk" : "Builds/iOS";
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = FoundationChecks.Scenes,

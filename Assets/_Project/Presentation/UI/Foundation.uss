@@ -68,7 +68,7 @@
     width: 100%;
     max-width: 100%;
     height: 100%;
-    background-image: url("../../Art/Textures/Matchday.png");
+    background-image: url("../../Art/Textures/MatchdayLegend.png");
     background-size: contain;
     background-position: center top;
     background-repeat: no-repeat;
@@ -480,7 +480,7 @@
 .academy .age-tag, .academy .overall-label, .academy .xp-total { color: #64efdb; font-size: 14px; -unity-font-style: bold; }
 .academy #PlayerCard { height: 196px; background-color: #0d3655; overflow: hidden; border-radius: 14px; }
 .academy #WingerArt { position: absolute; top: -96px; right: -10px; width: 392px; height: 826px;
-    background-image: url("../../Art/Textures/Matchday.png"); background-size: cover; }
+    background-image: url("../../Art/Textures/MatchdayLegend.png"); background-size: cover; }
 .academy .overall-label { margin: 16px 0 0 18px; letter-spacing: 2px; }
 .academy #PlayerCard .overall-score { font-size: 74px; height: 85px; margin: -6px 0 0 14px; color: #efff2a; -unity-font-style: bold-and-italic; }
 .academy .shirt-label { font-size: 16px; margin: 3px 0 0 18px; color: white; -unity-font-style: bold-and-italic; }

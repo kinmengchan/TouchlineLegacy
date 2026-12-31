@@ -57,6 +57,9 @@ case "${1:-}" in
         if [[ "$1" == MatchLabBatch ]]; then
             mode=EditMode
             filter=(-testFilter MatchLabTests.Export)
+        elif [[ "$1" == PlayMode ]]; then
+            # URP scene transitions allocate render textures even outside capture tests.
+            graphics=(-force-gfx-direct)
         elif [[ "$1" == Capture ]]; then
             mode=PlayMode
             graphics=(-force-gfx-direct)

@@ -1,6 +1,12 @@
+# Matchday Legend · Mobile title
+
+[Unity menu capture](captures/MatchdayLegend.png) · The static menu needs no seed. The career capture uses offer seed 872101. The APK is now Builds/Android/MatchdayLegend.apk. Check the application label with `aapt dump badging Builds/Android/MatchdayLegend.apk` and iOS with `/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' Builds/iOS/Info.plist`. Both report Matchday Legend. Mobile package identifiers and the Android development signing certificate match the previous builds. Save loading after an upgrade still needs a device check.
+
+Run `scripts/unity.sh Compile`, `scripts/unity.sh Validate`, `scripts/unity.sh Capture`, `scripts/unity.sh PlayMode`, `scripts/unity.sh Android` and `scripts/unity.sh iOS`. The capture checks both the white club title and lime overall score on the player card. Regenerate review files with `python scripts/review.py` and `python scripts/review.py --star`.
+
 # Mobile launcher artwork
 
-[Number 7 under floodlights](../Assets/_Project/Art/Textures/LegacyIcon.png) is the default and iOS icon. Original generated artwork uses the match palette without a title. The product name remains Touchline Legacy. Android uses LegacyIconPlayer and LegacyIconStadium in the adaptive slots. Keep the face and ball central when revising either layer.
+[Number 7 under floodlights](../Assets/_Project/Art/Textures/LegacyIcon.png) is the default and iOS icon. Original generated artwork uses the match palette without a title. The launcher and menu use Matchday Legend. Android uses LegacyIconPlayer and LegacyIconStadium in the adaptive slots. Keep the face and ball central when revising either layer.
 
 Verified with `python tests/reference.py`, `scripts/unity.sh Validate`, `scripts/unity.sh Android` and `scripts/unity.sh iOS`. Check `aapt dump badging Builds/Android/Touchline.apk` and `unzip -l Builds/Android/Touchline.apk` for the adaptive XML and six foreground/background pairs. Legacy slots alone left the Unity logo in the APK. Checked 19 RGB entries in the exported Xcode icon set. Static artwork has no replay seed. Physical launcher masks remain to be checked.
 

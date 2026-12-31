@@ -1,4 +1,4 @@
-# Touchline Legacy · Glasswater preview
+# Matchday Legend · Glasswater preview
 
 ## ME-66 · Lobs and crosses
 
@@ -437,7 +437,7 @@ For the playable controls, launch **Training Ground → Match review → Play al
 
 In an exhibition or career match, pause before charging, exit to the menu, then resume. Check the [aim marker, Power choice and remaining time](captures/ResumeAim.png). A selected pass should resume with the same runner. The runner label uses the shirt of the current player even after a substitution. Pausing while charging a shot commits it.
 
-For a single offline feedback file, run the Unity MatchCapture suite, then run `python scripts/review.py --star`. Open `Builds/Review/Touchline-Star-Review.html`. The 34 sections include both match and career screens. Use Flag or Looks good, add a note, then download all notes before closing. The page shows still images. Test timing in the APK.
+For a single offline feedback file, run the Unity MatchCapture suite, then run `python scripts/review.py --star`. Open `Builds/Review/MatchdayLegend-Star-Review.html`. The 34 sections include both match and career screens. Use Flag or Looks good, add a note, then download all notes before closing. The page shows still images. Test timing in the APK.
 
 ## After the whistle
 
@@ -1005,7 +1005,7 @@ The separate Wide Winger tutorial retains its original lesson controls.
 
 For the current No. 7, tap **Face** in Player Studio. Watch the expression settle, rotate the model and cycle back to Neutral. Check for a natural blink and that the mouth returns to its original shape. The earlier face comparison is historical. To see it, run `python scripts/face_review.py` and open Builds/Review/Touchline-Face.html. Switch between the portrait and profile and drag the divider. This uses the checked captures from the face pass.
 
-**One feedback file.** Open the standalone Touchline-Shot-Review.html in a browser. It opens on the backswing, contact and follow-through. Select Player records for No. 9 and the two record cards. Choose Match contact to compare a pass, finish and header. The other pages include squad portraits, movement, three frames per situation and three match views. Rebound shows the parry, your decision and the follow-up. Select a row, enter notes and use **Download all notes** before closing. The page uses a separate in-memory checklist. It does not fetch marks from the phone or send data.
+**One feedback file.** Open the standalone MatchdayLegend-Shot-Review.html in a browser. It opens on the backswing, contact and follow-through. Select Player records for No. 9 and the two record cards. Choose Match contact to compare a pass, finish and header. The other pages include squad portraits, movement, three frames per situation and three match views. Rebound shows the parry, your decision and the follow-up. Select a row, enter notes and use **Download all notes** before closing. The page uses a separate in-memory checklist. It does not fetch marks from the phone or send data.
 
 ## Exhibition
 

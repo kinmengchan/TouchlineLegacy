@@ -1,4 +1,4 @@
-# Touchline Legacy
+# Matchday Legend
 
 Finish a competitive game to earn XP, then use **Player → Stats** to preview and spend a point. See the [playtest guide](docs/Playtest.md#earn-and-allocate-a-point).
 
@@ -57,14 +57,14 @@ See [workstation setup](docs/Tools.md) for Android support, iOS support, Xcode a
 | `TOUCHLINE_RUNUP_MOVIE=1 scripts/unity.sh MatchCapture` | Record open play, penalty, free kick and shootout approaches to Logs/RunUp at 30 fps. [Export and timing](docs/Playtest.md#run-ups). |
 | `scripts/unity.sh MatchCapture` | Walk through the match centre, 18 review situations, restart, flags, pitch and resume. Capture seed 872101 to Logs. |
 | `dotnet run --project tests/Headless --configuration Release -p:UseSharedCompilation=false -- --shot-sweep` | Compare 2,400 full-power shots against a keeper at six distances |
-| `python scripts/review.py --star` | After MatchCapture, build Builds/Review/Touchline-Star-Review.html with career and match controls, 102 stills and shared notes export. |
-| `python scripts/review.py` | After MatchCapture, build the self-contained Builds/Review/Touchline-Shot-Review.html with 96 frames and one notes export. |
+| `python scripts/review.py --star` | After MatchCapture, build Builds/Review/MatchdayLegend-Star-Review.html with career and match controls, 102 stills and shared notes export. |
+| `python scripts/review.py` | After MatchCapture, build the self-contained Builds/Review/MatchdayLegend-Shot-Review.html with 96 frames and one notes export. |
 | `scripts/unity.sh EyeCapture` | Check both receiving transitions and save Logs/Eye-*.png and Logs/Return-*.png |
 | `scripts/unity.sh PitchCapture` | Render all six starts at 320 × 568 and 780 × 1688 with 30 and 60 fps targets to Logs/Pitch-*.png |
 | `scripts/unity.sh Capture` | Run the separate graphics test and render the menu to Logs/MainMenu.png |
-| `scripts/unity.sh Android` | Build a development APK at Builds/Android/Touchline.apk |
+| `scripts/unity.sh Android` | Build a development APK at Builds/Android/MatchdayLegend.apk |
 | `scripts/unity.sh iOS` | Export a development Xcode project to Builds/iOS |
 
-Commands return nonzero on failure. See Logs for per-command logs and NUnit XML. Capture and mobile builds use a graphics-capable session. The [launcher artwork](Assets/_Project/Art/Textures/LegacyIcon.png) has separate player and stadium layers for Android. Keep work outside the generated Builds folder. The [Xcode command](docs/Tools.md) checks an unsigned iOS build. Device signing and physical touch checks are separate.
+Commands return nonzero on failure. See Logs for per-command logs and NUnit XML. PlayMode, capture and mobile builds use a graphics-capable session. The [launcher artwork](Assets/_Project/Art/Textures/LegacyIcon.png) has separate player and stadium layers for Android. Keep work outside the generated Builds folder. The [Xcode command](docs/Tools.md) checks an unsigned iOS build. Device signing and physical touch checks are separate.
 
 Python and the .NET SDK are development tools only. No network account or remote service is required by the preview.
