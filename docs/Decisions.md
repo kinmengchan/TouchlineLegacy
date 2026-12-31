@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-50 · Weight transfer and turn timing
+
+During a moving cut, store the previous controlled ball point and interpolate through the turning foot before releasing into the new lane. Keep this in integer simulation space so ball rendering and challenge checks agree. The first flick from a standstill still redirects immediately. Load the fake side before pushing with the other boot on a stepover or inside cut. The change to the challenge point can affect possession outcomes.
+
 ## ME-49 · Close control
 
 Drive the boot from FullMatch.TouchPoint in actor space. Keep the simulation authoritative for possession, challenge timing and steering. Use the existing plant and feint windows to blend balance and reach. Review the immediate change in ball direction separately before altering any control rules.

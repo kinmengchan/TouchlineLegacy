@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touchline Legacy · Close control</title>
+<style>
+*{box-sizing:border-box}
+body{background:#061728;color:#f4faff;margin:0;font:16px/1.45 system-ui,sans-serif}
+main{margin:auto;max-width:1280px;padding:4vh 4vw;display:grid;grid-template-columns:1.9fr 1fr;gap:3vw;align-items:center}
+video{width:100%;border-radius:16px;aspect-ratio:1560/990;background:#102f43}
+h1{font-style:italic;letter-spacing:-.05em;font-size:clamp(32px,5vw,50px);line-height:1;margin:12px 0 22px}
+small{color:#53e5d4;letter-spacing:.12em;font-weight:800}
+nav,footer{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}
+button{background:#14334e;color:white;border:none;border-radius:8px;font:inherit;font-weight:650;padding:10px 4px;cursor:pointer}
+button[aria-pressed=true]{background:#ecff55;color:#071725}
+button:focus-visible,button:hover{outline:2px solid #53e5d4}
+p{color:#c6dce6;min-height:3em}
+footer{grid-template-columns:1.9fr 1fr 2fr}
+@media(max-width:700px){main{display:block;padding:12px}video{display:block;max-height:44vh;object-fit:contain;margin-bottom:12px}h1{margin:5px 0 12px}button{font-size:14px}p{margin:10px 0}}
+</style>
+<main>
+<div><header style="display:flex;text-align:center;padding:10px"><span style="flex:1">Previous</span><strong style="flex:1;color:#53e5d4">Revised</strong></header><video controls playsinline muted preload="auto" src="captures/ME50.mp4" aria-label="Eight Unity close control drills"></video></div>
+<section>
+<small>TOUCHLINE LEGACY　/　ME–50</small>
+<h1>Weight transfer</h1>
+<nav aria-label="Loop a move"></nav>
+<p aria-live="polite">Choose a move to loop it. Watch at quarter speed or switch to match speed.</p>
+<footer><button aria-label="Previous frame">−1</button><button aria-label="Next frame">+1</button><button aria-pressed="false">Match speed</button></footer>
+</section>
+</main>
+<script>
+const moves=[
+ ['Close dribble','Watch the boot meet the ball as it returns within reach.'],
+ ['90° cut','Watch the shoulders turn and the hips drop into the new lane.'],
+ ['180° cutback','Watch the ball return under the sole before leaving along the reverse lane.'],
+ ['Body feint','Watch the wide step and shoulder drop opposite the exit.'],
+ ['Stepover','Watch one boot circle and plant wide before the opposite foot pushes away.'],
+ ['Inside cut','Watch the false strike turn into a sweep across the ball.'],
+ ['Stop and go','Watch the sole settle over the ball before the first stride.'],
+ ['Chop vs slide','Watch the attacker cross the ball out of the sliding defender’s path.']
+];
+const film=document.querySelector('video'),nav=document.querySelector('nav'),info=document.querySelector('p');
+const [prev,next,speed]=document.querySelectorAll('footer button');
+const fps=15, span=34;
+let selected=-1, timer;
+function select(i){
+ selected=i;
+ moves.forEach((_,n)=>nav.children[n].setAttribute('aria-pressed',String(i===n)));
+ info.textContent=moves[i][1];
+}
+moves.forEach(([title],i)=>{
+ const b=document.createElement('button');
+ b.textContent=title;
+ b.onclick=()=>{select(i);film.currentTime=(i*span+.05)/fps;film.play()};
+ nav.append(b);
+});
+function step(d){
+ film.pause();
+ const n=Math.max(0,Math.min(moves.length*span-1,Math.floor(film.currentTime*fps+.001)+d));
+ select(Math.floor(n/span));
+ film.currentTime=(n+.05)/fps;
+}
+prev.onclick=()=>step(-1);
+next.onclick=()=>step(1);
+speed.onclick=()=>{
+ film.playbackRate=film.playbackRate===1?4:1;
+ speed.setAttribute('aria-pressed',String(film.playbackRate===4));
+};
+function update(){
+ if(film.paused)return;
+ if(selected>=0 && !film.seeking && film.currentTime*fps>=(selected+1)*span)film.currentTime=selected*span/fps;
+ timer=requestAnimationFrame(update);
+}
+film.onplay=()=>{cancelAnimationFrame(timer);update()};
+film.onpause=()=>cancelAnimationFrame(timer);
+film.onended=()=>{if(selected>=0)nav.children[selected].click()};
+</script>
+</html>

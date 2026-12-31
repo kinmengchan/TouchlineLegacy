@@ -2165,6 +2165,7 @@ namespace Touchline.Domain
             {
                 TurnIntoStride();
                 ResolveShoulders();
+                RememberCarry();
             }
             if(owner<0) ResolveFlight();
             else

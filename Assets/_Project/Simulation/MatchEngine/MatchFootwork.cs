@@ -33,6 +33,7 @@ namespace Touchline.Domain
             level=Math.Clamp(level,-1000,1000);
             if(!Allows((Technique)move) || !ChooseCore(MatchAction.Feint,side,level,75,ShotMethod.Normal,move)) return false;
             dribbleMove=move;
+            if(move==DribbleMove.Stepover || move==DribbleMove.Cut) ballFoot=exitLane>0 ? Boot.Right : Boot.Left;
             int delay=(100-TechniqueSkill)/12;
             int setup=move==DribbleMove.Cut ? 7 : move==DribbleMove.Stepover ? 16 : 20;
             feintUntil=tick+setup+delay;
@@ -103,6 +104,18 @@ namespace Touchline.Domain
             Manual && !delegated && restart==Restart.None;
 
         public int plantUntilV1;
+        // Retain the last controlled position in millimetres for a moving
+        // cut. A fresh first touch has no preceding dribble to pull back.
+        public int touchTickV2,touchXV2,touchYV2;
+        public int pullTickV2,pullXV2,pullYV2;
+        public int PullAge => lastMove==MatchAction.Carry && pullTickV2>controlStart &&
+            tick>=pullTickV2 && tick<pullTickV2+PlantTicks+4 ? tick-pullTickV2 : -1;
+        void RememberCarry()
+        {
+            if(lastMove!=MatchAction.Carry) return;
+            var point=TouchPoint;
+            touchTickV2=tick; touchXV2=point.X; touchYV2=point.Y;
+        }
         const int CutPull=350,PlantTicks=8;
         void DirectCarry()
         {
@@ -126,6 +139,10 @@ namespace Touchline.Domain
             if(sprinting && CanSprint) retained+=38;
             a.vx=a.vx*retained/100; a.vy=a.vy*retained/100;
             plantUntilV1=tick+PlantTicks;
+            if(touchTickV2==tick-1 && touchTickV2>controlStart)
+            {
+                pullTickV2=tick; pullXV2=touchXV2; pullYV2=touchYV2;
+            }
             if(Math.Abs(dx)>pull/3) ballFoot=dx*d>0 ? Boot.Right : Boot.Left;
         }
 
@@ -171,8 +188,44 @@ namespace Touchline.Domain
                 else if(shield) lead=ShieldLead;
                 int length=Math.Max(1,Distance(default,new Point(ax,ay)));
                 int foot=ContactFoot==Boot.Left ? -1 : 1;
-                return new Point(Math.Clamp(actor.x+(ax*lead+ay*foot*130)/length,-34000,34000),
-                    Math.Clamp(actor.y+(ay*lead-ax*foot*130)/length,-52000,52000));
+                int lateral=foot*130;
+                if(lastMove==MatchAction.Feint && dribbleMove==DribbleMove.Stepover)
+                {
+                    // Leave the ball in the centre for the circling foot,
+                    // then take it out with the outside of the opposite boot.
+                    lateral=lateral*Math.Clamp(tick-feintUntil,0,4)/4;
+                }
+                if(ShowingFeint && dribbleMove==DribbleMove.Cut)
+                {
+                    // The inside edge carries the ball across the stance
+                    // only after the false strike, then the exit boot takes over.
+                    int duration=Math.Max(1,feintUntil-controlStart);
+                    int sweep=Math.Clamp(2*elapsed-duration,0,duration);
+                    lateral=exitLane*(-130+260*sweep/duration);
+                    lead+=(CloseLead-lead)*sweep/duration;
+                }
+                int bx=actor.x+(ax*lead+ay*lateral)/length;
+                int by=actor.y+(ay*lead-ax*lateral)/length;
+                int pullAge=PullAge;
+                if(pullAge>=0 && !Sliding)
+                {
+                    // Bring the previous touch under the sole as the hips turn.
+                    // Keep the exit short until the new lane is established.
+                    int facing=Math.Max(1,Distance(default,new Point(actor.faceX,actor.faceY)));
+                    int cx=actor.x+(actor.faceX*305+actor.faceY*foot*135)/facing;
+                    int cy=actor.y+(actor.faceY*305-actor.faceX*foot*135)/facing;
+                    if(pullAge<5)
+                    {
+                        bx=pullXV2+(cx-pullXV2)*(pullAge+1)/5;
+                        by=pullYV2+(cy-pullYV2)*(pullAge+1)/5;
+                    }
+                    else
+                    {
+                        bx=cx+(bx-cx)*(pullAge-4)/8;
+                        by=cy+(by-cy)*(pullAge-4)/8;
+                    }
+                }
+                return new Point(Math.Clamp(bx,-34000,34000),Math.Clamp(by,-52000,52000));
             }
         }
 

@@ -2384,6 +2384,55 @@ public class FullMatchTests
         Assert.Less(g.TouchPoint.Y,g.y);
     }
 
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,1)]
+    [TestCase(2,-1)]
+    public void MovingCutBringsBallThroughReachAndRestoresMidTurn(int half,int side)
+    {
+        var g=Chase(70,70,650);
+        g.period=half;
+        int d=g.Direction(0);
+        g.y=g.squad[6].y=0;
+        g.squad[6].faceX=0; g.squad[6].faceY=d; g.squad[6].vy=104*d;
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        for(int i=0;i<9;i++) g.Step();
+        var prior=g.TouchPoint;
+        g.steerX=side*1000*d; g.steerY=side==0 ? -1000*d : 0;
+        FullMatch copy=null;
+        for(int i=0;i<13;i++)
+        {
+            g.Step();
+            if(i==0) Assert.AreEqual(0,g.PullAge);
+            Assert.Less(g.TouchPoint.SquaredDistance(prior),450L*450,"Ball jumped on tick "+i);
+            if(i==4)
+            {
+                Assert.Less(g.TouchPoint.SquaredDistance(g.Ball),400L*400);
+                copy=Restore(g);
+            }
+            else if(copy!=null)
+            {
+                copy.Step();
+                Assert.AreEqual(g.TouchPoint,copy.TouchPoint);
+            }
+            prior=g.TouchPoint;
+        }
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [TestCase(DribbleMove.Stepover,-900)]
+    [TestCase(DribbleMove.Stepover,900)]
+    [TestCase(DribbleMove.Cut,-900)]
+    [TestCase(DribbleMove.Cut,900)]
+    public void SkillUsesOppositeFootToExit(DribbleMove move,int side)
+    {
+        var g=Technique(move,80,side);
+        var exit=side<0 ? Boot.Left : Boot.Right;
+        Assert.AreNotEqual(exit,g.ContactFoot);
+        for(int i=0;i<30 && g.ShowingFeint;i++) g.Step();
+        Assert.AreEqual(exit,g.ContactFoot);
+    }
+
     static FullMatch Chase(int attacker,int defender,int pull=1000)
     {
         var g=FullMatch.Start(872101,Situation.Escape);

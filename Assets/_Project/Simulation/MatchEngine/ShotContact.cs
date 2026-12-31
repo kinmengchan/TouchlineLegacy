@@ -14,7 +14,9 @@ namespace Touchline.Domain
         public Boot ballFoot, strikeFoot;
         public int weakFoot=50;
         Boot Preferred => squad[User].foot=="L" ? Boot.Left : Boot.Right;
-        public Boot ContactFoot => restart!=Restart.None || ballFoot==Boot.Auto ? Preferred : ballFoot;
+        public Boot ContactFoot => ShowingFeint && (dribbleMove==DribbleMove.Stepover || dribbleMove==DribbleMove.Cut)
+            ? (exitLane>0 ? Boot.Left : Boot.Right)
+            : restart!=Restart.None || ballFoot==Boot.Auto ? Preferred : ballFoot;
         int WeakPenalty => ContactFoot==Preferred ? 0 : (100-Math.Clamp(weakFoot,0,100))/3;
 
         // Typical horizontal error in mm. Previewing must never consume replay draws.

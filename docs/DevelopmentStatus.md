@@ -1,3 +1,20 @@
+# ME-50 · Weight transfer and turn timing
+
+[Before and after](ME50.html) · [MP4](captures/ME50.mp4) · Seed 872101. The left side is ME-49. Focus on the 180° cutback, stepover and inside cut. Straight dribbling and the slide drill are comparison controls.
+
+Assets/_Project/Simulation/MatchEngine/{FullMatch,MatchFootwork,ShotContact}.cs preserve the previous carry point, shape the ball path during moving turns and switch skill feet. Assets/_Project/Presentation/UI/MatchMotion.cs changes knee bend, foot placement, torso lean and recovery. Assets/_Project/Tests/EditMode/FullMatchTests.cs exercises mirrored exits, both halves and mid-turn restoration. New integer snapshot fields default to inactive for older saves. Physical device checks, older save imports and competitive balance under pressure remain unverified.
+
+Movement cues came from sampled preview stills of the Sikana and Decathlon [drag-back](https://www.youtube.com/watch?v=AWRSGd6uWQg) and [stepover](https://www.youtube.com/watch?v=NSI7k7EcjUU), plus [Online Soccer Academy](https://www.onlinesocceracademy.com/soccer-training-videos/dribbling/how-to-do-a-step-over-in-soccer) and [inside cut coaching notes](https://www.scotlandboysclub.org/wp-content/uploads/2011/01/Fast-Feet-Inside-Cut.pdf). The timing is hand tuned. No reference assets are bundled.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_DRIBBLE_REVIEW=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -n -i docs/captures/ME49.mp4 -framerate 15 -i Logs/ME49/%03d.png -filter_complex "[1:v]crop=780:990:0:430[b];[0:v][b]hstack=inputs=2:shortest=1,drawbox=x=778:y=0:w=4:h=990:c=0x50e3ce:t=fill[out]" -map "[out]" -frames:v 272 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME50-review.mp4
+ffmpeg -v error -xerror -i Logs/ME50-review.mp4 -f null -
+```
+
 # ME-49 · Close control
 
 [Loop eight moves](ME49.html) · [MP4](captures/ME49.mp4) · Seed 872101. Seven isolated Escape samples and one ChopDrill sample. Each clip lasts 34 simulation ticks, shown at quarter speed by default.

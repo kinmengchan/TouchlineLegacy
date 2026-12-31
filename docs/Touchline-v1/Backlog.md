@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-50 · Weight transfer and turn timing
+
+[Compare close control with ME-49](../ME50.html). Check cutbacks under pressure on a phone. Review tackle timing on the new ball path.
+
 ## ME-49 · Close control
 
 [Review eight ball-control clips](../ME49.html). Check reversals and close touches on a phone. The current reverse input changes the simulated contact point immediately, which can produce a visible jump.
