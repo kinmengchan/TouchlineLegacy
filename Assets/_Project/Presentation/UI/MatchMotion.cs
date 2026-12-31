@@ -783,10 +783,16 @@ namespace Touchline.Presentation
                 arms[k].localRotation=Quaternion.Slerp(arms[k].localRotation,raise,hit);
                 rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,
                     Quaternion.Euler(shot ? -95 : -48,0,-hand*12),hit);
-                if(stumble && hand==side)
+                if(stumble)
                 {
-                    legs[k].localRotation*=Quaternion.Euler(-26*hit,0,hand*12*hit);
-                    knees[k].localRotation*=Quaternion.Euler(35*hit,0,0);
+                    // Catch the fall on the contact side, then take a shorter
+                    // recovery step with the opposite leg instead of freezing.
+                    float phase=Mathf.Clamp01((t-(hand==side ? 0 : .31f))/.45f);
+                    float step=Mathf.Sin(Mathf.PI*phase);
+                    float reach=hand==side ? 1 : .63f;
+                    legs[k].localRotation*=Quaternion.Euler(-33*step*reach,0,hand*12*step);
+                    knees[k].localRotation*=Quaternion.Euler(43*step*reach,0,0);
+                    rig.boots[j].localRotation*=Quaternion.Euler(-10*step*reach,0,0);
                 }
             }
             AnimateFace(t,Expression.Frustration,drop);
@@ -1112,6 +1118,11 @@ namespace Touchline.Presentation
             // Compress the shoulder on the contact side, bend the elbow and
             // counterbalance with the free arm. Leave the planted legs alone.
             float load=weight*Mathf.Abs(local.x);
+            // Brace through the outside leg and let the eyes stay level.
+            rig.head.localRotation*=Quaternion.Euler(-5*load,0,local.x*8*load);
+            int outside=2*slot+(local.x>0 ? 0 : 1);
+            legs[outside].localRotation*=Quaternion.Euler(-7*load,0,-local.x*5*load);
+            knees[outside].localRotation*=Quaternion.Euler(14*load,0,0);
             int near=local.x>0 ? 1 : 0;
             float sign=2*near-1;
             rig.torso.localPosition-=new Vector3(.024f*local.x,.022f,.018f*local.z)*weight;
