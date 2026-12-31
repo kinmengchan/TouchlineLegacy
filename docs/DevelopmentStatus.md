@@ -1,3 +1,7 @@
+# ME-68 · Football contact Foley
+
+Original generated football Foley in ArtSource/FootballContacts.wav. Run python scripts/contact_sfx.py then python scripts/match_sfx_preview.py to rebuild and audition first touch, inside/outside dribble, pass and challenge. Unity Validate, PlayMode (37 passed, 7 explicit skipped) and Android passed. Phone speaker mix awaits review.
+
 # ME-67 · Matchday Legend playtest
 
 [Stick aim](captures/PassAim67.png) · [Planned exit](captures/Rating67.png) · [Bench](captures/Off67.png) · [Interception](captures/Interception67.png) · Seed 872101

@@ -2,6 +2,7 @@
 from array import array
 from math import exp, sin, tau, tanh
 from random import Random
+from pathlib import Path
 import sys
 import wave
 
@@ -49,18 +50,38 @@ def ball(name, seed, body, ring, snap, turf):
              (.001,body*2.68,.012,.24),(.004,body*3.84,.009,.16)]
     bursts = [(0,.00035,.006,780,6400,snap),(.002,.002,.014,140,1550,1.35),
               (.008,.004,.022,80,640,.86),(.014,.009,.037,950,4200,turf)]
-    if name=="Challenge":
-        bursts += [(.029,.008,.045,380,2900,.39),(.052,.003,.011,150,860,.8)]
     render(name,.32,seed,modes,bursts,[(.018,.12),(.039,-.085),(.066,.054),(.098,.028)])
 
 
+def football_touches():
+    # Original Sound Foley take. Keep a few ms of air before each attack.
+    source = Path(__file__).resolve().parents[1]/"ArtSource"/"FootballContacts.wav"
+    with wave.open(str(source),"rb") as take:
+        assert (take.getnchannels(),take.getsampwidth(),take.getframerate()) == (2,2,2*RATE)
+        for name, start_ms in (("FirstTouch",1763), ("TouchInside",996),
+                               ("TouchOutside",2916), ("Challenge",4870), ("BootPass",6943)):
+            take.setpos(start_ms*take.getframerate()//1000)
+            raw = array("h",take.readframes(round(.30*take.getframerate())))
+            if sys.byteorder != "little":
+                raw.byteswap()
+            # Fold to mono and low-pass before 2:1 decimation.
+            mono = [(l+r)/2 for l,r in zip(raw[::2],raw[1::2])]
+            mono = [0.,0.] + mono + [0.,0.]
+            values = [(mono[i-2]+4*mono[i-1]+6*mono[i]+4*mono[i+1]+mono[i+2])/16
+                      for i in range(2,len(mono)-2,2)]
+            gain = 26000/max(map(abs,values))
+            pcm = array("h",(round(x*gain*min(1,i/24,(len(values)-1-i)/960))
+                             for i,x in enumerate(values)))
+            if sys.byteorder != "little":
+                pcm.byteswap()
+            with wave.open(str(ROOT/(name+".wav")), "wb") as out:
+                out.setparams((1,2,RATE,0,"NONE",""))
+                out.writeframes(pcm.tobytes())
+
+
 def contacts():
-    ball("FirstTouch",1403,162,.029,.54,.085)
-    ball("TouchInside",1411,175,.024,.64,.08)
-    ball("TouchOutside",1412,149,.031,.50,.12)
-    ball("BootPass",1401,136,.036,.91,.15)
+    football_touches()
     ball("BootDrive",1402,111,.050,1.28,.22)
-    ball("Challenge",1405,133,.035,1.05,.23)
 
     # Compact key downstroke and a softer mechanical return. The large menu
     # actions add a short filtered rush below the same tactile attack.
