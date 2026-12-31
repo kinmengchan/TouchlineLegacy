@@ -950,12 +950,13 @@ namespace Touchline.Presentation
 
         void TurnPose(FullMatch match,int slot,int foot,Vector3 local)
         {
-            var move=match.ActiveTurn;
+            bool backChop=match.CuttingAcross && match.slideV1.backChop;
+            var move=backChop ? CarryTurn.ReverseChop : match.ActiveTurn;
             bool fake=move==CarryTurn.BodyFeint;
             bool hook=move==CarryTurn.Cruyff;
             bool reverse=move==CarryTurn.ReverseChop;
-            float age=match.PullAge;
-            float lane=match.turnSideV3;
+            float age=backChop ? match.tick-match.slideV1.chop : match.PullAge;
+            float lane=backChop ? match.slideV1.side : match.turnSideV3;
             float load=Mathf.SmoothStep(0,1,(age+1)/3)*(1-Mathf.SmoothStep(0,1,(age-6)/6));
             float sweep=Mathf.SmoothStep(0,1,(age-1)/4);
             float recover=Mathf.SmoothStep(0,1,(age-6)/5);
@@ -1104,6 +1105,11 @@ namespace Touchline.Presentation
                 int elapsed=match.tick-match.slideV1.chop;
                 int side=match.slideV1.side;
                 var cross=root.InverseTransformPoint(ball.position);
+                if(match.slideV1.backChop)
+                {
+                    TurnPose(match,slot,side>0 ? 0 : 1,cross);
+                    return;
+                }
                 cross.x=Mathf.Clamp(cross.x-side*.12f,-.26f,.26f);
                 cross.y=.15f+.055f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(elapsed/7f));
                 cross.z=Mathf.Clamp(cross.z-.16f,.08f,.34f);
@@ -1184,7 +1190,7 @@ namespace Touchline.Presentation
                 rig.forearms[j].localRotation=Quaternion.Slerp(rig.forearms[j].localRotation,
                     Quaternion.Euler(extend ? -45 : -17,0,0),plant);
             }
-            if(match.CuttingAcross)
+            if(match.CuttingAcross && !s.backChop)
             {
                 float sweep=Mathf.Sin(Mathf.PI*(match.tick-s.chop+1)/14f);
                 int boot=s.side>0 ? 0 : 1;

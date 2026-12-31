@@ -9,7 +9,7 @@ namespace Touchline.Domain
     public struct SlideDuel
     {
         public SlideResult result;
-        public bool armed,rear;
+        public bool armed,rear,backChop;
         public int slot,actor,victim,start,plant,dx,dy,reach,finish,chop,side,runX,runY;
     }
 
@@ -107,11 +107,16 @@ namespace Touchline.Domain
             a.faceX=s.dx; a.faceY=s.dy;
             if(s.victim!=User || s.side!=0 || !Allows(Technique.Cut) || !ControllingTouch) return;
             int across=(s.runY*steerX-s.runX*steerY)/1000;
-            if(Math.Abs(across)<420) s.armed=true;
-            if(!s.armed || Math.Abs(across)<680 || tick<=s.start+1) return;
-            s.side=Math.Sign(across);
+            // Compare against the approach at commitment, before steering
+            // changes the runner's facing. A diagonal uses its stronger axis.
+            int back=-(s.runX*steerX+s.runY*steerY)/1000;
+            int intent=Math.Max(Math.Abs(across),back);
+            if(intent<420) s.armed=true;
+            if(!s.armed || intent<680 || tick<=s.start+1) return;
+            s.backChop=back>Math.Abs(across);
+            s.side=s.backChop && Math.Abs(across)<120 ? (Preferred==Boot.Right ? -1 : 1) : Math.Sign(across);
             s.chop=tick+2+(100-TechniqueSkill)/12;
-            Log("Chop");
+            Log(s.backChop ? "Back chop" : "Chop");
         }
 
         void ChopStride()
@@ -120,8 +125,13 @@ namespace Touchline.Domain
             var s=slideV1;
             ref var runner=ref squad[User];
             int speed=74+(agility+balance)/4;
-            runner.vx=s.runY*s.side*speed/1000;
-            runner.vy=-s.runX*s.side*speed/1000;
+            // Keep the exit after a flick is released. Carry uses team space.
+            int exitX=s.backChop ? -s.runX : s.runY*s.side;
+            int exitY=s.backChop ? -s.runY : -s.runX*s.side;
+            carryX=exitX*Direction(0);
+            carryY=exitY*Direction(0);
+            runner.vx=exitX*speed/1000;
+            runner.vy=exitY*speed/1000;
         }
 
         Point ChopContact()
@@ -131,6 +141,12 @@ namespace Touchline.Domain
             int reach=480+(100-dribbling)*4;
             int lateral=s.side*Math.Min(1000,(elapsed+1)*200)*reach/1000;
             int forward=Math.Max(0,5-elapsed)*110;
+            if(s.backChop)
+            {
+                // Pass inside the standing boot, then release down the reverse lane.
+                forward=550-(550+reach)*Math.Min(8,elapsed)/8;
+                lateral=s.side*24*Math.Min(elapsed,Math.Max(0,10-elapsed));
+            }
             return new Point(Math.Clamp(x+(s.runY*lateral+s.runX*forward)/1000,-34000,34000),
                 Math.Clamp(y+(-s.runX*lateral+s.runY*forward)/1000,-52000,52000));
         }

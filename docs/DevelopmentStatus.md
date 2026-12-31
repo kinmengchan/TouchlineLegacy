@@ -1,3 +1,16 @@
+# ME-53 · Sideways and reverse chops
+
+[Review](ME53.html) · [MP4](captures/ME53.mp4) · ChopDrill seed 872101. Flick left, right or back at tick 13. Review clips end at tick 33. In a separate one-tick backward flick replay, slot 18 took possession at tick 40 after slot 14 missed. The isolated regression keeps cover away to test the sliding defender alone. No change to the rules for winning possession.
+
+Under Assets/_Project, Simulation/MatchEngine/{MatchSlide,MatchFootwork}.cs handle the exit and pivot. Presentation/UI/{MatchMotion,MatchScreen}.cs animate the reverse chop and update the hint. Tests/EditMode/FullMatchTests.cs checks both halves and reload. Tests/PlayMode/FixtureTests.cs records the three exits. Review camera only. Phone controls remain unverified.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+scripts/unity.sh EditMode
+TOUCHLINE_CHOP_REVIEW=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -n -framerate 15 -i Logs/ME53/%03d.png -vf 'crop=780:990:0:430' -frames:v 102 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME53-review.mp4 && ffmpeg -v error -xerror -i Logs/ME53-review.mp4 -f null - && ffprobe -v error -show_entries stream=duration,nb_frames Logs/ME53-review.mp4
+```
+
 # ME-52 · Turn clearance
 
 [Review](ME52.html) · [MP4](captures/ME52.mp4) · Escape seed 872101. Previous, revised and elevated side views. Same five input sequences as ME-51. The pullback provides a control.

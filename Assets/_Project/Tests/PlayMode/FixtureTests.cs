@@ -437,9 +437,11 @@ public class FixtureTests
                 }
             }
             bool dribbleReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_DRIBBLE_REVIEW")=="1";
-            if(dribbleReview)
+            bool chopReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_CHOP_REVIEW")=="1";
+            if(dribbleReview || chopReview)
             {
-                Directory.CreateDirectory("Logs/ME49");
+                string folder=chopReview ? "ME53" : "ME49";
+                Directory.CreateDirectory("Logs/"+folder);
                 var pad=root.Q("MatchPad");
                 var visibility=pad.style.visibility;
                 pad.style.visibility=Visibility.Hidden;
@@ -456,10 +458,11 @@ public class FixtureTests
                 Assert.AreEqual(2,turnBoots.Length);
                 var turns=new[]{CarryTurn.BodyFeint,CarryTurn.RonaldoChop,CarryTurn.Pullback,CarryTurn.Cruyff,CarryTurn.ReverseChop};
                 int[] pulls={650,1000,450,700,1000};
-                for(int clip=0;clip<8+turns.Length;clip++)
+                for(int clip=0;clip<(chopReview ? 3 : 8+turns.Length);clip++)
                 {
-                    var sample=clip==7 ? FullMatch.ChopDrill(872101) : FullMatch.Start(872101,Situation.Escape);
-                    if(clip!=7)
+                    bool slideClip=chopReview || clip==7;
+                    var sample=slideClip ? FullMatch.ChopDrill(872101) : FullMatch.Start(872101,Situation.Escape);
+                    if(!slideClip)
                     {
                         sample.y=sample.squad[FullMatch.User].y=0;
                         sample.squad[FullMatch.User].faceX=0;
@@ -467,7 +470,7 @@ public class FixtureTests
                         if(clip<3 || clip>=8) sample.squad[FullMatch.User].vy=104;
                         for(int m=11;m<22;m++) sample.squad[m].y=30000;
                     }
-                    bool chosen=clip==7 ? sample.Choose(MatchAction.Carry,0,1000) : clip<3 || clip>=8 ? sample.Choose(MatchAction.Carry,0,650)
+                    bool chosen=slideClip ? sample.Choose(MatchAction.Carry,0,1000) : clip<3 || clip>=8 ? sample.Choose(MatchAction.Carry,0,650)
                         : clip==3 ? sample.Choose(MatchAction.Feint,900,600)
                         : sample.ChooseDribble(clip==4 ? DribbleMove.Stepover :
                             clip==5 ? DribbleMove.Cut : DribbleMove.StopGo,clip==6 ? 0 : 900,700);
@@ -476,12 +479,13 @@ public class FixtureTests
                     bool planted=false,cutAcross=false;
                     for(int f=0;f<34;f++)
                     {
-                        if(clip==7 && f==13)
+                        if(slideClip && f==13)
                         {
                             Assert.True(sample.Sliding);
-                            sample.steerX=1000;
+                            sample.steerX=!chopReview || clip==1 ? 1000 : clip==0 ? -1000 : 0;
+                            sample.steerY=chopReview && clip==2 ? -1000 : 0;
                         }
-                        if(f==10 && (clip==1 || clip==2))
+                        if(!slideClip && f==10 && (clip==1 || clip==2))
                         {
                             sample.steerX=clip==1 ? -1000 : 0;
                             sample.steerY=clip==2 ? -1000 : 0;
@@ -497,6 +501,7 @@ public class FixtureTests
                         Assert.True(sample.ControllingTouch,$"Lost control {clip} {f}");
                         planted|=sample.tick<sample.plantUntilV1;
                         cutAcross|=sample.CuttingAcross;
+                        if(chopReview && sample.CuttingAcross) Assert.AreEqual(clip==2,sample.slideV1.backChop);
                         var beforePose=JsonUtility.ToJson(sample);
                         host.RenderMotionSample(sample);
                         Assert.AreEqual(beforePose,JsonUtility.ToJson(sample));
@@ -542,16 +547,17 @@ public class FixtureTests
                         var focus=actor.position+Vector3.up*.84f;
                         var offset=new Vector3(2.15f,1.15f,5.3f);
                         if(clip>=8) offset=new Vector3(3.25f,2.05f,4.4f);
-                        if(clip==7)
+                        if(slideClip)
                         {
                             // Frame the approaching defender as well as the ball carrier.
                             var opponent=sample.squad[sample.SlideVisible ? sample.slideV1.slot : 14];
                             var separation=new Vector3(opponent.x*.001f,0,opponent.y*.001f)-actor.position;
-                            focus+=separation*.44f;
+                            focus+=separation*(chopReview ? .32f : .44f);
                             offset=new Vector3(-.75f,3.25f,-6.3f)*(1+separation.magnitude*.054f);
+                            if(chopReview) offset*=1.18f;
                         }
                         camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
-                        yield return Frame($"ME49/{clip*34+f:000}",2);
+                        yield return Frame($"{folder}/{clip*34+f:000}",2);
                         if(overhead && clip>=8)
                         {
                             var above=new Vector3(-2.8f,2.4f,-1.35f);
@@ -559,8 +565,8 @@ public class FixtureTests
                             yield return Frame($"ME52/{(clip-8)*34+f:000}",2);
                         }
                     }
-                    if(clip==7) Assert.True(cutAcross,"No chop in slide review");
-                    if(clip==1 || clip==2) Assert.True(planted,"Missing direction change "+clip);
+                    if(slideClip) Assert.True(cutAcross,"No chop in slide review");
+                    if(!slideClip && (clip==1 || clip==2)) Assert.True(planted,"Missing direction change "+clip);
                 }
                 reviewCue.style.visibility=oldCue;
                 pad.style.visibility=visibility;

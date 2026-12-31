@@ -1167,7 +1167,7 @@ namespace Touchline.Presentation
                 var slide=game.slideV1;
                 if(slide.result==SlideResult.Chopped) report.text="CHOP   /   Defender beaten";
                 else if(game.Sliding && slide.victim==FullMatch.User && game.Allows(Technique.Cut))
-                    report.text=slide.side==0 ? "SLIDE   /   Flick stick ← or →" : "CHOP";
+                    report.text=slide.side==0 ? "SLIDE   /   Flick sideways or back" : slide.backChop ? "BACK CHOP" : "SIDE CHOP";
             }
             if(game.EntranceTrial && game.pending) report.text=game.EntranceCue;
             else if(game.Lesson && game.pending) report.text=(game.mentorAttempt ? "MENTOR   ·   " : $"{game.lessonAttempt+1}/3   ·   ")+game.LessonCue;

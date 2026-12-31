@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-53 · Sideways and reverse chops
+
+Implemented sideways and reverse chops against committed slides. [Review three exits](../ME53.html). Verify stick feel and timing on a phone.
+
 ## ME-52 · Turn clearance
 
 [Compare turns from two angles](../ME52.html). Check visibility at match speed on a phone.

@@ -1901,11 +1901,7 @@ public class FullMatchTests
         Assert.False(g.DefensiveView);
     }
 
-    [TestCase(1,-1)]
-    [TestCase(1,1)]
-    [TestCase(2,-1)]
-    [TestCase(2,1)]
-    public void ChopBeatsACommittedSlideAndReloadKeepsTheExit(int half,int side)
+    static FullMatch CommittedSlide(int half)
     {
         var g=FullMatch.ChopDrill(872101);
         g.period=half;
@@ -1922,6 +1918,57 @@ public class FullMatchTests
         Assert.True(g.Choose(MatchAction.Carry,0,1000));
         for(int i=0;i<12;i++) g.Step();
         Assert.True(g.Sliding);
+        return g;
+    }
+
+    [TestCase(1,0)]
+    [TestCase(2,0)]
+    [TestCase(1,-1)]
+    [TestCase(2,1)]
+    public void ChopSurvivesReleaseAndReload(int half,int side)
+    {
+        var g=CommittedSlide(half);
+        int d=g.Direction(0);
+        // Isolate the committed tackler from cover arriving in the exit lane.
+        for(int i=12;i<22;i++)
+            if(i!=g.slideV1.slot) g.squad[i].x=-30000*d;
+        int dx=g.slideV1.dx,dy=g.slideV1.dy;
+        g.steerX=side*d*1000;
+        g.steerY=side==0 ? -d*1000 : 0;
+        g.Step();
+        Assert.AreEqual(side==0,g.slideV1.backChop);
+        g.steerX=g.steerY=0;
+        var copy=Restore(g);
+        bool sawExit=false;
+        for(int i=0;i<45 && !g.pending;i++)
+        {
+            g.Step();
+            copy.Step();
+            if(g.CuttingAcross && g.tick==g.slideV1.chop+8)
+            {
+                var runner=g.squad[FullMatch.User];
+                Assert.Greater((side==0 ? g.y-g.TouchPoint.Y : side*(g.TouchPoint.X-g.x))*d,400);
+                Assert.Greater((side==0 ? -runner.vy : side*runner.vx)*d,0);
+                sawExit=true;
+            }
+        }
+        Assert.True(sawExit);
+        Assert.Greater(side==0 ? -g.carryY : side*g.carryX,900);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+        Assert.AreEqual(dx,g.slideV1.dx);
+        Assert.AreEqual(dy,g.slideV1.dy);
+        Assert.AreEqual(SlideResult.Chopped,g.slideV1.result,$"owner {g.owner}, gap {g.GapTo(g.slideV1.slot)}, finish {g.slideV1.finish}");
+        Assert.AreEqual(FullMatch.User,g.owner);
+    }
+
+    [TestCase(1,-1)]
+    [TestCase(1,1)]
+    [TestCase(2,-1)]
+    [TestCase(2,1)]
+    public void ChopBeatsACommittedSlideAndReloadKeepsTheExit(int half,int side)
+    {
+        var g=CommittedSlide(half);
+        int d=g.Direction(0);
         int path=g.slideV1.dx;
         g.steerX=side*d*1000;
         g.Step();

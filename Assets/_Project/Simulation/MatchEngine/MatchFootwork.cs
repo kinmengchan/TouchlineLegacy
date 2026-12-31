@@ -304,6 +304,7 @@ namespace Touchline.Domain
             int length=Distance(default,new Point(a.faceX,a.faceY));
             int fx=length==0 ? 0 : a.faceX*1000/length;
             int fy=length==0 ? Direction(0)*1000 : a.faceY*1000/length;
+            if(CuttingAcross && slideV1.backChop && tick-slideV1.chop<4) return;
             bool planting=tick<plantUntilV1 && lastMove==MatchAction.Carry && !Sliding;
             int tx=planting ? carryX*Direction(0) : a.vx;
             int ty=planting ? carryY*Direction(0) : a.vy;
@@ -317,10 +318,13 @@ namespace Touchline.Domain
                 if(ActiveTurn==CarryTurn.BodyFeint && PullAge<3) turn=90;
                 if(ActiveTurn==CarryTurn.ReverseChop && PullAge<3) turn=155;
             }
+            if(CuttingAcross && slideV1.backChop) turn=410+agility*2;
             if(lastMove==MatchAction.Carry || shield) turn=turn*(135+agility)/200;
             if(dot>0 && Math.Abs(cross)*1000L<=turn*(long)dot)
             { a.faceX=tx; a.faceY=ty; return; }
-            int side=cross==0 ? (ActiveTurn!=CarryTurn.None ? turnSideV3 : a.foot=="L" ? -1 : 1) : Math.Sign(cross);
+            int pivot=CuttingAcross && slideV1.backChop ? slideV1.side :
+                ActiveTurn!=CarryTurn.None ? turnSideV3 : a.foot=="L" ? -1 : 1;
+            int side=cross==0 ? pivot : Math.Sign(cross);
             a.faceX=fx+side*fy*turn/1000;
             a.faceY=fy-side*fx*turn/1000;
         }

@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-53 · Sideways and reverse chops
+
+Measure the stick against the incoming run when the defender commits. The stronger component selects sideways or back, with ties going sideways. Save the reverse flag alongside the existing foot choice. Older slides default to sideways. Both exits persist after release. The defender keeps the committed path and cover can still win possession.
+
 ## ME-52 · Turn clearance
 
 Separate the cutting and standing legs in depth. Advance the support boot, keep the moving knee on its own side and bring the cutting boot back to its own lane before returning to the run. Delay turning the facing direction on the Ronaldo chop and Cruyff turn. The Ronaldo chop contact point moves behind the support heel, so defenders challenge the same point that is rendered.

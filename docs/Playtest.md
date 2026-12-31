@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-53 · Sideways and reverse chops
+
+[Loop the three exits](ME53.html). Equip Cut and carry forward in the chop drill. Once the defender commits, flick firmly left, right or back and release. Watch the ball and the next stride. Try the same inputs late and check for a second defender behind you.
+
 ## ME-52 · Turn clearance
 
 [Review the revisions](ME52.html). Compare the body feint at the shoulder drop, then freeze the Ronaldo chop and Cruyff turn as the ball goes behind the standing heel. Check the return to running at match speed. The middle and right panels show the same new motion.
