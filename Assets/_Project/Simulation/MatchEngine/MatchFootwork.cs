@@ -207,6 +207,19 @@ namespace Touchline.Domain
                     if(lastMove==MatchAction.Carry)
                     {
                         lead=Math.Min(1500,lead+spill);
+                        if(slideV1.victim==User && slideV1.chop>controlStart)
+                        {
+                            int age=tick-slideV1.chop;
+                            // Gather the last stride, then keep the first exit
+                            // touch short before returning to normal running.
+                            if(Sliding && age==-2) lead=Math.Min(lead,1300);
+                            if(Sliding && age==-1) lead=Math.Max(CloseLead,lead-110);
+                            if(age>=ChopTicks && age<ChopTicks+14)
+                            {
+                                int stride=age-ChopTicks;
+                                lead=Math.Min(lead,ChopLead+stride*25+Math.Max(0,stride-6)*95);
+                            }
+                        }
                         if(tick<plantUntilV1) lead=Math.Min(lead,500+(100-dribbling)*4);
                     }
                 }

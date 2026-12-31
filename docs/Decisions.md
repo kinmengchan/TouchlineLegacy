@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-55 · Close control against a slide
+
+Use the previous controlled ball position and the current runner position to limit ball travel during the chop. A second read during the same tick returns the recorded point. Defenders challenge the same path shown in the replay. Reduce the first exit touch according to dribbling, then restore the running stride gradually.
+
 ## ME-54 · Close slide challenge
 
 The 1v1 chop drill starts with 6.7 m between players, down from 7.4 m. At this distance the tackle can finish before either player reaches full extension. Use the committed reach to vary the rate of extension for all slides, capped at 50–190 mm per tick. Rating 70 retains 135 mm per tick. The leading leg follows the committed line while the folded leg opens out. The review timing is scripted. Live flicks remain immediate inputs with the existing skill delay.

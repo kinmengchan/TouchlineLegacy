@@ -1,3 +1,16 @@
+# ME-55 · Close control against a slide
+
+[Review](ME55.html) · [MP4](captures/ME55.mp4) · ChopDrill seed 872101. Same opponent and flick at tick 24 as ME-54. Ticks 11–44, viewed from the side. No change to the gameplay camera.
+
+Under Assets/_Project, Simulation/MatchEngine/MatchFootwork.cs gathers the last stride and limits the exit. Simulation/MatchEngine/MatchSlide.cs caps world-space travel during the cut and shortens the dribbling-dependent lead. Tests/EditMode/FullMatchTests.cs checks movement per tick and the first exit touch. Tests/PlayMode/FixtureTests.cs measures the ball centre against four points along each boot and interpolates relative movement between samples. Minimum distances from ball centre to sampled boot points were 0.324 m left, 0.316 m right and 0.347 m back. This approximates clearance. Exact mesh collision and phone playback remain unverified.
+
+```sh
+python tests/reference.py && python tests/verify_specs.py && python scripts/career_data.py && git diff --check
+TOUCHLINE_CHOP_REVIEW=1 scripts/unity.sh MatchCapture
+scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -y -framerate 15 -i Logs/ME55/%03d.png -vf 'crop=780:990:0:350' -frames:v 102 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME55-review.mp4 && ffmpeg -v error -xerror -i Logs/ME55-review.mp4 -f null - && ffprobe -v error -show_entries stream=duration,nb_frames Logs/ME55-review.mp4
+```
+
 # ME-54 · Close slide challenge
 
 [Review](ME54.html) · [MP4](captures/ME54.mp4) · ChopDrill seed 872101. Three clips at ticks 11–44 with the flick on tick 24. At tick 27 Unity measured leading toe to ball centre at 0.268 m left, 0.256 m right and 0.277 m back. These are rendered landmarks, not collision radii. The camera angle and scripted timing apply only to the capture.

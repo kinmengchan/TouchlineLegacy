@@ -440,7 +440,7 @@ public class FixtureTests
             bool chopReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_CHOP_REVIEW")=="1";
             if(dribbleReview || chopReview)
             {
-                string folder=chopReview ? "ME54" : "ME49";
+                string folder=chopReview ? "ME55" : "ME49";
                 Directory.CreateDirectory("Logs/"+folder);
                 var pad=root.Q("MatchPad");
                 var visibility=pad.style.visibility;
@@ -479,6 +479,10 @@ public class FixtureTests
                     if(chopReview) for(int i=0;i<11;i++) sample.Step();
                     int duration=sample.feintUntil-sample.controlStart;
                     bool planted=false,cutAcross=false;
+                    var boots=chopReview ? System.Array.FindAll(GameObject.Find("Footballer 1")
+                        .GetComponentsInChildren<Transform>(),t=>t.name=="Boot") : null;
+                    var offsets=chopReview ? new Vector3[8] : null;
+                    float clearance=float.PositiveInfinity;
                     for(int f=0;f<34;f++)
                     {
                         if(slideClip && f==13)
@@ -509,6 +513,25 @@ public class FixtureTests
                         Assert.AreEqual(beforePose,JsonUtility.ToJson(sample));
                         var point=sample.TouchPoint;
                         Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
+                        if(chopReview)
+                        {
+                            Assert.AreEqual(2,boots.Length);
+                            // Sweep the ball relative to both boots between frames.
+                            for(int j=0;j<8;j++)
+                            {
+                                var relativePosition=boots[j/4].TransformPoint(new Vector3(0,-.05f,-.04f+.067f*(j%4)))-football.position;
+                                var from=f==0 ? relativePosition : offsets[j];
+                                var delta=relativePosition-from;
+                                float u=Mathf.Clamp01(-Vector3.Dot(from,delta)/Mathf.Max(1e-8f,delta.sqrMagnitude));
+                                clearance=Mathf.Min(clearance,(from+delta*u).magnitude);
+                                offsets[j]=relativePosition;
+                            }
+                            if(f==33)
+                            {
+                                Debug.Log($"Chop {clip} swept boot distance {clearance:F3} m");
+                                Assert.Greater(clearance,.25f,"Ball overlaps the defender's boot envelope");
+                            }
+                        }
                         if(chopReview && sample.tick==sample.slideV1.chop-1)
                         {
                             Assert.AreEqual(14,sample.slideV1.slot);
@@ -568,7 +591,7 @@ public class FixtureTests
                             var separation=new Vector3(opponent.x*.001f,0,opponent.y*.001f)-actor.position;
                             focus+=separation*(chopReview ? .32f : .44f);
                             offset=new Vector3(-.75f,3.25f,-6.3f)*(1+separation.magnitude*.054f);
-                            if(chopReview) offset=new Vector3(4.5f,3.45f,-5.4f)*(1+separation.magnitude*.043f);
+                            if(chopReview) offset=new Vector3(6.15f,5.2f,-1.2f)*(1+separation.magnitude*.043f);
                         }
                         camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
                         yield return Frame($"{folder}/{clip*34+f:000}",2);

@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-55 · Close control against a slide
+
+[Step through the three chops](ME55.html). Pause at the closest approach and check the visible gap to the boot, the direction of the ball and the short first stride. Repeat the drill in real time with a late flick and with no flick to check that the defender can still win possession.
+
 ## ME-54 · Close slide challenge
 
 [Review close tackles](ME54.html). Compare the earlier approach via the link below the controls. In Slide & Chop, wait until the defender drops, then flick sideways or back. Repeat with an early flick and a straight run. Check for visible clearance and whether the timing feels fair at match speed.

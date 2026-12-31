@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-55 · Close control against a slide
+
+[Review the shorter touch](../ME55.html). Confirm clearance and the return to full-speed dribbling on a phone.
+
 ## ME-54 · Close slide challenge
 
 [Review the closer tackle](../ME54.html). Check the slide window on a phone, including weak and strong tacklers in open play.

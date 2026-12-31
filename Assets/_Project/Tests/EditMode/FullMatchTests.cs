@@ -1996,7 +1996,16 @@ public class FullMatchTests
         Assert.AreEqual(g.slideV1.chop-1,g.tick);
         var defender=g.squad[g.slideV1.slot];
         Assert.Less(g.TouchPoint.SquaredDistance(new Point(defender.x,defender.y)),1200*1200);
-        for(int i=0;i<30 && g.Sliding;i++) g.Step();
+        for(int i=0;i<30 && g.Sliding;i++)
+        {
+            var previous=g.TouchPoint;
+            g.Step();
+            int age=g.tick-g.slideV1.chop;
+            if(age<=16)
+                Assert.LessOrEqual(previous.SquaredDistance(g.TouchPoint),320*320,"Ball jumped on the cut");
+            if(age>=8 && age<=16)
+                Assert.Less(g.TouchPoint.SquaredDistance(g.Ball),600*600,"Exit touch too long");
+        }
         Assert.AreEqual(SlideResult.Chopped,g.slideV1.result);
         Assert.AreEqual(FullMatch.User,g.owner);
     }

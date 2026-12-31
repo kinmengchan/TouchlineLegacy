@@ -46,7 +46,7 @@ namespace Touchline.Domain
         public bool SlideVisible => slideV1.result!=SlideResult.None && slideV1.slot>=0 &&
             slideV1.slot<22 && squad[slideV1.slot].id==slideV1.actor &&
             (Sliding || tick<slideV1.finish+25);
-        public bool CuttingAcross => slideV1.chop>0 && tick>=slideV1.chop && tick<slideV1.chop+13 &&
+        public bool CuttingAcross => slideV1.chop>0 && tick>=slideV1.chop && tick<slideV1.chop+ChopTicks &&
             ControllingTouch && slideV1.victim==User;
 
         void CommitSlide(int slot,int dx,int dy)
@@ -136,11 +136,14 @@ namespace Touchline.Domain
             runner.vy=exitY*speed/1000;
         }
 
+        const int ChopStep=315,ChopTicks=13;
+        int ChopLead => 410+(100-dribbling)*2;
+
         Point ChopContact()
         {
             var s=slideV1;
             int elapsed=tick-s.chop;
-            int reach=480+(100-dribbling)*4;
+            int reach=ChopLead;
             int lateral=s.side*Math.Min(1000,(elapsed+1)*200)*reach/1000;
             int forward=Math.Max(0,5-elapsed)*110;
             if(s.backChop)
@@ -149,8 +152,16 @@ namespace Touchline.Domain
                 forward=550-(550+reach)*Math.Min(8,elapsed)/8;
                 lateral=s.side*24*Math.Min(elapsed,Math.Max(0,10-elapsed));
             }
-            return new Point(Math.Clamp(x+(s.runY*lateral+s.runX*forward)/1000,-34000,34000),
-                Math.Clamp(y+(-s.runX*lateral+s.runY*forward)/1000,-52000,52000));
+            var runner=squad[User];
+            var target=new Point(Math.Clamp(runner.x+(s.runY*lateral+s.runX*forward)/1000,-34000,34000),
+                Math.Clamp(runner.y+(-s.runX*lateral+s.runY*forward)/1000,-52000,52000));
+            // Limit travel in world space so the ball cannot snap back from
+            // the previous stride. Repeated reads in one tick must agree.
+            var previous=new Point(touchXV2,touchYV2);
+            if(touchTickV2==tick) return previous;
+            if(touchTickV2!=tick-1 || touchTickV2<=controlStart) return target;
+            int gap=Distance(previous,target);
+            return gap<=ChopStep ? target : previous.Towards(target,ChopStep,gap);
         }
 
         void FinishSlide(SlideResult result)
