@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-49 · Close control
+
+Drive the boot from FullMatch.TouchPoint in actor space. Keep the simulation authoritative for possession, challenge timing and steering. Use the existing plant and feint windows to blend balance and reach. Review the immediate change in ball direction separately before altering any control rules.
+
 ## ME-48 · Running and passing
 
 Roll the ankle around the toe marker before forward push-off. Drive running arm direction from the shoulder and constrain the elbow to flexion. Lower only the post-contact ground pass arc around the hip, preserving boot orientation and the simulation clock.

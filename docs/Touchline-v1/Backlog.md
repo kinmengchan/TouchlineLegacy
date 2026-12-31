@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-49 · Close control
+
+[Review eight ball-control clips](../ME49.html). Check reversals and close touches on a phone. The current reverse input changes the simulated contact point immediately, which can produce a visible jump.
+
 ## ME-48 · Running and passing
 
 [Compare running and passing](../ME48.html). Physical phone review pending. Next review transitions in and out of first touches and tackles.

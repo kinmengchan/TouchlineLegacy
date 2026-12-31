@@ -436,6 +436,90 @@ public class FixtureTests
                     Assert.That(passHeight,Is.InRange(.085f,.295f),"Ground pass height "+foot+" "+tick);
                 }
             }
+            bool dribbleReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_DRIBBLE_REVIEW")=="1";
+            if(dribbleReview)
+            {
+                Directory.CreateDirectory("Logs/ME49");
+                var pad=root.Q("MatchPad");
+                var visibility=pad.style.visibility;
+                pad.style.visibility=Visibility.Hidden;
+                var camera=Camera.main;
+                // The game cue is projected by the gameplay camera, not this review camera.
+                var reviewCue=root.Q("DuelBall");
+                var oldCue=reviewCue.style.visibility;
+                reviewCue.style.visibility=Visibility.Hidden;
+                var football=GameObject.Find("Ball(Clone)").transform;
+                var body=actor.Find("Spine");
+                for(int clip=0;clip<8;clip++)
+                {
+                    var sample=clip==7 ? FullMatch.ChopDrill(872101) : FullMatch.Start(872101,Situation.Escape);
+                    if(clip!=7)
+                    {
+                        sample.y=sample.squad[FullMatch.User].y=0;
+                        sample.squad[FullMatch.User].faceX=0;
+                        sample.squad[FullMatch.User].faceY=1;
+                        if(clip<3) sample.squad[FullMatch.User].vy=104;
+                        for(int m=11;m<22;m++) sample.squad[m].y=30000;
+                    }
+                    bool chosen=clip==7 ? sample.Choose(MatchAction.Carry,0,1000) : clip<3 ? sample.Choose(MatchAction.Carry,0,650)
+                        : clip==3 ? sample.Choose(MatchAction.Feint,900,600)
+                        : sample.ChooseDribble(clip==4 ? DribbleMove.Stepover :
+                            clip==5 ? DribbleMove.Cut : DribbleMove.StopGo,clip==6 ? 0 : 900,700);
+                    Assert.True(chosen,"Dribble setup "+clip);
+                    int duration=sample.feintUntil-sample.controlStart;
+                    bool planted=false,cutAcross=false;
+                    for(int f=0;f<34;f++)
+                    {
+                        if(clip==7 && f==13)
+                        {
+                            Assert.True(sample.Sliding);
+                            sample.steerX=1000;
+                        }
+                        if(f==10 && (clip==1 || clip==2))
+                        {
+                            sample.steerX=clip==1 ? -1000 : 0;
+                            sample.steerY=clip==2 ? -1000 : 0;
+                        }
+                        if(f>0) sample.Step();
+                        Assert.True(sample.ControllingTouch,$"Lost control {clip} {f}");
+                        planted|=sample.tick<sample.plantUntilV1;
+                        cutAcross|=sample.CuttingAcross;
+                        var beforePose=JsonUtility.ToJson(sample);
+                        host.RenderMotionSample(sample);
+                        Assert.AreEqual(beforePose,JsonUtility.ToJson(sample));
+                        var point=sample.TouchPoint;
+                        Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
+                        if(clip>=3 && clip<7 && f==duration/2)
+                        {
+                            Assert.Less(body.localPosition.y,.92f,"Missing weight shift "+clip);
+                            if(clip==4 || clip==6)
+                            {
+                                var leg=System.Array.Find(actor.GetComponentsInChildren<Transform>(),t=>
+                                    t.name=="Thigh" && (t.localPosition.x>0)==(sample.ContactFoot==Boot.Right));
+                                var sole=leg.Find("Shin/Boot").TransformPoint(new Vector3(0,-.099f,.09f));
+                                Assert.That(sole.y-football.position.y,Is.InRange(.09f,.21f),"Sole clearance "+clip);
+                            }
+                        }
+                        camera.fieldOfView=42;
+                        var focus=actor.position+Vector3.up*.84f;
+                        var offset=new Vector3(2.15f,1.15f,5.3f);
+                        if(clip==7)
+                        {
+                            // Frame the approaching defender as well as the ball carrier.
+                            var opponent=sample.squad[sample.SlideVisible ? sample.slideV1.slot : 14];
+                            var separation=new Vector3(opponent.x*.001f,0,opponent.y*.001f)-actor.position;
+                            focus+=separation*.44f;
+                            offset=new Vector3(-.75f,3.25f,-6.3f)*(1+separation.magnitude*.054f);
+                        }
+                        camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                        yield return Frame($"ME49/{clip*34+f:000}",2);
+                    }
+                    if(clip==7) Assert.True(cutAcross,"No chop in slide review");
+                    if(clip==1 || clip==2) Assert.True(planted,"Missing direction change "+clip);
+                }
+                reviewCue.style.visibility=oldCue;
+                pad.style.visibility=visibility;
+            }
             bool reverseShot=footworkMovie && System.Environment.GetEnvironmentVariable("TOUCHLINE_REVERSE_SHOT")=="1";
             if(reverseShot) Directory.CreateDirectory("Logs/ME43");
             // The review camera stays fixed in pitch space. Moving with the

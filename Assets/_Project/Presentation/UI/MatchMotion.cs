@@ -807,7 +807,9 @@ namespace Touchline.Presentation
             var runner=players[slot];
             var boots=rigs[slot].boots;
             int support=boots[0].position.y<boots[1].position.y ? 0 : 1;
-            if(match.lastMove==MatchAction.Cushion) support=1-foot;
+            if(match.lastMove==MatchAction.Cushion || match.ShowingFeint ||
+                match.lastMove==MatchAction.Carry && match.tick<match.plantUntilV1) support=1-foot;
+            if(match.CuttingAcross) support=match.slideV1.side>0 ? 1 : 0;
             PlantSupport(slot,support);
             for(int j=0;j<Order.Length;j++)
             {
@@ -856,27 +858,95 @@ namespace Touchline.Presentation
             }
         }
 
+        // Solve in player space. Only the boot follows the possession point,
+        // never the other way around. A heavy touch can go beyond reach.
+        void ReachTouch(int slot,int foot,Vector3 ankle,float yaw,float weight)
+        {
+            if(weight<=0) return;
+            int k=slot*2+foot;
+            var hip=legs[k];
+            var shin=knees[k];
+            var shoe=rigs[slot].boots[foot];
+            var target=ankle-hip.localPosition;
+            var bank=Quaternion.Euler(0,0,Mathf.Atan2(target.x,-target.y)*Mathf.Rad2Deg);
+            var angles=LegAngles(target.z,Mathf.Sqrt(target.y*target.y+target.x*target.x));
+            var thigh=bank*Quaternion.Euler(angles.x,0,0);
+            var bend=Quaternion.Euler(angles.y,0,0);
+            hip.localRotation=Quaternion.Slerp(hip.localRotation,thigh,weight);
+            shin.localRotation=Quaternion.Slerp(shin.localRotation,bend,weight);
+            shoe.localRotation=Quaternion.Slerp(shoe.localRotation,
+                Quaternion.Inverse(thigh*bend)*Quaternion.Euler(0,yaw,0),weight);
+        }
+
         void TechniquePose(FullMatch match,int slot,int foot)
         {
             float phase=Mathf.Clamp01((match.tick-match.controlStart)/(float)Mathf.Max(1,match.feintUntil-match.controlStart));
             bool step=match.dribbleMove==DribbleMove.Stepover;
             bool stop=match.dribbleMove==DribbleMove.StopGo;
-            float lift=Mathf.Sin(phase*Mathf.PI);
-            float weight=stop ? Mathf.SmoothStep(0,1,phase*4)*(1-Mathf.SmoothStep(0,1,(phase-.72f)*4)) : lift;
+            bool cut=match.dribbleMove==DribbleMove.Cut;
+            float load=Mathf.SmoothStep(0,1,phase*3)*(1-Mathf.SmoothStep(0,1,(phase-.72f)/.28f));
             int side=2*foot-1;
-            int k=slot*2+foot;
             var rig=rigs[slot];
-            float sweep=step ? -Mathf.Cos(phase*Mathf.PI)*side : 0;
-            float reach=step ? .38f : stop ? .21f : .27f;
-            var angles=LegAngles(reach,.73f-(step ? .26f : stop ? .22f : .09f)*weight);
-            legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,
-                Quaternion.Euler(angles.x,0,22*sweep),weight);
-            knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(angles.y,0,0),weight);
-            rig.boots[foot].localRotation=Quaternion.Slerp(rig.boots[foot].localRotation,
-                Quaternion.Euler(-angles.x-angles.y,step ? 24*sweep : stop ? 0 : side*48,0),weight);
-            rig.torso.localPosition+=new Vector3(-side*.065f,-.055f,0)*weight;
-            rig.torso.localRotation*=Quaternion.Euler((stop ? -12 : 8)*weight,sweep*18*weight,0);
-            arms[2*slot+1-foot].localRotation*=Quaternion.Euler(0,0,-side*30*weight);
+            var ankle=players[slot].InverseTransformPoint(ball.position);
+            float sweep=Mathf.Sin((phase-.5f)*Mathf.PI);
+            float yaw=0;
+            if(step)
+            {
+                // Sweep inside to outside, clearing the top of the ball at mid-step.
+                ankle.x+=side*.24f*sweep;
+                ankle.y=.18f+.19f*(1-sweep*sweep);
+                ankle.z-=.10f;
+                yaw=side*28*sweep;
+            }
+            else if(stop)
+            {
+                ankle.y=.322f;
+                ankle.z-=.09f;
+            }
+            else if(cut)
+            {
+                ankle.x+=side*(.09f-.17f*sweep);
+                ankle.y=.136f;
+                ankle.z-=.17f;
+                yaw=side*53;
+            }
+            else
+            {
+                // Sell the dummy with a wide step away from the exit lane.
+                ankle=new Vector3(side*.32f,.135f,.12f);
+                yaw=side*17;
+            }
+            ReachTouch(slot,foot,ankle,yaw,load);
+            float fake=match.shownLean*match.Direction(0);
+            rig.torso.localPosition+=new Vector3(fake*.085f,-.073f,stop ? -.046f : .026f)*load;
+            rig.torso.localRotation*=Quaternion.Euler((stop ? -9 : 9)*load,(step ? sweep*side : fake)*19*load,-fake*18*load);
+            rig.head.localRotation*=Quaternion.Euler(6*load,-fake*13*load,fake*10*load);
+            for(int j=0;j<2;j++)
+                arms[2*slot+j].localRotation*=Quaternion.Euler((j==foot ? 24 : -24)*load,0,(2*j-1)*30*load);
+        }
+
+        void CarryPose(FullMatch match,int slot,int foot,int age)
+        {
+            var rig=rigs[slot];
+            var local=players[slot].InverseTransformPoint(ball.position);
+            float plant=match.lastMove==MatchAction.Carry ?
+                Mathf.Clamp01((match.plantUntilV1-match.tick)/8f) : 0;
+            float brake=Mathf.Sin(Mathf.PI*plant);
+            float exit=match.lastMove==MatchAction.Feint ? Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/12f)) : 0;
+            float drive=Mathf.Max(brake,exit);
+            float turn=Mathf.Clamp(local.x/.35f,-1,1);
+            rig.torso.localPosition+=new Vector3(.06f*turn,-.085f,.04f)*drive;
+            rig.torso.localRotation*=Quaternion.Euler(12*drive,turn*25*drive,-turn*16*drive);
+            rig.head.localRotation*=Quaternion.Euler(-6*drive,turn*14*drive,turn*9*drive);
+            for(int j=0;j<2;j++)
+                arms[2*slot+j].localRotation*=Quaternion.Euler(18*turn*(2*j-1)*drive,0,(2*j-1)*34*drive);
+            int beat=age%20;
+            float tap=Mathf.SmoothStep(0,1,1-Mathf.Min(beat,20-beat)/5f);
+            float weight=Mathf.Max(tap,brake)*Mathf.InverseLerp(1.05f,.52f,local.magnitude);
+            local.y=.132f+.046f*brake;
+            local.z-=Mathf.Clamp(local.z,-.14f,.26f);
+            local.x=Mathf.Clamp(local.x,-.38f,.38f);
+            ReachTouch(slot,foot,local,turn*32+(2*foot-1)*8,weight);
         }
 
         void BraceShoulder(int slot,Vector3 normal,float weight)
@@ -923,7 +993,21 @@ namespace Touchline.Presentation
                 BraceShoulder(slot,normal,contact);
                 BraceShoulder(marker,-normal,contact);
             }
-            if(match.ShowingFeint && match.dribbleMove!=DribbleMove.BodyFeint)
+            if(match.CuttingAcross)
+            {
+                // The slide pose supplies the lean. Guide the inside edge of
+                // the crossing boot through the first part of the escape.
+                int elapsed=match.tick-match.slideV1.chop;
+                int side=match.slideV1.side;
+                var cross=root.InverseTransformPoint(ball.position);
+                cross.x=Mathf.Clamp(cross.x-side*.12f,-.26f,.26f);
+                cross.y=.15f+.055f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(elapsed/7f));
+                cross.z=Mathf.Clamp(cross.z-.16f,.08f,.34f);
+                float sweep=1-Mathf.SmoothStep(0,1,(elapsed-2)/6f);
+                ReachTouch(slot,side>0 ? 0 : 1,cross,-side*42,sweep);
+                return;
+            }
+            if(match.ShowingFeint)
             {
                 TechniquePose(match,slot,foot);
                 return;
@@ -947,15 +1031,18 @@ namespace Touchline.Presentation
                 if(marker>=0) rigs[marker].torso.localRotation*=Quaternion.Euler(12*pressure,0,side*6*pressure);
                 return;
             }
-            bool trap=match.lastMove==MatchAction.Cushion;
-            if(!trap && match.lastMove!=MatchAction.Carry) return;
-            float weight=trap ? Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/15f))
-                : Mathf.SmoothStep(0,1,1-Mathf.Min(age%20,20-age%20)/5f);
+            if(match.lastMove==MatchAction.Carry || match.lastMove==MatchAction.Feint)
+            {
+                CarryPose(match,slot,foot,match.lastMove==MatchAction.Feint ? match.tick-match.feintUntil : age);
+                return;
+            }
+            if(match.lastMove!=MatchAction.Cushion) return;
+            float weight=Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/15f));
             int k=2*slot+foot;
             legs[k].localRotation=Quaternion.Slerp(legs[k].localRotation,Quaternion.Euler(-32,0,0),weight);
-            knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(trap ? 38 : 16,0,0),weight);
+            knees[k].localRotation=Quaternion.Slerp(knees[k].localRotation,Quaternion.Euler(38,0,0),weight);
             rig.boots[foot].localRotation=Quaternion.Slerp(rig.boots[foot].localRotation,
-                Quaternion.Euler(trap ? -12 : 16,(2*foot-1)*(trap ? 38 : 9),0),weight);
+                Quaternion.Euler(-12,(2*foot-1)*38,0),weight);
         }
 
         void SlidePose(FullMatch match,int recoveryTicks)

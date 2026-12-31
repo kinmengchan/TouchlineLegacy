@@ -733,7 +733,7 @@ namespace Touchline.Presentation
                 }
             }
             ChallengePose(match,recoveryTicks);
-            if(match.feintUntil>match.tick && match.owner==FullMatch.User)
+            if(match.feintUntil>match.tick && match.owner==FullMatch.User && !match.ShowingFeint)
                 rigs[3].torso.localRotation=Quaternion.Euler(12,0,-match.shownLean*match.Direction(0)*22);
             if(match.owner>=0)
             {
@@ -753,6 +753,8 @@ namespace Touchline.Presentation
                 {
                     var contact=match.TouchPoint;
                     ball.position=new Vector3(contact.X*.001f,.11f,contact.Y*.001f);
+                    if(match.ShowingFeint && match.dribbleMove==DribbleMove.BodyFeint)
+                        foot=match.shownLean*match.Direction(0)>0 ? 1 : 0;
                     ControlPose(match,slot,foot);
                     DuelFootwork(match,slot,foot);
                 }

@@ -1,3 +1,18 @@
+# ME-49 · Close control
+
+[Loop eight moves](ME49.html) · [MP4](captures/ME49.mp4) · Seed 872101. Seven isolated Escape samples and one ChopDrill sample. Each clip lasts 34 simulation ticks, shown at quarter speed by default.
+
+Assets/_Project/Presentation/UI/MatchMotion.cs solves the boot position against the existing touch point, adds weight transfer and separates the skill poses. EyeView.cs selects the dummy foot and leaves the lean to the pose. Assets/_Project/Tests/PlayMode/FixtureTests.cs checks unchanged match state, ball position, planted turns, skill clearance and a chop against a slide. The dedicated review camera follows the player. Other defenders are moved away for the seven isolated samples. A 180° flick can move the simulated touch point behind the runner in one tick. Physical phone testing pending.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_DRIBBLE_REVIEW=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -n -framerate 15 -i Logs/ME49/%03d.png -vf 'crop=780:990:0:430' -frames:v 272 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME49-review.mp4
+ffmpeg -v error -xerror -i Logs/ME49-review.mp4 -f null -
+```
+
 # ME-48 · Running and passing
 
 [Motion comparison](ME48.html) · [MP4](captures/ME48.mp4) · Studio run at speed 84, then Finish seed 872101, normal pass power 70. Both clips display 60 Hz poses at 20 fps.
