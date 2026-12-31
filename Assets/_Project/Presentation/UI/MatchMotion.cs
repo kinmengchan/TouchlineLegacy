@@ -531,6 +531,9 @@ namespace Touchline.Presentation
             float scoop=reach*(1-dive)*(1-Mathf.InverseLerp(.12f,.75f,targetY));
             hip+=reach*(1-dive)*(.48f*high-.18f)*(1-landing)-.067f*load-.172f*scoop;
             hip+=.013f*Mathf.Abs(step)+.006f*Mathf.Sin(tick*.115f)*(1-reach);
+            float compression=Mathf.Sin(Mathf.PI*Mathf.Clamp01((impact-7)/17f))*dive;
+            hip-=.045f*compression;
+            lean+=6*side*compression;
             float carry=.19f*Mathf.SmoothStep(0,1,impact/21f);
             var pelvis=new Vector3(bias+side*dive*(.355f+carry),hip-.045f*tuck,
                 .075f*reach-.048f*(1-reach)+.075f*brace);
@@ -554,6 +557,11 @@ namespace Touchline.Presentation
                     var prop=new Vector3(side*(lead ? .82f : .52f),.105f,lead ? .35f : .56f);
                     hand=Vector3.Lerp(hand,Vector3.Lerp(absorb,prop,rollThrough),landing*width);
                 }
+                // On a lateral save the lower glove takes the weight first.
+                // Keep the free hand open until the hips roll over the elbow.
+                float cushion=Mathf.Sin(Mathf.PI*Mathf.Clamp01(impact/15f))*dive;
+                hand.z-=cushion*(lead ? .085f : .035f);
+                if(!lead) hand.y+=.12f*cushion;
                 float extension=reach*(lead ? 1 : 1-.29f*dive*(1-landing));
                 Glove(slot,j,root.TransformPoint(Vector3.Lerp(waiting,hand,extension)),1);
 
