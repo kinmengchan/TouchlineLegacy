@@ -12,12 +12,14 @@ namespace Touchline.Presentation
         AudioSource stands,reaction;
         AudioClip roar,jeer,surge,groan;
         AudioSource pitch;
-        AudioClip[] clips;
+        AudioClip[] clips, touches;
+        int touchIndex;
 
         public void ResetMatch()
         {
             if(stands) { stands.Stop(); reaction.Stop(); }
             if(pitch) pitch.Stop();
+            touchIndex=0;
             suspended=atInterval=false;
         }
 
@@ -31,8 +33,16 @@ namespace Touchline.Presentation
                 clips=new AudioClip[(int)PitchSound.Pulse+1];
                 for(int i=1;i<clips.Length;i++)
                     clips[i]=Resources.Load<AudioClip>("Audio/"+(PitchSound)i);
+                touches=new[]{clips[(int)PitchSound.FirstTouch],Resources.Load<AudioClip>("Audio/TouchInside"),
+                    Resources.Load<AudioClip>("Audio/TouchOutside")};
             }
-            pitch.PlayOneShot(clips[(int)cue],volume);
+            var clip=clips[(int)cue];
+            if(cue==PitchSound.FirstTouch)
+            {
+                clip=touches[touchIndex];
+                touchIndex=(touchIndex+1)%touches.Length;
+            }
+            pitch.PlayOneShot(clip,volume);
         }
         bool suspended,atInterval;
 
@@ -116,12 +126,33 @@ namespace Touchline.Presentation
             if (Music) music.Play();
         }
 
+        // The match pad has its own timed contact sounds. Do not layer a
+        // navigation click over a pass, tackle or shot before contact.
+        internal static string ButtonSound(VisualElement target)
+        {
+            Button button=null;
+            for(var node=target;node!=null;node=node.parent)
+            {
+                if(node.name=="MatchPad") return button?.name=="Signal" ? "Call" : null;
+                if(button==null && node is Button b) button=b;
+            }
+            if(button==null || !button.enabledInHierarchy) return null;
+            return button.name switch {
+                "Call"=>"Call",
+                "Academy" or "SceneGallery" or "Match2D" or "CityStories"=>"Open",
+                _=>"Tap"
+            };
+        }
+
         void Sound(PointerDownEvent e)
         {
             if (!Effects || !(e.target is VisualElement target)) return;
-            if (target.name == "Call") effects.PlayOneShot(call,.55f);
-            else if (target.name == "Match2D" || target.name == "CityStories") effects.PlayOneShot(open,.48f);
-            else if (target is Button || target.name == "Sprint") effects.PlayOneShot(tap,.5f);
+            switch(ButtonSound(target))
+            {
+                case "Call": effects.PlayOneShot(call,.55f); break;
+                case "Open": effects.PlayOneShot(open,.48f); break;
+                case "Tap": effects.PlayOneShot(tap,.5f); break;
+            }
         }
 
         public void ToggleMusic()

@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-67 · Passing, close control, sound and substitutions
+
+[Playtest notes](../Playtest.md) · Verify on device. Check two-thumb passes in both halves, close control at sprint speed, menu and contact levels, the planned exit warning and the result after a substitution.
+
 ## ME-66 · Lobs and crosses
 
 [Thumb controls](../ME66.html) · VERIFY on phones. Test aim, weight and reach for PASS, THROUGH, LOB and CROSS in open play and at corners. Compare LOW, DRIVEN and EARLY against the same defensive line.

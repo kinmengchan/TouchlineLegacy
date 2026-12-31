@@ -4,6 +4,45 @@ using UnityEngine;
 
 public class FullMatchTests
 {
+    [TestCase(30)]
+    [TestCase(60)]
+    public void PlannedExitWarnsBeforeTheCoachTakesYouOff(int limit)
+    {
+        var g=FullMatch.Start(872101);
+        g.minuteLimit=limit;
+        g.period=limit==30 ? 1 : 2;
+        g.periodTick=(limit-(g.period-1)*45-10)*60*FullMatch.Hz-1;
+        Assert.False(g.ExitSoon);
+        g.periodTick++;
+        Assert.True(g.ExitSoon);
+        Assert.AreEqual(limit,g.PlannedExit);
+        g.periodTick+=10*60*FullMatch.Hz-1;
+        g.Step();
+        Assert.AreEqual(limit,g.offMinute);
+        Assert.False(g.Manual);
+        Assert.False(g.ExitSoon);
+        Assert.Zero(g.PlannedExit);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public void ManualPassNearRunnerStillFollowsRequestedLane(int half)
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.period=half;
+        int d=g.Direction(0);
+        g.y=g.squad[FullMatch.User].y=0;
+        g.squad[8].x=g.x+1500*d; g.squad[8].y=10000*d;
+        g.squad[8].vx=g.squad[8].vy=0;
+        Assert.False(g.AimsAtFeet(8,0,1000*d));
+        var point=g.PassTarget(8,50,0,1000*d,MatchAction.Pass);
+        Assert.True(g.DeliverPad(8,50,0,1000*d));
+        Assert.AreEqual(g.originX,g.requestedPassX);
+        Assert.AreEqual(17000*d,g.requestedPassY);
+        Assert.AreEqual(point.X,g.requestedPassX);
+        Assert.AreEqual(point.Y,g.requestedPassY);
+    }
+
     [Test]
     public void WingAndCentralPadsUseDifferentFlightsAndSkills()
     {
@@ -1382,6 +1421,37 @@ public class FullMatchTests
         }
         Assert.Greater(hits,0);
         Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
+    [TestCase(0,1000)]
+    [TestCase(260,965)]
+    [TestCase(-260,965)]
+    [TestCase(450,890)]
+    [TestCase(707,707)]
+    [TestCase(-707,707)]
+    [TestCase(0,450)]
+    public void UnopposedRunnerKeepsBallOnOrdinaryStrideChanges(int lateral,int forward)
+    {
+        foreach(int skill in new[]{35,65,90})
+        foreach(int entry in new[]{0,105,130})
+        foreach(int turn in new[]{9,16,23})
+        {
+            var g=FullMatch.Start(872101,Situation.Escape);
+            g.y=g.squad[FullMatch.User].y=0;
+            for(int i=11;i<22;i++) g.squad[i].y=30000;
+            g.squad[FullMatch.User].vy=entry;
+            g.dribbling=skill;
+            g.sprinting=true;
+            Assert.True(g.Choose(MatchAction.Carry,0,1000));
+            for(int i=0;i<39;i++)
+            {
+                if(i==turn) { g.steerX=lateral; g.steerY=forward; }
+                g.Step();
+                var a=g.squad[FullMatch.User];
+                Assert.AreEqual(FullMatch.User,g.owner,
+                    $"skill {skill} entry {entry} turn {turn} tick {i+1} offset {g.rollXV1-a.x},{g.rollYV1-a.y}");
+            }
+        }
     }
 
     [Test]

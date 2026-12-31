@@ -755,13 +755,13 @@ public class SceneFlowTests
         var g=FullMatch.Start(872101);
         g.period=half; g.owner=-1; g.shot=true; g.lastKicker=6;
         var film=new GoalReplay();
-        for(int i=0;i<100;i++)
+        for(int i=0;i<190;i++)
         {
             g.tick=g.flight=i;
             g.x=i*30; g.height=i*12; g.squad[11].x=-i*8; g.stridePhase[2]=3*i;
             film.BeforeStep(g);
         }
-        g.tick=g.flight=100; g.x=3000; g.y=52111*g.Direction(0);
+        g.tick=g.flight=190; g.x=5700; g.y=52111*g.Direction(0);
         g.celebrate=true; g.shot=false; g.goals[0]=1;
         string before=JsonUtility.ToJson(g);
         film.Confirm(g);
@@ -772,10 +772,36 @@ public class SceneFlowTests
         Assert.AreEqual(33,first.stridePhase[2]);
         Assert.True(first.shot && !first.celebrate);
         film.Advance(1.56f);
+        Assert.Greater(film.Frame().tick,11);
+        Assert.Less(film.Frame().tick,190);
+        film.Advance(1.1f);
         Assert.AreEqual(g.y,film.Frame().y);
-        film.Advance(.2f);
+        film.Advance(.28f);
+        Assert.AreEqual(g.y,film.Frame().y);
+        film.Advance(.1f);
         Assert.False(film.Playing);
         Assert.AreEqual(before,JsonUtility.ToJson(g));
+    }
+
+    [Test]
+    public void ReplayStartsAtThePlantAndKeepsShortShotsReadable()
+    {
+        var g=FullMatch.Start(872101);
+        g.owner=-1; g.shot=true; g.lastKicker=FullMatch.User; g.lastMove=MatchAction.Shoot;
+        var film=new GoalReplay();
+        for(int i=0;i<18;i++) { g.tick=g.flight=i; film.BeforeStep(g); }
+        g.tick=g.flight=18; g.celebrate=true; g.shot=false;
+        film.Confirm(g);
+        Assert.AreEqual(24,film.LeadTicks,.01f);
+        film.Advance(.3f);
+        Assert.Zero(film.Frame().flight);
+        film.Advance(.8f);
+        Assert.Zero(film.LeadTicks);
+        Assert.That(film.Frame().flight,Is.InRange(1,17));
+        film.Advance(.8f);
+        Assert.AreEqual(18,film.Frame().flight);
+        film.Clear();
+        Assert.False(film.Playing);
     }
 
     [Test]
@@ -802,7 +828,7 @@ public class SceneFlowTests
     [Test]
     public void PitchSoundsLoadAndFollowTheEffectsSwitch()
     {
-        foreach(string name in new[]{"BootPass","BootDrive","Glove","Challenge","FirstTouch","Whistle","FinalWhistle","Pulse","Groan","Surge"})
+        foreach(string name in new[]{"BootPass","BootDrive","Glove","Challenge","FirstTouch","TouchInside","TouchOutside","Whistle","FinalWhistle","Pulse","Groan","Surge"})
         {
             var clip=Resources.Load<AudioClip>("Audio/"+name);
             Assert.NotNull(clip,name);
@@ -830,6 +856,23 @@ public class SceneFlowTests
             if(present) PlayerPrefs.SetInt(key,old); else PlayerPrefs.DeleteKey(key);
             Object.Destroy(host);
         }
+    }
+
+    [Test]
+    public void MenuPressAndPitchContactAreSeparate()
+    {
+        var pad=new VisualElement { name="MatchPad" };
+        var button=new Button {name="Academy"};
+        var label=new Label();
+        button.Add(label);
+        Assert.AreEqual("Open",MatchAudio.ButtonSound(label));
+        button.name="Settings";
+        Assert.AreEqual("Tap",MatchAudio.ButtonSound(button));
+        pad.Add(button);
+        button.name="Pass";
+        Assert.IsNull(MatchAudio.ButtonSound(label));
+        button.name="Signal";
+        Assert.AreEqual("Call",MatchAudio.ButtonSound(button));
     }
 
     [Test]

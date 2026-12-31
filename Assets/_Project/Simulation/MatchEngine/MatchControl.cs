@@ -210,20 +210,35 @@ namespace Touchline.Domain
         static bool NearLane(Point start,Point feet,int ax,int ay,int length)
         {
             long dot=(long)(feet.X-start.X)*ax+(long)(feet.Y-start.Y)*ay;
-            return length<120 || dot*100>=98L*Distance(start,feet)*length;
+            return length<120 || dot*1000>=997L*Distance(start,feet)*length;
         }
 
         public bool AimsAtFeet(int slot,int ax,int ay) =>
             CanTarget(slot) && NearLane(CanPrepareTouch ? At(squad[User]) : Ball,
                 At(squad[slot],PassDrill.Reaction),ax,ay,Distance(default,new Point(ax,ay)));
 
-        Point PadDestination(Point feet)
+        // Preview and launch share the same intended point, before player error.
+        public Point PassTarget(int slot,int power,int ax,int ay,MatchAction action,Point? observed=null)
         {
-            int length=Distance(default,new Point(passAxisXV1,passAxisYV1));
-            if(NearLane(Ball,feet,passAxisXV1,passAxisYV1,length)) return feet;
-            int distance=4000+deliveryPower*260;
-            return new Point(Math.Clamp(x+distance*passAxisXV1/length,-33900,33900),
-                Math.Clamp(y+distance*passAxisYV1/length,-51900,51900));
+            var start=CanPrepareTouch ? At(squad[User]) : Ball;
+            var feet=observed ?? At(squad[slot],PassDrill.Reaction);
+            int length=Distance(default,new Point(ax,ay));
+            if(!NearLane(start,feet,ax,ay,length))
+            {
+                int distance=4000+Math.Clamp(power,1,100)*260;
+                return new Point(Math.Clamp(start.X+distance*ax/length,-33900,33900),
+                    Math.Clamp(start.Y+distance*ay/length,-51900,51900));
+            }
+            int d=Direction(team);
+            int depth=action switch {
+                MatchAction.Through=>feet.Y+d*ThroughLead,
+                MatchAction.Early=>d*Math.Min(51900,feet.Y*d+ThroughLead),
+                MatchAction.Clear=>feet.Y+d*15000,
+                MatchAction.Cutback=>start.Y-d*(Practice || restart!=Restart.None ? 6500 :
+                    Math.Clamp((start.Y-feet.Y)*d,BackMin,BackMax)),
+                _=>feet.Y
+            };
+            return new Point(feet.X,depth);
         }
 
         public bool Deliver(int slot,MatchAction action,int power)

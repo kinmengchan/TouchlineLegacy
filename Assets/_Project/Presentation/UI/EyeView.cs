@@ -922,9 +922,9 @@ namespace Touchline.Presentation
 
         Transform backdrop;
         Material paper;
-        public void ShowReplay(FullMatch frame,float progress)
+        public void ShowReplay(FullMatch frame,float progress,float leadTicks)
         {
-            ShowFixture(frame,true);
+            ShowFixture(frame,true,leadTicks:leadTicks);
             int d=frame.Direction(frame.team);
             float sweep=Mathf.SmoothStep(0,1,progress);
             float side=frame.originX>0 ? -1 : 1;
@@ -1043,6 +1043,9 @@ namespace Touchline.Presentation
             float distance=close ? Mathf.Max(1.26f,.755f/camera.aspect) : Mathf.Max(3.85f,(running ? 2.49f : 1.98f)/camera.aspect);
             camera.transform.SetPositionAndRotation(new Vector3(0,close ? 41.598f : 41.25f,distance),Quaternion.Euler(close ? 0 : 4.2f,180,0));
         }
+
+        public Vector3 PitchPoint(Point point) =>
+            camera.WorldToViewportPoint(new Vector3(point.X*.001f,.12f,point.Y*.001f));
 
         public Vector3 PlayerPoint(int index)
         {

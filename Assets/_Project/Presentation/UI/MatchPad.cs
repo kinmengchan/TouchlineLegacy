@@ -192,7 +192,7 @@ namespace Touchline.Presentation
                 }
                 else if(picking && v.sqrMagnitude>.04f)
                 {
-                    SelectRunner(direction);
+                    SelectRunner(PitchVector(direction,stickForward)*game.Direction(0));
                 }
                 else if(!game.pending)
                 {
@@ -439,7 +439,48 @@ namespace Touchline.Presentation
         double passTime;
         Button passPad,activePassPad;
         MatchAction activeDelivery;
-        Vector2 passOrigin,passDrag,passAxis;
+        Vector2 passOrigin,passDrag,passAxis,passForward;
+        readonly VisualElement passGuide=new() {name="PassGuide",pickingMode=PickingMode.Ignore};
+        void DrawPassGuide(MeshGenerationContext ctx)
+        {
+            if(game==null || selected<0) return;
+            int ax=Mathf.RoundToInt(passAxis.x*1000),ay=Mathf.RoundToInt(passAxis.y*1000);
+            var point=game.PassTarget(selected,padWeight,ax,ay,activeDelivery,
+                useScan ? Meeting.At(eye.RunnerMemory(selected).Last,PassDrill.Reaction) : null);
+            var origin=game.CanPrepareTouch ? Meeting.At(game.squad[FullMatch.User]) : game.Ball;
+            var rect=passGuide.contentRect;
+            if(rect.width<40 || rect.height<40) return;
+            Vector3 Project(Point at)
+            {
+                if(eye.Active) return eye.PitchPoint(at);
+                float height=Mathf.Max(1,rect.height-PitchControlsHeight);
+                float scale=Mathf.Min(rect.width/72,height/108)*.001f;
+                return new Vector3(.5f+at.X*scale/rect.width,1-(height*.5f-at.Y*scale)/rect.height,1);
+            }
+            var from=Project(origin);
+            var to=Project(point);
+            if(from.z<=0) return;
+            var start=new Vector2(from.x*rect.width,(1-from.y)*rect.height);
+            var delta=new Vector2((to.x-from.x)*rect.width,(from.y-to.y)*rect.height);
+            if(to.z<0) delta=-delta;
+            if(delta.sqrMagnitude<1) return;
+            var dir=delta.normalized;
+            float reach=to.z<0 ? rect.height+rect.width : delta.magnitude;
+            if(dir.x!=0) reach=Mathf.Min(reach,((dir.x>0 ? rect.width-15 : 15)-start.x)/dir.x);
+            if(dir.y!=0) reach=Mathf.Min(reach,((dir.y>0 ? rect.height-15 : 15)-start.y)/dir.y);
+            if(reach<16) return;
+            var tip=start+dir*reach;
+            var wing=new Vector2(-dir.y,dir.x)*7;
+            var pen=ctx.painter2D;
+            void Arrow(Color color,float thickness)
+            {
+                pen.strokeColor=color; pen.lineWidth=thickness;
+                pen.BeginPath(); pen.MoveTo(start+dir*9); pen.LineTo(tip);
+                pen.MoveTo(tip-dir*12+wing); pen.LineTo(tip); pen.LineTo(tip-dir*12-wing); pen.Stroke();
+            }
+            Arrow(new Color32(3,24,43,195),6);
+            Arrow(game.AimsAtFeet(selected,ax,ay) ? new Color32(48,255,233,255) : new Color32(236,255,60,255),3);
+        }
         int padWeight;
 
         // Keep keyboard submit on the staged picker. Touch commits on release.
@@ -451,7 +492,7 @@ namespace Touchline.Presentation
                 e.StopImmediatePropagation();
                 if(passFinger>=0 || shieldFinger>=0 || quickFinger>=0 || (incoming ? !game.CanPrepareTouch : !game.pending)) return;
                 if(incoming) game.steerX=game.steerY=0;
-                activePassPad=button; activeDelivery=delivery;
+                activePassPad=button; activeDelivery=delivery; passForward=ViewForward;
                 passFinger=e.pointerId; passTime=0; passOrigin=e.position; passDrag=default;
                 button.CapturePointer(passFinger);
                 PreviewPass();
@@ -490,18 +531,39 @@ namespace Touchline.Presentation
             button.RegisterCallback<PointerCaptureOutEvent>(e=>End(e.pointerId,false));
         }
 
+        bool PreviewStick()
+        {
+            if(!game.pending || passPad?.parent!=hud || passFinger>=0 || shieldFinger>=0 ||
+                direction.sqrMagnitude<=.0144f || eye.Shoulder!=0 || paused || aiming || picking ||
+                steer<0 && eye.ScannedRunner(game)>=0) return false;
+            passAxis=PitchVector(direction,stickForward);
+            selected=-1;
+            SelectRunner(passAxis*game.Direction(0));
+            if(selected<0) return false;
+            activeDelivery=MatchAction.Pass;
+            useScan=false;
+            padWeight=WingerGestures.PassWeight(0,Vector2.zero,passAxis);
+            bool feet=game.AimsAtFeet(selected,Mathf.RoundToInt(passAxis.x*1000),Mathf.RoundToInt(passAxis.y*1000));
+            passPad.text=feet ? $"PASS #{RunnerNumber(selected)}" : "PASS";
+            report.text=(feet ? $"To #{RunnerNumber(selected)}" : "Into space")+
+                $"   /   {padWeight}%   /   Hold PASS for power";
+            return true;
+        }
+
         void PreviewPass()
         {
-            var line=passDrag.magnitude>=WingerGestures.Tap ? Vector2.ClampMagnitude(passDrag/WingerGestures.Push,1) : direction;
+            // Ignore right-thumb jitter when the left stick is actively aiming.
+            bool dragging=passDrag.magnitude>=(steer>=0 && direction.sqrMagnitude>.0144f ? 18 : WingerGestures.Tap);
+            var line=dragging ? Vector2.ClampMagnitude(passDrag/WingerGestures.Push,1) : direction;
             passAxis=Vector2.zero;
             selected=eye.ScannedRunner(game);
             int scanned=selected;
             // A released stick can leave its direction latched. A fresh scanned tap
             // takes priority, while a held stick or deliberate pass drag still overrides.
-            if(line.sqrMagnitude>.0144f && (scanned<0 || steer>=0 || passDrag.magnitude>=WingerGestures.Tap))
+            if(line.sqrMagnitude>.0144f && (scanned<0 || steer>=0 || dragging))
             {
                 selected=-1;
-                var basis=passDrag.magnitude>=WingerGestures.Tap ? ViewForward : stickForward;
+                var basis=dragging ? passForward : stickForward;
                 passAxis=PitchVector(line,basis);
                 SelectRunner(passAxis*game.Direction(0));
             }
@@ -514,7 +576,7 @@ namespace Touchline.Presentation
                     if(game.CanTarget(i) && game.GapTo(i)<nearest) { selected=i; nearest=game.GapTo(i); }
             }
             useScan=selected>=0 && selected==scanned && passAxis==Vector2.zero;
-            padWeight=WingerGestures.PassWeight(passTime,passDrag,passAxis);
+            padWeight=WingerGestures.PassWeight(passTime,dragging ? passDrag : Vector2.zero,passAxis);
             activePassPad.text=passDrag.magnitude>WingerGestures.Cancel || selected<0 ? "CANCEL" :
                 game.AimsAtFeet(selected,Mathf.RoundToInt(passAxis.x*1000),Mathf.RoundToInt(passAxis.y*1000)) ?
                     $"#{RunnerNumber(selected)}\n{padWeight}%" : $"SPACE\n{padWeight}%";
@@ -763,6 +825,16 @@ namespace Touchline.Presentation
         int lastReserve;
         void PlayControls()
         {
+            if(!game.Manual && !game.Practice && revisit==null)
+            {
+                if(!game.delegated)
+                {
+                    var skip=Chip("SkipToResult","SKIP TO RESULT  ›",12,18,SkipToResult);
+                    skip.style.width=162; skip.style.height=50;
+                    skip.AddToClassList("equipped");
+                }
+                return;
+            }
             if(game.Manual && !game.delegated)
             {
                 Steering();

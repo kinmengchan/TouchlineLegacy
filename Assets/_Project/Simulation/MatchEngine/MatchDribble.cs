@@ -14,6 +14,22 @@ namespace Touchline.Domain
         public bool DribbleContact => RollingCarry && tick==rollContactV1;
         const int ReceiveTicks=6,ControlRadius=530,DribblePressureRadius=2600;
 
+        // Approach the rolling ball before taking the new lane. Keep the
+        // requested stick heading intact for the next boot contact.
+        Point GatherCarry(Point here,Point requested)
+        {
+            if(lastMove!=MatchAction.Carry || touchTickV2!=tick-1 || touchTickV2<=controlStart ||
+                Sliding || CuttingAcross || PullAge>=0 || tick<plantUntilV1) return requested;
+            int dx=touchXV2-here.X,dy=touchYV2-here.Y;
+            int ax=requested.X-here.X,ay=requested.Y-here.Y;
+            int length=Distance(here,requested);
+            if(length==0 || dx*ax+dy*ay< -ControlRadius*length/2 ||
+                Math.Abs(dx*ay-dy*ax)<length*ControlRadius/2) return requested;
+            int gap=Distance(here,new Point(touchXV2,touchYV2));
+            if(gap<=ControlRadius) return requested;
+            return new Point(touchXV2,touchYV2);
+        }
+
         void RollDribble()
         {
             if(lastMove!=MatchAction.Carry || tick-controlStart<=ReceiveTicks || Sliding || CuttingAcross ||
@@ -48,6 +64,15 @@ namespace Touchline.Domain
                 int pace=speed+impulse;
                 rollContactV1=tick;
                 rollFootV1=rollFootV1==Boot.Left ? Boot.Right : Boot.Left;
+                // A controlled diagonal touch follows the moving hips while
+                // they turn. A sharp sprint cut can still outrun the ball.
+                int alignment=(dx*runner.vx+dy*runner.vy)*1000/(length*speed);
+                if(alignment<980 && (!sprinting || alignment>=450 || speed<95))
+                {
+                    dx=dx*speed/length+2*runner.vx;
+                    dy=dy*speed/length+2*runner.vy;
+                    length=Math.Max(1,Distance(default,new Point(dx,dy)));
+                }
                 int lateral=rollFootV1==Boot.Left ? 12 : -12;
                 rollVxV1=(dx*pace+dy*lateral)/length;
                 rollVyV1=(dy*pace-dx*lateral)/length;

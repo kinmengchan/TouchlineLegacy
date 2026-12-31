@@ -1,5 +1,13 @@
 # Matchday Legend · Glasswater preview
 
+## ME-67 · Passing, close control, sound and substitutions
+
+[Aim](captures/PassAim67.png) · [Warning](captures/Rating67.png) · [Bench](captures/Off67.png) · Seed 872101
+
+In Beat the Press, point the stick before pressing PASS or drag directly on PASS. Yellow plays into space. Aqua aims for a teammate. Release to send, hold to charge, or drag until CANCEL to abort. Check both ends and a queued first-time pass. Try accelerating diagonally after a soft touch, then a sharp turn at full sprint.
+
+In a fixture with a 30 or 60 minute plan, watch the rating and the final ten minutes of the plan. Use Skip to result when off. Confirm that the season records the result once. Check that the keeper and final outcome stay visible on replays. Try Skip and reduced motion. Compare menu presses with pitch sounds on headphones and phone speakers. Run `python scripts/match_sfx_preview.py` to hear the offline sequence in Builds/MatchdayLegend-Contacts.wav.
+
 ## ME-66 · Lobs and crosses
 
 [See the thumb controls](ME66.html). With seed 872101, try Beat the Press for LOB, Cross for CROSS and Corner for LOW. Hold a direction or drag the delivery button. Compare tapping for assistance, holding for power and dragging beyond CANCEL. Scan a runner before a lob and check the ball still lifts. On phones check both thumbs together and the visibility of the box with MORE open.

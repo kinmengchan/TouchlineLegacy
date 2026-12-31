@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-67 · Passing, close control, sound and substitutions
+
+A pass preview and its launch share the intended pitch point. The narrow assistance cone preserves steering near a teammate. Actual contact can still introduce error. A carrier adjusts the approach to a rolling ball and blends the next impulse with stride direction. A sharp sprint cut can still lose possession. The UI reports the coach’s existing minute limit and uses the match simulation to finish after substitution. Rating is informational. The sound variations rotate in presentation without consuming simulation randomness.
+
 ## Matchday Legend
 
 Use Matchday Legend as the public game name, superseding the GDD working title. Keep the repository name, company, mobile identifiers (com.touchlinelegacy.game), storage keys and namespaces stable for existing installations. The title is painted into MatchdayLegend.png. Preserve the original Matchday.png as source art.

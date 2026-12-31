@@ -196,6 +196,11 @@ namespace Touchline.Domain
 
         bool Started(int actor) => actor==startingReserve || actor<=22 && actor!=restedActor;
 
+        public int PlannedExit => !Manual || Practice ? 0 :
+            requestChange && period==1 && minuteLimit!=30 ? 45 :
+            minuteLimit is 30 or 60 ? minuteLimit : 0;
+        public bool ExitSoon => PlannedExit>0 && Minute>=PlannedExit-10;
+
         void ManagedSubstitution()
         {
             if(!Manual || (minuteLimit!=30 && minuteLimit!=60) || Minute<minuteLimit) return;
@@ -913,30 +918,20 @@ namespace Touchline.Domain
                 if (specified<0 && scenario==Situation.ThroughBall && action==MatchAction.Through && owner==User) receiver=8;
                 if (specified<0 && restart==Restart.Throw && action==MatchAction.Pass) receiver=team*11+7;
                 if (receiver==owner || cards[receiver]>=2) receiver=Outlet(false);
-                var goal=observedDelivery ?? At(squad[receiver],PassDrill.Reaction);
-                bool intoSpace=human && specified>=0 && (passAxisXV1!=0 || passAxisYV1!=0) &&
-                    !AimsAtFeet(receiver,passAxisXV1,passAxisYV1);
-                if(intoSpace)
-                    goal=PadDestination(goal);
+                var goal=PassTarget(receiver,deliveryPower,human && specified>=0 ? passAxisXV1 : 0,
+                    human && specified>=0 ? passAxisYV1 : 0,action,observedDelivery);
                 targetX=goal.X; targetY=goal.Y;
-                if(action==MatchAction.Through) { if(!intoSpace) targetY+=d*throughLead; speed=ThroughSpeed; }
+                if(action==MatchAction.Through)
+                {
+                    if(throughLead!=ThroughLead) targetY+=d*(throughLead-ThroughLead);
+                    speed=ThroughSpeed;
+                }
                 if(human && specified>=0 && passWeight>0) speed=passWeight==1 ? 210 : passWeight==3 ? 405 : speed;
                 if(action==MatchAction.Loft || action==MatchAction.Clear) { rise=3300; speed=310; }
-                if(action==MatchAction.Clear) targetY+=d*15000;
                 if(action==MatchAction.Lob) { rise=2800; speed=330; }
                 if(action==MatchAction.Driven) { rise=850; speed=425; }
-                if(action==MatchAction.Early)
-                {
-                    rise=2100; speed=355;
-                    // Lead the runner towards goal only on assisted deliveries.
-                    if(!intoSpace) targetY=d*Math.Min(51900,targetY*d+ThroughLead);
-                }
+                if(action==MatchAction.Early) { rise=2100; speed=355; }
                 if(action==MatchAction.Low) speed=380;
-                if(action==MatchAction.Cutback)
-                {
-                    int drop=Practice || restart!=Restart.None ? 6500 : Math.Clamp((y-targetY)*d,BackMin,BackMax);
-                    targetY=y-d*drop;
-                }
                 if(strikeFoot!=Boot.Auto) speed=speed*(200-WeakPenalty)/200;
                 if(human && specified>=0 && deliveryPower>0)
                     speed=speed*(50+deliveryPower)/125;
@@ -1708,6 +1703,7 @@ namespace Touchline.Domain
                     if (k!=0) { a.vx=a.vy=0; continue; }
                 var here=At(a);
                 var target=new Point(px,py);
+                if(i==User && ControllingTouch) target=GatherCarry(here,target);
                 var next=here.Towards(target,speed,Distance(here,target));
                 int vx=next.X-a.x, vy=next.Y-a.y;
                 bool recovering=i==marker || i==interceptor && ReadingThrough;

@@ -5,6 +5,7 @@ from random import Random
 import sys
 import wave
 from crowd_audio import RATE, ROOT, render
+from contact_sfx import contacts
 
 
 def sound(name, duration, seed, layers, whistles=()):
@@ -45,11 +46,8 @@ def sound(name, duration, seed, layers, whistles=()):
 
 
 if __name__ == "__main__":
-    sound("BootPass",.32,1401,[(0,162,.034,.85,1.3),(.003,420,.012,.35,2)])
-    sound("BootDrive",.44,1402,[(0,113,.061,1,1),(.002,278,.035,.48,1.5),(0,840,.009,.3,3)])
-    sound("FirstTouch",.21,1403,[(0,198,.025,.8,.9),(.006,336,.013,.3,1)])
+    contacts()
     sound("Glove",.39,1404,[(0,145,.045,.6,2),(.008,460,.023,.34,4),(.024,224,.03,.45,1)])
-    sound("Challenge",.47,1405,[(0,120,.047,.55,3),(.033,74,.051,.33,3),(.084,320,.058,.17,6)])
     sound("Whistle",.54,1406,[],[(0,.25)])
     sound("FinalWhistle",1.34,1407,[],[(0,.145),(.255,.155),(.54,.53)])
     sound("Pulse",.62,1408,[(0,82,.068,.9,.12),(.18,103,.047,.64,.14)])

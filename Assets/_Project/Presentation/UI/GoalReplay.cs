@@ -7,21 +7,24 @@ namespace Touchline.Presentation
     // Only a shot in progress is buffered. No Step, save, input or event callbacks on the image.
     internal sealed class GoalReplay
     {
-        const int Frames=90, Players=22;
+        const int Frames=3*FullMatch.Hz, Players=22;
+        const float FinishHold=.35f;
         struct Sample { public int tick,flight,x,y,height; }
         readonly Sample[] samples=new Sample[Frames];
         readonly BreakActor[] actors=new BreakActor[Frames*Players];
         readonly int[] strides=new int[Frames*Players];
         int next,count;
-        float elapsed,length;
+        float elapsed,length,lead;
         FullMatch image;
         public bool Playing => image!=null;
-        public float Progress => Playing ? Mathf.Clamp01(elapsed/length) : 0;
+        public float Progress => Playing ? Mathf.Clamp01((elapsed-lead)/length) : 0;
+
+        public float LeadTicks => Playing ? Mathf.Max(0,lead-elapsed)*FullMatch.Hz : 0;
 
         public void Clear()
         {
             next=count=0;
-            elapsed=0;
+            elapsed=lead=0;
             image=null;
         }
 
@@ -58,14 +61,19 @@ namespace Touchline.Presentation
             image.keeperOutcome=KeeperOutcome.None;
             image.duration=game.flight;
             image.stridePhase=new int[Players];
-            length=Mathf.Clamp((count-1)/36f,.64f,1.55f);
+            // Reuse the strike animation only when the recording includes
+            // contact. Never rewind a truncated flight or invent an approach.
+            bool contact=samples[(next+Frames-count)%Frames].flight==0;
+            lead=contact && game.lastKicker==FullMatch.User && game.lastMove==MatchAction.Shoot
+                ? Mathf.Min(36,EyeView.ApproachTicks(game.launchRestart))/(float)FullMatch.Hz : 0;
+            length=Mathf.Clamp((count-1)/32f,1.35f,2.65f);
         }
 
         public void Advance(float dt)
         {
             if(!Playing) return;
             elapsed+=dt;
-            if(elapsed>=length+.12f) Clear();
+            if(elapsed>=lead+length+FinishHold) Clear();
         }
 
         public FullMatch Frame()

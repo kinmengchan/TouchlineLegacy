@@ -30,6 +30,8 @@ public class FixtureTests
         var previous=RenderTexture.active;
         const string key="Touchline.Fixture.1";
         var saved=PlayerPrefs.GetString(key,"");
+        const string ledgerKey="Touchline.Exhibition.Records.v1";
+        var oldLedger=PlayerPrefs.GetString(ledgerKey,"");
         const string active="Touchline.Exhibition.Active.v1";
         var priorActive=PlayerPrefs.GetString(active,"");
         const string choice="Touchline.Celebration.v1";
@@ -979,6 +981,9 @@ public class FixtureTests
             Pointer("Strike",EventType.MouseUp,new Vector2(-145,0));
             Assert.IsNull(root.Q("Strike"),"Sliding off must commit the strike");
             for(int i=0;i<220 && root.Q("Again")==null;i++) host.MatchTick();
+            // Only the extended outcome presentation receives extra time (0.60 s at 60 Hz).
+            for(int i=0;i<36 && host.ShowingSetback;i++) host.MatchTick();
+            Assert.NotNull(root.Q("Again"));
             Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
             yield return null; yield return null;
             for(int i=0;i<181;i++) host.MatchTick();
@@ -990,6 +995,9 @@ public class FixtureTests
             for(int i=0;i<5;i++) host.MatchTick();
             Assert.IsNull(root.Q("Strike"),"Decision timeout must end charging");
             for(int i=0;i<220 && root.Q("Again")==null;i++) host.MatchTick();
+            // Only the extended outcome presentation receives extra time (0.60 s at 60 Hz).
+            for(int i=0;i<36 && host.ShowingSetback;i++) host.MatchTick();
+            Assert.NotNull(root.Q("Again"));
             Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
             yield return null; yield return null;
             Charge(60);
@@ -997,6 +1005,9 @@ public class FixtureTests
             Assert.IsNull(root.Q("Strike"),"Overcharge must fire without waiting for release");
             yield return Frame("Overhit");
             for(int i=0;i<220 && root.Q("Again")==null;i++) host.MatchTick();
+            // Only the extended outcome presentation receives extra time (0.60 s at 60 Hz).
+            for(int i=0;i<36 && host.ShowingSetback;i++) host.MatchTick();
+            Assert.NotNull(root.Q("Again"));
             yield return Frame("OverhitResult");
             Tap("Lobby"); Tap("Penalty"); Tap("Shoot");
             yield return null; yield return null;
@@ -1005,6 +1016,9 @@ public class FixtureTests
             yield return Frame("PlaceKick");
             Fire();
             for(int i=0;i<200 && root.Q("Again")==null;i++) host.MatchTick();
+            // Only the extended outcome presentation receives extra time (0.60 s at 60 Hz).
+            for(int i=0;i<36 && host.ShowingSetback;i++) host.MatchTick();
+            Assert.NotNull(root.Q("Again"));
             yield return Frame("AfterKick");
             Assert.IsNotNull(root.Q("Again"));
             yield return Frame("Result");
@@ -1832,8 +1846,43 @@ public class FixtureTests
                 Assert.AreEqual(DisplayStyle.None,root.Q("MatchPad").style.display.value);
                 yield return Frame("After"+kind);
                 for(int i=0;i<45;i++) host.MatchTick();
+                Assert.True(host.ShowingSetback,kind);
+                Assert.AreEqual(frozen,sample.tick);
+                if(kind=="Intercepted") yield return Frame("Interception67");
+                for(int i=0;i<36;i++) host.MatchTick();
                 Assert.False(host.ShowingSetback);
             }
+            foreach(int side67 in new[]{-1,1})
+            {
+                var pass67=FullMatch.Start(872101,Situation.Escape);
+                host.LoadControlSample(pass67);
+                yield return null; yield return null;
+                Aim(side67*42,0);
+                host.MatchTick();
+                Assert.AreEqual(DisplayStyle.Flex,root.Q("PassGuide").style.display.value);
+                Pointer("Pass",EventType.MouseDown,Vector2.zero);
+                host.MatchTick();
+                Assert.AreEqual(DisplayStyle.Flex,root.Q("PassGuide").style.display.value);
+                if(side67==1) yield return Frame("PassAim67");
+                Pointer("Pass",EventType.MouseUp,Vector2.zero);
+                Assert.Greater(side67*(pass67.requestedPassX-pass67.originX),0);
+            }
+            var bench67=FullMatch.Start(872101);
+            bench67.minuteLimit=30;
+            bench67.tick=bench67.periodTick=29*60*FullMatch.Hz;
+            host.LoadControlSample(bench67);
+            yield return null; yield return null;
+            StringAssert.Contains("SUB IN 1 MIN",root.Q<Label>("LiveRating").text);
+            yield return Frame("Rating67");
+            bench67.tick=bench67.periodTick=30*60*FullMatch.Hz-1;
+            host.MatchTick();
+            Assert.False(bench67.Manual);
+            Assert.IsNull(root.Q("Stick"));
+            yield return Frame("Off67");
+            Tap("SkipToResult");
+            for(int frame67=0;frame67<200 && !bench67.finished;frame67++) host.MatchTick();
+            Assert.True(bench67.finished);
+            Assert.AreEqual(30,bench67.offMinute);
             yield return SceneManager.LoadSceneAsync("MainMenu");
             yield return SceneManager.LoadSceneAsync("InteractiveMoment3D");
             host=Object.FindAnyObjectByType<FoundationScreen>();
@@ -1852,6 +1901,7 @@ public class FixtureTests
         }
         finally
         {
+            if(oldLedger.Length==0) PlayerPrefs.DeleteKey(ledgerKey); else PlayerPrefs.SetString(ledgerKey,oldLedger);
             if(priorActive.Length==0) PlayerPrefs.DeleteKey(active); else PlayerPrefs.SetString(active,priorActive);
             if(priorMotion<0) PlayerPrefs.DeleteKey(motionKey); else PlayerPrefs.SetInt(motionKey,priorMotion);
             if(savedChoice==-2) PlayerPrefs.DeleteKey(choice); else PlayerPrefs.SetInt(choice,savedChoice);

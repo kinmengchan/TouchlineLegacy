@@ -863,3 +863,9 @@
 .academy #MilestoneTitle { position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 12px 10px; background-color: rgba(3,15,32,.94); border-top-width: 2px; border-top-color: #ffd365; }
 .academy #MilestoneTitle .medal-title { color: #ffe28b; font-size: 23px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; }
 .academy #MilestoneTitle .medal-detail { color: #edfbff; font-size: 13px; white-space: normal; -unity-text-align: middle-center; }
+
+.fixture .performance {
+    background-color: #052039; color: #e5ff46; height: 24px;
+    font-size: 13px; -unity-text-align: middle-center; -unity-font-style: bold-and-italic;
+}
+.fixture .performance.warning { background-color: #ffbf4d; color: #04182c; }

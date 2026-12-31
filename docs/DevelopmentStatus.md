@@ -1,3 +1,29 @@
+# ME-67 · Matchday Legend playtest
+
+[Stick aim](captures/PassAim67.png) · [Planned exit](captures/Rating67.png) · [Bench](captures/Off67.png) · [Interception](captures/Interception67.png) · Seed 872101
+
+MatchPad, EyeView, MatchScreen and Foundation.uss show the pass lane, rating and exit plan. FullMatch, MatchControl and MatchDribble handle targeting and carrying. GoalReplay stores up to 180 samples. The flight plays for 1.35–2.65 seconds and holds for 0.35 seconds. A complete player shot includes the final approach. Setbacks play over 1.65 seconds with reduced motion unchanged. MatchAudio rotates three contact samples and separates navigation clicks from ball actions.
+
+Verify from the repository root
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+python scripts/contact_sfx.py
+python scripts/match_sfx_preview.py
+dotnet run --project tests/Headless --configuration Release --no-restore -p:UseSharedCompilation=false
+scripts/unity.sh Compile
+scripts/unity.sh Validate
+scripts/unity.sh EditMode
+scripts/unity.sh PlayMode
+scripts/unity.sh MatchCapture
+scripts/unity.sh Android
+git diff --check
+```
+
+The six-second Builds/MatchdayLegend-Contacts.wav is a scripted audition. Listen on phone speakers and check two-thumb timing, skip after a requested half-time change and the career return on a physical device. During the unopposed 45-degree steering probe, losses fell from 62/270 to 0/270. Sharp sprint changes can still cause a heavy touch. The result skip uses the normal simulation and retains the actual substitution minute.
+
 # Matchday Legend · Mobile title
 
 [Unity menu capture](captures/MatchdayLegend.png) · The static menu needs no seed. The career capture uses offer seed 872101. The APK is now Builds/Android/MatchdayLegend.apk. Check the application label with `aapt dump badging Builds/Android/MatchdayLegend.apk` and iOS with `/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' Builds/iOS/Info.plist`. Both report Matchday Legend. Mobile package identifiers and the Android development signing certificate match the previous builds. Save loading after an upgrade still needs a device check.
