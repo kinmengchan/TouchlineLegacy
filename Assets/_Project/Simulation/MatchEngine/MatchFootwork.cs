@@ -131,6 +131,7 @@ namespace Touchline.Domain
         void RememberCarry()
         {
             if(lastMove!=MatchAction.Carry) return;
+            RollDribble();
             var point=TouchPoint;
             touchTickV2=tick; touchXV2=point.X; touchYV2=point.Y;
         }
@@ -175,6 +176,7 @@ namespace Touchline.Domain
             {
                 if(!ControllingTouch) return Ball;
                 if(CuttingAcross) return ChopContact();
+                if(RollingCarry) return new Point(rollXV1,rollYV1);
                 var actor=squad[User];
                 int ax=actor.faceX,ay=actor.faceY;
                 if(lastMove==MatchAction.Carry && !Sliding && (carryX!=0 || carryY!=0))
@@ -207,6 +209,8 @@ namespace Touchline.Domain
                     if(lastMove==MatchAction.Carry)
                     {
                         lead=Math.Min(1500,lead+spill);
+                        if(elapsed<=ReceiveTicks && Math.Abs(actor.vx)+Math.Abs(actor.vy)<32)
+                            lead=Math.Min(lead,CloseLead+(lead-CloseLead)*2/5);
                         // Shorten the next running stride once a slide is visible.
                         if(Sliding && slideV1.victim==User)
                             lead=Math.Min(lead,Math.Max(800,FullLead-(tick-slideV1.start)*70));

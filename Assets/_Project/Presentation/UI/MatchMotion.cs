@@ -1043,6 +1043,16 @@ namespace Touchline.Presentation
                 float sign=2*j-1;
                 arms[2*slot+j].localRotation*=Quaternion.Euler(20*bank*sign*drive,0,(sign*20-bank*10)*drive);
             }
+            if(match.RollingCarry)
+            {
+                int since=match.tick-match.rollContactV1;
+                float contact=1-Mathf.SmoothStep(0,1,since/5f);
+                int tapFoot=match.rollFootV1==Boot.Left ? 0 : 1;
+                local.y=.15f;
+                local.z=Mathf.Clamp(local.z-.30f,.04f,.35f);
+                ReachTouch(slot,tapFoot,local,0,contact);
+                return;
+            }
             int beat=age%20;
             float tap=Mathf.SmoothStep(0,1,1-Mathf.Min(beat,20-beat)/5f);
             float weight=Mathf.Max(tap,brake)*Mathf.InverseLerp(1.05f,.52f,local.magnitude);

@@ -436,6 +436,53 @@ public class FixtureTests
                     Assert.That(passHeight,Is.InRange(.085f,.295f),"Ground pass height "+foot+" "+tick);
                 }
             }
+            bool polish=System.Environment.GetEnvironmentVariable("TOUCHLINE_POLISH_REVIEW")=="1";
+            if(polish)
+            {
+                Directory.CreateDirectory("Logs/ME57");
+                var camera=Camera.main;
+                var football=GameObject.Find("Ball(Clone)").transform;
+                var pad=root.Q("MatchPad");
+                var visibility=pad.style.visibility;
+                pad.style.visibility=Visibility.Hidden;
+                var hint=root.Q("DuelBall");
+                var previousHint=hint.style.visibility;
+                hint.style.visibility=Visibility.Hidden;
+                int[] pulls={250,650,1000,1000,650};
+                for(int clip=0;clip<pulls.Length;clip++)
+                {
+                    var sample=FullMatch.Start(872101,Situation.Escape);
+                    sample.y=sample.squad[FullMatch.User].y=0;
+                    sample.dribbling=clip==2 ? 30 : clip==3 ? 90 : 65;
+                    for(int i=11;i<22;i++) sample.squad[i].y=30000;
+                    if(clip==4)
+                    {
+                        sample.squad[14].x=sample.x+1800;
+                        sample.squad[14].y=1300;
+                    }
+                    Assert.True(sample.Choose(MatchAction.Carry,0,pulls[clip]));
+                    bool contact=false;
+                    for(int f=0;f<39;f++)
+                    {
+                        sample.Step();
+                        host.RenderMotionSample(sample);
+                        if(sample.ControllingTouch)
+                        {
+                            var point=sample.TouchPoint;
+                            Assert.Less(Vector3.Distance(football.position,new Vector3(point.X*.001f,.11f,point.Y*.001f)),.002f);
+                        }
+                        contact|=sample.DribbleContact;
+                        var focus=actor.position+new Vector3(0,.78f,.35f);
+                        var offset=clip==4 ? new Vector3(-2,5,-6) : new Vector3(5,1.75f,-1.35f);
+                        camera.fieldOfView=42;
+                        camera.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                        yield return Frame($"ME57/{clip*39+f:000}",1);
+                    }
+                    if(clip!=4) Assert.True(contact,"No dribbling touch "+clip);
+                }
+                hint.style.visibility=previousHint;
+                pad.style.visibility=visibility;
+            }
             bool dribbleReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_DRIBBLE_REVIEW")=="1";
             bool chopReview=System.Environment.GetEnvironmentVariable("TOUCHLINE_CHOP_REVIEW")=="1";
             if(dribbleReview || chopReview)

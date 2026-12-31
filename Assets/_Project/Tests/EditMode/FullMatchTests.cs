@@ -1317,6 +1317,40 @@ public class FullMatchTests
         Assert.True(game.overhit);
     }
 
+    [TestCase(250)]
+    [TestCase(650)]
+    [TestCase(1000)]
+    public void BallRollsBetweenFootfallsAndResumes(int pull)
+    {
+        var g=FullMatch.Start(872101,Situation.Escape);
+        g.y=g.squad[FullMatch.User].y=0;
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        Assert.True(g.Choose(MatchAction.Carry,0,pull));
+        for(int i=0;i<12;i++) g.Step();
+        Assert.True(g.RollingCarry);
+        var copy=Restore(g);
+        int hits=0;
+        for(int i=12;i<39;i++)
+        {
+            var point=g.TouchPoint;
+            var foot=g.rollFootV1;
+            int speed=g.rollVyV1;
+            g.Step(); copy.Step();
+            if(g.DribbleContact)
+            {
+                Assert.AreNotEqual(foot,g.rollFootV1);
+                hits++;
+            }
+            else
+            {
+                Assert.AreEqual(point.Y+speed,g.TouchPoint.Y);
+                Assert.LessOrEqual(g.rollVyV1,speed);
+            }
+        }
+        Assert.Greater(hits,0);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+    }
+
     [Test]
     public void TouchWeightChangesReachAndStrideSurvivesResume()
     {
