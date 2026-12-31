@@ -1,3 +1,18 @@
+# ME-51 · Moving turns
+
+[Five turn clips](ME51.html) · [MP4](captures/ME51.mp4) · Escape seed 872101. The last five clips of the extended ME-49 harness use the same incoming forward run and a stick change at tick 10. The review camera and isolated opponents are for inspection. No phone checks yet.
+
+MatchFootwork.cs selects and stores the turn, adjusts body facing and shapes the touch path. EyeView.cs and MatchMotion.cs animate the planting foot, strike fake, step and exit. FullMatchTests.cs covers stick thresholds and mid-turn restoration. FixtureTests.cs verifies the active technique and visible ball. See Playtest.md for controls.
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+TOUCHLINE_DRIBBLE_REVIEW=1 scripts/unity.sh MatchCapture && scripts/unity.sh Compile && scripts/unity.sh Validate && scripts/unity.sh EditMode && scripts/unity.sh PlayMode
+ffmpeg -v error -nostdin -n -framerate 15 -start_number 272 -i Logs/ME49/%03d.png -vf 'crop=780:990:0:430' -frames:v 170 -r 15 -g 5 -crf 16 -pix_fmt yuv420p -c:v libx264 -movflags +faststart Logs/ME51-review.mp4
+ffmpeg -v error -xerror -i Logs/ME51-review.mp4 -f null -
+```
+
 # ME-50 · Weight transfer and turn timing
 
 [Before and after](ME50.html) · [MP4](captures/ME50.mp4) · Seed 872101. The left side is ME-49. Focus on the 180° cutback, stepover and inside cut. Straight dribbling and the slide drill are comparison controls.

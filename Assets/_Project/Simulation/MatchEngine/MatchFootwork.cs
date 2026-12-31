@@ -4,6 +4,7 @@ using static Touchline.Domain.Meeting;
 namespace Touchline.Domain
 {
     public enum DribbleMove { BodyFeint, Stepover, Cut, StopGo }
+    public enum CarryTurn { None, BodyFeint, RonaldoChop, Pullback, Cruyff, ReverseChop }
     public enum MarkerRead { None, Hold, Shift, Step }
 
     public sealed partial class FullMatch
@@ -110,6 +111,23 @@ namespace Touchline.Domain
         public int pullTickV2,pullXV2,pullYV2;
         public int PullAge => lastMove==MatchAction.Carry && pullTickV2>controlStart &&
             tick>=pullTickV2 && tick<pullTickV2+PlantTicks+4 ? tick-pullTickV2 : -1;
+        public CarryTurn turnV3;
+        public int turnSideV3;
+        public CarryTurn ActiveTurn => ControllingTouch && PullAge>=0 && !Sliding && !CuttingAcross
+            ? turnV3 : CarryTurn.None;
+
+        // Stick distance is per mille. Classify once from incoming velocity
+        // before braking changes the angle. Keep the exit live after the plant.
+        const int FirmTurn=600,FullTurn=850;
+        CarryTurn SelectTurn(int pull,int dot,int speed)
+        {
+            bool reverse=(long)dot*1000<=-766L*speed*pull; // 140 degrees or more
+            if(pull>=FullTurn && Allows(Technique.Cut))
+                return reverse ? CarryTurn.ReverseChop : CarryTurn.RonaldoChop;
+            if(reverse) return pull>=FirmTurn && Allows(Technique.Cut) ? CarryTurn.Cruyff : CarryTurn.Pullback;
+            return Allows(Technique.Feint) ? CarryTurn.BodyFeint : CarryTurn.None;
+        }
+
         void RememberCarry()
         {
             if(lastMove!=MatchAction.Carry) return;
@@ -135,6 +153,7 @@ namespace Touchline.Domain
             if(pull<CutPull || speed<32 || a.vx*dx+a.vy*dy>speed*pull/5) return;
             // Plant the outside boot. Preserve a small amount of the incoming stride,
             // then accelerate along the new lane using the normal acceleration budget.
+            int incomingX=a.vx,incomingY=a.vy;
             int retained=Math.Clamp(32-(agility+balance)/7,6,30);
             if(sprinting && CanSprint) retained+=38;
             a.vx=a.vx*retained/100; a.vy=a.vy*retained/100;
@@ -142,6 +161,9 @@ namespace Touchline.Domain
             if(touchTickV2==tick-1 && touchTickV2>controlStart)
             {
                 pullTickV2=tick; pullXV2=touchXV2; pullYV2=touchYV2;
+                turnV3=SelectTurn(pull,incomingX*dx+incomingY*dy,speed);
+                int cross=incomingY*dx-incomingX*dy;
+                turnSideV3=cross==0 ? (Preferred==Boot.Right ? -1 : 1) : Math.Sign(cross);
             }
             if(Math.Abs(dx)>pull/3) ballFoot=dx*d>0 ? Boot.Right : Boot.Left;
         }
@@ -166,7 +188,10 @@ namespace Touchline.Domain
                 int lead=Math.Clamp(TrappedLead+(65-firstTouch)*3+spill/3,200,375);
                 if(lastMove==MatchAction.Carry || lastMove==MatchAction.Feint && tick>=feintUntil)
                 {
-                    var input=steerX!=0 || steerY!=0 ? new Point(steerX,steerY) : new Point(carryX,carryY);
+                    // DirectCarry commits direction and reach together. A stick
+                    // event between ticks must not extend the previous lane.
+                    var input=lastMove==MatchAction.Feint && (steerX!=0 || steerY!=0)
+                        ? new Point(steerX,steerY) : new Point(carryX,carryY);
                     int pull=Math.Min(1000,Distance(default,input));
                     if(lastMove==MatchAction.Feint && pull==0) pull=1000;
                     int peak=CloseLead+(FullLead-CloseLead+(65-dribbling)*6)*pull/1000;
@@ -212,8 +237,22 @@ namespace Touchline.Domain
                     // Bring the previous touch under the sole as the hips turn.
                     // Keep the exit short until the new lane is established.
                     int facing=Math.Max(1,Distance(default,new Point(actor.faceX,actor.faceY)));
-                    int cx=actor.x+(actor.faceX*305+actor.faceY*foot*135)/facing;
-                    int cy=actor.y+(actor.faceY*305-actor.faceX*foot*135)/facing;
+                    int forward=305,across=foot*135;
+                    var move=ActiveTurn;
+                    if(move==CarryTurn.Cruyff || move==CarryTurn.ReverseChop)
+                    {
+                        // Hook the ball behind the standing heel before unwinding.
+                        forward=move==CarryTurn.Cruyff ? -215 : -125;
+                        across=turnSideV3*(move==CarryTurn.Cruyff ? 105 : 215);
+                    }
+                    else if(move==CarryTurn.RonaldoChop)
+                    {
+                        forward=85;
+                        across=turnSideV3*240;
+                    }
+                    else if(move==CarryTurn.BodyFeint) across=turnSideV3*155;
+                    int cx=actor.x+(actor.faceX*forward+actor.faceY*across)/facing;
+                    int cy=actor.y+(actor.faceY*forward-actor.faceX*across)/facing;
                     if(pullAge<5)
                     {
                         bx=pullXV2+(cx-pullXV2)*(pullAge+1)/5;
@@ -269,11 +308,17 @@ namespace Touchline.Domain
             int ty=planting ? carryY*Direction(0) : a.vy;
             int dot=fx*tx+fy*ty,cross=fy*tx-fx*ty;
             int turn=speed>70 ? RunningTurn : PlantTurn;
-            if(planting) turn=410+agility*2;
+            if(planting)
+            {
+                turn=410+agility*2;
+                if(ActiveTurn==CarryTurn.Cruyff && PullAge<4) return;
+                if(ActiveTurn==CarryTurn.BodyFeint && PullAge<3) turn=90;
+                if(ActiveTurn==CarryTurn.ReverseChop && PullAge<3) turn=155;
+            }
             if(lastMove==MatchAction.Carry || shield) turn=turn*(135+agility)/200;
             if(dot>0 && Math.Abs(cross)*1000L<=turn*(long)dot)
             { a.faceX=tx; a.faceY=ty; return; }
-            int side=cross==0 ? (a.foot=="L" ? -1 : 1) : Math.Sign(cross);
+            int side=cross==0 ? (ActiveTurn!=CarryTurn.None ? turnSideV3 : a.foot=="L" ? -1 : 1) : Math.Sign(cross);
             a.faceX=fx+side*fy*turn/1000;
             a.faceY=fy-side*fx*turn/1000;
         }

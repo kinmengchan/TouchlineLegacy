@@ -1,5 +1,9 @@
 # Touchline Legacy · Glasswater preview
 
+## ME-51 · Moving turns
+
+[Loop five turns](ME51.html) at quarter or match speed. Use Escape with seed 872101. Start a forward carry and flick sideways or back once moving. Sideways at 35–84% uses a body feint, 85–100% a Ronaldo chop. Back at 35–59% uses a pullback, 60–84% a Cruyff and 85–100% a reverse chop. Check both directions. Use a quick flick since the first qualifying input selects the technique. Career requires Cut for the chops and Cruyff and Feint for the body fake.
+
 ## ME-43 · Shooting review
 
 [Loop three shots](ME43.html) with seed 872101. Compare the rear and front views at setup and plant, then check the motion at full speed on a phone. Look for crossed feet, boot drift and a locked elbow.

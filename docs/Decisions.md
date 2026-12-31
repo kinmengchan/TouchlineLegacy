@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-51 · Moving turns
+
+Classify a moving cut against incoming velocity before braking. Latch its technique at the plant while allowing steering to keep adjusting the exit. At 140° and beyond use the reverse family. Keep the original 35% minimum and split stick reach at 60% and 85%. Career uses the existing Cut and Feint loadout. Without Cut, reverse turns fall back to a pullback and sideways moves use Feint if equipped. The first touch, slow steering and a committed slide retain their existing paths.
+
 ## ME-50 · Weight transfer and turn timing
 
 During a moving cut, store the previous controlled ball point and interpolate through the turning foot before releasing into the new lane. Keep this in integer simulation space so ball rendering and challenge checks agree. The first flick from a standstill still redirects immediately. Load the fake side before pushing with the other boot on a stepover or inside cut. The change to the challenge point can affect possession outcomes.

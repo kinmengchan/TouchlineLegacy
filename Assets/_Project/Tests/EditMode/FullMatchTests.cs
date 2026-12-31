@@ -2433,6 +2433,62 @@ public class FullMatchTests
         Assert.AreEqual(exit,g.ContactFoot);
     }
 
+    [TestCase(1, 1, 600, CarryTurn.BodyFeint)]
+    [TestCase(2, -1, 849, CarryTurn.BodyFeint)]
+    [TestCase(1, -1, 850, CarryTurn.RonaldoChop)]
+    [TestCase(2, 1, 1000, CarryTurn.RonaldoChop)]
+    [TestCase(1, 0, 599, CarryTurn.Pullback)]
+    [TestCase(2, 0, 600, CarryTurn.Cruyff)]
+    [TestCase(1, 0, 849, CarryTurn.Cruyff)]
+    [TestCase(2, 0, 850, CarryTurn.ReverseChop)]
+    [TestCase(1, 0, 1000, CarryTurn.ReverseChop)]
+    public void MovingTurnLocksTechniqueAcrossReleaseAndReload(int half,int side,int pull,CarryTurn expected)
+    {
+        var g=Chase(70,70,650);
+        g.period=half;
+        int d=g.Direction(0);
+        g.y=g.squad[6].y=0;
+        g.squad[6].faceX=0; g.squad[6].faceY=d; g.squad[6].vy=104*d;
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        for(int i=0;i<9;i++) g.Step();
+        g.steerX=side*pull*d;
+        g.steerY=side==0 ? -pull*d : 0;
+        var start=g.TouchPoint;
+        Assert.AreEqual(new Point(g.touchXV2,g.touchYV2),start,"Stick changed the ball before simulation");
+        g.Step();
+        Assert.AreEqual(expected,g.ActiveTurn);
+        if(side!=0) Assert.AreEqual(side,g.turnSideV3);
+        g.steerX=g.steerY=0;
+        var copy=Restore(g);
+        for(int i=0;i<12;i++)
+        {
+            Assert.AreEqual(expected,g.ActiveTurn);
+            Assert.AreEqual(g.TouchPoint,copy.TouchPoint);
+            Assert.Less(g.TouchPoint.SquaredDistance(start),450L*450,"Ball discontinuity "+i);
+            start=g.TouchPoint;
+            g.Step(); copy.Step();
+        }
+        Assert.AreEqual(CarryTurn.None,g.ActiveTurn);
+        Assert.AreEqual(JsonUtility.ToJson(g),JsonUtility.ToJson(copy));
+        var runner=g.squad[6];
+        Assert.Positive(d*(side==0 ? -runner.vy : side*runner.vx));
+    }
+
+    [TestCase(0,CarryTurn.Pullback)]
+    [TestCase(1,CarryTurn.BodyFeint)]
+    public void CareerTurnsRespectUnequippedCut(int side,CarryTurn expected)
+    {
+        var g=Chase(70,70,650);
+        g.careerLoadout=true;
+        g.equippedMoves=TechniqueBook.Bit(Touchline.Domain.Technique.Feint);
+        g.squad[6].vy=104;
+        for(int i=11;i<22;i++) g.squad[i].y=30000;
+        for(int i=0;i<9;i++) g.Step();
+        g.steerX=side*1000; g.steerY=side==0 ? -1000 : 0;
+        g.Step();
+        Assert.AreEqual(expected,g.ActiveTurn);
+    }
+
     static FullMatch Chase(int attacker,int defender,int pull=1000)
     {
         var g=FullMatch.Start(872101,Situation.Escape);

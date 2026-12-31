@@ -450,7 +450,9 @@ public class FixtureTests
                 reviewCue.style.visibility=Visibility.Hidden;
                 var football=GameObject.Find("Ball(Clone)").transform;
                 var body=actor.Find("Spine");
-                for(int clip=0;clip<8;clip++)
+                var turns=new[]{CarryTurn.BodyFeint,CarryTurn.RonaldoChop,CarryTurn.Pullback,CarryTurn.Cruyff,CarryTurn.ReverseChop};
+                int[] pulls={650,1000,450,700,1000};
+                for(int clip=0;clip<8+turns.Length;clip++)
                 {
                     var sample=clip==7 ? FullMatch.ChopDrill(872101) : FullMatch.Start(872101,Situation.Escape);
                     if(clip!=7)
@@ -458,10 +460,10 @@ public class FixtureTests
                         sample.y=sample.squad[FullMatch.User].y=0;
                         sample.squad[FullMatch.User].faceX=0;
                         sample.squad[FullMatch.User].faceY=1;
-                        if(clip<3) sample.squad[FullMatch.User].vy=104;
+                        if(clip<3 || clip>=8) sample.squad[FullMatch.User].vy=104;
                         for(int m=11;m<22;m++) sample.squad[m].y=30000;
                     }
-                    bool chosen=clip==7 ? sample.Choose(MatchAction.Carry,0,1000) : clip<3 ? sample.Choose(MatchAction.Carry,0,650)
+                    bool chosen=clip==7 ? sample.Choose(MatchAction.Carry,0,1000) : clip<3 || clip>=8 ? sample.Choose(MatchAction.Carry,0,650)
                         : clip==3 ? sample.Choose(MatchAction.Feint,900,600)
                         : sample.ChooseDribble(clip==4 ? DribbleMove.Stepover :
                             clip==5 ? DribbleMove.Cut : DribbleMove.StopGo,clip==6 ? 0 : 900,700);
@@ -480,7 +482,14 @@ public class FixtureTests
                             sample.steerX=clip==1 ? -1000 : 0;
                             sample.steerY=clip==2 ? -1000 : 0;
                         }
+                        if(clip>=8 && f==10)
+                        {
+                            int pull=pulls[clip-8];
+                            sample.steerX=clip<10 ? -pull : 0;
+                            sample.steerY=clip<10 ? 0 : -pull;
+                        }
                         if(f>0) sample.Step();
+                        if(clip>=8 && f>=10 && f<=17) Assert.AreEqual(turns[clip-8],sample.ActiveTurn);
                         Assert.True(sample.ControllingTouch,$"Lost control {clip} {f}");
                         planted|=sample.tick<sample.plantUntilV1;
                         cutAcross|=sample.CuttingAcross;
@@ -503,6 +512,7 @@ public class FixtureTests
                         camera.fieldOfView=42;
                         var focus=actor.position+Vector3.up*.84f;
                         var offset=new Vector3(2.15f,1.15f,5.3f);
+                        if(clip>=8) offset=new Vector3(3.25f,2.05f,4.4f);
                         if(clip==7)
                         {
                             // Frame the approaching defender as well as the ball carrier.

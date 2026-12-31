@@ -755,6 +755,8 @@ namespace Touchline.Presentation
                     ball.position=new Vector3(contact.X*.001f,.11f,contact.Y*.001f);
                     if(match.ShowingFeint && match.dribbleMove==DribbleMove.BodyFeint)
                         foot=match.shownLean*match.Direction(0)>0 ? 1 : 0;
+                    if(match.ActiveTurn!=CarryTurn.None && match.ActiveTurn!=CarryTurn.Pullback)
+                        foot=(match.turnSideV3>0)==(match.ActiveTurn==CarryTurn.BodyFeint) ? 1 : 0;
                     ControlPose(match,slot,foot);
                     DuelFootwork(match,slot,foot);
                 }

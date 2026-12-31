@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-51 · Moving turns
+
+[Review five moving turns](../ME51.html). Verify thumb travel and mid-turn steering on a physical phone.
+
 ## ME-50 · Weight transfer and turn timing
 
 [Compare close control with ME-49](../ME50.html). Check cutbacks under pressure on a phone. Review tackle timing on the new ball path.

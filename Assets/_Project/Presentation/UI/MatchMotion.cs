@@ -809,6 +809,7 @@ namespace Touchline.Presentation
             int support=boots[0].position.y<boots[1].position.y ? 0 : 1;
             if(match.lastMove==MatchAction.Cushion || match.ShowingFeint ||
                 match.lastMove==MatchAction.Carry && match.tick<match.plantUntilV1) support=1-foot;
+            if(match.ActiveTurn!=CarryTurn.None) support=1-foot;
             if(match.CuttingAcross) support=match.slideV1.side>0 ? 1 : 0;
             PlantSupport(slot,support);
             for(int j=0;j<Order.Length;j++)
@@ -947,10 +948,66 @@ namespace Touchline.Presentation
             }
         }
 
+        void TurnPose(FullMatch match,int slot,int foot,Vector3 local)
+        {
+            var move=match.ActiveTurn;
+            bool fake=move==CarryTurn.BodyFeint;
+            bool hook=move==CarryTurn.Cruyff;
+            bool reverse=move==CarryTurn.ReverseChop;
+            float age=match.PullAge;
+            float lane=match.turnSideV3;
+            float load=Mathf.SmoothStep(0,1,(age+1)/3)*(1-Mathf.SmoothStep(0,1,(age-6)/6));
+            float sweep=Mathf.SmoothStep(0,1,(age-1)/4);
+            float recover=Mathf.SmoothStep(0,1,(age-5)/6);
+            float lean=lane*(fake ? 2*Mathf.SmoothStep(0,1,(age-2)/5)-1 : 1-sweep*.65f);
+            float spring=fake || hook ? 0 : Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/5));
+            var rig=rigs[slot];
+            LoadControlStep(slot,1-foot,load,lean*(fake ? .097f : .045f)*load,fake ? .31f : .22f);
+            if(spring>0)
+            {
+                // Unweight the standing foot just long enough to cut underneath.
+                var lift=Vector3.up*(.055f*spring);
+                rig.torso.localPosition+=lift;
+                legs[slot*2].localPosition+=lift;
+                legs[slot*2+1].localPosition+=lift;
+            }
+            float wind=hook ? Mathf.Sin(Mathf.PI*Mathf.Clamp01((age+1)/5)) : 0;
+            rig.torso.localRotation*=Quaternion.Euler((fake ? 9 : 16)*load,lean*24*load-lane*27*wind,-lean*(fake ? 23 : 14)*load);
+            rig.head.localRotation*=Quaternion.Euler(5*load,lane*13*load,lean*10*load);
+            for(int j=0;j<2;j++)
+            {
+                float side=2*j-1;
+                arms[slot*2+j].localRotation*=Quaternion.Euler(side*(lean*24*load+lane*34*wind),0,
+                    side*(fake ? 16 : 30)*load-lean*11*load);
+            }
+            Vector3 ankle;
+            if(fake)
+                ankle=new Vector3(lane*.19f,.13f,.20f);
+            else
+            {
+                // Cruyff starts with a false strike. Chops take a shorter
+                // diagonal path, with the heel passing behind the support leg.
+                var start=new Vector3(-lane*.22f,hook ? .36f : .22f,hook ? -.24f : .18f);
+                var finish=new Vector3(lane*(hook ? .075f : .16f),.145f,hook ? -.24f : reverse ? -.16f : -.06f);
+                ankle=Vector3.Lerp(start,finish,sweep);
+                if(hook) ankle.z+=.42f*Mathf.Sin(Mathf.PI*sweep);
+            }
+            local.y=.135f;
+            local.z=Mathf.Clamp(local.z-.22f,-.18f,.27f);
+            local.x=Mathf.Clamp(local.x,-.28f,.28f);
+            ReachTouch(slot,foot,Vector3.Lerp(ankle,local,recover),
+                lane*(fake ? 13 : -48)*(1-recover),load);
+        }
+
         void CarryPose(FullMatch match,int slot,int foot,int age)
         {
             var rig=rigs[slot];
             var local=players[slot].InverseTransformPoint(ball.position);
+            if(match.ActiveTurn!=CarryTurn.None && match.ActiveTurn!=CarryTurn.Pullback)
+            {
+                TurnPose(match,slot,foot,local);
+                return;
+            }
             int pull=match.PullAge;
             float plant=match.lastMove==MatchAction.Carry ?
                 Mathf.Clamp01((match.plantUntilV1-match.tick)/8f) : 0;
