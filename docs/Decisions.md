@@ -1,5 +1,9 @@
 # Foundation decisions
 
+## ME-72 · Next fixture
+
+Today, Schedule, Club and Week highlights show the next confirmed opponent. Use AcademyWeek.NextKickoffSlot for both the opponent and the countdown. Calculate days from calendar day boundaries so Friday evening reads Tomorrow for Saturday afternoon. Never infer a venue for a national fixture. Hours represent career periods. Today and Schedule move the same card between views to keep one source of information and one existing stadium action.
+
 ## ME-71 · A day in the career
 
 Plan the day is an opt-in preview of the remaining periods up to the next morning. The default pauses for fixtures, medical clearance, pending evening promises and new football or personal messages. Every invitation also stops for city leads and street encounters. Existing optional invitations may expire as in manual play. The full skip to the next fixture stays available separately through Schedule.

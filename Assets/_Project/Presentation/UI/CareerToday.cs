@@ -274,6 +274,7 @@ namespace Touchline.Presentation
             int index=0;
             Caption(root,$"{w.Year}    /    WEEK {w.Week:00}     ·     {w.credits} CR","today-clock");
             DailyHeader(root,w);
+            var fixture=NextFixture(w,root);
             var scene=new VisualElement {name="TodayScene"};
             scene.AddToClassList("today-scene"); root.Add(scene);
             var storyBox=new VisualElement();
@@ -316,8 +317,6 @@ namespace Touchline.Presentation
                     light.style.backgroundColor=tint;
                     scene.Add(light);
                 }
-                var kickoff=Caption(scene,KickoffLabel(w),"today-kickoff");
-                kickoff.name="NextKickoff";
                 Caption(scene,VenueTitle(w,card.area),"today-place");
                 Caption(scene,Outlook(guide.weather),"today-weather");
                 if(cards.Count>1) Caption(scene,$"SWIPE    {index+1} / {cards.Count}","today-count");
@@ -337,7 +336,6 @@ namespace Touchline.Presentation
             // Keep the full schedule reachable without competing with the next action.
             var details=new VisualElement { name="WeekDetails" };
             Meters(root);
-            NextFixture(w,root);
             while(body.childCount>1) details.Add(body[1]);
             details.style.display=DisplayStyle.None;
             var schedule=new Button { name="ShowWeek",text="Schedule" };
@@ -346,6 +344,8 @@ namespace Touchline.Presentation
             schedule.clicked+=()=>{
                 if(!Current()) return;
                 bool expand=details.style.display.value==DisplayStyle.None;
+                if(expand) details.Insert(0,fixture);
+                else root.Insert(root.IndexOf(scene),fixture);
                 details.style.display=expand ? DisplayStyle.Flex : DisplayStyle.None;
                 root.style.display=advanceBar.style.display=expand ? DisplayStyle.None : DisplayStyle.Flex;
                 schedule.text=expand ? "Back to Today" : "Schedule";

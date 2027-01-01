@@ -83,7 +83,6 @@ namespace Touchline.Presentation
             if(w.Round>0) Text($"Position {Array.IndexOf(w.Standings(),0)+1}   ·   Goal difference {w.scored[0]-w.conceded[0]:+0;-0;0}");
             if(w.campaign is SeasonRecord season && season.games>0)
                 Text($"Appearances {season.games}   ·   Goals {season.goals}   ·   Assists {season.assistsV1}","city-tag");
-            Text(KickoffLabel(w),"city-meta");
             NextFixture(w,body);
             Option("ReviewLeague","League table",League);
             Option("ReviewJournal","Career journal",Journal);

@@ -640,7 +640,18 @@
 .academy .day-ticks .elapsed { background-color: #539699; }
 .academy .day-ticks .current { background-color: #edff21; }
 .academy .day-ticks .kickoff { background-color: #53e6d2; }
-.academy #NextKickoff { bottom: 9px; left: 9px; color: #71efdc; }
+.academy #FixturePreview {
+    flex-direction: row; align-items: center; flex-shrink: 0; margin: 2px 0 9px; padding: 9px 10px;
+    border-radius: 10px; border-left-width: 3px; border-left-color: #27e2d1; background-color: #0d3451;
+}
+.academy #FixturePreview .club-crest { width: 40px; height: 40px; }
+.academy #FixturePreview Label { margin: 0; padding: 0; -unity-font-style: bold; color: white; font-size: 13px; }
+.academy #FixtureOpponent { flex-grow: 1; flex-shrink: 1; margin: 0 8px; }
+.academy #FixturePreview #FixtureHeading { color: #71efdc; font-size: 11px; letter-spacing: 1px; }
+.academy #FixturePreview #FixtureRival { font-size: 16px; white-space: normal; margin: 2px 0; }
+.academy #FixturePreview #FixtureCompetition { color: #c0d9e6; }
+.academy #FixtureTime { align-items: flex-end; flex-shrink: 0; }
+.academy #FixturePreview #FixtureCountdown { color: #ecff1a; font-size: 15px; -unity-font-style: bold-and-italic; margin-bottom: 3px; }
 .academy #TimeChange { background-color: rgba(3,17,36,0.88); justify-content: center; align-items: center; }
 .academy #TimeChange Label { position: relative; background-color: transparent; -unity-text-align: middle-center; font-size: 17px; }
 .academy #TimeChange #TimeHeading { color: #edff21; font-size: 24px; -unity-font-style: bold-and-italic; }

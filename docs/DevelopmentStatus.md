@@ -1,3 +1,33 @@
+# ME-72 · Next fixture
+
+[Tuesday](captures/NextFixture72.png) · [Kickoff](captures/Kickoff72.png) · [After full time](captures/AfterMatch72.png)
+
+The card shows the confirmed opponent above the activity art. It follows the user into Schedule and appears on Club and Week highlights. It shows the club venue, competition, day, time and countdown. International games show the national opponent without assuming a venue. The career period clock and saves are unchanged.
+
+Changed Assets/_Project/Presentation/UI/{AcademyHub.cs,CareerToday.cs,CareerDay.cs,Foundation.uss}, Assets/_Project/Tests/PlayMode/SceneFlowTests.cs, docs/{DevelopmentStatus,Decisions,Playtest,Touchline-v1/Backlog}.md and the linked captures.
+
+Review 1 checked Saturday morning, switching to kickoff and the home and away labels. Review 2 fixed a style specificity issue in the first render, added Schedule coverage and checked the revised portrait captures. Replay seed 872101, Malaysia, first offer, staged 2–1 result.
+
+Verification from the repository root
+
+```sh
+python tests/reference.py
+python tests/verify_specs.py
+python scripts/career_data.py
+scripts/unity.sh Compile
+scripts/unity.sh PlayMode
+TOUCHLINE_CAPTURE=1 /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath "$PWD" -logFile "$PWD/Logs/Fixture72.log" -runTests -testPlatform PlayMode -testResults "$PWD/Logs/Fixture72.xml" -testFilter SceneFlowTests.CaptureMenu
+scripts/unity.sh Validate
+scripts/unity.sh EditMode
+scripts/unity.sh Android
+export JAVA_HOME=/Applications/Unity/Hub/Editor/6000.7.1f1/PlaybackEngines/AndroidPlayer/OpenJDK
+~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --verbose Builds/Android/MatchdayLegend.apk
+```
+
+Python checks, compilation, validation, separate CaptureMenu and APK signature v2 passed. EditMode 619 passed and 1 skipped. PlayMode 39 passed and 7 skipped. No test failures.
+
+Review 3 used a read-only Medium_Phone_API_35 emulator at 720 × 1600. After boot completed the APK installed successfully. Started a fresh Malaysian career with Seraya Dale Athletic and checked [Monday on Android](captures/AndroidFixture72.png), Schedule and Club. All displayed Seraya Bridge United at home in five days, Saturday 14:00. Physical phones, iOS, cup and international screens still need visual checks. No save changes.
+
 # ME-71 · A day in the career
 
 [Morning](captures/Briefing71.png) · [Day plan](captures/Planner71.png) · [Every invitation](captures/EveryInvite71.png) · [Radio story](captures/Arrival71.png) · [Full time](captures/Result71.png) · [Weekly highlights](captures/Highlights71.png)

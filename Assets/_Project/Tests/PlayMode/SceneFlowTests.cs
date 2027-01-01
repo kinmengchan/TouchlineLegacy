@@ -423,6 +423,13 @@ public class SceneFlowTests
             }
             Tap("Academy");
             var before=PlayerPrefs.GetString(key);
+            Tap("ShowWeek");
+            Assert.AreEqual("Today",root.Q("WeekDetails").Q<Label>("FixtureCountdown").text);
+            Tap("ShowWeek");
+            Assert.AreEqual("Today",root.Q("TodayPlans").Q<Label>("FixtureCountdown").text);
+            Assert.AreEqual("SAT  14:00",root.Q<Label>("NextKickoff").text);
+            Assert.AreEqual(w.Team(w.Opponent),root.Q<Label>("FixtureRival").text);
+            StringAssert.Contains(w.Away ? "Away" : "Home",root.Q<Label>("FixtureCompetition").text);
             Tap("PlanDay");
             StringAssert.Contains("14:00",root.Q<Button>("RunDay").text);
             StringAssert.Contains("Fatigue 0",root.Q<Label>("SessionDelta0").text);
@@ -432,6 +439,7 @@ public class SceneFlowTests
             Assert.True(w.Book(15,w.Duty));
             var after=JsonUtility.FromJson<AcademySave>(PlayerPrefs.GetString(key)).week;
             Assert.AreEqual(16,after.slot);
+            Assert.AreEqual("MATCHDAY",root.Q<Label>("FixtureCountdown").text);
             Assert.True(after.Matchday);
             Assert.AreEqual(w.energy,after.energy);
             Assert.AreEqual(w.fatigue,after.fatigue);
@@ -1980,6 +1988,12 @@ public class SceneFlowTests
             File.WriteAllBytes("Logs/Arrival71.png",pixels.EncodeToPNG());
             Submit("ExitAcademy");
             morning.slot=16;
+            PlayerPrefs.SetString(key,JsonUtility.ToJson(new AcademySave {week=morning}));
+            Submit("Academy");
+            yield return new WaitForSecondsRealtime(.65f);
+            WeatherPixels();
+            File.WriteAllBytes("Logs/Kickoff72.png",pixels.EncodeToPNG());
+            Submit("ExitAcademy");
             var played=morning.Kickoff(true);
             played.finished=true; played.goals[0]=2; played.goals[1]=1; played.scored=1; played.completed=17;
             Assert.True(morning.Complete(played,pack.nations));

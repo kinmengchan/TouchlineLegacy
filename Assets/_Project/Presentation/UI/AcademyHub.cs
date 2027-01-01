@@ -176,7 +176,6 @@ namespace Touchline.Presentation
             {
                 int rank=Array.IndexOf(w.Standings(),0)+1;
                 Text(w.Round==0 ? "OPENING ROUND" : $"#{rank}   IN LEAGUE     /     {w.points[0]} PTS     /     {w.scored[0]-w.conceded[0]:+0;-0;0} GD","city-tag");
-                Text("NEXT FIXTURE","city-meta");
                 NextFixture(w);
             }
             Option("Table","League, fixtures & cups    ›",League,true);
@@ -1559,17 +1558,31 @@ namespace Touchline.Presentation
             if(today!=null) DrawToday(today,guide,moment);
         }
 
-        void NextFixture(AcademyWeek w,VisualElement parent=null)
+        VisualElement NextFixture(AcademyWeek w,VisualElement parent=null)
         {
             int kickoff=w.NextKickoffSlot;
-            if(w.CupAt(kickoff) is CupDraw tie)
-                Versus(parent??body,tie.Away ? tie.Rival : w.Team(0),tie.Away ? w.Team(0) : tie.Rival,"CUP");
-            else if(w.InternationalAt(kickoff)) Versus(parent??body,w.national.country,w.national.Rival,"INT");
-            else
-            {
-                string mine=w.Team(0),other=w.Team(w.Opponent);
-                Versus(parent??body,w.Away ? other : mine,w.Away ? mine : other,$"R{w.Round+1:00}\nVS");
-            }
+            int days=kickoff/3-w.slot/3;
+            var tie=w.CupAt(kickoff);
+            bool international=w.InternationalAt(kickoff);
+            string rival=international ? Country(w.national.Rival)?.name??w.national.Rival : tie?.Rival??w.Team(w.Opponent);
+            string competition=international ? "National team" : tie!=null ? "Cup" : $"League R{w.Round+1:00}";
+            string venue=international ? "" : (tie?.Away??w.Away) ? "  ·  Away" : "  ·  Home";
+            string status=w.Matchday ? (string.IsNullOrEmpty(save.fixture) ? "MATCHDAY" : "IN PROGRESS") :
+                days==0 ? "Today" : days==1 ? "Tomorrow" : $"In {days} days";
+
+            var card=new VisualElement {name="FixturePreview"};
+            (parent??body).Add(card);
+            card.Add(Crest(rival));
+            var opponent=new VisualElement {name="FixtureOpponent"};
+            card.Add(opponent);
+            opponent.Add(new Label(w.Matchday ? "CURRENT MATCH" : "NEXT FIXTURE") {name="FixtureHeading"});
+            opponent.Add(new Label(rival) {name="FixtureRival"});
+            opponent.Add(new Label(competition+venue) {name="FixtureCompetition"});
+            var time=new VisualElement {name="FixtureTime"};
+            card.Add(time);
+            time.Add(new Label(status) {name="FixtureCountdown"});
+            time.Add(new Label(Days[kickoff/3%7].Substring(0,3).ToUpperInvariant()+"  "+Hours[kickoff%3]) {name="NextKickoff"});
+            return card;
         }
 
     }

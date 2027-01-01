@@ -1,5 +1,9 @@
 # Touchline Legacy • Development backlog v1.0
 
+## ME-72 · Next fixture
+
+[Playtest](../Playtest.md) · Bring the confirmed opponent, competition, venue when known, countdown and kickoff together across Today, Schedule, Club and Week highlights. Verify long names and competition changes on phones.
+
 ## ME-71 · A day in the career
 
 [Playtest](../Playtest.md) · Morning briefings, opt-in daily simulation, invitation stops, fixture context, post-match reactions and weekly highlights. Next evaluate interruptions and the transition to the next season over a longer career.

@@ -1,5 +1,9 @@
 # Matchday Legend · Glasswater preview
 
+## ME-72 · Next fixture
+
+Use seed 872101, Malaysia, first offer. On Tuesday expect the crest of Seraya Bridge United, League R01 at home, In 4 days and SAT 14:00. Switch to Schedule and back. Swipe activities and check that the fixture stays put. On Friday check Tomorrow. On Saturday check Today before kickoff, MATCHDAY at kickoff, then the next opponent and away status after full time. Check a confirmed cup tie and national selection before a weekend league game.
+
 ## ME-71 · A day in the career
 
 1. Sign with a club. Read the morning briefing and check messages. On Today choose Plan the day. Change the pause option and go back. Check that the clock, energy and training have not changed.
